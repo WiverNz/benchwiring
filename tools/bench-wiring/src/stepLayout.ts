@@ -1,0 +1,176 @@
+import type { Device, Diagram, Step, Wire } from "./model.ts";
+import { modeForDial } from "./controls.ts";
+
+export const deviceKeys = [
+  "x",
+  "y",
+  "rotation",
+  "mount",
+  "splitRails",
+  "ratio",
+  "ohms",
+  "settings",
+] as const;
+export const wireKeys = ["from", "to", "color", "via"] as const;
+type Change<T extends { id: string }, K extends keyof T> = { id: string } & {
+  [P in K]?: T[P] | null;
+};
+export type Layout = {
+  devices?: Change<Device, (typeof deviceKeys)[number]>[];
+  wires?: Change<Wire, (typeof wireKeys)[number]>[];
+  added?: Wire[];
+  removed?: string[];
+};
+
+function apply<T extends { id: string }, K extends keyof T>(
+  items: T[],
+  changes: Change<T, K>[] | undefined,
+  keys: readonly K[],
+) {
+  if (!changes?.length) return items;
+  const byId = new Map(changes.map((item) => [item.id, item]));
+  return items.map((item) => {
+    const override = byId.get(item.id);
+    if (!override) return item;
+    const next = { ...item };
+    for (const k of keys)
+      if (Object.hasOwn(override, k)) {
+        const v = override[k];
+        if (v === null) delete next[k];
+        else next[k] = v as T[K];
+      }
+    return next;
+  });
+}
+// Always start from the shared diagram. Other steps never contribute geometry.
+export function forStep(base: Diagram, s?: Step): Diagram {
+  if (!s) return base;
+  const layout = s.layout;
+  const devices = apply(base.devices, layout?.devices, deviceKeys).map((x) => {
+    if (x.id !== s.meter) return x;
+    const dial = x.settings?.dial;
+    if (
+      dial &&
+      modeForDial(dial) !== s.mode &&
+      !layout?.devices?.some((a) => a.id === x.id && a.settings?.dial)
+    ) {
+      const { dial, ...settings } = x.settings!;
+      return { ...x, mode: s.mode, settings };
+    }
+    return { ...x, mode: s.mode };
+  });
+  const wires = apply(base.wires, layout?.wires, wireKeys).filter(
+    (w) => !layout?.removed?.includes(w.id),
+  );
+  return {
+    ...base,
+    power: s.power,
+    devices,
+    wires: wires.concat(layout?.added || []),
+  };
+}
+function changes<T extends { id: string }, K extends keyof T>(
+  base: T[],
+  items: T[],
+  keys: readonly K[],
+) {
+  const shared = new Map(base.map((x) => [x.id, x]));
+  const list: Change<T, K>[] = [];
+  for (const item of items) {
+    const original = shared.get(item.id);
+    if (!original) continue;
+    const fields = keys.filter(
+      (k) => JSON.stringify(original[k]) !== JSON.stringify(item[k]),
+    );
+    if (fields.length)
+      list.push({
+        id: item.id,
+        ...Object.fromEntries(fields.map((k) => [k, item[k] ?? null])),
+      } as Change<T, K>);
+  }
+  return list;
+}
+export function editLayout(base: Diagram, view: Diagram, step: Step): Step {
+  const layout: Layout = {};
+  const devices = changes(
+    forStep(base, { ...step, layout: undefined }).devices,
+    view.devices,
+    deviceKeys,
+  );
+  const wires = changes(base.wires, view.wires, wireKeys);
+  const added = view.wires.filter(
+    (w) => !base.wires.some((x) => x.id === w.id),
+  );
+  const removed = base.wires
+    .filter(
+      (w) => w.kind === "circuit" && !view.wires.some((x) => x.id === w.id),
+    )
+    .map((w) => w.id);
+  if (devices.length) layout.devices = devices;
+  if (wires.length) layout.wires = wires;
+  if (added.length) layout.added = added;
+  if (removed.length) layout.removed = removed;
+  const leads = step.leads.filter((id) => view.wires.some((w) => w.id === id));
+  for (const w of added)
+    if (w.kind === "lead" && !leads.includes(w.id)) leads.push(w.id);
+  const next = { ...step, power: view.power, leads };
+  if (Object.keys(layout).length) next.layout = layout;
+  else delete next.layout;
+  return next;
+}
+
+export function checkLayout(base: Diagram, layout: Layout) {
+  const valid = (ok: unknown) => {
+    if (!ok) throw Error("Invalid step layout");
+  };
+  valid(
+    layout &&
+      typeof layout === "object" &&
+      !Array.isArray(layout) &&
+      Object.keys(layout).every((k) =>
+        ["devices", "wires", "added", "removed"].includes(k),
+      ),
+  );
+  valid(Object.values(layout).every((v) => Array.isArray(v)));
+  const removed = layout.removed ?? [];
+  valid(
+    Array.isArray(removed) &&
+      new Set(removed).size === removed.length &&
+      removed.every((id) =>
+        base.wires.some((w) => w.id === id && w.kind === "circuit"),
+      ),
+  );
+  valid(
+    layout.added === undefined ||
+      (Array.isArray(layout.added) &&
+        layout.added.every(
+          (w) =>
+            w &&
+            !base.wires.some((b) => b.id === w.id) &&
+            w.label === undefined,
+        )),
+  );
+  for (const group of ["devices", "wires"] as const) {
+    const entries = layout[group] ?? [];
+    const allowed: string[] = [
+      "id",
+      ...(group === "devices" ? deviceKeys : wireKeys),
+    ];
+    const seen = new Set();
+    valid(Array.isArray(entries));
+    for (const entry of entries) {
+      valid(
+        entry &&
+          Object.keys(entry).every(
+            (k) =>
+              allowed.includes(k) &&
+              (!["x", "y", "from", "to", "color"].includes(k) ||
+                entry[k as keyof typeof entry] !== null),
+          ) &&
+          !seen.has(entry.id) &&
+          base[group].some((x) => x.id === entry.id),
+      );
+      seen.add(entry.id);
+    }
+  }
+}

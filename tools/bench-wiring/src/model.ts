@@ -1,3 +1,4 @@
+import { forStep, checkLayout, type Layout } from "./stepLayout.ts";
 import { type LocalText, isText, resolveText } from "./language.ts";
 import { checkOutput, type Output } from "./outputs.ts";
 import {
@@ -45,6 +46,7 @@ export type Wire = {
   via?: number[][];
 };
 export type Step = {
+  layout?: Layout;
   preview?: Output;
   hint?: LocalText;
   actions?: Action[];
@@ -213,6 +215,13 @@ export function validate(d: Diagram) {
     if (w.kind === "lead") leads.add(w.id);
   }
   for (const s of d.steps) {
+    if (s.layout !== undefined) {
+      checkLayout(d, s.layout);
+      const { layout, ...plain } = s;
+      const resolved = forStep(d, s);
+      validate({ ...resolved, steps: [plain] });
+      continue;
+    }
     if (s.actions !== undefined) {
       check(Array.isArray(s.actions), "Expected actions array");
       for (const a of s.actions) {
@@ -397,7 +406,8 @@ export function importFile(raw: any) {
 }
 export const visible = (d: Diagram, s?: Step) =>
   d.wires.filter((w) => w.kind === "circuit" || !s || s.leads.includes(w.id));
-export function analyze(d: Diagram, s?: Step) {
+export function analyze(base: Diagram, s?: Step) {
+  const d = s?.layout ? forStep(base, s) : base;
   const roots = new Map<string, string>(),
     pins = new Map<string, Pin>();
   function net(a: string): string {

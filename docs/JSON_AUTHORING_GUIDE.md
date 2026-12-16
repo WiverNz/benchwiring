@@ -165,6 +165,7 @@ Wires join endpoints only. Bends, crossings, overlapping artwork and matching co
 | `instruction` | Yes | Text explaining what to disconnect, connect, configure and observe. |
 | `expected` | Yes | Text shown to the operator. Write the actual criterion and units here, even if numeric metadata is present. |
 | `stop` | Yes | Text describing failure, uncertainty and what action to take. |
+| `layout` | No | Step-specific changes to shared wiring, defined below. |
 | `leads` | Yes | Array of **wire IDs** whose kind is `lead`. Use `[]` for no temporary connections. Device IDs, endpoints and circuit wire IDs fail. |
 | `meter`, `mode` | Together or neither | `meter` is an existing `meter` instance ID. `mode` is one supported mode. Overrides that meter for this step only. |
 | `min`, `max`, `unit` | No | Independent optional numbers for lower and upper bounds and text for the unit. No automatic comparison, ordering check or unit conversion. |
@@ -172,7 +173,20 @@ Wires join endpoints only. Bends, crossings, overlapping artwork and matching co
 | `actions` | No | Ordered array of instrument actions described below. An absent or empty array preserves the original one-step view. |
 | `command` | No | Nonempty display-only text. Include only if the user has specified or confirmed the external procedure. |
 
-No per-step device positions, automatic delays, pass/fail branches, recorded measurements or persistent completion flags are defined. Use prose for procedure-specific settings. The current guide uses `expected` rather than rendering a range from `min` and `max`.
+No automatic delays, pass/fail branches, recorded measurements or persistent completion flags are defined. Use prose for procedure-specific settings. The current guide uses `expected` rather than rendering a range from `min` and `max`.
+
+### Step-specific wiring
+
+Each step starts with the shared devices and wires. Apply only that step’s optional `layout` before resolving connections, warnings and previews. Omitted properties inherit shared values. A later step starts again from the shared layout. The instrument action sequence described below still applies. Use `power`, `meter`, `mode`, `leads`, `actions` and `preview` on the step itself.
+
+All four arrays inside `layout` are optional.
+
+- `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `splitRails`, `ohms`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
+- `wires` contains changes keyed by an existing wire `id`. Each object requires that ID. Override `from`, `to`, `color` or `via`. Each device or wire ID can occur once per change array. Use `null` to clear an optional inherited property, such as `via` or `mount`. Required fields cannot be cleared.
+- `added` holds complete wire objects local to this step, with new IDs and no `label`. Include the IDs of local measurement leads in `leads`.
+- `removed` lists unique IDs of shared circuit wires to omit in this step. To omit a test lead, leave it out of `leads`. Keep action references consistent with visible connections.
+
+For example, if the shared diagram defines wire `red` and a test post `TP2`, the fragment `"layout":{"wires":[{"id":"red","to":"TP2:test","via":null}]}` moves the red endpoint and removes its bends only in that step. Verify the actual net at the new point. Review every translation of instructions, expected values, action descriptions and stop criteria after a change. The editor cannot infer new acceptance limits from wiring.
 
 ## Supported device catalog
 
@@ -180,7 +194,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 16344896eb2f7330cf4b4c73d774a589d2df1c9bcc04478900ce5bb90b14f51b -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 a675a8f030dd09efcb64a4fd4d4f2045e893001823f2dfe613eabfd3d2780b2b -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 

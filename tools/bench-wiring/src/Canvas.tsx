@@ -44,7 +44,7 @@ export default function Canvas({
   pick,
   edit,
 }: Props) {
-  const action = step?.actions?.[actionIndex];
+  const action = guide ? step?.actions?.[actionIndex] : undefined;
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
   const [preview, draw] = useState<Diagram>();

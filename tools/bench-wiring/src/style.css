@@ -882,3 +882,80 @@ footer {
     padding: 2px;
   }
 }
+.scopeEdit {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #eaf6f3;
+  color: #075d53;
+  border-radius: 10px;
+}
+.scopeEdit label,
+.ends,
+.resultForm label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.scopeEdit select,
+.ends select,
+.resultForm select,
+.resultForm input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #c5d6e0;
+  border-radius: 7px;
+  padding: 9px;
+  color: #152e43;
+  background: white;
+  text-overflow: ellipsis;
+}
+.scopeEdit small {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.wireEdit,
+.scopeEdit,
+.ends {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ends button {
+  justify-content: start;
+  padding: 4px 0;
+  border: none;
+  color: #056557;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.resultEdit {
+  margin-bottom: 10px;
+}
+.resultForm {
+  width: min(94vw, 480px);
+  max-height: 86vh;
+  border: 0;
+  border-radius: 14px;
+  color: #152e43;
+  padding: 22px;
+}
+.resultForm::backdrop {
+  background: #0d1b2b80;
+}
+.resultForm label {
+  margin: 9px 0;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.resultForm .pair {
+  background: white;
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0;
+  justify-content: end;
+}
+.resultForm details {
+  border-top: 1px solid #dde6ec;
+  padding-top: 9px;
+}

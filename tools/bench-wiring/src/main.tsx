@@ -1,3 +1,6 @@
+import { forStep, editLayout } from "./stepLayout";
+import { Endpoints } from "./Endpoints";
+import { ResultEditor } from "./ResultEditor";
 import { Translations, translationError } from "./Translations";
 import {
   local,
@@ -37,6 +40,8 @@ import {
 import { catalog } from "./catalog.ts";
 import {
   importFile,
+  validate,
+  type Step,
   empty,
   analyze,
   visible,
@@ -149,7 +154,7 @@ function App() {
     [id, name] = useState(initial),
     [rev, stamp] = useState(""),
     [baseline, baselineSet] = useState(""),
-    [d, update] = useState<Diagram>(
+    [base, update] = useState<Diagram>(
       empty(
         Object.fromEntries(
           Object.keys(languages).map((k) => [
@@ -166,7 +171,11 @@ function App() {
     [color, paint] = useState("#42dda6"),
     [selection, select] = useState(["", ""]),
     [key, reset] = useState(0);
-  const dirty = !!baseline && JSON.stringify(d) !== baseline;
+  const [shared, setShared] = useState(false);
+  const active = guide || !shared ? base.steps[index] : undefined;
+  const editing = !guide && active;
+  const d = forStep(base, active);
+  const dirty = !!baseline && JSON.stringify(base) !== baseline;
   const [past, back] = useState<Diagram[]>([]),
     [future, forward] = useState<Diagram[]>([]);
   const [panel, width] = useState(
@@ -183,6 +192,7 @@ function App() {
     update(data);
     stamp(r);
     name(slug);
+    setShared(false);
     show(!!data.steps.length);
     layer("circuit");
     baselineSet(slug ? JSON.stringify(data) : "new");
@@ -259,7 +269,7 @@ function App() {
     };
   }, [id, rev, dirty, temporary]);
   async function save(copy = false) {
-    const missing = translationError(d, fresh.current);
+    const missing = translationError(base, fresh.current);
     if (missing) return alert(missing);
     const slug =
       copy || !id
@@ -292,12 +302,12 @@ function App() {
           "Content-Type": "application/json",
           "If-Match": copy || !id ? "new" : rev,
         },
-        body: JSON.stringify(d),
+        body: JSON.stringify(base),
       });
       name(slug);
       stamp(keepTemporary ? r.revision : r);
       setTemporary(keepTemporary);
-      baselineSet(JSON.stringify(d));
+      baselineSet(JSON.stringify(base));
       alert("");
       history.replaceState(
         null,
@@ -308,18 +318,29 @@ function App() {
       alert(String(e));
     }
   }
-  function edit(p: Partial<Diagram>, textOnly = false) {
-    const next = { ...d, ...p };
-    if (JSON.stringify(next) === JSON.stringify(d)) return;
-    if (!textOnly && p.wires)
-      next.steps = next.steps.map((s) =>
-        s.actions
-          ? {
+  function edit(p: Partial<Diagram>, stepChanges?: Partial<Step>) {
+    if (!editing) {
+      commit(p);
+      return;
+    }
+    const view = { ...d, ...p };
+    const changed = editLayout(base, view, { ...editing, ...stepChanges });
+    commit({ steps: base.steps.map((s, i) => (i === index ? changed : s)) });
+  }
+  function commit(p: Partial<Diagram>, textOnly = false) {
+    const next = { ...base, ...p };
+    if (JSON.stringify(next) === JSON.stringify(base)) return false;
+    if (!textOnly && (p.wires || p.steps || p.devices)) {
+      try {
+        next.steps = next.steps.map((s, i) => {
+          const resolved = forStep(next, s);
+          if (s.actions && (p.wires || s !== base.steps[i]))
+            s = {
               ...s,
               actions: s.actions.map((a) => {
                 if (
                   !a.wire ||
-                  next.wires.some(
+                  resolved.wires.some(
                     (w) =>
                       w.id === a.wire &&
                       [w.from, w.to].some((k) => k.startsWith(a.device + ":")),
@@ -329,44 +350,56 @@ function App() {
                 const { wire, ...rest } = a;
                 return rest;
               }),
+            };
+          if (s.preview)
+            try {
+              checkOutput(resolved, s);
+            } catch (e) {
+              if (
+                !confirm(
+                  errorText(String(e)).replace(
+                    resolveText(s.title),
+                    local(s.title),
+                  ) +
+                    " " +
+                    ui("Remove incompatible preview?"),
+                )
+              )
+                throw e;
+              const { preview, ...rest } = s;
+              return rest;
             }
-          : s,
-      );
-    // A disconnected meter or a removed action can invalidate the illustrated result.
-    if (!textOnly && (p.wires || p.steps))
-      next.steps = next.steps.map((step) => {
-        if (!step.preview) return step;
-        try {
-          checkOutput(next, step);
-          return step;
-        } catch (e) {
-          alert(String(e) + ". Removed this result. Undo to restore it.");
-          const { preview, ...rest } = step;
-          return rest;
-        }
-      });
+          return s;
+        });
+        validate(next);
+      } catch (e) {
+        alert(String(e));
+        return false;
+      }
+    }
     if (
       !textOnly &&
-      d.steps.length &&
+      next.steps.length &&
       (p.wires || p.devices || p.steps || p.power)
     )
       next.reviewRequired = true;
-    back([...past.slice(-59), d]);
+    back([...past.slice(-59), base]);
     forward([]);
     update(next);
     actionGo(0);
     complete([]);
+    return true;
   }
   const step = guide ? d.steps[index] : undefined;
   const output = activeOutput(step, actionIndex);
   const instrument = step && d.devices.find((x) => x.id === outputDevice(step));
   const currentAction = step?.actions?.[actionIndex];
   const lastAction = Math.max(0, (step?.actions?.length || 0) - 1);
-  const wires = step
-    ? visible(d, step)
+  const wires = active
+    ? visible(d, active)
     : d.wires.filter((w) => kind === "lead" || w.kind === "circuit");
-  const analysis = analyze({ ...d, wires }, step);
-  if (!guide && kind === "lead" && d.steps.length) {
+  const analysis = active ? analyze(base, active) : analyze({ ...d, wires });
+  if (!guide && !editing && kind === "lead" && d.steps.length) {
     // Separate tests may reuse the same meter sockets.
     const extra = wires.filter(
       (w) => w.kind === "lead" && !d.steps.some((s) => s.leads.includes(w.id)),
@@ -392,26 +425,35 @@ function App() {
       const a = d.requiredNets
         ?.find((pair) => pair.includes(k))
         ?.find((s) => s !== k);
-      const p = a ? analysis.pins.get(a) : undefined;
+      const p =
+        a && analysis.net(a) === analysis.net(k)
+          ? analysis.pins.get(a)
+          : undefined;
       return (
         (p?.label || k.split(":")[0]) +
         " · " +
         hole.split(":")[1] +
-        (a ? " (" + a.split(":")[1] + ")" : "")
+        (a && p ? " (" + a.split(":")[1] + ")" : "")
       );
     }
     return k.replace(":", " · ") + (p && p.label !== p.id ? " " + p.label : "");
   };
+  useEffect(() => {
+    if (!guide && wire)
+      document.querySelector(".wireEdit")?.scrollIntoView({ block: "nearest" });
+  }, [guide, wire?.id]);
+  function reconnectWire(side: "from" | "to", key: string) {
+    if (!wire || wire.from === key || wire.to === key) return;
+    edit({
+      wires: d.wires.map((w) => (w === wire ? { ...w, [side]: key } : w)),
+    });
+    end(null);
+  }
   function pick(t: string, k: string) {
     if (!guide && t === "pin" && analysis.mounts.has(k)) return;
     end(null);
     if (!guide && wire && reconnect && t === "pin") {
-      if (wire.from !== k && wire.to !== k)
-        edit({
-          wires: d.wires.map((w) =>
-            w === wire ? { ...w, [reconnect]: k } : w,
-          ),
-        });
+      reconnectWire(reconnect, k);
       return;
     }
     if (!guide && pin && t === "pin" && target !== k) {
@@ -423,10 +465,54 @@ function App() {
     select(t !== "device" && t === type && target === k ? ["", ""] : [t, k]);
   }
   function changeDevice(a: Device, props: Partial<Device>) {
-    edit({ devices: d.devices.map((x) => (x === a ? { ...x, ...props } : x)) });
+    let changes: Partial<Step> = {};
+    if (editing && a.type === "meter" && props.mode !== undefined) {
+      const dial =
+        props.settings?.dial ||
+        (
+          {
+            voltage: "dc",
+            resistance: "ohms",
+            continuity: "continuity",
+            frequency: "hz",
+            off: "off",
+            current: "mA",
+          } as const
+        )[props.mode];
+      changes = { meter: a.id, mode: props.mode };
+      if (editing.actions)
+        changes.actions = editing.actions.map((action) => {
+          if (action.device !== a.id) return action;
+          if (action.control.startsWith("dial."))
+            return { ...action, control: "dial." + dial };
+          return action.control === "dial"
+            ? { ...action, value: dial }
+            : action;
+        });
+    }
+    edit(
+      { devices: d.devices.map((x) => (x === a ? { ...x, ...props } : x)) },
+      changes,
+    );
   }
   function remove() {
     if (!wire && !device) return;
+    if (editing) {
+      if (!wire) return;
+      if (
+        editing.actions?.some((a) => a.wire === wire.id) &&
+        !confirm(
+          ui(
+            "Remove guide references too? Review step text before using this diagram.",
+          ),
+        )
+      )
+        return;
+      edit({ wires: d.wires.filter((w) => w !== wire) });
+      select(["", ""]);
+      end(null);
+      return;
+    }
     const gone = new Set(
       d.devices.filter((x) => x === device).map((x) => x.id),
     );
@@ -435,6 +521,26 @@ function App() {
       (w) => w !== wire && keep(w.from) && keep(w.to),
     );
     const steps = d.steps.map((s) => {
+      if (s.layout) {
+        const layout = { ...s.layout };
+        const kept = (id: string) => wires.some((w) => w.id === id);
+        if (layout.removed) layout.removed = layout.removed.filter(kept);
+        if (layout.wires)
+          layout.wires = layout.wires.filter(
+            (w) =>
+              kept(w.id) && (!w.from || keep(w.from)) && (!w.to || keep(w.to)),
+          );
+        if (layout.added)
+          layout.added = layout.added.filter((w) => keep(w.from) && keep(w.to));
+        if (layout.devices)
+          layout.devices = layout.devices
+            .filter((x) => !gone.has(x.id))
+            .map((x) =>
+              x.mount && gone.has(x.mount) ? { ...x, mount: null } : x,
+            );
+        s = { ...s, layout };
+      }
+      const remaining = forStep({ ...d, wires }, s).wires;
       const next = {
         ...s,
         ...(s.actions
@@ -442,11 +548,11 @@ function App() {
               actions: s.actions.filter(
                 (a) =>
                   !gone.has(a.device) &&
-                  (!a.wire || wires.some((w) => w.id === a.wire)),
+                  (!a.wire || remaining.some((w) => w.id === a.wire)),
               ),
             }
           : {}),
-        leads: s.leads.filter((id) => wires.some((w) => w.id === id)),
+        leads: s.leads.filter((id) => remaining.some((w) => w.id === id)),
       };
       if (gone.has(outputDevice(s) || "")) delete next.preview;
       if (s.meter && gone.has(s.meter)) {
@@ -482,12 +588,15 @@ function App() {
     if (!stack.length) return;
     if (redo) {
       forward(stack.slice(0, -1));
-      back([...past, d]);
+      back([...past, base]);
     } else {
       back(stack.slice(0, -1));
-      forward([...future, d]);
+      forward([...future, base]);
     }
-    update(stack.at(-1)!);
+    const next = stack.at(-1)!;
+    update(next);
+    jump(Math.max(0, Math.min(index, next.steps.length - 1)));
+    actionGo(0);
     select(["", ""]);
     end(null);
     complete([]);
@@ -495,7 +604,7 @@ function App() {
   useEffect(() => {
     function keypress(e: KeyboardEvent) {
       if (
-        manager.current?.open ||
+        document.querySelector("dialog[open]") ||
         guide ||
         (e.target as Element).closest("input,textarea,select,[contenteditable]")
       )
@@ -519,6 +628,28 @@ function App() {
     window.addEventListener("keydown", keypress);
     return () => window.removeEventListener("keydown", keypress);
   });
+  function addStep() {
+    const n = base.steps.length + 1;
+    const draft: Step = {
+      title: { en: "Step " + n, ru: "Шаг " + n },
+      power: "off",
+      leads: [],
+      instruction: {
+        en: "Draft. Keep power off.",
+        ru: "Черновик. Не включайте питание.",
+      },
+      expected: { en: "Not specified", ru: "Не задано" },
+      stop: {
+        en: "Stop until the procedure is reviewed.",
+        ru: "Не продолжайте до проверки инструкции.",
+      },
+    };
+    if (commit({ steps: [...base.steps, draft] })) {
+      setShared(false);
+      layer("lead");
+      go(n - 1);
+    }
+  }
   function go(i: number) {
     jump(i);
     actionGo(0);
@@ -645,12 +776,12 @@ function App() {
         </button>
         <button
           onClick={() => {
-            const missing = translationError(d, fresh.current);
+            const missing = translationError(base, fresh.current);
             if (missing) return alert(missing);
             const a = document.createElement("a");
             a.download = (id || "diagram") + ".json";
             a.href = URL.createObjectURL(
-              new Blob([JSON.stringify(d, null, 2)]),
+              new Blob([JSON.stringify(base, null, 2)]),
             );
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -741,6 +872,11 @@ function App() {
               <button
                 className={!guide ? "on" : ""}
                 onClick={() => {
+                  if (guide) {
+                    setShared(false);
+                    layer("lead");
+                    end(null);
+                  }
                   show(false);
                   select(["", ""]);
                 }}
@@ -799,12 +935,13 @@ function App() {
               </button>
               <button
                 title={ui("Delete")}
-                disabled={!device && !wire}
+                disabled={!wire && (!device || !!editing)}
                 onClick={remove}
               >
                 <Trash2 />
               </button>
               <span>
+                {editing ? ui("Step") + " " + (index + 1) + " · " : ""}
                 {reconnect
                   ? ui(
                       reconnect === "from"
@@ -824,8 +961,12 @@ function App() {
             analysis={analysis}
             focus={pin ? target : wire?.from || ""}
             selected={device?.id || ""}
-            step={step}
-            actionIndex={actionIndex}
+            step={active}
+            actionIndex={
+              editing
+                ? Math.max(0, (editing.actions?.length || 1) - 1)
+                : actionIndex
+            }
             selectedControl={
               device?.id === panelKey[0] ? panelKey[1] : undefined
             }
@@ -866,6 +1007,43 @@ function App() {
           }}
         />
         <aside>
+          {!guide && (
+            <div className="scopeEdit">
+              <label>
+                {ui("Edit scope")}
+                <select
+                  aria-label={ui("Edit scope")}
+                  value={editing ? index : "all"}
+                  onChange={(e) => {
+                    if (e.target.value === "new") {
+                      addStep();
+                      return;
+                    }
+                    const all = e.target.value === "all";
+                    setShared(all);
+                    layer(all ? "circuit" : "lead");
+                    go(all ? index : Number(e.target.value));
+                    choose(["", ""]);
+                  }}
+                >
+                  <option value="all">{ui("Shared wiring")}</option>
+                  {base.steps.map((s, i) => (
+                    <option key={i} value={i}>
+                      {ui("Step")} {i + 1} · {local(s.title)}
+                    </option>
+                  ))}
+                  <option value="new">{ui("＋ New step")}</option>
+                </select>
+              </label>
+              <small>
+                {ui(
+                  editing
+                    ? "Changes apply to this step only."
+                    : "Shared edits affect all steps without overrides.",
+                )}
+              </small>
+            </div>
+          )}
           {d.description && <p>{local(d.description)}</p>}
           {analysis.warnings.map((w, i) => (
             <div key={i} className="warn">
@@ -1048,6 +1226,14 @@ function App() {
           ) : (
             <>
               <h1>{ui("Wiring editor")}</h1>
+              {editing && (
+                <ResultEditor
+                  key={index}
+                  d={d}
+                  step={editing}
+                  apply={(preview) => edit({}, { preview })}
+                />
+              )}
               {d.devices
                 .filter(
                   (a) => a === device || (pin && a.id === target.split(":")[0]),
@@ -1066,36 +1252,39 @@ function App() {
                   />
                 ))}
               <Translations
-                key={key}
-                d={d}
-                edit={(patch) => edit(patch, true)}
+                key={key + "-" + (editing ? index : "all")}
+                stepIndex={editing ? index : undefined}
+                d={base}
+                edit={(patch) => commit(patch, true)}
               />
-              <select
-                aria-label={ui("Add device")}
-                value=""
-                onChange={(e) => {
-                  const t = e.target.value,
-                    a = {
-                      type: t,
-                      id: t + uid().slice(1, 5),
-                      x: 200,
-                      y: 160,
-                      ...(t === "resistor" ? { ohms: 10000 } : {}),
-                    };
-                  edit({ devices: [...d.devices, a] });
-                  select(["device", a.id]);
-                  reset((n) => n + 1);
-                }}
-              >
-                <option value="" disabled>
-                  {ui("＋ Add device")}
-                </option>
-                {Object.entries(catalog).map(([k, m]) => (
-                  <option key={k} value={k}>
-                    {ui(m.name)}
+              {!editing && (
+                <select
+                  aria-label={ui("Add device")}
+                  value=""
+                  onChange={(e) => {
+                    const t = e.target.value,
+                      a = {
+                        type: t,
+                        id: t + uid().slice(1, 5),
+                        x: 200,
+                        y: 160,
+                        ...(t === "resistor" ? { ohms: 10000 } : {}),
+                      };
+                    edit({ devices: [...d.devices, a] });
+                    select(["device", a.id]);
+                    reset((n) => n + 1);
+                  }}
+                >
+                  <option value="" disabled>
+                    {ui("＋ Add device")}
                   </option>
-                ))}
-              </select>
+                  {Object.entries(catalog).map(([k, m]) => (
+                    <option key={k} value={k}>
+                      {ui(m.name)}
+                    </option>
+                  ))}
+                </select>
+              )}
               <div className="line">
                 <select
                   value={kind}
@@ -1104,8 +1293,12 @@ function App() {
                     select(["", ""]);
                   }}
                 >
-                  <option value="circuit">{ui("Circuit only")}</option>
-                  <option value="lead">{ui("All test leads")}</option>
+                  <option value="circuit">
+                    {ui(editing ? "Circuit" : "Circuit only")}
+                  </option>
+                  <option value="lead">
+                    {ui(editing ? "Test leads" : "All test leads")}
+                  </option>
                 </select>
                 <input
                   type="color"
@@ -1123,7 +1316,9 @@ function App() {
               </div>
               <p>
                 {ui(
-                  "Click two exposed contacts to wire them. Drag the board to carry mounted parts, or Alt-drag to lift it away. Test leads from all steps appear together in the leads layer.",
+                  editing
+                    ? "Choose the type of new wire. All connections for this step are shown. Add or remove devices in shared wiring."
+                    : "Click two exposed contacts to wire them. Drag the board to carry mounted parts, or Alt-drag to lift it away. Test leads from all steps appear together in the leads layer.",
                 )}
               </p>
               {device && (
@@ -1188,7 +1383,12 @@ function App() {
                   )}
                   {device.type === "meter" && (
                     <select
-                      value={device.mode || "off"}
+                      aria-label={ui("Meter mode")}
+                      value={
+                        editing && editing.meter === device.id
+                          ? editing.mode
+                          : device.mode || "off"
+                      }
                       onChange={(e) =>
                         changeDevice(device, {
                           mode: e.target.value as Device["mode"],
@@ -1224,7 +1424,7 @@ function App() {
               )}
               {wire && (
                 <div className="wireEdit">
-                  {wire.kind === "lead" && d.steps.length > 0 && (
+                  {!editing && wire.kind === "lead" && d.steps.length > 0 && (
                     <details>
                       <summary>{ui("Include in guide steps")}</summary>
                       {d.steps.map((s, i) => (
@@ -1260,12 +1460,13 @@ function App() {
                       ))}
                     </details>
                   )}
-                  <button onClick={() => end("from")}>
-                    {ui("From")} · {label(wire.from)}
-                  </button>
-                  <button onClick={() => end("to")}>
-                    {ui("To")} · {label(wire.to)}
-                  </button>
+                  <Endpoints
+                    d={d}
+                    wires={wires}
+                    wire={wire}
+                    change={reconnectWire}
+                    pick={end}
+                  />
                   <button
                     onClick={() =>
                       edit({
@@ -1293,7 +1494,7 @@ function App() {
                   />
                 </div>
               )}
-              {(device || wire) && (
+              {((device && !editing) || wire) && (
                 <button onClick={remove}>
                   <Trash2 />
                   {ui(type === "device" ? "Remove device" : "Remove wire")}
@@ -1318,7 +1519,7 @@ function App() {
             </p>
           )}
           {!guide && d.reviewRequired && (
-            <button onClick={() => edit({ reviewRequired: false })}>
+            <button onClick={() => commit({ reviewRequired: false })}>
               {ui("I reviewed the edited guide")}
             </button>
           )}

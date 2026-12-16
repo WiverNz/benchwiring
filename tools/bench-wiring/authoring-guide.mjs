@@ -43,7 +43,14 @@ for (const [type, m] of Object.entries(catalog)) {
 }
 // Explicit review gate for changes that cannot be inferred from catalog tables.
 const hash = createHash("sha256").update(JSON.stringify([catalog, schema]));
-for (const file of ["model", "layout", "controls", "outputs", "language"])
+for (const file of [
+  "model",
+  "layout",
+  "controls",
+  "outputs",
+  "language",
+  "stepLayout",
+])
   hash.update(
     readFileSync(
       new URL("./src/" + file + ".ts", import.meta.url),

@@ -9,7 +9,7 @@ type Field = {
   optional: boolean;
   set: (d: Diagram, v?: LocalText) => void;
 };
-function fields(d: Diagram) {
+function fields(d: Diagram, stepIndex?: number) {
   const list: Field[] = [];
   function field<T>(
     get: (d: Diagram) => T,
@@ -34,7 +34,9 @@ function fields(d: Diagram) {
   d.warnings.forEach((_, i) =>
     field<LocalText[]>((x) => x.warnings, i, ui("Warning") + " " + (i + 1)),
   );
+  if (stepIndex !== undefined) list.length = 0;
   d.steps.forEach((s, i) => {
+    if (stepIndex !== undefined && i !== stepIndex) return;
     const step = (x: Diagram) => x.steps[i];
     const prefix = ui("Step") + " " + (i + 1) + " · ";
     field(step, "title", prefix + ui("Title"));
@@ -65,6 +67,7 @@ function fields(d: Diagram) {
         ),
       );
   });
+  if (stepIndex !== undefined) return list;
   d.devices.forEach((a, i) => {
     field((x) => x.devices[i], "label", a.id + " · " + ui("Label"), true);
     field(
@@ -91,13 +94,15 @@ export function translationError(d: Diagram, fresh: boolean) {
   }
 }
 export function Translations({
+  stepIndex,
   d,
   edit,
 }: {
+  stepIndex?: number;
   d: Diagram;
   edit: (patch: Partial<Diagram>) => void;
 }) {
-  const options = fields(d);
+  const options = fields(d, stepIndex);
   const [index, select] = useState(0),
     [code, setCode] = useState(""),
     [added, add] = useState<string[]>([]),

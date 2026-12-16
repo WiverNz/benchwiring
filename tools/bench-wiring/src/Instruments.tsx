@@ -705,6 +705,10 @@ export function panelState(x: Device, d: Diagram, index: number, n: number) {
       if (a.value) settings[a.control] = a.value;
     }
   }
+  // Explicit local panel targets take precedence over settings replayed from earlier steps.
+  const override = step.layout?.devices?.find((change) => change.id === x.id);
+  if (override?.settings) Object.assign(settings, override.settings);
+  if (override?.ratio) settings.ratio = override.ratio + "X";
   if (x.type === "meter") {
     if (step.meter === x.id && step.preview?.kind === "meter") {
       settings.dial = step.preview.dial;

@@ -324,3 +324,59 @@ test("PATCH preserves language entries, including nested preview notes", (t) => 
   });
   assert.deepEqual(changed.title, { ...d.title, de: "Prüfung" });
 });
+
+import { forStep, editLayout } from "./src/stepLayout.ts";
+test("Step layout isolates wire ends, routing, placement and power", () => {
+  const original = structuredClone(d);
+  const s = d.steps[0];
+  const view = forStep(d, s);
+  view.devices = view.devices.map((a) =>
+    a.id === "DMM" ? { ...a, x: a.x + 42 } : a,
+  );
+  view.wires = view.wires.map((w) =>
+    w.id === "red" ? { ...w, to: "board:i44", via: undefined } : w,
+  );
+  view.power = "on";
+  const edited = editLayout(d, view, s);
+  const saved = checked(
+    JSON.parse(JSON.stringify({ ...d, steps: [edited, ...d.steps.slice(1)] })),
+  );
+  const restored = forStep(saved, saved.steps[0]);
+  assert.equal(restored.wires.find((w) => w.id === "red").to, "board:i44");
+  assert.equal(restored.wires.find((w) => w.id === "red").via, undefined);
+  assert.deepEqual(restored.devices, view.devices);
+  assert.match(
+    analyze(saved, saved.steps[0]).warnings.join(),
+    /Disconnect power/,
+  );
+  assert.deepEqual(
+    forStep(saved, saved.steps[1]).devices,
+    forStep(d, d.steps[1]).devices,
+  );
+  assert.deepEqual(d, original);
+});
+test("Step-only circuits resolve before net analysis and reject invalid references", () => {
+  const layout = {
+    removed: ["pull"],
+    added: [{ ...d.wires[0], id: "local", to: "board:i44" }],
+  };
+  const sample = (layout) => ({ ...d, steps: [{ ...d.steps[0], layout }] });
+  const local = checked(sample(layout));
+  assert.deepEqual(analyze(local, local.steps[0]).warnings, []);
+  assert.match(
+    analyze(d, {
+      ...d.steps[0],
+      layout: { removed: ["pull"] },
+    }).warnings.join(),
+    /Disconnected/,
+  );
+  for (const bad of [
+    { wires: [{ id: "red", to: "board:no" }] },
+    { wires: [{ id: "missing" }] },
+    { devices: [{ id: "esp", mount: "missing" }] },
+    { removed: ["red"] },
+    { added: [d.wires[0]] },
+    { devices: [{ id: "DMM", settings: { bad: "x" } }] },
+  ])
+    assert.throws(() => checked(sample(bad)), { status: 422 });
+});

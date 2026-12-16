@@ -1,3 +1,4 @@
+import { deviceKeys, wireKeys } from "./src/stepLayout.ts";
 import { languagePattern } from "./src/language.ts";
 import { units, waves, states } from "./src/outputs.ts";
 import Ajv from "ajv";
@@ -212,8 +213,35 @@ reading.allOf = Object.entries(units).map(([dial, allowed]) => ({
   if: { properties: { dial: { const: dial } } },
   then: { properties: { unit: { enum: allowed } } },
 }));
+const overrides = (spec, keys) =>
+  array(
+    object(
+      {
+        id,
+        ...Object.fromEntries(
+          keys.map((k) => [
+            k,
+            spec.required.includes(k)
+              ? spec.properties[k]
+              : { anyOf: [spec.properties[k], { type: "null" }] },
+          ]),
+        ),
+      },
+      ["id"],
+    ),
+  );
+const layout = object(
+  {
+    devices: overrides(device, deviceKeys),
+    wires: overrides(wire, wireKeys),
+    added: array({ ...wire, not: { required: ["label"] } }),
+    removed: { ...array(id), uniqueItems: true },
+  },
+  [],
+);
 const step = object(
   {
+    layout,
     title: localized,
     instruction: localized,
     expected: localized,
