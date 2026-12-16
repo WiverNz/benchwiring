@@ -1,3 +1,4 @@
+import { catalog } from "./catalog";
 import { local, ui, technical, num } from "./i18n.ts";
 import { Instrument, panelState } from "./Instruments";
 import type { Step } from "./model.ts";
@@ -22,6 +23,11 @@ import {
 } from "./layout.ts";
 import { Face } from "./Faces";
 type Props = {
+  tool: string;
+  color: string;
+  fitId: number;
+  add: (type: string, point: number[]) => void;
+  floating?: (point: number[]) => void;
   d: Diagram;
   wires: Wire[];
   analysis: ReturnType<typeof analyze>;
@@ -45,6 +51,11 @@ type Drag = {
   independent: boolean;
 };
 export default function Canvas({
+  tool,
+  color,
+  fitId,
+  add,
+  floating,
   d,
   wires,
   analysis: { net, pins, mounts },
@@ -65,6 +76,24 @@ export default function Canvas({
   const [preview, draw] = useState<Diagram>();
   const [view, set] = useState({ x: 0, y: 0, z: 1 });
   const [hover, hint] = useState("");
+  const [hoverPin, trace] = useState("");
+  const outline = useRef<SVGRectElement>(null);
+  const ghost = useRef<SVGLineElement>(null);
+  const drawing = tool === "wire";
+  const placing = !drawing && tool !== "select";
+  useLayoutEffect(() => {
+    if (fitId) fit();
+  }, [fitId]);
+  useLayoutEffect(() => {
+    function cancel(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        drag.current = null;
+        draw(undefined);
+      }
+    }
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, []);
   const scene = preview || d;
   const points = coords(scene.devices);
   const latest = useRef(d);
@@ -150,7 +179,9 @@ export default function Canvas({
       index: Number(a?.dataset.index),
     };
   }
-  const hit = (k: string) => focus && net(k) === net(focus);
+  const hit = (k: string) =>
+    (focus && net(k) === net(focus)) ||
+    (!guide && hoverPin && pins.has(hoverPin) && net(k) === net(hoverPin));
   const colors = new Map<string, string>();
   const active = new Set<string>();
   const shown = wires.map((w) => scene.wires.find((a) => a.id === w.id)!);
@@ -178,13 +209,45 @@ export default function Canvas({
     };
   }
   return (
-    <div className="canvas">
+    <div className={tool === "select" ? "canvas" : "canvas placing"}>
       <svg
         ref={svg}
         width="100%"
         height="100%"
         fill="#eef5ff"
+        onDragOver={(e) => {
+          if (
+            !guide &&
+            e.dataTransfer.types.includes("application/x-bench-part")
+          )
+            e.preventDefault();
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (!guide)
+            add(
+              e.dataTransfer.getData("application/x-bench-part"),
+              world(e.clientX, e.clientY),
+            );
+        }}
         onPointerDown={(e) => {
+          if (placing) {
+            add(tool, world(e.clientX, e.clientY));
+            return;
+          }
+          if (drawing) {
+            const h = document
+              .elementsFromPoint(e.clientX, e.clientY)
+              .map(target)
+              .find((a) => a.t === "pin");
+            if (h) {
+              if (mounts.has(h.id))
+                hint(h.id + " · " + ui("Use an exposed breadboard hole"));
+              else pick("pin", h.id);
+            } else if (!target(e.target as Element).t)
+              floating?.(world(e.clientX, e.clientY));
+            return;
+          }
           let a = target(e.target as Element);
           const btn = (e.target as SVGElement).dataset.control;
           if (a.t === "device") onControl(a.id, btn || "");
@@ -217,7 +280,22 @@ export default function Canvas({
           const a = drag.current;
           if (!a) {
             const h = target(e.target as Element);
+            trace(h.t === "pin" ? h.id : "");
             hint(h.t === "pin" ? describe(h.id) : "");
+            if (outline.current) {
+              const [x, y] = world(e.clientX, e.clientY);
+              outline.current.setAttribute(
+                "transform",
+                "translate(" + x + " " + y + ")",
+              );
+              outline.current.style.visibility = "visible";
+            }
+            if (ghost.current) {
+              const [x, y] = world(e.clientX, e.clientY);
+              ghost.current.setAttribute("x2", String(x));
+              ghost.current.setAttribute("y2", String(y));
+              ghost.current.style.visibility = "visible";
+            }
             return;
           }
           const dx = e.clientX - a.start[0],
@@ -273,7 +351,12 @@ export default function Canvas({
           drag.current = null;
           draw(undefined);
         }}
-        onPointerLeave={() => hint("")}
+        onPointerLeave={() => {
+          trace("");
+          hint("");
+          if (ghost.current) ghost.current.style.visibility = "hidden";
+          if (outline.current) outline.current.style.visibility = "hidden";
+        }}
       >
         <defs>
           <linearGradient id="metal">
@@ -664,6 +747,41 @@ export default function Canvas({
               <title>{describe(k)}</title>
             </circle>
           ))}
+          {placing && (
+            <rect
+              ref={outline}
+              x={-catalog[tool].w / 2}
+              y={-catalog[tool].h / 2}
+              width={catalog[tool].w}
+              height={catalog[tool].h}
+              transform="translate(0 0)"
+              visibility="hidden"
+              style={{
+                scale: tool === "esp" ? "0.666667" : "1",
+                transformBox: "fill-box",
+                transformOrigin: "center",
+              }}
+              rx={6}
+              pointerEvents="none"
+              fill="#24ebc325"
+              stroke="#27e2bc"
+              strokeDasharray="7 4"
+              strokeWidth="3"
+            />
+          )}
+          {drawing && points.has(focus) && (
+            <line
+              key={focus}
+              ref={ghost}
+              x1={points.get(focus)![0]}
+              y1={points.get(focus)![1]}
+              visibility="hidden"
+              pointerEvents="none"
+              stroke={color}
+              strokeWidth="4"
+              strokeDasharray="7 4"
+            />
+          )}
           {wire &&
             !guide &&
             [

@@ -7,7 +7,7 @@ import {
   type Evidence,
 } from "./model.ts";
 import { catalog } from "./catalog.ts";
-import { footprint } from "./layout.ts";
+import { contacts, position, footprint } from "./layout.ts";
 
 export function EvidenceField({
   state,
@@ -104,8 +104,72 @@ export function PhysicalPlacement({
       </label>
     );
   if (!footprint(x).length) return null;
+  const mounted = boards.find((b) => b.id === x.mount);
+  const seated = mounted
+    ? [...contacts(x, mounted).values()].map((k) => k.split(":")[1])
+    : [];
+
   return (
     <>
+      {(x.type === "esp" || x.type === "post") && boards.length > 0 && (
+        <form
+          key={[x.id, x.mount, x.rotation, ...seated].join()}
+          className="physical"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const data = new FormData(e.currentTarget);
+            const board = boards.find((b) => b.id === data.get("board"))!;
+            const hole = catalog.bb830.pins.find(
+              (h) => h.id === data.get("hole"),
+            )!;
+            const rotation =
+              x.type === "esp"
+                ? ((board.rotation || 0) + (hole.id[0] === "b" ? 90 : 270)) %
+                  360
+                : x.rotation;
+            const [u, v] = position({ ...x, rotation }, footprint(x)[0]);
+            const [a, b] = position(board, hole);
+            change({
+              mount: board.id,
+              x: x.x + a - u,
+              y: x.y + b - v,
+              rotation,
+              evidence: "unverified",
+            });
+          }}
+        >
+          <select aria-label="BB830" name="board" defaultValue={x.mount}>
+            {options}
+          </select>
+          <label>
+            {footprint(x)[0].id} →{" "}
+            <select
+              name="hole"
+              defaultValue={seated[0] || (x.type === "esp" ? "b25" : "a1")}
+            >
+              {catalog.bb830.pins
+                .filter(
+                  (h) =>
+                    x.type !== "esp" ||
+                    (h.id[0] === "b" && Number(h.id.slice(1)) >= 15) ||
+                    (h.id[0] === "i" && Number(h.id.slice(1)) <= 49),
+                )
+                .map((h) => (
+                  <option key={h.id}>{h.id}</option>
+                ))}
+            </select>
+          </label>
+          <button>{ui("Mount on board")}</button>
+          {x.mount && (
+            <button
+              type="button"
+              onClick={() => change({ mount: undefined, evidence: undefined })}
+            >
+              {ui("Detach leads")}
+            </button>
+          )}
+        </form>
+      )}
       {x.mount && (
         <EvidenceField
           state={d.kind === "current-state"}
@@ -116,14 +180,14 @@ export function PhysicalPlacement({
       {x.type === "resistor" && !!boards.length && (
         <form
           className="physical"
-          key={[x.id, x.mount, x.leadHoles].join()}
+          key={[x.id, x.mount, ...seated].join()}
           onSubmit={(e) => {
             e.preventDefault();
             const form = new FormData(e.currentTarget);
             change({
               mount: String(form.get("board")),
               leadHoles: [String(form.get("1")), String(form.get("2"))],
-              evidence: "inferred",
+              evidence: "unverified",
             });
           }}
         >
@@ -144,7 +208,7 @@ export function PhysicalPlacement({
                   required
                   name={String(n)}
                   size={5}
-                  defaultValue={x.leadHoles?.[n - 1]}
+                  defaultValue={seated[n - 1]}
                 />
               </label>
             ))}

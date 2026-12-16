@@ -1,3 +1,13 @@
+import { reviewLayout } from "./photo.ts";
+import { Library, PartProperties } from "./Library";
+import {
+  MousePointer2,
+  Plus,
+  Copy,
+  Scan,
+  CircuitBoard,
+  Plug,
+} from "lucide-react";
 import { helpFor } from "./help.ts";
 import { forStep, editLayout } from "./stepLayout";
 import { Endpoints } from "./Endpoints";
@@ -58,7 +68,7 @@ import {
   type Diagram,
   type Wire,
 } from "./model.ts";
-import { coords, place, footprint } from "./layout.ts";
+import { coords, place, footprint, position } from "./layout.ts";
 import { Undo2, Redo2, RotateCw } from "lucide-react";
 import Canvas from "./Canvas";
 import "./style.css";
@@ -248,10 +258,47 @@ function App() {
     Number(localStorage.getItem("bw-width")) || 380,
   );
   const [reconnect, end] = useState<"from" | "to" | null>(null);
+  const [library, setLibrary] = useState(false);
+  const [tool, setTool] = useState("select");
+  const [fitId, fitNow] = useState(0);
+  function startTool(next = "select") {
+    if (next === "select") document.querySelector("aside")?.scrollTo(0, 0);
+    setLibrary(false);
+    setTool(next);
+    end(null);
+    select(["", ""]);
+    choose(["", ""]);
+  }
+  function nextId(prefix: string) {
+    let n = 1;
+    while (d.devices.some((x) => x.id === prefix + n)) n++;
+    return prefix + n;
+  }
+  function addPart(type: string, [x, y]: number[], source?: Device) {
+    if (editing || !Object.hasOwn(catalog, type)) return;
+    const m = catalog[type];
+    const part: Device = {
+      ...(type === "resistor" ? { ohms: 10000 } : {}),
+      ...source,
+      type,
+      id: nextId(type === "resistor" ? "R" : type),
+      x: Math.round(x - m.w / 2),
+      y: Math.round(y - m.h / 2),
+      mount: undefined,
+      carrier: undefined,
+      leadHoles: undefined,
+      evidence: undefined,
+    };
+    if (!commit({ devices: [...d.devices, part] })) return;
+    startTool();
+    select(["device", part.id]);
+    if (!d.devices.length) fitNow((n) => n + 1);
+  }
   const skip = useRef(false);
   const fresh = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   function install(data: Diagram, r = "new", slug = "", preview = false) {
+    startTool();
     fresh.current = false;
     setTemporary(preview);
     if (!slug) history.replaceState(null, "", "/");
@@ -353,6 +400,8 @@ function App() {
       return alert("Use lowercase letters, numbers, underscores and hyphens.");
     try {
       if (isCurrent && !copy) {
+        if (!confirm(ui("Replace current state? A backup will be kept.")))
+          return;
         const { diagram, revision } = await currentRequest(base, rev);
         update(diagram);
         stamp(revision);
@@ -509,6 +558,13 @@ function App() {
       ),
     ];
   }
+  if (!guide) {
+    const checks = reviewLayout({ ...d, steps: [], wires }).warnings;
+    for (const check of checks) {
+      if (["no-mount", "lead-reach", "carrier-offset"].includes(check.code))
+        analysis.warnings.push(check.id + " · " + check.message);
+    }
+  }
   const [type, target] = selection;
   const wire = type === "wire" ? wires.find((w) => w.id === target) : undefined;
   const pin = type === "pin" ? analysis.pins.get(target) : undefined;
@@ -536,13 +592,13 @@ function App() {
   useEffect(() => {
     if (!guide && (device || wire))
       document
-        .querySelector(wire ? ".wireEdit" : ".deviceEdit")
-        ?.scrollIntoView({ block: "nearest" });
+        .querySelector(wire ? ".wireEditAnchor" : ".deviceEdit")
+        ?.scrollIntoView({ block: "start" });
   }, [guide, wire?.id, device?.id]);
   function detachEnd(side: "from" | "to") {
     if (!wire || editing) return;
     const [x, y] = coords(d.devices).get(wire[side])!;
-    const id = "end" + crypto.randomUUID().slice(0, 8);
+    const id = nextId("end");
     const loose: Device = {
       id,
       type: "loose",
@@ -564,6 +620,43 @@ function App() {
     });
     end(null);
   }
+  function connect(to: string, free?: Device) {
+    const w: Wire = {
+      id: uid(),
+      from: target,
+      to,
+      color,
+      kind,
+      evidence: "unverified",
+    };
+    edit({
+      wires: [...d.wires, w],
+      ...(free ? { devices: [...d.devices, free] } : {}),
+    });
+    setTool("select");
+    choose(["", ""]);
+    select(["wire", w.id]);
+  }
+  function floatAt([x, y]: number[]) {
+    if (!pin || editing) return;
+    const p = catalog.loose.pins[0];
+    const [a, b] = coords(d.devices).get(target)!;
+    const rotation =
+      Math.abs(a - x) > Math.abs(b - y) ? (x > a ? 270 : 90) : y > b ? 0 : 180;
+    const [u, v] = position(
+      { id: "end", type: "loose", x: 0, y: 0, rotation },
+      p,
+    );
+    const part: Device = {
+      rotation,
+      id: nextId("end"),
+      type: "loose",
+      connector: "socket",
+      x: Math.round(x - u),
+      y: Math.round(y - v),
+    };
+    connect(part.id + ":test", part);
+  }
   function pick(t: string, k: string) {
     if (!guide && t === "pin" && analysis.mounts.has(k)) return;
     end(null);
@@ -571,10 +664,8 @@ function App() {
       reconnectWire(reconnect, k);
       return;
     }
-    if (!guide && pin && t === "pin" && target !== k) {
-      const w = { id: uid(), from: target, to: k, color, kind };
-      edit({ wires: [...d.wires, w] });
-      select(["wire", w.id]);
+    if (!guide && tool === "wire" && pin && t === "pin" && target !== k) {
+      connect(k);
       return;
     }
     select(t !== "device" && t === type && target === k ? ["", ""] : [t, k]);
@@ -712,6 +803,7 @@ function App() {
     end(null);
   }
   function historyStep(redo: boolean) {
+    startTool();
     const stack = redo ? future : past;
     if (!stack.length) return;
     if (redo) {
@@ -732,15 +824,18 @@ function App() {
   useEffect(() => {
     function keypress(e: KeyboardEvent) {
       if (
+        e.key === "Escape" &&
+        !guide &&
+        !document.querySelector("dialog[open]")
+      )
+        startTool();
+      if (
         document.querySelector("dialog[open]") ||
         guide ||
         (e.target as Element).closest("input,textarea,select,[contenteditable]")
       )
         return;
-      if (e.key === "Escape") {
-        select(["", ""]);
-        end(null);
-      }
+
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();
         remove();
@@ -779,6 +874,7 @@ function App() {
     }
   }
   function go(i: number) {
+    startTool();
     choose(["", ""]);
     jump(i);
     actionGo(0);
@@ -1113,6 +1209,7 @@ function App() {
                     layer("lead");
                     end(null);
                   }
+                  startTool();
                   show(false);
                   select(["", ""]);
                 }}
@@ -1135,6 +1232,95 @@ function App() {
           </nav>
           {!guide && (
             <div className="tools">
+              <button
+                className={tool === "select" && !library ? "activeTool" : ""}
+                onClick={() => startTool()}
+              >
+                <MousePointer2 />
+                {ui("Select / Move")}
+              </button>
+              <button
+                className={library ? "activeTool" : ""}
+                onClick={() => {
+                  startTool();
+                  setShared(true);
+                  setLibrary(!library);
+                }}
+              >
+                <Plus />
+                {ui("Add component")}
+              </button>
+              <button
+                className={tool === "wire" ? "activeTool" : ""}
+                onClick={() => startTool("wire")}
+              >
+                <Cable />
+                {ui("Add wire")}
+              </button>
+              {tool === "wire" && (
+                <>
+                  <input
+                    aria-label={ui("Wire color")}
+                    className="toolColor"
+                    type="color"
+                    value={color}
+                    onChange={(e) => paint(e.target.value)}
+                  />
+                  <select
+                    aria-label={ui("Wire kind")}
+                    value={kind}
+                    onChange={(e) => layer(e.target.value as Wire["kind"])}
+                  >
+                    <option value="circuit">{ui("Circuit")}</option>
+                    <option value="lead">{ui("Test leads")}</option>
+                  </select>
+                </>
+              )}
+              <button
+                className={tool === "resistor" ? "activeTool" : ""}
+                onClick={() => {
+                  setShared(true);
+                  startTool("resistor");
+                }}
+              >
+                <CircuitBoard />
+                {ui("Add resistor")}
+              </button>
+              <button
+                className={tool === "probe" ? "activeTool" : ""}
+                onClick={() => {
+                  setShared(true);
+                  startTool("probe");
+                }}
+              >
+                <Plug />
+                {ui("Add probe")}
+              </button>
+              <button
+                disabled={!device || !!editing || device.type === "unknown"}
+                title={ui("Duplicate")}
+                onClick={() => {
+                  if (device)
+                    addPart(
+                      device.type,
+                      [
+                        device.x + model(device).w / 2 + 40,
+                        device.y + model(device).h / 2 + 40,
+                      ],
+                      device,
+                    );
+                }}
+              >
+                <Copy />
+                {ui("Duplicate")}
+              </button>
+              <button
+                title={ui("Fit to view")}
+                onClick={() => fitNow((n) => n + 1)}
+              >
+                <Scan />
+                {ui("Fit")}
+              </button>
               <button
                 title={ui("Undo")}
                 disabled={!past.length}
@@ -1176,42 +1362,70 @@ function App() {
               >
                 <Trash2 />
               </button>
-              <span>
-                {editing ? ui("Step") + " " + (index + 1) + " · " : ""}
-                {reconnect
-                  ? ui(
-                      reconnect === "from"
-                        ? "Select new from pin"
-                        : "Select new to pin",
+              <span className="instruction">
+                {tool === "wire" ? (
+                  pin ? (
+                    label(target) +
+                    " → " +
+                    ui(
+                      editing
+                        ? "Pick another contact"
+                        : "Pick a contact or click empty space for a loose end",
                     )
-                  : pin
-                    ? label(target)
-                    : target || ui("Select a component or two pins")}
+                  ) : (
+                    ui("Pick the first contact")
+                  )
+                ) : tool !== "select" ? (
+                  ui("Click to place {0}", ui(catalog[tool].name))
+                ) : (
+                  <>
+                    {editing ? ui("Step") + " " + (index + 1) + " · " : ""}
+                    {reconnect
+                      ? ui(
+                          reconnect === "from"
+                            ? "Select new from pin"
+                            : "Select new to pin",
+                        )
+                      : pin
+                        ? label(target)
+                        : target || ui("Select a component")}
+                  </>
+                )}
               </span>
             </div>
           )}
-          <Canvas
-            key={key}
-            d={d}
-            wires={wires}
-            analysis={analysis}
-            focus={pin ? target : wire?.from || ""}
-            selected={device?.id || ""}
-            step={active}
-            actionIndex={
-              editing
-                ? Math.max(0, (editing.actions?.length || 1) - 1)
-                : actionIndex
-            }
-            selectedControl={
-              device?.id === panelKey[0] ? panelKey[1] : undefined
-            }
-            onControl={(x, k) => choose([x, k])}
-            pick={pick}
-            edit={edit}
-            guide={guide}
-            wire={wire}
-          />
+          <div className="workspace">
+            {library && !guide && (
+              <Library choose={startTool} close={() => setLibrary(false)} />
+            )}
+            <Canvas
+              fitId={fitId}
+              tool={guide ? "select" : tool}
+              color={color}
+              add={addPart}
+              floating={!editing && pin ? floatAt : undefined}
+              key={key}
+              d={d}
+              wires={wires}
+              analysis={analysis}
+              focus={pin ? target : wire?.from || ""}
+              selected={device?.id || ""}
+              step={active}
+              actionIndex={
+                editing
+                  ? Math.max(0, (editing.actions?.length || 1) - 1)
+                  : actionIndex
+              }
+              selectedControl={
+                device?.id === panelKey[0] ? panelKey[1] : undefined
+              }
+              onControl={(x, k) => choose([x, k])}
+              pick={pick}
+              edit={edit}
+              guide={guide}
+              wire={wire}
+            />
+          </div>
           <footer>
             <b />
             {ui("Circuit")}
@@ -1545,6 +1759,9 @@ function App() {
                   apply={(preview) => edit({}, { preview })}
                 />
               )}
+              {(device || wire) && (
+                <div className={device ? "deviceEdit" : "wireEditAnchor"} />
+              )}
               {d.devices
                 .filter(
                   (a) => a === device || (pin && a.id === target.split(":")[0]),
@@ -1563,82 +1780,69 @@ function App() {
                   />
                 ))}
               <Translations
-                key={key + "-" + (editing ? index : "all")}
+                selected={!editing ? (device || wire)?.id : undefined}
+                key={
+                  key + "-" + (editing ? index : "all") + (device || wire)?.id
+                }
                 stepIndex={editing ? index : undefined}
                 d={base}
                 edit={(patch) => commit(patch, true)}
               />
-              {!editing && (
-                <select
-                  aria-label={ui("Add device")}
-                  value=""
-                  onChange={(e) => {
-                    const t = e.target.value,
-                      a = {
-                        type: t,
-                        id: t + uid().slice(1, 5),
-                        x: 200,
-                        y: 160,
-                        ...(t === "resistor" ? { ohms: 10000 } : {}),
-                      };
-                    edit({ devices: [...d.devices, a] });
-                    select(["device", a.id]);
-                    reset((n) => n + 1);
-                  }}
-                >
-                  <option value="" disabled>
-                    {ui("＋ Add device")}
-                  </option>
-                  {Object.entries(catalog).map(([k, m]) => (
-                    <option key={k} value={k}>
-                      {ui(m.name)}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <div className="line">
-                <select
-                  value={kind}
-                  onChange={(e) => {
-                    layer(e.target.value as Wire["kind"]);
-                    select(["", ""]);
-                  }}
-                >
-                  <option value="circuit">
-                    {ui(editing || physicalView ? "Circuit" : "Circuit only")}
-                  </option>
-                  <option value="lead">
+              {!wire && !device && (
+                <>
+                  {" "}
+                  <div className="line">
+                    <select
+                      aria-label={ui("Wire kind")}
+                      value={kind}
+                      onChange={(e) => {
+                        layer(e.target.value as Wire["kind"]);
+                        select(["", ""]);
+                      }}
+                    >
+                      <option value="circuit">
+                        {ui(
+                          editing || physicalView ? "Circuit" : "Circuit only",
+                        )}
+                      </option>
+                      <option value="lead">
+                        {ui(
+                          editing || physicalView
+                            ? "Test leads"
+                            : "All test leads",
+                        )}
+                      </option>
+                    </select>
+                    <input
+                      type="color"
+                      value={color}
+                      onChange={(e) => paint(e.target.value)}
+                    />
+                    <button
+                      onClick={() =>
+                        edit({ power: d.power === "off" ? "on" : "off" })
+                      }
+                    >
+                      <Power />
+                      {ui(d.power.toUpperCase())}
+                    </button>
+                  </div>
+                  <p>
                     {ui(
-                      editing || physicalView ? "Test leads" : "All test leads",
+                      "Use Add wire to connect contacts. Drag a part to move it. New connections are unverified.",
                     )}
-                  </option>
-                </select>
-                <input
-                  type="color"
-                  value={color}
-                  onChange={(e) => paint(e.target.value)}
-                />
-                <button
-                  onClick={() =>
-                    edit({ power: d.power === "off" ? "on" : "off" })
-                  }
-                >
-                  <Power />
-                  {ui(d.power.toUpperCase())}
-                </button>
-              </div>
-              <p>
-                {ui(
-                  physicalView
-                    ? "Choose the type of new wire and click two exposed contacts. All saved connections are visible."
-                    : editing
-                      ? "Choose the type of new wire. All connections for this step are shown. Add or remove devices in shared wiring."
-                      : "Click two exposed contacts to wire them. Drag the board to carry mounted parts, or Alt-drag to lift it away. Test leads from all steps appear together in the leads layer.",
-                )}
-              </p>
+                  </p>
+                  {editing && (
+                    <p>
+                      {ui(
+                        "Add components in shared wiring. Each step can override their placement.",
+                      )}
+                    </p>
+                  )}
+                </>
+              )}
               {device && (
                 <>
-                  <div className="deviceEdit" />
                   {device.type === "bb830" && (
                     <label>
                       <input
@@ -1680,6 +1884,13 @@ function App() {
                       </a>
                     )}
                   </p>
+                  <PartProperties
+                    device={device}
+                    mounts={analysis.mounts}
+                    move={(props) =>
+                      edit(place(d, { ...device, ...props }, false, true))
+                    }
+                  />
                   <PhysicalPlacement
                     d={d}
                     x={device}
@@ -1746,6 +1957,65 @@ function App() {
               )}
               {wire && (
                 <div className="wireEdit">
+                  <div className="line">
+                    <strong>{wire.id}</strong>
+                    <label>
+                      {ui("Wire color")}{" "}
+                      <input
+                        aria-label={ui("Wire color")}
+                        type="color"
+                        value={wire.color}
+                        onChange={(e) =>
+                          edit({
+                            wires: d.wires.map((w) =>
+                              w === wire ? { ...w, color: e.target.value } : w,
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                  </div>
+                  {!editing && (
+                    <label>
+                      {ui("Wire kind")}
+                      <select
+                        value={wire.kind}
+                        onChange={(e) => {
+                          const next = e.target.value as Wire["kind"];
+                          if (
+                            !commit({
+                              wires: d.wires.map((w) =>
+                                w === wire ? { ...w, kind: next } : w,
+                              ),
+                              steps: d.steps.map((s) => {
+                                if (next === "circuit")
+                                  return {
+                                    ...s,
+                                    leads: s.leads.filter((k) => k !== wire.id),
+                                  };
+                                if (!s.layout?.removed?.includes(wire.id))
+                                  return s;
+                                return {
+                                  ...s,
+                                  layout: {
+                                    ...s.layout,
+                                    removed: s.layout.removed.filter(
+                                      (k) => k !== wire.id,
+                                    ),
+                                  },
+                                };
+                              }),
+                            })
+                          )
+                            return;
+                          layer(next);
+                        }}
+                      >
+                        <option value="circuit">{ui("Circuit")}</option>
+                        <option value="lead">{ui("Test leads")}</option>
+                      </select>
+                    </label>
+                  )}
                   <EvidenceField
                     state={stateView}
                     value={wire.evidence}
@@ -1830,17 +2100,6 @@ function App() {
                   {ui(
                     "Drag white handles to move ends or bends. Drag teal dots to insert bends. Double-click a bend to remove it.",
                   )}
-                  <input
-                    type="color"
-                    value={wire.color}
-                    onChange={(e) =>
-                      edit({
-                        wires: d.wires.map((w) =>
-                          w === wire ? { ...w, color: e.target.value } : w,
-                        ),
-                      })
-                    }
-                  />
                 </div>
               )}
               {((device && !editing) || wire) && (

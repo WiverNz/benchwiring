@@ -67,6 +67,22 @@ export function contacts(x: Device, b: Device) {
   }
   return pairs;
 }
+export function covered(
+  board: Device,
+  p: { x: number; y: number },
+  covers: Device[],
+) {
+  const [x, y] = position(board, p);
+  return covers.some((a) => {
+    if (a.mount !== board.id) return false;
+    const [cx, cy] = center(a);
+    const [u, v] = turn(x - cx, y - cy, -(a.rotation || 0));
+    return (
+      Math.abs(u) < (model(a).w * scale(a)) / 2 &&
+      Math.abs(v) < (model(a).h * scale(a)) / 2
+    );
+  });
+}
 export function snap(x: Device, devices: Device[]) {
   const pins = footprint(x);
   if (!pins.length) return x;
@@ -96,7 +112,12 @@ export function snap(x: Device, devices: Device[]) {
   }
   return { ...x, mount: undefined };
 }
-export function place(d: Diagram, next: Device, independent = false): Diagram {
+export function place(
+  d: Diagram,
+  next: Device,
+  independent = false,
+  exact = false,
+): Diagram {
   const old = d.devices.find((x) => x.id === next.id)!;
   const board = old.type === "bb830";
   const [cx, cy] = center(old),
@@ -105,7 +126,7 @@ export function place(d: Diagram, next: Device, independent = false): Diagram {
     const [dx, dy] = turn(x - cx, y - cy, r);
     return [cx + dx + next.x - old.x, cy + dy + next.y - old.y];
   }
-  const devices = d.devices.map((x) => {
+  const devices = d.devices.map((x): Device => {
     if (x.id === old.id) {
       if (x.leadHoles)
         return independent
@@ -116,8 +137,19 @@ export function place(d: Diagram, next: Device, independent = false): Diagram {
               evidence: undefined,
             }
           : next;
+      if (exact) {
+        if (!x.mount) return next;
+        const b = d.devices.find((b) => b.id === x.mount)!;
+        const seated = contacts(next, b);
+        return {
+          ...next,
+          mount: seated.size ? b.id : undefined,
+          evidence: seated.size ? "unverified" : undefined,
+        };
+      }
       const moved = snap(next, d.devices);
-      if (x.evidence) moved.evidence = "inferred";
+      if (moved.mount) moved.evidence = "unverified";
+      else if (x.mount) moved.evidence = undefined;
       return moved;
     }
     if (!board || (x.mount !== old.id && x.carrier !== old.id)) return x;

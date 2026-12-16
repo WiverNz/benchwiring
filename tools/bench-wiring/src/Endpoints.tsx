@@ -1,6 +1,6 @@
 import { analyze, model, endpoint, type Diagram, type Wire } from "./model.ts";
 import { ui, local, technical } from "./i18n.ts";
-import { center, position, scale, turn } from "./layout.ts";
+import { covered } from "./layout.ts";
 
 // Use only permanent paths, excluding the edited wire, when naming a test point.
 // A clip must never make the point it touches look like a known ground.
@@ -38,19 +38,7 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
     for (const pin of model(b).pins) {
       const key = endpoint(b, pin);
       if (occupied.has(key)) continue;
-      const [x, y] = position(b, pin);
-      if (
-        covers.some((a) => {
-          if (a.mount !== b.id) return false;
-          const [cx, cy] = center(a),
-            [u, v] = turn(x - cx, y - cy, (360 - (a.rotation || 0)) % 360);
-          return (
-            Math.abs(u) < (model(a).w * scale(a)) / 2 &&
-            Math.abs(v) < (model(a).h * scale(a)) / 2
-          );
-        })
-      )
-        continue;
+      if (covered(b, pin, covers)) continue;
       const group = strip(key);
       if (!free.has(group)) free.set(group, []);
       free.get(group)!.push(key);

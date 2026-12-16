@@ -94,16 +94,23 @@ export function translationError(d: Diagram, fresh: boolean) {
   }
 }
 export function Translations({
+  selected,
   stepIndex,
   d,
   edit,
 }: {
+  selected?: string;
   stepIndex?: number;
   d: Diagram;
   edit: (patch: Partial<Diagram>) => void;
 }) {
   const options = fields(d, stepIndex);
-  const [index, select] = useState(0),
+  const [index, select] = useState(() =>
+      Math.max(
+        0,
+        options.findIndex((f) => f.name === selected + " · " + ui("Label")),
+      ),
+    ),
     [code, setCode] = useState(""),
     [added, add] = useState<string[]>([]),
     [original, setOriginal] = useState("en");
@@ -131,7 +138,10 @@ export function Translations({
   }
   return (
     <details className="translations">
-      <summary>{ui("Translations")} · EN / RU</summary>
+      <summary>
+        {selected ? ui("Label") + " · " : ""}
+        {ui("Translations")} · EN / RU
+      </summary>
       <select
         aria-label={ui("Text field")}
         value={index}

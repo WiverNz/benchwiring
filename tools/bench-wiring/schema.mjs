@@ -1,4 +1,4 @@
-import { equipment, levels, inventory, coverage } from "./src/equipment.ts";
+import { descriptions, equipment, levels, inventory, coverage } from "./src/equipment.ts";
 import { deviceKeys, wireKeys } from "./src/stepLayout.ts";
 import { languagePattern } from "./src/language.ts";
 import { units, waves, states } from "./src/outputs.ts";
@@ -47,6 +47,7 @@ export const devices = Object.fromEntries(
       ...m,
       type,
       ...equipment[type],
+      description: descriptions[type],
       inventory: inventory
         .filter(([, key]) => type === key)
         .map(([id, , , variant]) => ({ id, variant })),

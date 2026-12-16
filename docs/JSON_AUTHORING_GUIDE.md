@@ -123,6 +123,16 @@ The browser remembers its interface language independently of files. It starts i
 - This is a low-voltage instruction viewer and editor. It does not simulate components, measure voltages, execute commands, operate instruments, detect actual power, enforce step order or certify safety. Keep actuators disconnected for these examples. Do not route pump current through breadboard contacts. Never put 5 V or 12 V on ESP32 GPIO. Respect isolation and check polarity before powering.
 - If a check fails or is ambiguous, stop, disconnect power safely and investigate. Do not move physical connections under power. Never defeat protective earth. An unknown reference potential requires a separate measurement plan.
 
+## Manual editing and JSON round trips
+
+The editor, imports and API use the same version 1 document. There are no editor-only diagram fields. **New diagram** in the header starts an empty, unsaved walkthrough. Edit the bilingual title in **Translations**.
+
+1. In **Edit wiring**, choose **Add component**. Search by model, maker, function or pin. Drag a card onto the canvas or click the card and then click the placement point. The point centers the unconnected device. **Duplicate** copies settings and labels with a new ID and no wires or mounting. Equipment belongs to shared wiring. Change **Edit scope** to work on one step's placement and wires.
+2. Select a device for its label, X/Y (unrotated box origin), rotation, exact pin IDs and settings. For an ESP32 select the BB830 and the first header hole for J1.1, then **Mount on board**. Choices b15–b63 and i1–i49 account for the two orientations and 15 columns. Inspect the resulting pin list. For a resistor, **Set lead holes** fixes the two endpoints independently of its body. Drag or rotate the body without moving those ends. The OLED carrier is visual only.
+3. Choose **Add wire**, a color and **Circuit** or **Test leads**. Click two exposed contacts in either order. In shared wiring, click blank canvas for the second end to create a movable `loose` socket instead. Select its body to change the connector. A wire starts straight. Select it to change **From**, **To**, evidence, label or color. Drag a teal midpoint to add a bend, drag a white handle to move it, double-click a bend to remove it. Select **Straighten** to remove all bends. Change the kind in shared wiring and review guide lead membership.
+4. Manual wires and newly seated parts start with `evidence: "unverified"`. Unverified, inferred, observed and loose links do not establish continuity. Physical occupancy still matters. For a proposed topology in a walkthrough, explicitly choose **Planned circuit** to omit evidence on the relevant wires and mounts. Never select verified solely to make a net highlight. Hover over individual holes to inspect the strip. Check rail splits separately.
+5. Press Escape to cancel, Delete to remove, Ctrl+Z to undo and Ctrl+Y to redo. Use **Fit** after large moves. **Save** writes explicitly, **Save as** creates a separate permanent file and **Export** downloads native JSON. Importing opens a draft. Review warnings, translations and actual placements before publishing.
+
 ## Current bench state
 
 The selector separates **Current state**, **Permanent walkthroughs** and **Temporary diagrams**. [Current bench state](http://localhost:8765/diagrams/current-bench-state) is the single permanent version 1 wiring snapshot. It has `kind: "current-state"` and `steps: []`. All saved wires, including retained leads, are visible. A blank diagram with default power off means nothing has been recorded. Ask for the actual status before relying on any power setting.
@@ -130,6 +140,8 @@ The selector separates **Current state**, **Permanent walkthroughs** and **Tempo
 For a new procedure, copy the starting devices, placements, settings, relevant warnings, nets and connections. Use `kind: "walkthrough"` for a regular file or `"temporary"` for an API preview. Remove the state's timestamp and choose the active leads for each step. Creating, editing or completing a walkthrough never updates the state automatically.
 
 To record the result, select the matching step and choose **Set as current state**. Check the power setting and whether to retain active leads, including any power cable modeled as a lead. **Shared wiring** in a walkthrough includes circuit wires only. A diagram without steps offers all its leads. Confirm **Replace current state** only if the entire layout matches the intended result. Promotion applies step layout overrides and meter mode, preserves warnings and required nets, drops the procedure and expected readings, and marks the result unverified. Physical actions are never replayed. A source preview can expire without removing the saved snapshot.
+
+Saving the current state requires confirmation. Before a successful replacement of an existing snapshot, the server writes the previous file to `tools/bench-wiring/diagrams/.current-bench-state.previous.json` on the persistent mount. This is a single rolling backup. To restore, show hidden files, import that file, inspect it, and explicitly choose **Set as current state**. Export a separate copy for longer retention.
 
 Open the state and choose **Export** to give its JSON to an offline assistant along with this guide. **Import** opens a copy without writing anything. Use **Set as current state** to promote that copy or **Save as** to keep a separate permanent diagram.
 
@@ -321,7 +333,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 1a4d62c4ce81131cb1da153419b7b837f4bf8e1d8a88c1a5ab4ff58c08a3c9a0 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 cc6907fa45ba8d03ca6b9fbcb2004ccb289ccd861a37a78b9ed1815e87d1f368 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 

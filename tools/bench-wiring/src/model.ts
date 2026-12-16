@@ -8,7 +8,7 @@ import {
   type Action,
   type Settings,
 } from "./controls.ts";
-import { contacts, footprint } from "./layout.ts";
+import { contacts, footprint, covered } from "./layout.ts";
 import { catalog, type Model, type Pin } from "./catalog.ts";
 export const modes = [
   "off",
@@ -155,7 +155,7 @@ export function rewire(w: Wire, side: string, key: string) {
   return {
     ...w,
     [side]: key,
-    evidence: w.evidence ? ("inferred" as const) : undefined,
+    evidence: w.evidence ? ("inferred" as const) : ("unverified" as const),
   };
 }
 export function validate(d: Diagram) {
@@ -525,6 +525,16 @@ export function analyze(base: Diagram, s?: Step) {
   }
   const mounts = new Map<string, string>();
   const occupied = new Set<string>();
+  const covers = d.devices.filter((x) => x.type === "esp" && x.mount);
+  function checkHole(key: string) {
+    const b = d.devices.find(
+      (x) => x.type === "bb830" && key.startsWith(x.id + ":"),
+    );
+    if (!b) return false;
+    if (covered(b, pins.get(key)!, covers))
+      warnings.add(key + " · Hole under ESP32");
+    return true;
+  }
   for (const x of d.devices) {
     if (!x.mount) continue;
     const board = d.devices.find((b) => b.id === x.mount);
@@ -535,6 +545,7 @@ export function analyze(base: Diagram, s?: Step) {
     }
     for (const [pin, hole] of links) {
       if (occupied.has(hole)) warnings.add(hole + " occupied twice.");
+      if (x.type !== "esp") checkHole(hole);
       occupied.add(hole);
       mounts.set(pin, hole);
       if (conducts(d, x)) join(pin, hole);
@@ -554,14 +565,16 @@ export function analyze(base: Diagram, s?: Step) {
   for (const x of d.devices) if (x.type === "scope") join(x.id + ":GND", "#PE");
   const wires = visible(d, s).filter((w) => conducts(d, w) && !looseEnd(d, w));
   const usedHoles = new Set(occupied);
-  for (const w of wires) {
+  // Physical occupancy also applies when continuity is unknown.
+  for (const w of visible(d, s)) {
     for (const k of [w.from, w.to]) {
       if (mounts.has(k))
         warnings.add(k + " is inserted. Use an exposed breadboard contact.");
       if (usedHoles.has(k)) warnings.add(k + " occupied twice.");
-      if (d.devices.some((x) => x.type === "bb830" && k.startsWith(x.id + ":")))
-        usedHoles.add(k);
+      if (checkHole(k)) usedHoles.add(k);
     }
+  }
+  for (const w of wires) {
     if (w.kind === "circuit") join(w.from, w.to);
   }
   for (const [a, b] of d.requiredNets || [])

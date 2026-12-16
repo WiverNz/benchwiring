@@ -325,3 +325,36 @@ export const coverage = {
     .filter(([, type]) => !type)
     .map(([id, , , model, reason]) => ({ id, model, reason })),
 };
+
+// Short localized captions for the catalog cards.
+export const descriptions: Record<string, string> = {
+  esp: "Wi-Fi / BLE controller",
+  bb830: "Solderless board",
+  meter: "Digital multimeter",
+  scope: "Four channels",
+  probe: "Passive probe",
+  resistor: "Resistor",
+  usb: "USB 2.0 A → Micro-B",
+  dfr0845: "Isolated RS485",
+  sen0601: "RS485 soil sensor",
+  fit0737: "USB → RS485",
+  dfr0523: "Peristaltic pump",
+  dfr0457: "MOSFET switch",
+  ina260: "Current and voltage monitor",
+  sh1106: "OLED · I²C",
+  loose: "Loose end",
+  dc12: "12 V DC",
+  dc595: "5.95 V DC",
+  dc5: "5 V DC",
+  float: "Float switch",
+  jumper: "Jumper cable",
+  sen0454: "Leak sensor",
+  tps63070: "DC/DC",
+  bq25185: "Battery charger",
+  solar: "Solar panel",
+  pico: "USB oscilloscope",
+  xvf3800: "Microphone array",
+  usb3: "USB 3.0 A → Micro-B",
+  usbExtension: "USB-A extension",
+  post: "Jumper test point",
+};

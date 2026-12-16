@@ -668,3 +668,36 @@ test("Unattached devices are reported and separate guide steps do not double-boo
     );
   assert.ok(!warnings.some((w) => w.code === "hole-conflict"));
 });
+
+test("Manual mounts and jumpers reserve holes before establishing continuity", () => {
+  const b = { id: "board", type: "bb830", x: 0, y: 0 };
+  const x = { id: "post", type: "post", x: 0, y: 0 };
+  const p = catalog.post.pins[0];
+  const base = {
+    ...d,
+    devices: [b, x],
+    wires: [],
+    steps: [],
+    requiredNets: [],
+  };
+  const placed = place(base, { ...x, x: 32 - p.x, y: 78 - p.y });
+  assert.equal(placed.devices[1].evidence, "unverified");
+  const w = {
+    id: "wire",
+    from: "board:a1",
+    to: "board:j2",
+    kind: "circuit",
+    color: "#123456",
+    evidence: "unverified",
+  };
+  const draft = checked({ ...placed, wires: [w] });
+  const { warnings, net } = analyze(draft);
+  assert.ok(warnings.includes("board:a1 occupied twice."));
+  assert.equal(net("board:a1"), net("board:e1"));
+  assert.notEqual(net("board:a1"), net("board:j2"));
+  assert.notEqual(net("board:a1"), net("post:leg"));
+  assert.equal(
+    rewire({ ...w, evidence: undefined }, "to", "board:b2").evidence,
+    "unverified",
+  );
+});

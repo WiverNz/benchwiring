@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "title": {
+    "en": "Manual workbench · unverified practice layout",
+    "ru": "Ручной монтаж · учебная схема без проверки"
+  },
+  "verification": {
+    "en": "Proposed",
+    "ru": "Предлагаемая схема"
+  },
+  "power": "off",
+  "devices": [
+    {
+      "type": "bb830",
+      "id": "bb8301",
+      "x": -79,
+      "y": 151
+    },
+    {
+      "type": "esp",
+      "id": "esp1",
+      "x": 102,
+      "y": 107,
+      "mount": "bb8301",
+      "evidence": "unverified",
+      "rotation": 90
+    },
+    {
+      "ohms": 10000,
+      "type": "resistor",
+      "id": "R1",
+      "x": 468,
+      "y": 313,
+      "mount": "bb8301",
+      "leadHoles": [
+        "h31",
+        "i38"
+      ],
+      "evidence": "unverified",
+      "rotation": 270
+    },
+    {
+      "type": "sh1106",
+      "id": "sh11061",
+      "x": 685,
+      "y": 211,
+      "carrier": "bb8301"
+    },
+    {
+      "rotation": 180,
+      "id": "end1",
+      "type": "loose",
+      "connector": "socket",
+      "x": 685,
+      "y": 42
+    },
+    {
+      "rotation": 180,
+      "id": "end2",
+      "type": "loose",
+      "connector": "socket",
+      "x": 756,
+      "y": 4
+    },
+    {
+      "rotation": 180,
+      "id": "end3",
+      "type": "loose",
+      "connector": "socket",
+      "x": 842,
+      "y": 23
+    },
+    {
+      "rotation": 180,
+      "id": "end4",
+      "type": "loose",
+      "connector": "socket",
+      "x": 907,
+      "y": 62
+    },
+    {
+      "type": "scope",
+      "id": "scope1",
+      "x": -67,
+      "y": -90
+    },
+    {
+      "type": "probe",
+      "id": "probe1",
+      "x": 378,
+      "y": 30
+    },
+    {
+      "type": "probe",
+      "id": "probe2",
+      "x": 378,
+      "y": -88
+    }
+  ],
+  "steps": [],
+  "wires": [
+    {
+      "id": "w23bc5c2b",
+      "from": "bb8301:j16",
+      "to": "bb8301:j31",
+      "color": "#139953",
+      "kind": "circuit",
+      "evidence": "unverified",
+      "via": [
+        [
+          304.9999923529038,
+          422.99995581677786
+        ]
+      ]
+    },
+    {
+      "id": "w0420bdbb",
+      "from": "bb8301:j14",
+      "to": "bb8301:j38",
+      "color": "#161c27",
+      "kind": "circuit",
+      "evidence": "inferred",
+      "via": [
+        [
+          340.9999875380655,
+          461.9999393896824
+        ]
+      ]
+    },
+    {
+      "id": "w4a29a72f",
+      "from": "sh11061:VCC",
+      "to": "end1:test",
+      "color": "#e0364d",
+      "kind": "circuit",
+      "evidence": "unverified"
+    },
+    {
+      "id": "w69304326",
+      "from": "sh11061:GND",
+      "to": "end2:test",
+      "color": "#161c27",
+      "kind": "circuit",
+      "evidence": "unverified"
+    },
+    {
+      "id": "w77a36c44",
+      "from": "sh11061:SCL",
+      "to": "end3:test",
+      "color": "#ef8b16",
+      "kind": "circuit",
+      "evidence": "unverified"
+    },
+    {
+      "id": "wd99e7506",
+      "from": "sh11061:SDA",
+      "to": "end4:test",
+      "color": "#4c8dea",
+      "kind": "circuit",
+      "evidence": "unverified"
+    },
+    {
+      "id": "w38b192ae",
+      "from": "scope1:CH1",
+      "to": "probe1:BNC",
+      "color": "#f1c526",
+      "kind": "lead",
+      "evidence": "unverified",
+      "via": [
+        [
+          150.9999875380655,
+          129.00001302838604
+        ]
+      ]
+    },
+    {
+      "id": "wf8de0419",
+      "from": "probe2:BNC",
+      "to": "scope1:CH2",
+      "color": "#20c9f8",
+      "kind": "lead",
+      "evidence": "unverified",
+      "via": [
+        [
+          300.99999023840036,
+          108.99999376062705
+        ],
+        [
+          161.99998862823963,
+          111.00000513238741
+        ]
+      ]
+    }
+  ],
+  "warnings": [],
+  "kind": "walkthrough"
+}

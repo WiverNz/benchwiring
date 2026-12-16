@@ -22,6 +22,7 @@ function localizedCatalog(url) {
   const copy = structuredClone(devices);
   for (const model of Object.values(copy)) {
     model.name = technical(model.name, lang);
+    model.description = technical(model.description, lang);
     if (model.note) model.note = technical(model.note, lang);
     for (const pin of model.pins) pin.signal = technical(pin.signal, lang);
     for (const control of Object.values(model.panel?.controls || {}))
@@ -47,7 +48,7 @@ function readState() {
   const diagram = checked(JSON.parse(data));
   if (diagram.kind !== "current-state")
     fail(422, "Expected current-state diagram");
-  return { diagram, revision: revision(data) };
+  return { diagram, revision: revision(data), bytes: data };
 }
 const routes = {
   "/api/state/current": ["GET", "PUT"],
@@ -86,6 +87,8 @@ function info(base) {
       browserUrl: base + currentPath,
       slug: currentSlug,
       permanent: true,
+      previousVersion:
+        "Before replacing an existing state the server saves diagrams/.current-bench-state.previous.json. Import it to review and promote it to restore.",
       usage:
         "GET first and use as the starting point. PUT a complete step-free replacement with If-Match from GET only after confirming the intended final wiring. Never infer physical verification.",
     },
@@ -97,6 +100,8 @@ function info(base) {
     temporaryTtlHours: ttl / 3600000,
     maxBytes: limit,
     operations: {
+      editor:
+        "Manual v1 editing with searchable catalog, drop or click placement, duplication, mounting, independent leads, wire routing, open ends, evidence, undo/redo and explicit saves. New manual connections are unverified.",
       layout:
         "POST native JSON to /api/diagnostics/layout for non-mutating geometry warnings. Review a screenshot before publishing.",
       create:
@@ -213,11 +218,14 @@ http
         });
         const output = JSON.stringify(diagram, null, 2) + "\n";
         if (Buffer.byteLength(output) > limit) fail(413, "Diagram too large");
-        if (match !== readState().revision)
+        const previous = readState();
+        if (match !== previous.revision)
           fail(
             412,
             "Current state changed. Reload and review before replacing.",
           );
+        if (previous.bytes)
+          atomic("diagrams/.current-bench-state.previous.json", previous.bytes);
         atomic(stateFile, output);
         res.setHeader("ETag", '"' + revision(output) + '"');
         return send(200, diagram);
@@ -303,7 +311,10 @@ http
       const file = path.match(/^\/api\/(files\/)?([a-z0-9_-]+)$/);
       if (file && isSlug.test(file[2])) {
         if (file[2] === currentSlug) {
-          if (get) return send(200, readState());
+          if (get) {
+            const { diagram, revision } = readState();
+            return send(200, { diagram, revision });
+          }
           fail(405, "Use PUT /api/state/current");
         }
         const target = "diagrams/" + file[2] + ".json";
