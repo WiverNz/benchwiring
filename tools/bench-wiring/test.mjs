@@ -380,3 +380,25 @@ test("Step-only circuits resolve before net analysis and reject invalid referenc
   ])
     assert.throws(() => checked(sample(bad)), { status: 422 });
 });
+
+import { helpFor } from "./src/help.ts";
+import { catalog } from "./src/catalog.ts";
+import { languages } from "./src/language.ts";
+test("Offline help covers all panel controls, ESP buttons and headers", () => {
+  for (const type of ["meter", "scope", "probe", "esp"]) {
+    const keys =
+      type === "esp"
+        ? ["RST", "BOOT", ...catalog.esp.pins.map((p) => p.id)]
+        : Object.keys(catalog[type].panel.controls);
+    for (const key of keys)
+      for (const lang of Object.keys(languages)) {
+        const h = helpFor({ type }, key, lang);
+        assert.ok(
+          h?.text && h.heading && h.source?.startsWith("https://"),
+          type + " " + key + " " + lang,
+        );
+      }
+  }
+  assert.match(helpFor({ type: "scope" }, "cursor", "ru").text, /ΔX/);
+  assert.match(helpFor({ type: "esp" }, "J1.7", "ru").text, /CHIP_PU/);
+});

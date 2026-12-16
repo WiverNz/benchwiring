@@ -141,7 +141,7 @@ export const catalog: Record<string, Model> = {
         "BNC input · shell to protective earth",
       ),
     ),
-    url: "https://www.rigol.com/dam/global/downloads/brochures/en/user-manual/oscilloscopes/DHO800_UserGuide_EN.pdf",
+    url: "https://rigoltechnologies.com/wp-content/uploads/2026/07/DHO800_UserGuide_EN.pdf",
   },
   probe: {
     name: "Passive probe",

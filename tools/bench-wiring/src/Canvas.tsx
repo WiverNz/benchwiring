@@ -172,8 +172,8 @@ export default function Canvas({
         onPointerDown={(e) => {
           let a = target(e.target as Element);
           const btn = (e.target as SVGElement).dataset.control;
-          if (!guide && a.t === "device" && btn) onControl(a.id, btn);
-          if (!guide && a.t === "pin" && !focus) {
+          if (a.t === "device") onControl(a.id, btn || "");
+          if (a.t === "pin" && (guide || !focus || mounts.has(a.id))) {
             const [id, key] = a.id.split(":");
             onControl(id, key);
           }
@@ -341,7 +341,7 @@ export default function Canvas({
                         />
                       </g>
                     ) : (
-                      <Face d={x} />
+                      <Face d={x} active={sel ? selectedControl : undefined} />
                     )}
                     {sel && (
                       <rect

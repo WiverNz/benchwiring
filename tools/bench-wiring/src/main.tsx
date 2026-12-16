@@ -1,3 +1,4 @@
+import { helpFor } from "./help.ts";
 import { forStep, editLayout } from "./stepLayout";
 import { Endpoints } from "./Endpoints";
 import { ResultEditor } from "./ResultEditor";
@@ -23,6 +24,8 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
+  BookOpenCheck,
+  X,
   Clock,
   Upload,
   Download,
@@ -148,7 +151,12 @@ function App() {
     }
   }
   const [actionIndex, actionGo] = useState(0);
-  const [panelKey, choose] = useState(["", ""]);
+  const [panelKey, setPanelKey] = useState(["", ""]);
+  const [dismissed, dismiss] = useState(false);
+  function choose(key: string[]) {
+    setPanelKey(key);
+    dismiss(false);
+  }
   const [files, list] = useState<Record<string, string>>({}),
     [error, alert] = useState(""),
     [id, name] = useState(initial),
@@ -651,6 +659,7 @@ function App() {
     }
   }
   function go(i: number) {
+    choose(["", ""]);
     jump(i);
     actionGo(0);
     end(null);
@@ -658,9 +667,22 @@ function App() {
     document.querySelector("aside")?.scrollTo(0, 0);
   }
   function actionMove(n: number) {
+    choose(["", ""]);
     actionGo(n);
     select(["", ""]);
     document.querySelector("aside")?.scrollTo(0, 0);
+  }
+  const helpDevice =
+    device ||
+    (pin ? d.devices.find((x) => x.id === target.split(":")[0]) : undefined);
+  const topic = helpDevice?.id === panelKey[0] ? panelKey[1] : "";
+  const help =
+    !dismissed && helpDevice && topic
+      ? helpFor(helpDevice, topic, lang)
+      : undefined;
+  function inspect(id: string, key: string) {
+    select(["device", id]);
+    choose([id, key]);
   }
   const discard = () => !dirty || confirm(ui("Discard unsaved edits?"));
   const rows = (items: Wire[]) =>
@@ -1044,6 +1066,56 @@ function App() {
               </small>
             </div>
           )}
+          {helpDevice &&
+            (helpDevice.type === "esp" ||
+              (guide && model(helpDevice).panel)) && (
+              <div className="boardHelp">
+                <label>
+                  {ui(
+                    helpDevice.type === "esp"
+                      ? "Board reference"
+                      : "Control help",
+                  )}{" "}
+                  · {helpDevice.id}
+                  <select
+                    aria-label={ui(
+                      helpDevice.type === "esp"
+                        ? "Board reference"
+                        : "Control help",
+                    )}
+                    value={topic}
+                    onChange={(e) => inspect(helpDevice.id, e.target.value)}
+                  >
+                    <option value="">
+                      {ui(
+                        helpDevice.type === "esp"
+                          ? "Choose a button or pin"
+                          : "Click a control or choose one",
+                      )}
+                    </option>
+                    {helpDevice.type === "esp" ? (
+                      <>
+                        <option value="RST">RST</option>
+                        <option value="BOOT">BOOT</option>
+                        {model(helpDevice).pins.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.id} · {p.label} · {technical(p.signal)}
+                          </option>
+                        ))}
+                      </>
+                    ) : (
+                      Object.entries(model(helpDevice).panel!.controls).map(
+                        ([key, c]) => (
+                          <option key={key} value={key}>
+                            {technical(c.label)}
+                          </option>
+                        ),
+                      )
+                    )}
+                  </select>
+                </label>
+              </div>
+            )}
           {d.description && <p>{local(d.description)}</p>}
           {analysis.warnings.map((w, i) => (
             <div key={i} className="warn">
@@ -1088,6 +1160,7 @@ function App() {
                 index={index}
                 n={actionIndex}
                 go={actionMove}
+                choose={inspect}
               />
               {output && instrument && (
                 <ExpectedResult
@@ -1113,7 +1186,8 @@ function App() {
                       key={x.id}
                       d={x}
                       {...panelState(x, d, index, 0)}
-                      active={pin ? target.split(":")[1] : undefined}
+                      choose={(k) => inspect(x.id, k)}
+                      active={topic || (pin ? target.split(":")[1] : undefined)}
                     />
                   ))}
               <strong>
@@ -1531,6 +1605,33 @@ function App() {
           </p>
         </aside>
       </main>
+      {help && helpDevice && (
+        <div
+          className="controlHelp"
+          role="region"
+          aria-label={ui("Control help")}
+        >
+          <BookOpenCheck aria-hidden="true" />
+          <div aria-live="polite">
+            <strong>
+              {ui(model(helpDevice).name)} · {help.heading}
+            </strong>
+            <div>{help.text}</div>
+          </div>
+          {help.source && (
+            <a href={help.source} target="_blank" rel="noopener noreferrer">
+              {ui("Documentation ↗")}
+            </a>
+          )}
+          <button
+            aria-label={ui("Close")}
+            title={ui("Close")}
+            onClick={() => dismiss(true)}
+          >
+            <X />
+          </button>
+        </div>
+      )}
     </>
   );
 }

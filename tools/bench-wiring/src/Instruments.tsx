@@ -993,7 +993,9 @@ export function GuidePanel({
   index,
   n,
   go,
+  choose,
 }: {
+  choose: (id: string, key: string) => void;
   diagram: Diagram;
   index: number;
   n: number;
@@ -1036,6 +1038,7 @@ export function GuidePanel({
         d={d}
         {...s}
         active={a.control}
+        choose={(key) => choose(d.id, key)}
         full={a.focus === "panel"}
       />
     </div>

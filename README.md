@@ -40,11 +40,15 @@ Use **Previews** to open or delete a temporary diagram. **Save permanently** cre
 - Undo and redo use Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or the toolbar. Esc clears the selection. Delete removes selected items. Check the guide text and actual labels after every wiring change.
 - Use the top selector for existing files or a blank diagram. Import creates an unsaved copy. Save as creates a new file. Export downloads native JSON. A stale browser save is rejected if the disk revision changed. Keep diagrams local and trusted. The unauthenticated service publishes only on IPv4 loopback.
 
+## Control help
+
+Select a control, socket or board pin in Guide or Edit wiring to see its purpose below the diagram. You can also use the enlarged instrument panel or the selector in the sidebar. On the ESP32, RST and BOOT open help without adding wiring endpoints. The physical header pin J1.7 has a separate entry. The descriptions work offline in all four languages. Opening the linked manual requires internet access. Help only explains the real controls and never operates hardware.
+
 ## Instrument panels
 
 Try the [PeakTech P4390 pull-down check](http://localhost:8765/diagrams/peaktech-gpio5) and [RIGOL DHO814 compensation check](http://localhost:8765/diagrams/rigol-compensation). **Next** walks through each physical action. Toggle **Full panel** and **Magnify** without moving the wiring. In **Edit wiring**, click a control or choose one in the inspector to set its intended value. Edit ordered step actions in JSON. These illustrations never read or operate real instruments.
 
-Panel references include the [DHO814 front photo](https://www.rigolna.com/images/products/DHO800.jpg), [DHO800 user guide](https://www.rigol.com/dam/global/downloads/brochures/en/user-manual/oscilloscopes/DHO800_UserGuide_EN.pdf), [P4390 front photo](https://media.pt-cdn.de/production/public/media/eb/8e/0b/1614947889/4390_Front.jpg) and [P4390 manual](https://media.pt-cdn.de/production/public/media/2d/35/cc/1631104109/PeakTech_4390_09-2021_DE-EN.pdf). Screen layouts and the passive probe are schematic. Confirm markings, probe compatibility and menu choices on your own hardware.
+Panel references include the [DHO814 front photo](https://www.rigolna.com/images/products/DHO800.jpg), [DHO800 user guide](https://rigoltechnologies.com/wp-content/uploads/2026/07/DHO800_UserGuide_EN.pdf), [P4390 front photo](https://media.pt-cdn.de/production/public/media/eb/8e/0b/1614947889/4390_Front.jpg) and [P4390 manual](https://media.pt-cdn.de/production/public/media/2d/35/cc/1631104109/PeakTech_4390_09-2021_DE-EN.pdf). Screen layouts and the passive probe are schematic. Confirm markings, probe compatibility and menu choices on your own hardware.
 
 ### Expected results
 

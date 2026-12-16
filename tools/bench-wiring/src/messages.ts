@@ -415,4 +415,8 @@ export const messages:Record<string,[string,string,string]>={
   "uart": ["активность UART", "UART-Aktivität", "actividad UART"],
   "custom": ["по точкам", "Stützpunkte", "por puntos"],
   "＋ New step": ["＋ Новый шаг", "＋ Neuer Schritt", "＋ Nuevo paso"],
+  "Board reference": ["Справка по плате", "Platinenhilfe", "Ayuda de la placa"],
+  "Choose a button or pin": ["Выберите кнопку или вывод", "Taste oder Pin wählen", "Elige un botón o pin"],
+  "Control help": ["Справка по выбранному элементу", "Bedienhilfe", "Ayuda del control"],
+  "Documentation ↗": ["Документация ↗", "Dokumentation ↗", "Documentación ↗"],
 }

@@ -959,3 +959,70 @@ footer {
   border-top: 1px solid #dde6ec;
   padding-top: 9px;
 }
+.boardHelp label {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 13px;
+  font-weight: 600;
+  color: #056557;
+  margin: 0 0 12px;
+}
+.boardHelp select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.controlHelp {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  color: #243b4c;
+  background: #f0faf8;
+  border-top: 2px solid #259c88;
+  padding: 13px 20px;
+  max-height: 30dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.controlHelp > svg,
+.controlHelp strong,
+.controlHelp a {
+  color: #056557;
+}
+.controlHelp strong {
+  margin-bottom: 3px;
+}
+.controlHelp a {
+  font-size: 13px;
+  font-weight: 600;
+}
+.controlHelp button {
+  border: 0;
+  background: transparent;
+  padding: 6px;
+}
+.controlHelp button:hover {
+  background: #d7eeea;
+}
+.controlHelp button svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 850px) {
+  .controlHelp {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .controlHelp > svg {
+    display: none;
+  }
+  .controlHelp button {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}

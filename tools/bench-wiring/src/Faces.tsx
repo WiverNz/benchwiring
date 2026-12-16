@@ -1,6 +1,6 @@
 import { local, ui, technical, num } from "./i18n.ts";
 import { model, type Device } from "./model.ts";
-export function Face({ d }: { d: Device }) {
+export function Face({ d, active }: { d: Device; active?: string }) {
   const { w, h, name, pins } = model(d);
   const box = (fill: string, r = 10) => (
     <rect
@@ -76,6 +76,20 @@ export function Face({ d }: { d: Device }) {
                 fill="#bec3c4"
               />
               <circle cx={x} cy="373" r="11" fill="#151a20" />
+              <rect
+                x={x - 21}
+                y="329"
+                width="42"
+                height="67"
+                rx="6"
+                fill="transparent"
+                data-control={i ? "RST" : "BOOT"}
+                data-device={d.id}
+                stroke={active === (i ? "RST" : "BOOT") ? "#ff962b" : "none"}
+                strokeWidth={4}
+              >
+                <title>{i ? "RST" : "BOOT"}</title>
+              </rect>
             </g>
           ))}
           {pins.slice(0, 30).map((p) => (
