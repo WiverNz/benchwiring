@@ -37,7 +37,7 @@ import { createRoot } from "react-dom/client";
 import {
   Activity,
   BookOpenCheck,
-  X,
+  Move,
   Clock,
   Upload,
   Download,
@@ -189,12 +189,7 @@ function App() {
     }
   }
   const [actionIndex, actionGo] = useState(0);
-  const [panelKey, setPanelKey] = useState(["", ""]);
-  const [dismissed, dismiss] = useState(false);
-  function choose(key: string[]) {
-    setPanelKey(key);
-    dismiss(false);
-  }
+  const [panelKey, choose] = useState(["", ""]);
   const [files, list] = useState<Record<string, string>>({}),
     [error, alert] = useState(""),
     [id, name] = useState(initial),
@@ -944,11 +939,44 @@ function App() {
   const helpDevice =
     device ||
     (pin ? d.devices.find((x) => x.id === target.split(":")[0]) : undefined);
-  const topic = helpDevice?.id === panelKey[0] ? panelKey[1] : "";
+  const topic = pin
+    ? target.split(":")[1]
+    : helpDevice?.id === panelKey[0]
+      ? panelKey[1]
+      : "";
   const help =
-    !dismissed && helpDevice && topic
-      ? helpFor(helpDevice, topic, lang)
-      : undefined;
+    helpDevice && topic ? helpFor(helpDevice, topic, lang) : undefined;
+  function helpMessage() {
+    if (!guide) {
+      if (reconnect)
+        return ui(
+          reconnect === "from" ? "Select new from pin" : "Select new to pin",
+        );
+      if (tool === "wire")
+        return !pin
+          ? ui("Pick the first contact")
+          : ui(
+              editing
+                ? "Pick another contact"
+                : "Pick a contact or click empty space for a loose end",
+            );
+      if (tool === "endpoint") return ui("Drag a wire end to a contact");
+      if (tool !== "select")
+        return ui("Click to place {0}", ui(catalog[tool].name));
+      if (wire)
+        return ui(
+          "Drag white handles to move ends or bends. Drag teal dots to insert bends. Double-click a bend to remove it.",
+        );
+    }
+    return (
+      help?.text ||
+      (pin
+        ? technical(pin.signal)
+        : ui(
+            "Select a pin, hole or instrument control to see its function here.",
+          ))
+    );
+  }
   function inspect(id: string, key: string) {
     select(["device", id]);
     choose([id, key]);
@@ -1052,7 +1080,11 @@ function App() {
             })}
           </optgroup>
         </select>
-        <button onClick={manage}>
+        <button
+          title={ui("Previews")}
+          aria-label={ui("Previews")}
+          onClick={manage}
+        >
           <Clock />
           {ui("Previews")}
         </button>
@@ -1080,11 +1112,17 @@ function App() {
               }
           }}
         />
-        <button onClick={() => input.current?.click()}>
+        <button
+          title={ui("Import")}
+          aria-label={ui("Import")}
+          onClick={() => input.current?.click()}
+        >
           <Upload />
           {ui("Import")}
         </button>
         <button
+          title={ui("Export")}
+          aria-label={ui("Export")}
           onClick={() => {
             const missing = translationError(base, fresh.current);
             if (missing) return alert(missing);
@@ -1250,10 +1288,15 @@ function App() {
       <main style={{ "--panel": panel + "px" } as React.CSSProperties}>
         <section>
           <nav>
-            <h2>{local(d.title)}</h2>
+            <h2 title={local(d.title)}>{local(d.title)}</h2>
             {!isCurrent && !!base.devices.length && (
-              <button className="promote" onClick={confirmPromotion}>
-                ◉ {ui("Set as current state")}
+              <button
+                className="promote"
+                title={ui("Set as current state")}
+                aria-label={ui("Set as current state")}
+                onClick={confirmPromotion}
+              >
+                ◉ <span>{ui("Set as current state")}</span>
               </button>
             )}
             <div className="tabs">
@@ -1289,6 +1332,8 @@ function App() {
           {!guide && (
             <div className="tools">
               <button
+                title={ui("Select / Move")}
+                aria-label={ui("Select / Move")}
                 className={tool === "select" && !library ? "activeTool" : ""}
                 onClick={() => startTool()}
               >
@@ -1296,6 +1341,8 @@ function App() {
                 {ui("Select / Move")}
               </button>
               <button
+                title={ui("Add component")}
+                aria-label={ui("Add component")}
                 className={library ? "activeTool" : ""}
                 onClick={() => {
                   startTool();
@@ -1307,6 +1354,8 @@ function App() {
                 {ui("Add component")}
               </button>
               <button
+                title={ui("Add wire")}
+                aria-label={ui("Add wire")}
                 className={tool === "wire" ? "activeTool" : ""}
                 onClick={() => startTool("wire")}
               >
@@ -1314,13 +1363,15 @@ function App() {
                 {ui("Add wire")}
               </button>
               <button
+                title={ui("Move endpoint")}
+                aria-label={ui("Move endpoint")}
                 className={tool === "endpoint" ? "activeTool" : ""}
                 onClick={() => {
                   startTool("endpoint");
                   if (wire) select(["wire", wire.id]);
                 }}
               >
-                <MousePointer2 />
+                <Move />
                 {ui("Move endpoint")}
               </button>
               {tool === "wire" && (
@@ -1343,6 +1394,8 @@ function App() {
                 </>
               )}
               <button
+                title={ui("Add resistor")}
+                aria-label={ui("Add resistor")}
                 className={tool === "resistor" ? "activeTool" : ""}
                 onClick={() => {
                   setShared(true);
@@ -1353,6 +1406,8 @@ function App() {
                 {ui("Add resistor")}
               </button>
               <button
+                title={ui("Add probe")}
+                aria-label={ui("Add probe")}
                 className={tool === "probe" ? "activeTool" : ""}
                 onClick={() => {
                   setShared(true);
@@ -1363,6 +1418,7 @@ function App() {
                 {ui("Add probe")}
               </button>
               <button
+                aria-label={ui("Duplicate")}
                 disabled={!device || !!editing || device.type === "unknown"}
                 title={ui("Duplicate")}
                 onClick={() => {
@@ -1381,6 +1437,7 @@ function App() {
                 {ui("Duplicate")}
               </button>
               <button
+                aria-label={ui("Fit")}
                 title={ui("Fit to view")}
                 onClick={() => fitNow((n) => n + 1)}
               >
@@ -1402,6 +1459,8 @@ function App() {
                 <Redo2 />
               </button>
               <button
+                title={ui("Rotate")}
+                aria-label={ui("Rotate")}
                 disabled={!device}
                 onClick={() => {
                   if (device)
@@ -1428,38 +1487,11 @@ function App() {
               >
                 <Trash2 />
               </button>
-              <span className="instruction">
-                {tool === "wire" ? (
-                  pin ? (
-                    label(target) +
-                    " → " +
-                    ui(
-                      editing
-                        ? "Pick another contact"
-                        : "Pick a contact or click empty space for a loose end",
-                    )
-                  ) : (
-                    ui("Pick the first contact")
-                  )
-                ) : tool === "endpoint" ? (
-                  ui("Drag a wire end to a contact")
-                ) : tool !== "select" ? (
-                  ui("Click to place {0}", ui(catalog[tool].name))
-                ) : (
-                  <>
-                    {editing ? ui("Step") + " " + (index + 1) + " · " : ""}
-                    {reconnect
-                      ? ui(
-                          reconnect === "from"
-                            ? "Select new from pin"
-                            : "Select new to pin",
-                        )
-                      : pin
-                        ? label(target)
-                        : target || ui("Select a component")}
-                  </>
-                )}
-              </span>
+              {editing && (
+                <span className="instruction">
+                  {ui("Step")} {index + 1}
+                </span>
+              )}
             </div>
           )}
           <div className="workspace">
@@ -2245,33 +2277,36 @@ function App() {
           </p>
         </aside>
       </main>
-      {help && helpDevice && (
+      <div
+        className="controlHelp"
+        role="region"
+        aria-live="polite"
+        aria-atomic="true"
+        aria-label={ui("Control help")}
+      >
+        <BookOpenCheck aria-hidden="true" />
         <div
-          className="controlHelp"
-          role="region"
-          aria-label={ui("Control help")}
+          className="helpText"
+          key={lang + "-" + target + "-" + topic + "-" + tool}
         >
-          <BookOpenCheck aria-hidden="true" />
-          <div aria-live="polite">
+          <div>
             <strong>
-              {ui(model(helpDevice).name)} · {help.heading}
+              {helpDevice
+                ? ui(model(helpDevice).name)
+                : wire
+                  ? label(wire.from) + " → " + label(wire.to)
+                  : ui("Control help")}
+              {help ? " · " + help.heading : pin ? " · " + label(target) : ""}
             </strong>
-            <div>{help.text}</div>
+            {helpMessage()}
           </div>
-          {help.source && (
-            <a href={help.source} target="_blank" rel="noopener noreferrer">
-              {ui("Documentation ↗")}
-            </a>
-          )}
-          <button
-            aria-label={ui("Close")}
-            title={ui("Close")}
-            onClick={() => dismiss(true)}
-          >
-            <X />
-          </button>
         </div>
-      )}
+        {help?.source && (
+          <a href={help.source} target="_blank" rel="noopener noreferrer">
+            {ui("Documentation ↗")}
+          </a>
+        )}
+      </div>
     </>
   );
 }

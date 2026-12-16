@@ -1,5 +1,6 @@
 // English keys followed by Russian, German and Spanish. Physical panel markings stay verbatim.
 export const messages:Record<string,[string,string,string]>={
+  "Select a pin, hole or instrument control to see its function here.": ["Выберите контакт, отверстие платы или кнопку прибора, чтобы увидеть подсказку.", "Pin, Steckloch oder Bedienelement auswählen, um seine Funktion anzuzeigen.", "Selecciona un pin, un orificio o un control del instrumento para ver su función."],
   "Release to detach": ["Отпустите, чтобы отсоединить", "Zum Lösen loslassen", "Suelta para desconectar"],
   "Release to insert": ["Отпустите, чтобы вставить", "Zum Einstecken loslassen", "Suelta para insertar"],
   "Drop on a contact": ["Перетащите на контакт", "Auf Kontakt ablegen", "Suelta sobre un contacto"],
