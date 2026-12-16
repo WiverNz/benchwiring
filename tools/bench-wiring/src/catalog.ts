@@ -276,18 +276,27 @@ moduleDef(
   ],
   "https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts",
 );
-moduleDef(
-  "sh1106",
-  "SH1106 OLED",
-  [
-    ["VCC", "Verify rating"],
-    ["GND", "Return", 0],
-    ["SDA", "I²C data"],
-    ["SCL", "I²C clock"],
+// Reference artwork only. The controller does not define a breakout footprint.
+catalog.sh1106 = {
+  name: "SH1106 OLED",
+  w: 224,
+  h: 212,
+  pins: [
+    p("VCC", 88, 10, "Verify rating"),
+    p("GND", 104, 10, "Return", "GND", { volts: 0 }),
+    p("SCL", 120, 10, "I²C clock", "SCK"),
+    p("SDA", 136, 10, "I²C data"),
   ],
-  undefined,
-  "Unverified PCB. Read labels and check supply and pull-ups.",
-);
+  url: "https://www.ktron.in/wp-content/uploads/2024/08/1.3-Inch-I2C-IIC-Blue-1.pdf",
+  note: "Unverified PCB. Read labels and check supply and pull-ups.",
+};
+catalog.loose = {
+  name: "Loose end",
+  w: 18,
+  h: 46,
+  pins: [p("test", 9, 5, "Open contact")],
+};
+
 for (const [key, name, v] of [
   ["dc12", "Seeed 110061506", 12],
   ["dc595", "GlobTek TR9CB3000LCP-N", 5.95],

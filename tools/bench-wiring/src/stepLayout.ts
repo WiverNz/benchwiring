@@ -6,12 +6,16 @@ export const deviceKeys = [
   "y",
   "rotation",
   "mount",
+  "carrier",
+  "evidence",
+  "connector",
+  "leadHoles",
   "splitRails",
   "ratio",
   "ohms",
   "settings",
 ] as const;
-export const wireKeys = ["from", "to", "color", "via"] as const;
+export const wireKeys = ["from", "to", "color", "via", "evidence"] as const;
 type Change<T extends { id: string }, K extends keyof T> = { id: string } & {
   [P in K]?: T[P] | null;
 };

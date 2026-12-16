@@ -653,8 +653,17 @@ function Probe({ ratio }: { ratio: string }) {
         fill="none"
       />
       <path
-        d="M8 16h18v16H8ZM140 21h34l14 3-14 3h-34ZM134 54h18l7 4-7 4h-18Z"
+        d="M8 16h18v16H8ZM140 21h34l14 3-14 3h-34ZM132 52H154L159 55L145 58L159 61L154 64H132Z"
         fill="#bac5cc"
+      />
+      <rect
+        x="121"
+        y="51"
+        width="18"
+        height="14"
+        rx="3"
+        fill="#374a5a"
+        stroke="#899eae"
       />
       <path d="M34 12H145L166 24 145 36H34Z" fill="#455564" />
       <rect x="140" y="6" width="6" height="37" rx="2" fill="#a5b4bc" />

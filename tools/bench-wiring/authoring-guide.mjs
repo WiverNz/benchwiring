@@ -84,7 +84,7 @@ else
     "Authoring guide out of date. Review schema, mounting and catalog, then run node authoring-guide.mjs --write",
   );
 const examples = [...doc.matchAll(/^```json\n([\s\S]*?)\n```$/gm)];
-assert(examples.length >= 6, "Expected all six standalone diagrams");
+assert(examples.length >= 7, "Expected all seven standalone diagrams");
 for (const [, body] of examples) {
   const raw = JSON.parse(body);
   const d = checked(importFile(raw));
@@ -118,7 +118,12 @@ for (const [, body] of examples) {
     const { warnings, net } = analyze(d, step);
     assert.deepEqual(
       warnings,
-      d.warnings,
+      [
+        ...d.warnings,
+        ...d.devices
+          .filter((x) => x.type === "sh1106")
+          .map((x) => x.id + " · " + catalog.sh1106.note),
+      ],
       resolveText(d.title) + " / " + resolveText(step?.title || "circuit"),
     );
     if (d.devices.some((x) => x.type === "esp" && x.id === "esp"))

@@ -4,7 +4,13 @@ import { units, waves, states } from "./src/outputs.ts";
 import Ajv from "ajv";
 import { catalog } from "./src/catalog.ts";
 import { panels } from "./src/controls.ts";
-import { kinds, modes, validate } from "./src/model.ts";
+import {
+  kinds,
+  modes,
+  validate,
+  evidenceLevels,
+  connectors,
+} from "./src/model.ts";
 import { footprint, scale } from "./src/layout.ts";
 
 const text = { type: "string", minLength: 1 },
@@ -28,12 +34,20 @@ const value = (spec) =>
 const controls = Object.values(panels).flatMap((panel) =>
   Object.keys(panel.controls),
 );
+const evidence = {
+  enum: evidenceLevels,
+  description:
+    "Electrical continuity excludes observed and inferred links, loose ends and unmarked current-state contacts. Verified is an explicit author assertion.",
+};
 export const devices = Object.fromEntries(
   Object.entries(catalog).map(([type, m]) => [
     type,
     {
       ...m,
       scale: scale({ type }),
+      ...(type === "loose" ? { connectors, conductive: false } : {}),
+      ...(type === "sh1106" ? { visualCarrier: "bb830" } : {}),
+      ...(type === "resistor" ? { leadHoles: true } : {}),
       mountPins: footprint({ type }).map((p) => p.id),
       ...(type === "meter" ? { modes } : {}),
     },
@@ -52,6 +66,18 @@ const device = object(
     y: number,
     rotation: { enum: [0, 90, 180, 270] },
     mount: id,
+    carrier: {
+      ...id,
+      description: "Visual BB830 parent only, no electrical contacts.",
+    },
+    connector: { enum: connectors },
+    evidence,
+    leadHoles: {
+      ...pair({ enum: catalog.bb830.pins.map((p) => p.id) }),
+      uniqueItems: true,
+      description:
+        "Exact BB830 hole IDs for leads 1 and 2, independent of body coordinates.",
+    },
     splitRails: bool,
     ratio: { enum: [1, 10] },
     ohms: { ...number, minimum: 0 },
@@ -63,6 +89,22 @@ const device = object(
   ["id", "type", "x", "y"],
 );
 device.allOf = [
+  {
+    if: { required: ["carrier"] },
+    then: { properties: { type: { const: "sh1106" } } },
+  },
+  {
+    if: { required: ["evidence"] },
+    then: { properties: { type: { enum: mountable } } },
+  },
+  {
+    if: { required: ["connector"] },
+    then: { properties: { type: { const: "loose" } } },
+  },
+  {
+    if: { required: ["leadHoles"] },
+    then: { required: ["mount"], properties: { type: { const: "resistor" } } },
+  },
   {
     if: { properties: { type: { const: "unknown" } } },
     then: { required: ["part", "ports"] },
@@ -93,6 +135,7 @@ const wire = object(
   {
     id,
     label: localized,
+    evidence,
     from: pin,
     to: pin,
     color: { ...text, pattern: "^#[0-9a-fA-F]{6}$" },

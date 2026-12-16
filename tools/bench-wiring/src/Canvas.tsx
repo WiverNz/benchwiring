@@ -3,8 +3,23 @@ import { Instrument, panelState } from "./Instruments";
 import type { Step } from "./model.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Minus, Plus, Scan, RotateCcw } from "lucide-react";
-import { model, endpoint, analyze, type Diagram, type Wire } from "./model.ts";
-import { coords, place, position, scale, center } from "./layout.ts";
+import {
+  model,
+  endpoint,
+  analyze,
+  rewire,
+  looseEnd,
+  type Diagram,
+  type Wire,
+} from "./model.ts";
+import {
+  coords,
+  physicalPins,
+  place,
+  position,
+  scale,
+  center,
+} from "./layout.ts";
 import { Face } from "./Faces";
 type Props = {
   d: Diagram;
@@ -247,7 +262,7 @@ export default function Canvas({
             if (pin && pin.id !== wire.from && pin.id !== wire.to)
               edit({
                 wires: d.wires.map((w) =>
-                  w === wire ? { ...w, [a.t]: pin.id } : w,
+                  w === wire ? rewire(w, a.t, pin.id) : w,
                 ),
               });
           } else if (preview) edit(preview);
@@ -282,6 +297,7 @@ export default function Canvas({
             )
             .map((x) => {
               const m = model(x),
+                contacts = physicalPins(x, scene.devices),
                 bb = x.type === "bb830",
                 post = x.type === "post",
                 sel = x.id === selected;
@@ -297,7 +313,7 @@ export default function Canvas({
                   (a) => a.type === "post" && a.x === x.x - 16 && a.y === x.y,
                 );
               const name =
-                local(x.label) ||
+                (local(x.label).length <= 32 ? local(x.label) : "") ||
                 (x.type === "resistor"
                   ? x.id +
                     " · " +
@@ -311,6 +327,10 @@ export default function Canvas({
                     : ui(m.name));
               return (
                 <g key={x.id} data-t="device" data-id={x.id}>
+                  <title>
+                    {local(x.label) || name} · {x.id}{" "}
+                    {x.evidence && ui(x.evidence)} {local(x.description)}
+                  </title>
                   <g
                     transform={`translate(${cx} ${cy}) rotate(${x.rotation || 0}) scale(${scale(x)}) translate(${-m.w / 2} ${-m.h / 2})`}
                   >
@@ -341,7 +361,11 @@ export default function Canvas({
                         />
                       </g>
                     ) : (
-                      <Face d={x} active={sel ? selectedControl : undefined} />
+                      <Face
+                        d={x}
+                        contacts={contacts}
+                        active={sel ? selectedControl : undefined}
+                      />
                     )}
                     {sel && (
                       <rect
@@ -356,8 +380,12 @@ export default function Canvas({
                         rx="6"
                       />
                     )}
-                    {m.pins.map((p) => {
+                    {contacts.map((p) => {
                       const k = endpoint(x, p),
+                        small =
+                          bb ||
+                          post ||
+                          ["loose", "sh1106", "resistor"].includes(x.type),
                         c = colors.get(k),
                         light = hit(k) || active.has(net(k));
                       if (m.panel)
@@ -370,10 +398,22 @@ export default function Canvas({
                             cy={p.y}
                             r={["COMP", "GND"].includes(p.id) ? 5 : 9}
                             fill="transparent"
-                            stroke={hit(k) ? "#00f9b5" : "none"}
+                            stroke={
+                              hit(k)
+                                ? "#00f9b5"
+                                : x.type === "probe" && p.id !== "BNC" && !c
+                                  ? "#ffbf57"
+                                  : "none"
+                            }
+                            strokeDasharray={hit(k) ? undefined : "3 3"}
                             strokeWidth={2}
                           >
-                            <title>{describe(k)}</title>
+                            <title>
+                              {describe(k)}{" "}
+                              {x.type === "probe" && p.id !== "BNC" && !c
+                                ? ui("Loose end")
+                                : ""}
+                            </title>
                           </circle>
                         );
                       return (
@@ -386,27 +426,30 @@ export default function Canvas({
                           <title>{describe(k)}</title>
                           {(light || c) && (
                             <circle
-                              r={bb || post ? 7 : 10}
+                              r={small ? 7 : 10}
                               fill={hit(k) ? "#00f9b5" : c || "#ffb842"}
                               stroke={light ? "#0c6171" : "white"}
                               strokeWidth="1.5"
                             />
                           )}
                           <circle
-                            r={bb ? 3.7 : post ? 4 : 6}
+                            r={small ? 3.7 : 6}
                             fill={c || "#162836"}
                             stroke={c ? "white" : bb ? "#879aa8" : "#ffd57b"}
                             strokeWidth="1.8"
                           />
-                          <circle
-                            r={bb ? 7.8 : post ? 6 : 11}
-                            fill="transparent"
-                          />
+                          <circle r={small ? 7.8 : 11} fill="transparent" />
                         </g>
                       );
                     })}
                   </g>
-                  {x.type !== "probe" &&
+                  {!["probe", "loose", "sh1106"].includes(x.type) &&
+                    !(post && !x.mount) &&
+                    !(
+                      x.type === "resistor" &&
+                      x.label &&
+                      local(x.label).length > 32
+                    ) &&
                     !(seated && x.type === "esp" && cx - board.x < 330) && (
                       <text
                         pointerEvents={seated ? "none" : undefined}
@@ -448,6 +491,27 @@ export default function Canvas({
               points.get(w.to)!,
             ];
             const path = "M" + pts.join(" L");
+            const open = looseEnd(scene, w);
+            const status =
+              w.evidence ||
+              (scene.kind === "current-state" ? "unverified" : "");
+            const [a, b] = pts
+              .slice(1)
+              .map((pt, i) => [pts[i], pt])
+              .reduce((best, pair) =>
+                lengthOf(pair) > lengthOf(best) ? pair : best,
+              );
+            function lengthOf([[x, y], [u, v]]: number[][]) {
+              return Math.hypot(u - x, v - y);
+            }
+            const detail = [
+              w.from + " → " + w.to,
+              status && ui(status),
+              open && ui("Loose end"),
+              local(w.label),
+            ]
+              .filter(Boolean)
+              .join(" · ");
             return (
               <g
                 key={w.id}
@@ -464,22 +528,55 @@ export default function Canvas({
                       : 1
                 }
               >
-                <title>
-                  {w.from} → {w.to} {local(w.label)}
-                </title>
+                <title>{detail}</title>
                 <path d={path} stroke="transparent" strokeWidth="11" />
                 <path
                   d={path}
                   stroke={
                     hit(w.from)
                       ? "#44f5cc"
-                      : w.color === "#161c27"
+                      : ["#161c27", "#1f2937", "#000000"].includes(
+                            w.color.toLowerCase(),
+                          )
                         ? "#a0afc4"
                         : "#0a1422"
                   }
                   strokeWidth={hit(w.from) || action?.wire === w.id ? 10 : 7}
                 />
                 <path d={path} stroke={w.color} strokeWidth="5" />
+                {(status || open) && (
+                  <g
+                    transform={`translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2})`}
+                    data-evidence={status || "open"}
+                  >
+                    <circle
+                      r="9"
+                      fill="#112234"
+                      stroke={status === "verified" ? "#48e2bb" : "#ffc463"}
+                      strokeWidth="2"
+                    />
+                    {status === "observed" ? (
+                      <>
+                        <path
+                          d="M-6 0Q0 -8 6 0Q0 8 -6 0Z"
+                          stroke="#ffdb83"
+                          strokeWidth="1.4"
+                        />
+                        <circle r="2" fill="#ffdb83" />
+                      </>
+                    ) : (
+                      <text
+                        textAnchor="middle"
+                        y="5"
+                        fill={status === "verified" ? "#48e2bb" : "#ffdb83"}
+                        fontSize="14"
+                        fontWeight="bold"
+                      >
+                        {status === "verified" ? "✓" : "?"}
+                      </text>
+                    )}
+                  </g>
+                )}
                 {w.kind === "lead" && (
                   <path
                     d={path}

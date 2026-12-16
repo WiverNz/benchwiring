@@ -19,7 +19,26 @@ export const modes = [
   "frequency",
 ] as const;
 export type Mode = (typeof modes)[number];
+export const evidenceLevels = [
+  "unverified",
+  "inferred",
+  "observed",
+  "verified",
+] as const;
+export const connectors = [
+  "unknown",
+  "socket",
+  "pin",
+  "bare",
+  "tip",
+  "clip",
+] as const;
+export type Evidence = (typeof evidenceLevels)[number];
 export type Device = {
+  evidence?: Evidence;
+  carrier?: string;
+  connector?: (typeof connectors)[number];
+  leadHoles?: [string, string];
   label?: LocalText;
   description?: LocalText;
   settings?: Settings;
@@ -37,6 +56,7 @@ export type Device = {
   ports?: string[];
 };
 export type Wire = {
+  evidence?: Evidence;
   id: string;
   label?: LocalText;
   from: string;
@@ -105,6 +125,39 @@ function check(value: unknown, message: string): asserts value {
 const string = (v: unknown) => typeof v === "string" && v.length > 0;
 const id = (v: string) => string(v) && /^[\w.-]+$/.test(v);
 const power = (v: string) => v === "off" || v === "on";
+// Carry the conservative default over when a snapshot becomes a procedure.
+export function asProcedure(d: Diagram): Diagram {
+  if (d.kind !== "current-state") return d;
+  return {
+    ...d,
+    devices: d.devices.map((x) =>
+      x.mount && !x.evidence ? { ...x, evidence: "unverified" } : x,
+    ),
+    wires: d.wires.map((w) =>
+      w.evidence ? w : { ...w, evidence: "unverified" },
+    ),
+  };
+}
+// Existing procedures describe proposed circuit topology. A bench inventory
+// without evidence cannot establish electrical continuity.
+export function conducts(d: Diagram, connection: Device | Wire) {
+  return (
+    connection.evidence === "verified" ||
+    (!connection.evidence && d.kind !== "current-state")
+  );
+}
+export function looseEnd(d: Diagram, w: Wire) {
+  return d.devices.some(
+    (x) => x.type === "loose" && [w.from, w.to].includes(x.id + ":test"),
+  );
+}
+export function rewire(w: Wire, side: string, key: string) {
+  return {
+    ...w,
+    [side]: key,
+    evidence: w.evidence ? ("inferred" as const) : undefined,
+  };
+}
 export function validate(d: Diagram) {
   check(
     d?.version === 1 &&
@@ -157,6 +210,22 @@ export function validate(d: Diagram) {
     else check(Object.hasOwn(catalog, x.type), "Unknown device " + x.type);
     check(
       (x.rotation === undefined || [0, 90, 180, 270].includes(x.rotation)) &&
+        (x.evidence === undefined ||
+          (footprint(x).length && evidenceLevels.includes(x.evidence))) &&
+        (x.carrier === undefined ||
+          (x.type === "sh1106" &&
+            d.devices.some((b) => b.type === "bb830" && b.id === x.carrier))) &&
+        (x.connector === undefined ||
+          (x.type === "loose" && connectors.includes(x.connector))) &&
+        (x.leadHoles === undefined ||
+          (x.type === "resistor" &&
+            x.mount &&
+            Array.isArray(x.leadHoles) &&
+            x.leadHoles.length === 2 &&
+            x.leadHoles[0] !== x.leadHoles[1] &&
+            x.leadHoles.every((h) =>
+              catalog.bb830.pins.some((p) => p.id === h),
+            ))) &&
         (x.splitRails === undefined || typeof x.splitRails === "boolean") &&
         (x.mount === undefined ||
           (footprint(x).length &&
@@ -202,6 +271,8 @@ export function validate(d: Diagram) {
     check(
       id(w.id) &&
         (w.label === undefined || isText(w.label)) &&
+        (w.evidence === undefined || evidenceLevels.includes(w.evidence)) &&
+        !(w.evidence === "verified" && looseEnd(d, w)) &&
         !wires.has(w.id) &&
         pins.has(w.from) &&
         pins.has(w.to) &&
@@ -466,7 +537,7 @@ export function analyze(base: Diagram, s?: Step) {
       if (occupied.has(hole)) warnings.add(hole + " occupied twice.");
       occupied.add(hole);
       mounts.set(pin, hole);
-      join(pin, hole);
+      if (conducts(d, x)) join(pin, hole);
     }
   }
   if (d.devices.some((x) => x.type === "bb830"))
@@ -481,7 +552,7 @@ export function analyze(base: Diagram, s?: Step) {
         warnings.add(x.id + " disconnected from breadboard.");
     }
   for (const x of d.devices) if (x.type === "scope") join(x.id + ":GND", "#PE");
-  const wires = visible(d, s);
+  const wires = visible(d, s).filter((w) => conducts(d, w) && !looseEnd(d, w));
   const usedHoles = new Set(occupied);
   for (const w of wires) {
     for (const k of [w.from, w.to]) {

@@ -1,21 +1,240 @@
 {
+  "kind": "current-state",
   "version": 1,
   "title": {
-    "en": "Current bench state",
-    "ru": "Текущее состояние стенда",
-    "de": "Aktueller Prüfstand",
-    "es": "Estado actual del banco"
+    "en": "Rhizo Edge bench - photo inventory, 16 Dec 2026",
+    "ru": "Стенд Rhizo Edge - состояние по фото, 16 декабря 2026"
+  },
+  "description": {
+    "en": "Partial photo-based snapshot. Shows visible devices and positively identifiable BNC/USB plug connections. Breadboard wiring, OLED jumper ends, resistor terminations and oscilloscope probe tips/ground clips are not verified; they are intentionally not asserted as electrical nets.",
+    "ru": "Неполная схема по фотографиям. Показаны видимые устройства и однозначно различимые подключения BNC/USB. Соединения breadboard, вторые концы проводов OLED, контакты резистора, наконечники и зажимы земли щупов не проверены и намеренно не записаны как электрические цепи."
   },
   "verification": {
-    "en": "Unverified · check on the bench",
-    "ru": "Не проверено · сверьте на стенде",
-    "de": "Ungeprüft · am Prüfstand kontrollieren",
-    "es": "Sin verificar · comprueba en el banco"
+    "en": "PHOTO OBSERVATION ONLY - PARTIAL, NO ELECTRICAL VERIFICATION",
+    "ru": "ТОЛЬКО НАБЛЮДЕНИЕ ПО ФОТО - ЧАСТИЧНО, ЭЛЕКТРИЧЕСКИ НЕ ПРОВЕРЕНО"
   },
   "power": "off",
-  "devices": [],
+  "reviewRequired": true,
+  "warnings": [
+    {
+      "en": "The ESP32 Micro-USB plug is visibly inserted, but the power source and live voltage cannot be determined from photographs. The off flag is a safe editing default, NOT evidence that the hardware is de-energized. Unplug USB and verify absence of voltage before resistance/continuity measurements.",
+      "ru": "Штекер Micro-USB физически вставлен в ESP32, но источник питания и наличие напряжения по фото не определяются. Поле off - безопасное значение для редактирования, НЕ доказательство отсутствия питания. Перед измерением сопротивления или прозвонкой отключите USB и убедитесь в отсутствии напряжения."
+    },
+    {
+      "en": "The purple, green, blue, grey, black and OLED jumper wires are visible, but their exact breadboard holes and/or far endpoints cannot be reliably read. No physical GPIO5-to-GND net, 3V3 net or OLED bus is asserted. Do not use this partial file as a verified basis for powering the assembly.",
+      "ru": "На фото видны фиолетовый, зелёный, синий, серый, чёрный провода и перемычки OLED, но точные отверстия breadboard и/или вторые концы определить надёжно нельзя. Электрические цепи GPIO5-GND, 3V3 и OLED здесь не утверждаются. Не используйте этот неполный файл как подтверждение готовности стенда к включению."
+    },
+    {
+      "en": "A loose, horizontally positioned resistor is visible around columns 20-26. Its value is provisionally 10 kOhm based on previous bench context; the actual lead connections and GPIO5 pull-down continuity are UNVERIFIED. The resistor is shown loose, not electrically mounted.",
+      "ru": "Около колонок 20-26 виден горизонтально расположенный резистор. Номинал 10 кОм указан предварительно по предыдущим сведениям; контакты выводов и подтяжка GPIO5 к GND НЕ ПРОВЕРЕНЫ. Резистор показан без электрического монтажа на breadboard."
+    },
+    {
+      "en": "CH1 and CH2 BNC plugs are visible on the DHO814. Both probe tips appear away from the board; neither tip nor either protective-earth ground clip is proven connected to a specific ESP32 pin or GND. Do not assume a safe scope ground path.",
+      "ru": "На DHO814 видны подключённые BNC-разъёмы CH1 и CH2. Наконечники щупов, по-видимому, лежат отдельно от платы; ни один наконечник и ни один зажим защитного заземления не подтверждён как подключённый к конкретному контакту ESP32 или GND. Безопасное соединение земли осциллографа не установлено."
+    },
+    {
+      "en": "Four colored leads are visibly attached to the OLED header labeled VCC, GND, SCK, SDA (SCK corresponds to the catalog SCL function), but the other ends cannot be verified. No sensor, RS485 adapter, pump or multimeter is visible in the photographed assembly.",
+      "ru": "На разъёме OLED VCC, GND, SCK, SDA видны четыре цветных провода (SCK соответствует функции SCL в каталоге), но их вторые концы не определены. Датчик, RS485-адаптер, насос и мультиметр на фотографиях не видны."
+    },
+    {
+      "en": "BB830 mounting geometry is an approximate visual reconstruction from the photographs; physical hole occupancy and exact ESP board column placement must be checked before interpreting any pin-to-hole connections.",
+      "ru": "Геометрия установки ESP32 на BB830 приблизительно восстановлена по фотографиям; расположение контактов по отверстиям и колонки ESP нужно проверить перед интерпретацией электрических соединений."
+    }
+  ],
+  "devices": [
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360,
+      "label": {
+        "en": "BB830 breadboard",
+        "ru": "Макетная плата BB830"
+      },
+      "description": {
+        "en": "Visible breadboard; exact hole mapping not verified. No rails assumed powered.",
+        "ru": "Видимая breadboard; точные отверстия не подтверждены. Питание шин не предполагается."
+      }
+    },
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 21,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board",
+      "label": {
+        "en": "ESP32-C3-DevKitM-1-N4X",
+        "ru": "ESP32-C3-DevKitM-1-N4X"
+      },
+      "description": {
+        "en": "USB connector on left. Approximate mount across center gap at columns 1-15. Real pin-to-hole alignment not physically verified.",
+        "ru": "USB слева. Предположительная установка через центральный паз в колонках 1-15. Реальное совпадение контактов с отверстиями не проверено."
+      }
+    },
+    {
+      "id": "rigol",
+      "type": "scope",
+      "x": 220,
+      "y": 20,
+      "label": {
+        "en": "RIGOL DHO814",
+        "ru": "RIGOL DHO814"
+      },
+      "description": {
+        "en": "Two BNCs visibly installed, channels CH1 and CH2; physical probe-tip and ground destinations not confirmed.",
+        "ru": "Два BNC в CH1 и CH2 видны на фото; контакты наконечников и земли не подтверждены."
+      }
+    },
+    {
+      "id": "P1",
+      "type": "probe",
+      "x": 75,
+      "y": 870,
+      "ratio": 10,
+      "label": {
+        "en": "CH1 passive probe - loose end",
+        "ru": "Щуп CH1 - свободный конец"
+      },
+      "description": {
+        "en": "Physical switch 10X inferred from earlier setup, not visible in these photographs. Tip and ground clip unassigned.",
+        "ru": "10X взято из прежней настройки, переключатель на фото не виден. Наконечник и земля не назначены."
+      }
+    },
+    {
+      "id": "P2",
+      "type": "probe",
+      "x": 420,
+      "y": 870,
+      "ratio": 10,
+      "label": {
+        "en": "CH2 passive probe - loose end",
+        "ru": "Щуп CH2 - свободный конец"
+      },
+      "description": {
+        "en": "Physical switch 10X inferred from earlier setup, not visible in these photographs. Tip and ground clip unassigned.",
+        "ru": "10X взято из прежней настройки, переключатель на фото не виден. Наконечник и земля не назначены."
+      }
+    },
+    {
+      "id": "pc",
+      "type": "usb",
+      "x": -155,
+      "y": 345,
+      "label": {
+        "en": "USB cable - far end unknown",
+        "ru": "USB-кабель - второй конец не установлен"
+      },
+      "description": {
+        "en": "Micro-B plug visibly seated in ESP32. Host attachment and energization unknown.",
+        "ru": "Micro-B физически вставлен в ESP32. Другой конец и наличие питания неизвестны."
+      }
+    },
+    {
+      "id": "oled",
+      "type": "sh1106",
+      "x": 1080,
+      "y": 395,
+      "label": {
+        "en": "Four-pin OLED (model not verified on photos)",
+        "ru": "OLED с 4 контактами (модель по фото не проверена)"
+      },
+      "description": {
+        "en": "Header visibly labeled VCC, GND, SCK, SDA and has four leads. SCK uses catalog SCL label. Far connections unknown. Physical artwork schematic.",
+        "ru": "На разъёме обозначения VCC, GND, SCK, SDA и четыре провода. В каталоге SCK обозначен SCL. Вторые концы неизвестны. Изображение условное."
+      }
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": 345,
+      "y": 525,
+      "rotation": 270,
+      "ohms": 10000,
+      "label": {
+        "en": "R1 approx. 10 kOhm - loose / unverified",
+        "ru": "R1 около 10 кОм - без подтверждённых контактов"
+      },
+      "description": {
+        "en": "Resistor visible near loose black/grey jumpers; value and electrical path not established by these photos. No mount, no claimed net.",
+        "ru": "Резистор виден у чёрного/серого проводов; номинал и электрическая цепь на фото не подтверждены. Нет mount и утверждённой цепи."
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "rigol-ch1-bnc",
+      "from": "rigol:CH1",
+      "to": "P1:BNC",
+      "kind": "lead",
+      "color": "#ffcd3c",
+      "label": {
+        "en": "CH1 BNC cable physically visible",
+        "ru": "BNC-кабель CH1 виден на фото"
+      },
+      "via": [
+        [
+          335,
+          260
+        ],
+        [
+          80,
+          260
+        ],
+        [
+          80,
+          894
+        ]
+      ]
+    },
+    {
+      "id": "rigol-ch2-bnc",
+      "from": "rigol:CH2",
+      "to": "P2:BNC",
+      "kind": "lead",
+      "color": "#33cdf2",
+      "label": {
+        "en": "CH2 BNC cable physically visible",
+        "ru": "BNC-кабель CH2 виден на фото"
+      },
+      "via": [
+        [
+          445,
+          290
+        ],
+        [
+          410,
+          290
+        ],
+        [
+          410,
+          894
+        ]
+      ]
+    },
+    {
+      "id": "esp-micro-usb",
+      "from": "pc:USB",
+      "to": "esp:USB",
+      "kind": "lead",
+      "color": "#94a3b8",
+      "label": {
+        "en": "Micro-B plug inserted; supply status unknown",
+        "ru": "Micro-B вставлен; питание неизвестно"
+      },
+      "via": [
+        [
+          -40,
+          388
+        ],
+        [
+          -40,
+          525
+        ]
+      ]
+    }
+  ],
+  "requiredNets": [],
   "steps": [],
-  "wires": [],
-  "warnings": [],
-  "kind": "current-state"
+  "updatedAt": "2026-12-16T13:01:08.641Z"
 }

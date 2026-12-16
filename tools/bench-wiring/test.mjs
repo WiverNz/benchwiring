@@ -428,3 +428,85 @@ test("current state flattens one step and never inherits a procedure", () => {
   assert.deepEqual(importFile(JSON.parse(JSON.stringify(result))), result);
   assert.ok(snapshot(d, step, false).wires.every((w) => w.kind === "circuit"));
 });
+
+import { coords } from "./src/layout.ts";
+import { rewire, asProcedure } from "./src/model.ts";
+
+test("Observed, inferred and loose wires cannot satisfy continuity", () => {
+  const board = { id: "bb", type: "bb830", x: 0, y: 0 };
+  const wire = {
+    id: "w",
+    kind: "circuit",
+    from: "bb:a1",
+    to: "bb:j5",
+    color: "#123456",
+  };
+  const diagram = {
+    ...emptyState(),
+    devices: [
+      board,
+      { id: "end", type: "loose", connector: "bare", x: 20, y: 80 },
+    ],
+    wires: [wire],
+    requiredNets: [[wire.from, wire.to]],
+  };
+  for (const evidence of [
+    undefined,
+    "observed",
+    "inferred",
+    "unverified",
+    "verified",
+  ]) {
+    const data = checked({ ...diagram, wires: [{ ...wire, evidence }] });
+    const { net, warnings } = analyze(data);
+    assert.equal(net("bb:a1") === net("bb:j5"), evidence === "verified");
+    assert.equal(warnings.length, evidence === "verified" ? 0 : 1);
+  }
+  const open = rewire({ ...wire, evidence: "verified" }, "to", "end:test");
+  assert.equal(open.evidence, "inferred");
+  assert.throws(() =>
+    checked({ ...diagram, wires: [{ ...open, evidence: "verified" }] }),
+  );
+  const { net } = analyze(
+    checked({
+      ...diagram,
+      kind: "temporary",
+      wires: [{ ...open, evidence: undefined }],
+    }),
+  );
+  assert.notEqual(net(wire.from), net(open.to));
+  assert.equal(asProcedure(diagram).wires[0].evidence, "unverified");
+});
+
+test("Bent resistor legs follow exact holes while the OLED rides on the board without joining it", () => {
+  const board = { id: "bb", type: "bb830", x: 0, y: 0 };
+  const r = {
+    id: "R",
+    type: "resistor",
+    x: 305,
+    y: 120,
+    rotation: 270,
+    mount: "bb",
+    leadHoles: ["c15", "T+8"],
+    evidence: "inferred",
+  };
+  const oled = { id: "display", type: "sh1106", carrier: "bb", x: 600, y: 40 };
+  const data = checked({ ...emptyState(), devices: [board, r, oled] });
+  const moved = place(data, { ...r, x: 410 });
+  const rotated = place(moved, { ...board, rotation: 90 });
+  for (const d of [data, moved, rotated]) {
+    const pts = coords(d.devices),
+      { net, mounts } = analyze(d);
+    assert.deepEqual(pts.get("R:1"), pts.get("bb:c15"));
+    assert.deepEqual(pts.get("R:2"), pts.get("bb:T+8"));
+    assert.equal(mounts.size, 2);
+    assert.notEqual(net("R:1"), net("bb:c15"));
+  }
+  assert.equal(rotated.devices[2].rotation, 90);
+  assert.throws(() =>
+    checked({ ...data, devices: [board, { ...r, leadHoles: ["h0", "i1"] }] }),
+  );
+  assert.throws(() =>
+    checked({ ...data, devices: [board, { ...oled, mount: "bb" }] }),
+  );
+});

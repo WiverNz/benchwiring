@@ -40,9 +40,13 @@ import {
   Trash2,
   ArrowRight,
 } from "lucide-react";
+import { PhysicalPlacement, EvidenceField } from "./Physical";
 import { catalog } from "./catalog.ts";
 import {
   importFile,
+  rewire,
+  looseEnd,
+  asProcedure,
   validate,
   type Step,
   empty,
@@ -54,7 +58,7 @@ import {
   type Diagram,
   type Wire,
 } from "./model.ts";
-import { place, footprint } from "./layout.ts";
+import { coords, place, footprint } from "./layout.ts";
 import { Undo2, Redo2, RotateCw } from "lucide-react";
 import Canvas from "./Canvas";
 import "./style.css";
@@ -362,7 +366,7 @@ function App() {
       const saved =
         !keepTemporary && base.kind && base.kind !== "walkthrough"
           ? {
-              ...base,
+              ...asProcedure(base),
               kind: "walkthrough" as const,
               updatedAt: undefined,
               derivedFrom: undefined,
@@ -479,9 +483,14 @@ function App() {
   const instrument = step && d.devices.find((x) => x.id === outputDevice(step));
   const currentAction = step?.actions?.[actionIndex];
   const lastAction = Math.max(0, (step?.actions?.length || 0) - 1);
+  const physicalView =
+    stateView ||
+    (!d.steps.length &&
+      (d.wires.some((w) => w.evidence) ||
+        d.devices.some((x) => x.type === "loose")));
   const wires = active
     ? visible(d, active)
-    : stateView
+    : physicalView
       ? d.wires
       : d.wires.filter((w) => kind === "lead" || w.kind === "circuit");
   const analysis = active ? analyze(base, active) : analyze({ ...d, wires });
@@ -525,13 +534,33 @@ function App() {
     return k.replace(":", " · ") + (p && p.label !== p.id ? " " + p.label : "");
   };
   useEffect(() => {
-    if (!guide && wire)
-      document.querySelector(".wireEdit")?.scrollIntoView({ block: "nearest" });
-  }, [guide, wire?.id]);
+    if (!guide && (device || wire))
+      document
+        .querySelector(wire ? ".wireEdit" : ".deviceEdit")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [guide, wire?.id, device?.id]);
+  function detachEnd(side: "from" | "to") {
+    if (!wire || editing) return;
+    const [x, y] = coords(d.devices).get(wire[side])!;
+    const id = "end" + crypto.randomUUID().slice(0, 8);
+    const loose: Device = {
+      id,
+      type: "loose",
+      connector: "unknown",
+      x: x + 23,
+      y: y + 27,
+    };
+    edit({
+      devices: [...d.devices, loose],
+      wires: d.wires.map((w) =>
+        w === wire ? { ...w, [side]: id + ":test", evidence: "inferred" } : w,
+      ),
+    });
+  }
   function reconnectWire(side: "from" | "to", key: string) {
     if (!wire || wire.from === key || wire.to === key) return;
     edit({
-      wires: d.wires.map((w) => (w === wire ? { ...w, [side]: key } : w)),
+      wires: d.wires.map((w) => (w === wire ? rewire(w, side, key) : w)),
     });
     end(null);
   }
@@ -622,7 +651,11 @@ function App() {
           layout.devices = layout.devices
             .filter((x) => !gone.has(x.id))
             .map((x) =>
-              x.mount && gone.has(x.mount) ? { ...x, mount: null } : x,
+              x.carrier && gone.has(x.carrier)
+                ? { ...x, carrier: null }
+                : x.mount && gone.has(x.mount)
+                  ? { ...x, mount: null, leadHoles: null, evidence: null }
+                  : x,
             );
         s = { ...s, layout };
       }
@@ -660,7 +693,16 @@ function App() {
       devices: d.devices
         .filter((x) => x !== device)
         .map((x) =>
-          x.mount && gone.has(x.mount) ? { ...x, mount: undefined } : x,
+          x.carrier && gone.has(x.carrier)
+            ? { ...x, carrier: undefined }
+            : x.mount && gone.has(x.mount)
+              ? {
+                  ...x,
+                  mount: undefined,
+                  leadHoles: undefined,
+                  evidence: undefined,
+                }
+              : x,
         ),
       steps,
       wires,
@@ -771,6 +813,12 @@ function App() {
         onClick={() => pick("wire", w.id)}
       >
         <i style={{ background: w.color }} />
+        {(w.evidence || stateView || looseEnd(d, w)) && (
+          <span className="evidence">
+            {ui(w.evidence || "unverified")}
+            {looseEnd(d, w) ? " · " + ui("Loose end") : ""}
+          </span>
+        )}
         {label(w.from)}
         <ArrowRight />
         {label(w.to)} {w.label && local(w.label)}
@@ -1174,9 +1222,18 @@ function App() {
               ? label(target) + " · " + technical(pin.signal)
               : wire
                 ? label(wire.from) + " → " + label(wire.to)
-                : ui(
-                    "Drag background to pan · Scroll to zoom · Select a pin to trace",
-                  )}
+                : physicalView
+                  ? "◉ " +
+                    ui("observed") +
+                    " · ? " +
+                    ui("inferred") +
+                    " / " +
+                    ui("unverified") +
+                    " · ✓ " +
+                    ui("verified")
+                  : ui(
+                      "Drag background to pan · Scroll to zoom · Select a pin to trace",
+                    )}
           </footer>
         </section>
         <div
@@ -1548,10 +1605,12 @@ function App() {
                   }}
                 >
                   <option value="circuit">
-                    {ui(editing || stateView ? "Circuit" : "Circuit only")}
+                    {ui(editing || physicalView ? "Circuit" : "Circuit only")}
                   </option>
                   <option value="lead">
-                    {ui(editing || stateView ? "Test leads" : "All test leads")}
+                    {ui(
+                      editing || physicalView ? "Test leads" : "All test leads",
+                    )}
                   </option>
                 </select>
                 <input
@@ -1570,7 +1629,7 @@ function App() {
               </div>
               <p>
                 {ui(
-                  stateView
+                  physicalView
                     ? "Choose the type of new wire and click two exposed contacts. All saved connections are visible."
                     : editing
                       ? "Choose the type of new wire. All connections for this step are shown. Add or remove devices in shared wiring."
@@ -1579,6 +1638,7 @@ function App() {
               </p>
               {device && (
                 <>
+                  <div className="deviceEdit" />
                   {device.type === "bb830" && (
                     <label>
                       <input
@@ -1608,6 +1668,7 @@ function App() {
                     {ui(model(device).name)} · {device.id}
                   </strong>
                   <p>
+                    {device.label && <strong>{local(device.label)} · </strong>}
                     {device.description && local(device.description)}{" "}
                     {model(device).url && (
                       <a
@@ -1619,6 +1680,11 @@ function App() {
                       </a>
                     )}
                   </p>
+                  <PhysicalPlacement
+                    d={d}
+                    x={device}
+                    change={(p) => changeDevice(device, p)}
+                  />
                   {device.type === "probe" && (
                     <select
                       value={device.ratio || 10}
@@ -1680,6 +1746,18 @@ function App() {
               )}
               {wire && (
                 <div className="wireEdit">
+                  <EvidenceField
+                    state={stateView}
+                    value={wire.evidence}
+                    open={looseEnd(d, wire)}
+                    change={(evidence) =>
+                      edit({
+                        wires: d.wires.map((w) =>
+                          w === wire ? { ...w, evidence } : w,
+                        ),
+                      })
+                    }
+                  />
                   {!editing && wire.kind === "lead" && d.steps.length > 0 && (
                     <details>
                       <summary>{ui("Include in guide steps")}</summary>
@@ -1715,6 +1793,21 @@ function App() {
                         </label>
                       ))}
                     </details>
+                  )}
+                  {!editing && (
+                    <div className="line">
+                      {(["from", "to"] as const).map((side) =>
+                        d.devices.some(
+                          (x) =>
+                            x.type === "loose" && wire[side] === x.id + ":test",
+                        ) ? null : (
+                          <button key={side} onClick={() => detachEnd(side)}>
+                            {ui(side === "from" ? "From" : "To")} →{" "}
+                            {ui("Loose end")}
+                          </button>
+                        ),
+                      )}
+                    </div>
                   )}
                   <Endpoints
                     d={d}

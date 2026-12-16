@@ -1,6 +1,15 @@
 import { local, ui, technical, num } from "./i18n.ts";
+import type { Pin } from "./catalog.ts";
 import { model, type Device } from "./model.ts";
-export function Face({ d, active }: { d: Device; active?: string }) {
+export function Face({
+  d,
+  active,
+  contacts,
+}: {
+  d: Device;
+  active?: string;
+  contacts?: Pin[];
+}) {
   const { w, h, name, pins } = model(d);
   const box = (fill: string, r = 10) => (
     <rect
@@ -109,19 +118,171 @@ export function Face({ d, active }: { d: Device; active?: string }) {
           ))}
         </>
       );
+    case "sh1106":
+      return (
+        <>
+          {box("#125398", 7)}
+          <rect
+            x="3"
+            y="3"
+            width="218"
+            height="206"
+            fill="none"
+            stroke="#508dd2"
+            rx="5"
+          />
+          {[14, 210].flatMap((x) =>
+            [14, 198].map((y) => (
+              <circle
+                key={x + "-" + y}
+                cx={x}
+                cy={y}
+                r="8"
+                fill="#17283c"
+                stroke="#cdd4ce"
+                strokeWidth="3"
+              />
+            )),
+          )}
+          <rect x="80" y="2" width="64" height="16" fill="#101620" rx="2" />
+          {pins.map((p, i) => (
+            <g key={p.id}>
+              <path
+                d={`M${p.x} 16 L${64 + i * 32} 24`}
+                stroke="#9ccdfb"
+                fill="none"
+              />
+              <text
+                x={64 + i * 32}
+                y="35"
+                fontSize="11"
+                fontWeight="bold"
+                textAnchor="middle"
+                fill="#fff"
+              >
+                {p.label}
+              </text>
+            </g>
+          ))}
+          <rect
+            x="9"
+            y="43"
+            width="206"
+            height="138"
+            rx="3"
+            stroke="#8fa2b8"
+            strokeWidth="2"
+            fill="#111922"
+          />
+          <rect
+            x="19"
+            y="56"
+            width="186"
+            height="93"
+            rx="2"
+            fill="#061321"
+            stroke="#203041"
+          />
+          <path d="M20 57H136L59 148H20Z" fill="#a2ccee" opacity=".045" />
+          <path d="M66 159H158V190H66Z" fill="#935931" />
+          {Array.from({ length: 22 }, (_, i) => (
+            <path
+              key={i}
+              d={`M${70 + i * 4} 160v29`}
+              stroke="#d89c55"
+              strokeWidth="2"
+            />
+          ))}
+          <rect x="58" y="167" width="108" height="13" fill="#17181c" />
+          <text
+            x="112"
+            y="205"
+            fill="#d2ebff"
+            textAnchor="middle"
+            fontSize="11"
+          >
+            1.3″ · SH1106
+          </text>
+        </>
+      );
+    case "loose":
+      return (
+        <>
+          <rect x="0" y="0" width="18" height="46" fill="transparent" />
+          {d.connector === "bare" ? (
+            <path d="M9 5V24" stroke="#425c77" strokeWidth="8" />
+          ) : (
+            <rect
+              x="1"
+              y="6"
+              width="16"
+              height={d.connector === "socket" ? 37 : 23}
+              rx="3"
+              fill="#19222e"
+              stroke="#8699ac"
+              strokeWidth="1.5"
+            />
+          )}
+          {d.connector === "clip" ? (
+            <path d="M4 26L2 44L9 39L16 44L14 26Z" fill="url(#metal)" />
+          ) : d.connector === "socket" ? (
+            <rect
+              x="5"
+              y="35"
+              width="8"
+              height="7"
+              stroke="#cb9d51"
+              fill="#010915"
+            />
+          ) : d.connector === "pin" || d.connector === "tip" ? (
+            <path d="M6 29H12L10 46H8Z" fill="url(#metal)" />
+          ) : d.connector === "bare" ? (
+            <path d="M9 24v21" stroke="#e1a56f" strokeWidth="4" />
+          ) : (
+            <text
+              transform={`rotate(${-(d.rotation || 0)} 9 19)`}
+              x="9"
+              y="24"
+              fontWeight="bold"
+              fontSize="15"
+              fill="#ffd47a"
+              textAnchor="middle"
+            >
+              ?
+            </text>
+          )}
+        </>
+      );
     case "resistor":
       return (
         <>
-          <path d="M21 4V114" stroke="#becadb" strokeWidth="5" />
-          <rect x="6" y="21" width="30" height="74" rx="10" fill="#ebcf9f" />
+          {(contacts || pins).map((p, i) => (
+            <path
+              key={p.id}
+              d={`M21 ${i ? 79 : 41} V${i ? 86 : 34} L${p.x} ${p.y}`}
+              fill="none"
+              stroke="#687884"
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
+          ))}
+          <rect
+            x="13"
+            y="40"
+            width="16"
+            height="40"
+            rx="6"
+            fill="#ebcf9f"
+            stroke="#986c42"
+          />
           {d.ohms === 10000 &&
             ["#74311a", "#14151b", "#fd8428", "#c99e39"].map((c, i) => (
               <rect
                 key={c}
-                y={31 + i * 16}
-                x="6"
-                width="30"
-                height="7"
+                y={45 + i * 8}
+                x="13"
+                width="16"
+                height="4"
                 fill={c}
               />
             ))}

@@ -169,6 +169,10 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `x`, `y` | Both | Absolute numbers in canvas units. Negative and fractional values are allowed. Origin of the unrotated catalog box, before scaling. |
 | `rotation` | No | Clockwise degrees `0`, `90`, `180` or `270`, default `0`. Pivot is the box center. |
 | `mount` | No | ID of an existing `bb830`. Only `esp`, `resistor` and `post` have footprints. Omit for a loose device. This is not a map of pin names to holes. |
+| `carrier` | No | For `sh1106`, a BB830 instance ID. Moves the drawing with the board without inserting any pins. Absolute x,y remain required. |
+| `leadHoles` | No | For a `resistor` with `mount`, two distinct exact hole IDs on that board, in terminal 1, 2 order. See Example 7. |
+| `connector` | No | For `loose` only. One of `unknown` (default), `pin` (Dupont male), `socket` (Dupont female), `bare`, `tip` or `clip`. |
+| `evidence` | No | On `esp`, `resistor` or `post`, describes all contacts with the mounting board. See evidence rules below. |
 | `splitRails` | No | Boolean for a `bb830`. False or omitted means four continuous rails. True splits each rail at its midpoint. |
 | `ohms` | No | Nonnegative number in Ω for a resistor. Use `10000` for 10 kΩ. The editor creates 10 kΩ resistors, but import does not fill a missing value. Only 10000 has the illustrated color bands. |
 | `ratio` | No | Numeric `1` or `10` for a passive probe. Display defaults to 10×. Specify it explicitly. |
@@ -178,6 +182,16 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 
 A device ID such as `DMM` is chosen by the author. A type such as `meter` selects its pins. A wire referring to `meter:COM` fails if the meter's ID is `DMM`. Unsupported types do not automatically become placeholders in native files. The separate Wokwi importer can translate some parts, including the C3 DevKitM-1 and resistors. Native files use `devices` and `wires`, never Wokwi `parts` and `connections`.
 
+### Photographs, loose ends and evidence
+
+Keep every visible cable. Use `observed` for a visible attachment, `inferred` for estimated destinations and `unverified` when evidence is unavailable. Use `verified` only for an explicitly established electrical connection. Choosing this value records the author's assertion. The app cannot perform a physical check. Add a bilingual label describing which end is uncertain. Selection and hover show details. Eye markers denote visual observations, question marks denote uncertainty and check marks denote electrical verification.
+
+In a `current-state` diagram omitted evidence is unverified. Only verified mounts and verified wires between real endpoints join nets. Ordinary procedures without evidence retain legacy planned connectivity. When copying a state into a procedure retain evidence and make implicit uncertainty explicit with `"evidence":"unverified"`. Save As and preview creation from a current state do this automatically. Internal strips and device groups remain as specified by the catalog. Excluded links cannot satisfy required nets or carry a fault into the analyzer. Absence of a warning is never clearance to apply power.
+
+For an unknown destination, create a separate `loose` device at the visible end and reference its `test` pin. Do not invent a hole ID. This device has no footprint, never joins nets and cannot terminate a verified wire. Use one per end. Use two for a completely loose cable. For a disconnected probe, leave its tip and clip unwired or draw a lead from `P1:clip` to a movable `loose` device with `connector: "clip"`. Use `tip` similarly. In shared editing select a wire and choose **From → Loose end** or **To → Loose end**, then drag the new end and choose its connector style. Reconnecting an explicitly marked wire resets its evidence to inferred.
+
+The blue 1.3-inch `sh1106` artwork follows the [ETT module drawing](https://www.ktron.in/wp-content/uploads/2024/08/1.3-Inch-I2C-IIC-Blue-1.pdf) and the reported VCC-first variant. Facing the display with the header at the top, the drawing reads VCC, GND, SCK, SDA. The referenced module calls power VDD. Keep the existing clock endpoint ID `SCL` for the marking SCK. Variants differ. Confirm the real markings before using the pin order. No BB830 electrical footprint is declared. A `carrier` is purely visual.
+
 ### Wire objects
 
 | Key | Required | Value and behavior |
@@ -186,9 +200,10 @@ A device ID such as `DMM` is chosen by the author. A type such as `meter` select
 | `from`, `to` | Both | Two distinct existing endpoints. Direction controls route order, not conductivity. |
 | `kind` | Yes | `"circuit"` for permanent wiring, `"lead"` for temporary connections. |
 | `color` | Yes | `#` followed by exactly six hexadecimal digits. Examples include `"#161c27"` for black and `"#ff4e59"` for red. Names and shorthand fail. |
+| `evidence` | No | `observed`, `inferred`, `unverified` or `verified` for the whole connection. Use the least certain endpoint. |
 | `via` | No | Ordered array of absolute numeric `[x,y]` bend pairs from source to destination. Omit or use `[]` for a straight segment. End coordinates come from the pins. |
 
-Wires join endpoints only. Bends, crossings, overlapping artwork and matching colors do not create junctions. Use different free holes on the same strip for a branch. Identical colors have no electrical meaning. A plain wire is enough for a jumper between holes. The `jumper` device is a schematic two-ended cable with internal continuity. The `post` device represents a single mounted jumper with one exposed test end.
+Conducting wires join endpoints only. Bends, crossings, overlapping artwork and matching colors do not create junctions. Use different free holes on the same strip for a branch. Identical colors have no electrical meaning. A plain wire is enough for a jumper between holes. The `jumper` device is a schematic two-ended cable with internal continuity. The `post` device represents a single mounted jumper with one exposed test end.
 
 ### Step objects
 
@@ -215,8 +230,8 @@ Each step starts with the shared devices and wires. Apply only that step’s opt
 
 All four arrays inside `layout` are optional.
 
-- `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `splitRails`, `ohms`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
-- `wires` contains changes keyed by an existing wire `id`. Each object requires that ID. Override `from`, `to`, `color` or `via`. Each device or wire ID can occur once per change array. Use `null` to clear an optional inherited property, such as `via` or `mount`. Required fields cannot be cleared.
+- `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `leadHoles`, `connector`, `carrier`, `evidence`, `splitRails`, `ohms`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
+- `wires` contains changes keyed by an existing wire `id`. Each object requires that ID. Override `from`, `to`, `color`, `evidence` or `via`. Each device or wire ID can occur once per change array. Use `null` to clear an optional inherited property, such as `via` or `mount`. Required fields cannot be cleared.
 - `added` holds complete wire objects local to this step, with new IDs and no `label`. Include the IDs of local measurement leads in `leads`.
 - `removed` lists unique IDs of shared circuit wires to omit in this step. To omit a test lead, leave it out of `leads`. Keep action references consistent with visible connections.
 
@@ -228,7 +243,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 285a85217f5e47d4d37d96a03f22b1bce4ac0762897488bac7cb1caf7ca643de -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 e02dd2949d0972d2933148217c3011d7290782d2441ffd7d4c025c3924a5904b -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -247,7 +262,8 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dfr0523` | DFRobot DFR0523 | 250 × 196 | `D`, `+`, `-`, `M+`, `M-` |
 | `dfr0457` | DFRobot DFR0457 | 250 × 170 | `VIN`, `GND`, `VOUT`, `control` |
 | `ina260` | Adafruit INA260 #4226 | 250 × 222 | `VCC`, `GND`, `SDA`, `SCL`, `VIN+`, `VIN-` |
-| `sh1106` | SH1106 OLED | 250 × 170 | `VCC`, `GND`, `SDA`, `SCL` |
+| `sh1106` | SH1106 OLED | 224 × 212 | `VCC`, `GND`, `SCL`, `SDA` |
+| `loose` | Loose end | 18 × 46 | `test` |
 | `dc12` | Seeed 110061506 | 250 × 118 | `+`, `-` |
 | `dc595` | GlobTek TR9CB3000LCP-N | 250 × 118 | `+`, `-` |
 | `dc5` | 5 V DC source | 250 × 118 | `+`, `-` |
@@ -345,10 +361,11 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `ina260` | `SCL` | SCL | 12, 134 | I²C clock | — |
 | `ina260` | `VIN+` | VIN+ | 12, 160 | Source | — |
 | `ina260` | `VIN-` | VIN- | 12, 186 | Load | — |
-| `sh1106` | `VCC` | VCC | 12, 56 | Verify rating | — |
-| `sh1106` | `GND` | GND | 12, 82 | Return | — |
-| `sh1106` | `SDA` | SDA | 12, 108 | I²C data | — |
-| `sh1106` | `SCL` | SCL | 12, 134 | I²C clock | — |
+| `sh1106` | `VCC` | VCC | 88, 10 | Verify rating | — |
+| `sh1106` | `GND` | GND | 104, 10 | Return | — |
+| `sh1106` | `SCL` | SCK | 120, 10 | I²C clock | — |
+| `sh1106` | `SDA` | SDA | 136, 10 | I²C data | — |
+| `loose` | `test` | test | 9, 5 | Open contact | — |
 | `dc12` | `+` | + | 12, 56 | 12 V nominal (source) | supply |
 | `dc12` | `-` | - | 12, 82 | Return | supply |
 | `dc595` | `+` | + | 12, 56 | 5.95 V nominal (source) | supply |
@@ -516,14 +533,15 @@ Canvas x increases rightward and y downward. Given the catalog width W, height H
 
 To place a pin on a world hole H₀, solve `(x,y) = H₀ − (W/2,H/2) − scale × rotated(q)`. For a rotated breadboard, transform the hole with the same rule first. Check every other inserted pin using the forward rule. Use literal resulting numbers in JSON.
 
-**Mounting requires both `mount` and alignment.** A child stores absolute coordinates even when mounted. Import does not run drag snapping. The analyzer compares each world coordinate after rounding 100 times the coordinate to an integer. If any footprint pin misses a hole, the entire footprint is disconnected. A structurally valid `mount` alone is insufficient. Conversely, overlapping holes without `mount` do not create contacts.
+**Fixed footprints require both `mount` and alignment.** A child stores absolute coordinates even when mounted. Import does not run drag snapping. The analyzer compares each world coordinate after rounding 100 times the coordinate to an integer. If any footprint pin misses a hole, the entire footprint is disconnected. A structurally valid `mount` alone is insufficient. Conversely, overlapping holes without `mount` do not create contacts.
 
 ### Exact recipes for an unrotated BB830
 
 Let the board origin be (X,Y). The breadboard examples use (0,360).
 
 - **ESP**. Front view at 0° has Micro-B down, J1 on the left and J3 on the right, numbered from the top. Mounted at 90° USB faces left. Use `x = X + 405` and `y = Y − 44`. The center is (X + 528, Y + 166). J1.1 through J1.15 occupy b39 down to b25. J3.1 through J3.15 occupy i39 down to i25. Pin number k maps to column 40 − k. At 270° with the same center, J1 occupies i25 through i39 and J3 occupies b25 through b39. Shift the device by 16 units per column and adjust wiring and test posts accordingly. Keep all columns within 1–63. The drag editor seats the ESP across b and i, leaving a and j exposed. USB is never inserted as a header pin.
-- **Resistor**. The two leads are seven pitches apart (112 units). At 270° terminal 1 is left, terminal 2 right. For terminal 1 at world (U,V), use `x = U + 35`, `y = V − 60`. At h44, (U,V) = (720,582), giving (755,522). Terminal 2 lands at h51. At 0° terminal 1 is the upper lead. To place it at (U,V) use `x = U − 21`, `y = V − 4`. Check the center gap before assuming which row the other lead reaches.
+- **Resistor without explicit holes**. The two leads are seven pitches apart (112 units). At 270° terminal 1 is left, terminal 2 right. For terminal 1 at world (U,V), use `x = U + 35`, `y = V − 60`. At h44, (U,V) = (720,582), giving (755,522). Terminal 2 lands at h51. At 0° terminal 1 is the upper lead. To place it at (U,V) use `x = U − 21`, `y = V − 4`. Check the center gap before assuming which row the other lead reaches.
+- **Resistor with bent leads**. Set `mount` and `leadHoles`, for example `["g17","h25"]`. The two world positions come from the board even after rotation. The resistor body is centered on (x + 21, y + 60). Rotating or dragging it bends the leads without moving the holes. Use **Set lead holes** to change both contacts or **Detach leads** to remove them. Any distinct supported holes are drawable. Check actual lead reach and mechanical clearance separately. If no positions can be estimated, omit both fields.
 - **Test point**. Only `leg` is inserted. For a top-facing `post` at world hole (U,V), use rotation 0 and `(x,y) = (U − 8,V − 28)`. For a bottom-facing post use 180 and `(U − 8,V − 4)`. `test` is the accessible free end 24 units above or below the hole. Use `postID:test` for a measurement wire. Keep neighboring exposed ends physically separated.
 - **Other types**. The catalog defines no other mounting footprints. Use explicit wiring to labeled contacts. Never model a module card as a physical connector layout. Moving a board normally carries mounted parts. Alt-drag detaches them. A seated ESP rotates 180° in the editor.
 
@@ -1759,5 +1777,31 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
     }
   ],
   "requiredNets": []
+}
+```
+
+
+### Example 7 · Visual OLED placement, loose Dupont end and estimated resistor leads
+
+This is an illustrative placement. The OLED generates its normal module verification warning. The drawn cable and estimated legs establish no electrical continuity.
+
+```json
+{
+  "version": 1,
+  "kind": "current-state",
+  "title": {"en":"Display and loose lead","ru":"Дисплей и свободный провод"},
+  "verification": {"en":"Visual estimate only","ru":"Только визуальная оценка"},
+  "power": "off",
+  "warnings": [{"en":"Check actual header markings and contacts before use.","ru":"Перед использованием сверьте маркировку выводов и контакты."}],
+  "devices": [
+    {"id":"board","type":"bb830","x":0,"y":360},
+    {"id":"oled","type":"sh1106","carrier":"board","x":771,"y":412},
+    {"id":"free","type":"loose","connector":"socket","x":810,"y":270,"rotation":180},
+    {"id":"R1","type":"resistor","ohms":10000,"x":339,"y":522,"rotation":270,"mount":"board","leadHoles":["g17","h25"],"evidence":"inferred"}
+  ],
+  "wires": [
+    {"id":"clock","kind":"circuit","from":"oled:SCL","to":"free:test","color":"#f59e0b","via":[[891,370],[819,340]],"evidence":"observed"}
+  ],
+  "steps": []
 }
 ```
