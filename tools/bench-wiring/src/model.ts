@@ -1,3 +1,4 @@
+import { contacts, footprint } from "./layout.ts";
 import { catalog, type Model, type Pin } from "./catalog.ts";
 export const modes = [
   "off",
@@ -12,6 +13,9 @@ export type Device = {
   type: string;
   x: number;
   y: number;
+  rotation?: number;
+  mount?: string;
+  splitRails?: boolean;
   ratio?: 1 | 10;
   ohms?: number;
   mode?: Mode;
@@ -49,6 +53,8 @@ export type Diagram = {
   wires: Wire[];
   steps: Step[];
   power: "off" | "on";
+  reviewRequired?: boolean;
+  requiredNets?: string[][];
   original?: unknown;
 };
 export function model(d: Device): Model {
@@ -115,13 +121,29 @@ export function validate(d: Diagram) {
       );
     else check(Object.hasOwn(catalog, x.type), "Unknown device " + x.type);
     check(
-      (x.ratio === undefined || [1, 10].includes(x.ratio)) &&
+      (x.rotation === undefined || [0, 90, 180, 270].includes(x.rotation)) &&
+        (x.splitRails === undefined || typeof x.splitRails === "boolean") &&
+        (x.mount === undefined ||
+          (footprint(x).length &&
+            d.devices.some((b) => b.type === "bb830" && b.id === x.mount))) &&
+        (x.ratio === undefined || [1, 10].includes(x.ratio)) &&
         (x.mode === undefined || modes.includes(x.mode)) &&
         (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)),
       "Invalid device settings",
     );
     model(x).pins.forEach((p) => pins.add(endpoint(x, p)));
   }
+  check(
+    d.requiredNets === undefined ||
+      (Array.isArray(d.requiredNets) &&
+        d.requiredNets.every(
+          (pair) =>
+            Array.isArray(pair) &&
+            pair.length === 2 &&
+            pair.every((k) => pins.has(k)),
+        )),
+    "Invalid required net",
+  );
   for (const w of d.wires) {
     check(
       id(w.id) &&
@@ -185,7 +207,7 @@ export function empty(title: string): Diagram {
   };
 }
 export function importFile(raw: any) {
-  if (!Array.isArray(raw?.parts)) return validate(raw);
+  if (raw?.devices || !Array.isArray(raw?.parts)) return validate(raw);
   const d = empty("Wokwi import");
   const virtual = new Map<string, Device>();
   d.original = raw;
@@ -311,10 +333,60 @@ export function analyze(d: Diagram, s?: Step) {
     for (const p of m.pins) {
       const key = endpoint(x, p);
       pins.set(key, p);
-      if (p.group) join(key, x.id + "#" + p.group);
+      if (p.group)
+        join(
+          key,
+          x.id +
+            "#" +
+            p.group +
+            (x.splitRails && /^[TB]/.test(p.id) && Number(p.id.slice(2)) > 25
+              ? "-right"
+              : ""),
+        );
     }
   }
+  const mounts = new Map<string, string>();
+  const occupied = new Set<string>();
+  for (const x of d.devices) {
+    if (!x.mount) continue;
+    const board = d.devices.find((b) => b.id === x.mount);
+    const links = board && contacts(x, board);
+    if (!links?.size) {
+      warnings.add(x.id + " disconnected. Align all leads to holes.");
+      continue;
+    }
+    for (const [pin, hole] of links) {
+      if (occupied.has(hole)) warnings.add(hole + " occupied twice.");
+      occupied.add(hole);
+      mounts.set(pin, hole);
+      join(pin, hole);
+    }
+  }
+  if (d.devices.some((x) => x.type === "bb830"))
+    for (const x of d.devices) {
+      if (
+        !x.mount &&
+        footprint(x).length &&
+        d.requiredNets?.some((pair) =>
+          pair.some((k) => k.startsWith(x.id + ":")),
+        )
+      )
+        warnings.add(x.id + " disconnected from breadboard.");
+    }
   const wires = visible(d, s);
+  const usedHoles = new Set(occupied);
+  for (const w of wires) {
+    for (const k of [w.from, w.to]) {
+      if (mounts.has(k))
+        warnings.add(k + " is inserted. Use an exposed breadboard contact.");
+      if (usedHoles.has(k)) warnings.add(k + " occupied twice.");
+      if (d.devices.some((x) => x.type === "bb830" && k.startsWith(x.id + ":")))
+        usedHoles.add(k);
+    }
+    if (w.kind === "circuit") join(w.from, w.to);
+  }
+  for (const [a, b] of d.requiredNets || [])
+    if (net(a) !== net(b)) warnings.add("Disconnected · " + a + " ↔ " + b);
   for (const w of wires) join(w.from, w.to);
   // Check each clip against its own board contact before combining scope shells.
   for (const x of d.devices.filter((a) => a.type === "probe")) {
@@ -423,5 +495,5 @@ export function analyze(d: Diagram, s?: Step) {
       }
     }
   }
-  return { net, pins, warnings: [...warnings] };
+  return { net, pins, mounts, warnings: [...warnings] };
 }

@@ -1,13 +1,7 @@
-import { useRef, useState, useEffect } from "react";
-import { Minus, Plus, Scan } from "lucide-react";
-import {
-  model,
-  endpoint,
-  analyze,
-  type Diagram,
-  type Wire,
-  type Device,
-} from "./model.ts";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Minus, Plus, Scan, RotateCcw } from "lucide-react";
+import { model, endpoint, analyze, type Diagram, type Wire } from "./model.ts";
+import { coords, place, position, scale, center } from "./layout.ts";
 import { Face } from "./Faces";
 type Props = {
   d: Diagram;
@@ -15,104 +9,241 @@ type Props = {
   analysis: ReturnType<typeof analyze>;
   focus: string;
   selected: string;
+  wire?: Wire;
+  guide: boolean;
   mode?: string;
   meter?: string;
-  pick: (t: string, id: string) => void;
-  move: (d: Device, x: number, y: number) => void;
+  pick: (t: string, k: string) => void;
+  edit: (p: Partial<Diagram>) => void;
+};
+type Drag = {
+  id: string;
+  t: string;
+  start: number[];
+  pan: number[];
+  index: number;
+  independent: boolean;
 };
 export default function Canvas({
   d,
   wires,
-  analysis: { net, pins },
+  analysis: { net, pins, mounts },
   focus,
   selected,
+  wire,
+  guide,
   mode,
   meter,
   pick,
-  move,
+  edit,
 }: Props) {
-  const [view, set] = useState({ x: 0, y: 0, z: 1 });
-  const drag = useRef<{ d?: Device; x: number; y: number }>(null);
   const svg = useRef<SVGSVGElement>(null);
-  const point = (x: number, y: number) =>
-    new DOMPoint(x, y).matrixTransform(svg.current!.getScreenCTM()!.inverse());
-  const zoom = (factor: number, c = new DOMPoint(570, 320)) =>
-    set((v) => {
-      const z = Math.max(0.08, Math.min(7, v.z * factor));
-      return {
-        z,
-        x: c.x + ((v.x - c.x) * z) / v.z,
-        y: c.y + ((v.y - c.y) * z) / v.z,
-      };
+  const drag = useRef<Drag | null>(null);
+  const [preview, draw] = useState<Diagram>();
+  const [view, set] = useState({ x: 0, y: 0, z: 1 });
+  const [hover, hint] = useState("");
+  const scene = preview || d;
+  const points = coords(scene.devices);
+  const latest = useRef(d);
+  latest.current = d;
+  const manual = useRef(false);
+  function fit(reset = false, boardOnly = false) {
+    manual.current = reset || boardOnly;
+    const el = svg.current!,
+      data = latest.current;
+    const vertices = data.devices
+      .filter((x) => !boardOnly || x.type === "bb830")
+      .flatMap((x) => {
+        const { w, h } = model(x);
+        return [position(x, { x: 0, y: 0 }), position(x, { x: w, y: h })];
+      })
+      .concat(boardOnly ? [] : data.wires.flatMap((w) => w.via || []));
+    if (!vertices.length) vertices.push([0, 0], [900, 600]);
+    const xs = vertices.map((p) => p[0]),
+      ys = vertices.map((p) => p[1]);
+    const l = Math.min(...xs) - 42,
+      t = Math.min(...ys) - 56,
+      w = Math.max(...xs) + 42 - l,
+      h = Math.max(...ys) + 32 - t;
+    const z = reset
+      ? 1
+      : Math.min(
+          boardOnly ? 4 : 1.25,
+          el.clientWidth / w,
+          Math.max(1, el.clientHeight - 58) / h,
+        );
+    set({
+      z,
+      x: (el.clientWidth - w * z) / 2 - l * z,
+      y: (el.clientHeight - 58 - h * z) / 2 - t * z,
     });
-  function fit() {
-    const l = Math.min(...d.devices.map((a) => a.x)) - 30,
-      t = Math.min(...d.devices.map((a) => a.y)) - 44;
-    const w = Math.max(...d.devices.map((a) => a.x + model(a).w)) - l + 30,
-      h = Math.max(...d.devices.map((a) => a.y + model(a).h)) - t + 30;
-    const z = Math.min(1140 / w, 640 / h, 1.5);
-    set(
-      !d.devices.length
-        ? { x: 0, y: 0, z: 1 }
-        : { x: (1140 - w * z) / 2 - l * z, y: (640 - h * z) / 2 - t * z, z },
-    );
   }
-  useEffect(() => {
-    if (
-      d.devices.some(
-        (a) =>
-          a.x < 0 ||
-          a.y < 25 ||
-          a.x + model(a).w > 1140 ||
-          a.y + model(a).h > 640,
-      )
-    )
-      fit();
+  function zoom(
+    f: number,
+    x = svg.current!.clientWidth / 2,
+    y = svg.current!.clientHeight / 2,
+  ) {
+    if (drag.current) return;
+    manual.current = true;
+    set((v) => {
+      const z = Math.max(Math.min(0.05, v.z), Math.min(4, v.z * f));
+      return { x: x + ((v.x - x) * z) / v.z, y: y + ((v.y - y) * z) / v.z, z };
+    });
+  }
+  useLayoutEffect(() => {
+    const el = svg.current!,
+      observer = new ResizeObserver(() => {
+        if (!manual.current) fit();
+      });
+    observer.observe(el);
+    function wheel(e: WheelEvent) {
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const dy =
+        e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+      zoom(
+        Math.exp(
+          -Math.max(-120, Math.min(120, dy)) * (e.ctrlKey ? 0.002 : 0.00052),
+        ),
+        e.clientX - rect.left,
+        e.clientY - rect.top,
+      );
+    }
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("wheel", wheel);
+    };
   }, []);
-  const colors = new Map<string, string>(),
-    coords = new Map<string, number[]>();
-  for (const x of d.devices)
-    for (const p of model(x).pins)
-      coords.set(endpoint(x, p), [x.x + p.x, x.y + p.y]);
-  const hit = (s: string) => !!focus && net(focus) === net(s);
+  function world(x: number, y: number) {
+    const r = svg.current!.getBoundingClientRect();
+    return [(x - r.left - view.x) / view.z, (y - r.top - view.y) / view.z];
+  }
+  function target(el: Element | null) {
+    const a = el?.closest<SVGElement>("[data-t]");
+    return {
+      id: a?.dataset.id || "",
+      t: a?.dataset.t || "",
+      index: Number(a?.dataset.index),
+    };
+  }
+  const hit = (k: string) => focus && net(k) === net(focus);
+  const colors = new Map<string, string>();
+  const active = new Set<string>();
+  const shown = wires.map((w) => scene.wires.find((a) => a.id === w.id)!);
+  for (const w of shown) {
+    for (const k of [w.from, w.to]) {
+      colors.set(k, w.color);
+      if (guide && w.kind === "lead") active.add(net(k));
+    }
+  }
+  function describe(k: string) {
+    const p = pins.get(k);
+    return p
+      ? k +
+          " · " +
+          p.label +
+          " · " +
+          p.signal +
+          (mounts.has(k) ? " → " + mounts.get(k) : "")
+      : k;
+  }
+  function route(w: Wire, via: number[][]) {
+    return {
+      ...d,
+      wires: d.wires.map((a) => (a.id === w.id ? { ...a, via } : a)),
+    };
+  }
   return (
     <div className="canvas">
       <svg
         ref={svg}
-        viewBox="-20 -15 1180 670"
         width="100%"
         height="100%"
         fill="#eef5ff"
-        onWheel={(e) =>
-          zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, point(e.clientX, e.clientY))
-        }
         onPointerDown={(e) => {
-          const el = (e.target as Element).closest(
-            "[data-t]",
-          ) as SVGElement | null;
-          const t = el?.dataset.t || "",
-            id = el?.dataset.id || "";
-          pick(t, id);
-          if (t && t !== "device") return;
-          const a = d.devices.find((x) => x.id === id),
-            p = point(e.clientX, e.clientY);
+          let a = target(e.target as Element);
+          if (!guide && a.t === "pin" && mounts.has(a.id)) {
+            a = { ...a, id: a.id.split(":")[0], t: "device" };
+          }
+          if (a.t === "pin" || a.t === "wire") {
+            pick(a.t, a.id);
+            return;
+          }
+          if (a.t === "device") {
+            pick(a.t, a.id);
+            if (guide) a.t = "";
+          }
+          if (!a.t && !a.id) pick("", "");
           drag.current = {
-            d: a,
-            x: p.x - (a ? a.x * view.z : view.x),
-            y: p.y - (a ? a.y * view.z : view.y),
+            ...a,
+            start: [e.clientX, e.clientY],
+            pan: [view.x, view.y],
+            independent: e.altKey,
           };
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
-        onLostPointerCapture={() => (drag.current = null)}
         onPointerMove={(e) => {
           const a = drag.current;
-          if (!a) return;
-          const p = point(e.clientX, e.clientY),
-            x = p.x - a.x,
-            y = p.y - a.y;
-          if (a.d) move(a.d, Math.round(x / view.z), Math.round(y / view.z));
-          else set({ ...view, x, y });
+          if (!a) {
+            const h = target(e.target as Element);
+            hint(h.t === "pin" ? describe(h.id) : "");
+            return;
+          }
+          const dx = e.clientX - a.start[0],
+            dy = e.clientY - a.start[1];
+          if (Math.hypot(dx, dy) < 3) {
+            draw(undefined);
+            return;
+          }
+          const p = world(e.clientX, e.clientY);
+          if (a.t === "device") {
+            const x = d.devices.find((x) => x.id === a.id)!;
+            draw(
+              place(
+                d,
+                {
+                  ...x,
+                  x: Math.round(x.x + dx / view.z),
+                  y: Math.round(x.y + dy / view.z),
+                },
+                a.independent,
+              ),
+            );
+          } else if (a.t && wire) {
+            const via = [...(wire.via || [])];
+            if (a.t === "bend") via[a.index] = p;
+            else if (a.t === "insert") via.splice(a.index, 0, p);
+            else if (a.t === "from") via.unshift(p);
+            else via.push(p);
+            draw(route(wire, via));
+          } else {
+            manual.current = true;
+            set({ ...view, x: a.pan[0] + dx, y: a.pan[1] + dy });
+          }
         }}
+        onPointerUp={(e) => {
+          const a = drag.current;
+          if (a && wire && (a.t === "from" || a.t === "to")) {
+            const pin = document
+              .elementsFromPoint(e.clientX, e.clientY)
+              .map(target)
+              .find((h) => h.t === "pin" && !mounts.has(h.id));
+            if (pin && pin.id !== wire.from && pin.id !== wire.to)
+              edit({
+                wires: d.wires.map((w) =>
+                  w === wire ? { ...w, [a.t]: pin.id } : w,
+                ),
+              });
+          } else if (preview) edit(preview);
+          drag.current = null;
+          draw(undefined);
+        }}
+        onLostPointerCapture={() => {
+          drag.current = null;
+          draw(undefined);
+        }}
+        onPointerLeave={() => hint("")}
       >
         <defs>
           <linearGradient id="metal">
@@ -129,27 +260,140 @@ export default function Canvas({
             <path d="M20 0H0V16" stroke="#304050" fill="none" />
           </pattern>
         </defs>
-        <g
-          transform={
-            "translate(" + view.x + " " + view.y + ") scale(" + view.z + ")"
-          }
-        >
-          {wires.map((w) => {
-            colors.set(w.from, w.color);
-            colors.set(w.to, w.color);
-            const a = coords.get(w.from)!,
-              b = coords.get(w.to)!;
-            const path =
-              "M" +
-              a +
-              (w.via
-                ? " L" + [...w.via, b].join(" ")
-                : " C" +
-                  [(a[0] + b[0]) / 2, a[1]] +
-                  " " +
-                  [(a[0] + b[0]) / 2, b[1]] +
-                  " " +
-                  b);
+        <g transform={`translate(${view.x} ${view.y}) scale(${view.z})`}>
+          {[...scene.devices]
+            .sort(
+              (a, b) => Number(b.type === "bb830") - Number(a.type === "bb830"),
+            )
+            .map((x) => {
+              const m = model(x),
+                bb = x.type === "bb830",
+                post = x.type === "post",
+                sel = x.id === selected;
+              const [cx, cy] = center(x);
+              const board = scene.devices.find((a) => a.id === x.mount);
+              const horizontal = board && !((board.rotation || 0) % 180);
+              const seated =
+                horizontal && (x.type === "esp" || x.type === "resistor");
+              const left =
+                post &&
+                x.rotation !== 180 &&
+                !scene.devices.some(
+                  (a) => a.type === "post" && a.x === x.x - 16 && a.y === x.y,
+                );
+              const name =
+                x.type === "resistor"
+                  ? x.id +
+                    " · " +
+                    (x.ohms === 10000
+                      ? "10 kΩ"
+                      : x.ohms == null
+                        ? "verify Ω"
+                        : x.ohms + " Ω")
+                  : post
+                    ? x.id
+                    : m.name;
+              return (
+                <g key={x.id} data-t="device" data-id={x.id}>
+                  <g
+                    transform={`translate(${cx} ${cy}) rotate(${x.rotation || 0}) scale(${scale(x)}) translate(${-m.w / 2} ${-m.h / 2})`}
+                  >
+                    <Face
+                      d={
+                        x.id === meter
+                          ? { ...x, mode: mode as typeof x.mode }
+                          : x
+                      }
+                    />
+                    {sel && (
+                      <rect
+                        x="-4"
+                        y="-4"
+                        width={m.w + 8}
+                        height={m.h + 8}
+                        stroke="#00cba2"
+                        strokeWidth="4"
+                        fill="none"
+                        strokeDasharray="9 3"
+                        rx="6"
+                      />
+                    )}
+                    {m.pins.map((p) => {
+                      const k = endpoint(x, p),
+                        c = colors.get(k),
+                        light = hit(k) || active.has(net(k));
+                      return (
+                        <g
+                          key={k}
+                          data-t="pin"
+                          data-id={k}
+                          transform={`translate(${p.x} ${p.y})`}
+                        >
+                          <title>{describe(k)}</title>
+                          {(light || c) && (
+                            <circle
+                              r={bb || post ? 7 : 10}
+                              fill={hit(k) ? "#00f9b5" : c || "#ffb842"}
+                              stroke={light ? "#0c6171" : "white"}
+                              strokeWidth="1.5"
+                            />
+                          )}
+                          <circle
+                            r={bb ? 3.7 : post ? 4 : 6}
+                            fill={c || "#162836"}
+                            stroke={c ? "white" : bb ? "#879aa8" : "#ffd57b"}
+                            strokeWidth="1.8"
+                          />
+                          <circle
+                            r={bb ? 7.8 : post ? 6 : 11}
+                            fill="transparent"
+                          />
+                        </g>
+                      );
+                    })}
+                  </g>
+                  {x.type !== "probe" &&
+                    !(seated && x.type === "esp" && cx - board.x < 330) && (
+                      <text
+                        pointerEvents={seated ? "none" : undefined}
+                        x={
+                          post
+                            ? cx + (left ? -12 : 12)
+                            : seated && x.type === "esp"
+                              ? cx - 233
+                              : cx
+                        }
+                        y={
+                          seated
+                            ? center(board)[1] + 5
+                            : post
+                              ? cy + (x.rotation === 180 ? 17 : -9)
+                              : cy -
+                                (((x.rotation || 0) % 180 ? m.w : m.h) *
+                                  scale(x)) /
+                                  2 -
+                                (x.mount ? 4 : 12)
+                        }
+                        textAnchor={post ? (left ? "end" : "start") : "middle"}
+                        stroke="#122537"
+                        strokeWidth="5"
+                        paintOrder="stroke"
+                        fontWeight="bold"
+                        fontSize={post ? 12 : x.mount ? 13 : 18}
+                      >
+                        {name}
+                      </text>
+                    )}
+                </g>
+              );
+            })}
+          {shown.map((w) => {
+            const pts = [
+              points.get(w.from)!,
+              ...(w.via || []),
+              points.get(w.to)!,
+            ];
+            const path = "M" + pts.join(" L");
             return (
               <g
                 key={w.id}
@@ -158,17 +402,17 @@ export default function Canvas({
                 fill="none"
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                opacity={focus && !hit(w.from) ? 0.32 : 1}
+                opacity={focus && !hit(w.from) ? 0.42 : 1}
               >
                 <title>
                   {w.from} → {w.to}
                 </title>
-                <path d={path} stroke="transparent" strokeWidth="17" />
+                <path d={path} stroke="transparent" strokeWidth="11" />
                 <path
                   d={path}
                   stroke={
                     hit(w.from)
-                      ? "white"
+                      ? "#44f5cc"
                       : w.color === "#161c27"
                         ? "#a0afc4"
                         : "#0a1422"
@@ -179,7 +423,7 @@ export default function Canvas({
                 {w.kind === "lead" && (
                   <path
                     d={path}
-                    stroke="#ffffff99"
+                    stroke="#ffffffad"
                     strokeWidth="2"
                     strokeDasharray="5 10"
                   />
@@ -187,101 +431,92 @@ export default function Canvas({
               </g>
             );
           })}
-          {d.devices.map((x) => {
-            const m = model(x),
-              bb = x.type === "bb830",
-              active = selected === x.id;
-            return (
-              <g
-                key={x.id}
-                data-t="device"
-                data-id={x.id}
-                transform={"translate(" + x.x + " " + x.y + ")"}
-              >
-                {active && (
-                  <rect
-                    x="-6"
-                    y="-6"
-                    width={m.w + 12}
-                    height={m.h + 12}
-                    fill="none"
-                    stroke="#62f2c4"
-                    strokeDasharray="6 4"
-                    rx="10"
-                    strokeWidth="2"
-                  />
-                )}
-                <text
-                  x={m.w / 2}
-                  y="-14"
-                  fontSize="16"
-                  textAnchor="middle"
-                  fontWeight="600"
-                  stroke="#101c2a"
-                  strokeWidth="5"
-                  paintOrder="stroke"
-                >
-                  {x.type === "resistor"
-                    ? x.id +
-                      " · " +
-                      (x.ohms === 10000 ? "10 kΩ" : x.ohms + " Ω")
-                    : x.type === "probe"
-                      ? ""
-                      : m.name}
-                </text>
-                <Face
-                  d={
-                    x.id === meter ? { ...x, mode: mode as Device["mode"] } : x
-                  }
-                />
-                {m.pins.map((p) => {
-                  const k = endpoint(x, p),
-                    c = colors.get(k);
-                  return (
-                    <g
-                      key={k}
-                      data-id={k}
-                      data-t="pin"
-                      transform={"translate(" + p.x + " " + p.y + ")"}
+          {[...colors].map(([k, c]) => (
+            <circle
+              key={k}
+              data-t="pin"
+              data-id={k}
+              cx={points.get(k)![0]}
+              cy={points.get(k)![1]}
+              r="6"
+              stroke="white"
+              fill={c}
+              strokeWidth="2"
+            >
+              <title>{describe(k)}</title>
+            </circle>
+          ))}
+          {wire &&
+            !guide &&
+            [
+              points.get(wire.from)!,
+              ...(wire.via || []),
+              points.get(wire.to)!,
+            ].map(([x, y], i, pts) => {
+              const kind =
+                i === 0 ? "from" : i === pts.length - 1 ? "to" : "bend";
+              return (
+                <g key={i} style={{ cursor: "grab" }}>
+                  {i > 0 && (
+                    <circle
+                      data-t="insert"
+                      data-index={i - 1}
+                      cx={(x + pts[i - 1][0]) / 2}
+                      cy={(y + pts[i - 1][1]) / 2}
+                      r="6"
+                      fill="#21dad1"
+                      stroke="#124352"
                     >
-                      <title>
-                        {k} · {pins.get(k)?.signal}
-                      </title>
-                      {(hit(k) || c) && (
-                        <circle
-                          r={bb ? 7 : 10}
-                          fill={hit(k) ? "#3ef6bf" : c}
-                          stroke="white"
-                          strokeWidth="2"
-                        />
-                      )}
-                      <circle
-                        r={bb ? 4 : 6}
-                        fill={c || "#152333"}
-                        stroke={c ? "white" : bb ? "#889299" : "#f2c673"}
-                        strokeWidth="2"
-                      />
-                      <circle r={bb ? 8 : 11} fill="transparent" />
-                    </g>
-                  );
-                })}
-              </g>
-            );
-          })}
+                      <title>Drag to insert bend</title>
+                    </circle>
+                  )}
+                  <circle
+                    data-t={kind}
+                    data-index={i - 1}
+                    cx={x}
+                    cy={y}
+                    r={kind === "bend" ? 7 : 10}
+                    fill="white"
+                    stroke="#008671"
+                    strokeWidth="3"
+                    onDoubleClick={() => {
+                      if (kind === "bend")
+                        edit(
+                          route(
+                            wire,
+                            wire.via!.filter((_, j) => j !== i - 1),
+                          ),
+                        );
+                    }}
+                  >
+                    <title>Drag {kind} · double-click a bend to remove</title>
+                  </circle>
+                </g>
+              );
+            })}
         </g>
       </svg>
       <div className="zoom">
-        <button title="Zoom out" onClick={() => zoom(0.8)}>
+        <button title="Zoom out" onClick={() => zoom(1 / 1.15)}>
           <Minus />
         </button>
         {Math.round(view.z * 100)}%
-        <button title="Zoom in" onClick={() => zoom(1.25)}>
+        <button title="Zoom in" onClick={() => zoom(1.15)}>
           <Plus />
         </button>
-        <button title="Fit devices" onClick={fit}>
-          <Scan />
+        <button title="Fit to view" onClick={() => fit()}>
+          <Scan /> Fit
+        </button>
+        {d.devices.some((a) => a.type === "bb830") && (
+          <button title="Fit breadboard" onClick={() => fit(false, true)}>
+            Board
+          </button>
+        )}
+        <button title="Reset zoom" onClick={() => fit(true)}>
+          <RotateCcw /> 100%
         </button>
       </div>
+      {hover && <div className="tooltip">{hover}</div>}
     </div>
   );
 }

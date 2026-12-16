@@ -375,3 +375,96 @@ code {
 aside {
   scroll-padding-bottom: 72px;
 }
+@media (min-width: 901px) {
+  main {
+    grid-template-columns: minmax(0, 1fr) 7px clamp(310px, var(--panel), 55vw);
+  }
+  .divider {
+    cursor: col-resize;
+    background: #30465b;
+    touch-action: none;
+  }
+  .divider:hover,
+  .divider:active {
+    background: #20c5a9;
+  }
+}
+@media (max-width: 900px) {
+  .divider {
+    display: none;
+  }
+}
+.canvas {
+  overflow: hidden;
+}
+.canvas > svg {
+  position: absolute;
+  inset: 0;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #cfe4ee;
+  padding: 0 18px 6px;
+  font-size: 12px;
+}
+.tools button {
+  padding: 7px;
+  background: #1f3347;
+  color: white;
+  border: 1px solid #375167;
+}
+.tooltip {
+  position: absolute;
+  pointer-events: none;
+  top: 6px;
+  left: 14px;
+  background: #0b182ae6;
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: white;
+}
+.wireEdit {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+details {
+  margin: 8px 0 16px;
+  font-size: 13px;
+  color: #215867;
+}
+summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+nav {
+  flex-wrap: wrap;
+  padding: 12px 16px;
+}
+footer {
+  min-height: 44px;
+  padding: 8px 14px;
+}
+header {
+  flex-wrap: wrap;
+}
+.legend {
+  font-size: 12px;
+  color: #425b72;
+  margin-bottom: 8px;
+}
+.zoom {
+  flex-wrap: wrap;
+  max-width: 95%;
+}
+.zoom button {
+  font-size: 12px;
+}
+.row {
+  flex-wrap: wrap;
+}
+.canvas [data-t="pin"] {
+  cursor: crosshair;
+}

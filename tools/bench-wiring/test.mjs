@@ -72,3 +72,33 @@ test("isolation, powered meter, shorts and source conflicts", () => {
   ])
     assert.match(issues, r);
 });
+import { place, contacts } from "./src/layout.ts";
+test("mounted contacts, move, lift and rail breaks", () => {
+  const board = d.devices.find((x) => x.id === "board"),
+    esp = d.devices.find((x) => x.id === "esp");
+  const links = contacts(esp, board);
+  assert.equal(links.size, 30);
+  assert.equal(links.get("esp:J3.10"), "board:i30");
+  assert.equal(links.get("esp:J1.2"), "board:b38");
+  const { net, mounts } = analyze(d, d.steps[0]);
+  assert.equal(mounts.get("R1:1"), "board:h44");
+  assert.equal(mounts.get("R1:2"), "board:h51");
+  assert.equal(net("R1:1"), net("esp:J3.10"));
+  assert.equal(net("R1:2"), net("esp:J3.12"));
+  assert.notEqual(net("R1:1"), net("R1:2"));
+  const moved = place(d, {
+    ...board,
+    x: 81,
+    y: 56,
+    rotation: 90,
+    splitRails: true,
+  });
+  const after = analyze(validate(moved), d.steps[0]);
+  assert.deepEqual(after.warnings, []);
+  assert.notEqual(after.net("board:T+25"), after.net("board:T+26"));
+  assert.equal(after.net("board:T+26"), after.net("board:T+50"));
+  const shifted = place(d, { ...esp, x: esp.x + 15 });
+  assert.equal(analyze(shifted).mounts.get("esp:J3.10"), "board:i31");
+  assert.match(analyze(shifted).warnings.join(), /Disconnected/);
+  assert.ok(analyze(place(d, { ...board, y: 800 }, true)).warnings.length);
+});

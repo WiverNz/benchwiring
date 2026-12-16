@@ -27,6 +27,8 @@ import {
   type Diagram,
   type Wire,
 } from "./model.ts";
+import { place, footprint } from "./layout.ts";
+import { Undo2, Redo2, RotateCw } from "lucide-react";
 import Canvas from "./Canvas";
 import "./style.css";
 async function api(path: string, opts?: RequestInit) {
@@ -42,7 +44,7 @@ function App() {
     [error, alert] = useState(""),
     [id, name] = useState(initial),
     [rev, stamp] = useState(""),
-    [dirty, mark] = useState(false),
+    [baseline, baselineSet] = useState(""),
     [d, update] = useState<Diagram>(empty("Opening diagram…"));
   const [guide, show] = useState(true),
     [index, jump] = useState(0),
@@ -51,13 +53,25 @@ function App() {
     [color, paint] = useState("#42dda6"),
     [selection, select] = useState(["", ""]),
     [key, reset] = useState(0);
+  const dirty = !!baseline && JSON.stringify(d) !== baseline;
+  const [past, back] = useState<Diagram[]>([]),
+    [future, forward] = useState<Diagram[]>([]);
+  const [panel, width] = useState(
+    Number(localStorage.getItem("bw-width")) || 380,
+  );
+  const [reconnect, end] = useState<"from" | "to" | null>(null);
+  const skip = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   function install(data: Diagram, r = "new", slug = "") {
     update(data);
     stamp(r);
     name(slug);
     show(!!data.steps.length);
-    mark(!slug);
+    layer("circuit");
+    baselineSet(slug ? JSON.stringify(data) : "new");
+    back([]);
+    forward([]);
+    end(null);
     complete([]);
     jump(0);
     select(["", ""]);
@@ -70,7 +84,7 @@ function App() {
       try {
         const f = await api("");
         if (!live) return;
-        list(f);
+        list((prev) => (JSON.stringify(prev) === JSON.stringify(f) ? prev : f));
         if (!id || rev === f[id]) return;
         if (dirty) {
           alert("File changed on disk. Save a copy or reload.");
@@ -89,7 +103,7 @@ function App() {
     refresh();
     const timer = setInterval(refresh, 1600);
     const warn = (e: BeforeUnloadEvent) => {
-      if (dirty) e.preventDefault();
+      if (dirty && !skip.current) e.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
     return () => {
@@ -120,7 +134,7 @@ function App() {
       });
       name(slug);
       stamp(r);
-      mark(false);
+      baselineSet(JSON.stringify(d));
       alert("");
       history.replaceState(null, "", "/diagrams/" + slug);
     } catch (e) {
@@ -128,8 +142,13 @@ function App() {
     }
   }
   function edit(p: Partial<Diagram>) {
-    update({ ...d, ...p, verification: "Edited · verify on bench" });
-    mark(true);
+    const next = { ...d, ...p };
+    if (JSON.stringify(next) === JSON.stringify(d)) return;
+    if (d.steps.length && (p.wires || p.devices || p.steps || p.power))
+      next.reviewRequired = true;
+    back([...past.slice(-59), d]);
+    forward([]);
+    update(next);
     complete([]);
   }
   const step = guide ? d.steps[index] : undefined;
@@ -158,52 +177,128 @@ function App() {
   const device = d.devices.find((x) => type === "device" && x.id === target);
   const label = (k: string) => {
     const p = analysis.pins.get(k);
+    const hole = analysis.mounts.get(k.split(":")[0] + ":leg");
+    if (hole && k.endsWith(":test")) {
+      const a = d.requiredNets
+        ?.find((pair) => pair.includes(k))
+        ?.find((s) => s !== k);
+      const p = a ? analysis.pins.get(a) : undefined;
+      return (
+        (p?.label || k.split(":")[0]) +
+        " · " +
+        hole.split(":")[1] +
+        (a ? " (" + a.split(":")[1] + ")" : "")
+      );
+    }
     return k.replace(":", " · ") + (p && p.label !== p.id ? " " + p.label : "");
   };
   function pick(t: string, k: string) {
+    if (!guide && t === "pin" && analysis.mounts.has(k)) return;
+    end(null);
+    if (!guide && wire && reconnect && t === "pin") {
+      if (wire.from !== k && wire.to !== k)
+        edit({
+          wires: d.wires.map((w) =>
+            w === wire ? { ...w, [reconnect]: k } : w,
+          ),
+        });
+      return;
+    }
     if (!guide && pin && t === "pin" && target !== k) {
       const w = { id: uid(), from: target, to: k, color, kind };
       edit({ wires: [...d.wires, w] });
       select(["wire", w.id]);
       return;
     }
-    select(t === type && target === k ? ["", ""] : [t, k]);
+    select(t !== "device" && t === type && target === k ? ["", ""] : [t, k]);
   }
   function changeDevice(a: Device, props: Partial<Device>) {
-    edit({
-      devices: d.devices.map((x) => (x.id === a.id ? { ...x, ...props } : x)),
-      ...(props.x === undefined
-        ? {}
-        : {
-            wires: d.wires.map((w) =>
-              [w.from, w.to].some((k) => k.startsWith(a.id + ":"))
-                ? { ...w, via: undefined }
-                : w,
-            ),
-          }),
-    });
+    edit({ devices: d.devices.map((x) => (x === a ? { ...x, ...props } : x)) });
   }
   function remove() {
-    const remaining = d.wires.filter((w) =>
-      device
-        ? ![w.from, w.to].some((k) => k.startsWith(device.id + ":"))
-        : w !== wire,
+    if (!wire && !device) return;
+    const gone = new Set(
+      d.devices.filter((x) => x === device).map((x) => x.id),
     );
+    const keep = (k: string) => !gone.has(k.split(":")[0]);
+    const wires = d.wires.filter(
+      (w) => w !== wire && keep(w.from) && keep(w.to),
+    );
+    const steps = d.steps.map((s) => {
+      const next = {
+        ...s,
+        leads: s.leads.filter((id) => wires.some((w) => w.id === id)),
+      };
+      if (s.meter && gone.has(s.meter)) {
+        delete next.meter;
+        delete next.mode;
+      }
+      return next;
+    });
     if (
-      d.steps.some(
-        (s) =>
-          (device && s.meter === device.id) ||
-          s.leads.some((l) => !remaining.some((w) => w.id === l)),
+      JSON.stringify(steps) !== JSON.stringify(d.steps) &&
+      !confirm(
+        "Remove guide references too? Review step text before using this diagram.",
       )
     )
-      return alert(
-        "Referenced by the guide. Update step references in JSON first.",
-      );
-    edit({ devices: d.devices.filter((x) => x !== device), wires: remaining });
+      return;
+    edit({
+      devices: d.devices
+        .filter((x) => x !== device)
+        .map((x) =>
+          x.mount && gone.has(x.mount) ? { ...x, mount: undefined } : x,
+        ),
+      steps,
+      wires,
+      requiredNets: d.requiredNets?.filter((pair) => pair.every(keep)),
+    });
     select(["", ""]);
+    end(null);
   }
+  function historyStep(redo: boolean) {
+    const stack = redo ? future : past;
+    if (!stack.length) return;
+    if (redo) {
+      forward(stack.slice(0, -1));
+      back([...past, d]);
+    } else {
+      back(stack.slice(0, -1));
+      forward([...future, d]);
+    }
+    update(stack.at(-1)!);
+    select(["", ""]);
+    end(null);
+    complete([]);
+  }
+  useEffect(() => {
+    function keypress(e: KeyboardEvent) {
+      if (
+        guide ||
+        (e.target as Element).closest("input,textarea,select,[contenteditable]")
+      )
+        return;
+      if (e.key === "Escape") {
+        select(["", ""]);
+        end(null);
+      }
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        remove();
+      }
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        ["z", "y"].includes(e.key.toLowerCase())
+      ) {
+        e.preventDefault();
+        historyStep(e.shiftKey || e.key.toLowerCase() === "y");
+      }
+    }
+    window.addEventListener("keydown", keypress);
+    return () => window.removeEventListener("keydown", keypress);
+  });
   function go(i: number) {
     jump(i);
+    end(null);
     select(["", ""]);
     document.querySelector("aside")?.scrollTo(0, 0);
   }
@@ -233,7 +328,10 @@ function App() {
           onChange={(e) => {
             if (e.target.value === "!") {
               if (discard()) install(empty("New diagram"));
-            } else location.href = "/diagrams/" + e.target.value;
+            } else if (discard()) {
+              skip.current = true;
+              location.href = "/diagrams/" + e.target.value;
+            }
           }}
         >
           {!id && <option value="">Unsaved</option>}
@@ -289,7 +387,7 @@ function App() {
           {error} ×
         </div>
       )}
-      <main>
+      <main style={{ "--panel": panel + "px" } as React.CSSProperties}>
         <section>
           <nav>
             <h2>{d.title}</h2>
@@ -317,6 +415,58 @@ function App() {
               </button>
             </div>
           </nav>
+          {!guide && (
+            <div className="tools">
+              <button
+                title="Undo"
+                disabled={!past.length}
+                onClick={() => historyStep(false)}
+              >
+                <Undo2 />
+              </button>
+              <button
+                title="Redo"
+                disabled={!future.length}
+                onClick={() => historyStep(true)}
+              >
+                <Redo2 />
+              </button>
+              <button
+                disabled={!device}
+                onClick={() => {
+                  if (device)
+                    edit(
+                      place(d, {
+                        ...device,
+                        rotation:
+                          ((device.rotation || 0) +
+                            (device.mount && device.type === "esp"
+                              ? 180
+                              : 90)) %
+                          360,
+                      }),
+                    );
+                }}
+              >
+                <RotateCw />
+                Rotate
+              </button>
+              <button
+                title="Delete"
+                disabled={!device && !wire}
+                onClick={remove}
+              >
+                <Trash2 />
+              </button>
+              <span>
+                {reconnect
+                  ? "Select new " + reconnect + " pin"
+                  : pin
+                    ? label(target)
+                    : target || "Select a component or two pins"}
+              </span>
+            </div>
+          )}
           <Canvas
             key={key}
             d={d}
@@ -327,7 +477,9 @@ function App() {
             meter={step?.meter}
             mode={step?.mode}
             pick={pick}
-            move={(a, x, y) => changeDevice(a, { x, y })}
+            edit={edit}
+            guide={guide}
+            wire={wire}
           />
           <footer>
             <b />
@@ -337,9 +489,24 @@ function App() {
               ? label(target) + " · " + pin.signal
               : wire
                 ? label(wire.from) + " → " + label(wire.to)
-                : "Drag to move · Scroll to zoom · Select a pin to trace"}
+                : "Drag background to pan · Scroll to zoom · Select a pin to trace"}
           </footer>
         </section>
+        <div
+          className="divider"
+          title="Resize panel"
+          onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              const n = Math.max(
+                310,
+                Math.min(innerWidth * 0.55, innerWidth - e.clientX),
+              );
+              width(n);
+              localStorage.setItem("bw-width", String(n));
+            }
+          }}
+        />
         <aside>
           {analysis.warnings.map((w) => (
             <div key={w} className="warn">
@@ -378,13 +545,48 @@ function App() {
                     step.mode
                   : ""}
               </strong>
-              {d.verification.startsWith("Edited") && (
+              {(d.reviewRequired || d.verification.startsWith("Edited")) && (
                 <div className="warn">
                   Check that the edited diagram still matches these instructions
                   before use.
                 </div>
               )}
               <p>{step.instruction}</p>
+              {d.devices.some((x) => x.type === "post") && (
+                <div className="legend">
+                  Hole IDs locate inserted jumper legs. Touch the exposed ends.
+                  Verify the proposed placement before power.
+                </div>
+              )}
+              {d.devices.some((x) => x.mount) && (
+                <details>
+                  <summary>Physical placement</summary>
+                  {d.devices
+                    .filter((a) => a.mount)
+                    .map((a) => {
+                      const ps = footprint(a);
+                      return (
+                        <p key={a.id}>
+                          {a.id} ·{" "}
+                          {ps
+                            .filter(
+                              (_, i) =>
+                                ps.length <= 2 || [0, 14, 15, 29].includes(i),
+                            )
+                            .map(
+                              (p) =>
+                                p.id +
+                                " → " +
+                                (analysis.mounts.get(a.id + ":" + p.id) ||
+                                  "open"),
+                            )
+                            .join(", ")}
+                        </p>
+                      );
+                    })}
+                  {rows(d.wires.filter((w) => w.kind === "circuit"))}
+                </details>
+              )}
               {step.command && <code>{step.command}</code>}
               <small>CONNECTIONS</small>
               {rows(wires.filter((w) => w.kind === "lead"))}
@@ -483,11 +685,36 @@ function App() {
                 </button>
               </div>
               <p>
-                Choose a layer and color. Click two pins to connect. Test leads
-                from all steps appear together here.
+                Click two exposed contacts to wire them. Drag the board to carry
+                mounted parts, or Alt-drag to lift it away. Test leads from all
+                steps appear together in the leads layer.
               </p>
               {device && (
                 <>
+                  {device.type === "bb830" && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={!!device.splitRails}
+                        onChange={(e) =>
+                          changeDevice(device, { splitRails: e.target.checked })
+                        }
+                      />
+                      Split rails after contact 25
+                    </label>
+                  )}
+                  {footprint(device).length > 0 && (
+                    <p>
+                      {device.mount
+                        ? "Mounted on " +
+                          device.mount +
+                          " · " +
+                          analysis.mounts.get(
+                            device.id + ":" + footprint(device)[0].id,
+                          )
+                        : "Unseated · drag onto a compatible hole"}
+                    </p>
+                  )}
                   <strong>
                     {model(device).name} · {device.id}
                   </strong>
@@ -545,8 +772,54 @@ function App() {
                 </>
               )}
               {wire && (
-                <p>
-                  {label(wire.from)} → {label(wire.to)}{" "}
+                <div className="wireEdit">
+                  {wire.kind === "lead" && d.steps.length > 0 && (
+                    <details>
+                      <summary>Include in guide steps</summary>
+                      {d.steps.map((s, i) => (
+                        <label key={i}>
+                          <input
+                            type="checkbox"
+                            checked={s.leads.includes(wire.id)}
+                            onChange={() =>
+                              edit({
+                                steps: d.steps.map((a) =>
+                                  a !== s
+                                    ? a
+                                    : {
+                                        ...s,
+                                        leads: s.leads.includes(wire.id)
+                                          ? s.leads.filter((k) => k !== wire.id)
+                                          : [...s.leads, wire.id],
+                                      },
+                                ),
+                              })
+                            }
+                          />
+                          {i + 1} · {s.title}
+                        </label>
+                      ))}
+                    </details>
+                  )}
+                  <button onClick={() => end("from")}>
+                    From · {label(wire.from)}
+                  </button>
+                  <button onClick={() => end("to")}>
+                    To · {label(wire.to)}
+                  </button>
+                  <button
+                    onClick={() =>
+                      edit({
+                        wires: d.wires.map((w) =>
+                          w === wire ? { ...w, via: undefined } : w,
+                        ),
+                      })
+                    }
+                  >
+                    Straighten
+                  </button>
+                  Drag white handles to move ends or bends. Drag teal dots to
+                  insert bends. Double-click a bend to remove it.
                   <input
                     type="color"
                     value={wire.color}
@@ -558,7 +831,7 @@ function App() {
                       })
                     }
                   />
-                </p>
+                </div>
               )}
               {(device || wire) && (
                 <button onClick={remove}>
@@ -580,6 +853,11 @@ function App() {
             <p>
               {device.id} · {model(device).name}
             </p>
+          )}
+          {!guide && d.reviewRequired && (
+            <button onClick={() => edit({ reviewRequired: false })}>
+              I reviewed the edited guide
+            </button>
           )}
           <small>{d.verification}</small>
           <p className="note">

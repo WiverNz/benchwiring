@@ -1,158 +1,222 @@
 {
   "version": 1,
   "title": "GPIO5 boot / reset check",
-  "verification": "Proposed · verify on bench",
+  "verification": "Proposed layout · verify every contact",
   "warnings": [],
   "power": "off",
   "devices": [
     {
       "id": "esp",
       "type": "esp",
-      "x": 450,
-      "y": 70
+      "x": 405,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board"
     },
     {
       "id": "R1",
       "type": "resistor",
-      "x": 766,
-      "y": 326,
-      "ohms": 10000
+      "x": 755,
+      "y": 522,
+      "ohms": 10000,
+      "rotation": 270,
+      "mount": "board"
     },
     {
       "id": "DMM",
       "type": "meter",
-      "x": 916,
-      "y": 92,
+      "x": 828,
+      "y": 754,
       "mode": "off"
     },
     {
       "id": "rigol",
       "type": "scope",
-      "x": 12,
-      "y": 64
+      "x": 166,
+      "y": 40
     },
     {
       "id": "P1",
       "type": "probe",
-      "x": 80,
-      "y": 460,
+      "x": 141,
+      "y": 773,
       "ratio": 10
     },
     {
       "id": "P2",
       "type": "probe",
-      "x": 108,
-      "y": 322,
+      "x": 537,
+      "y": 161,
       "ratio": 10
     },
     {
       "id": "pc",
       "type": "usb",
-      "x": 282,
-      "y": 574
+      "x": 22,
+      "y": 287
+    },
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "GND1",
+      "type": "post",
+      "x": 536,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board"
+    },
+    {
+      "id": "GND2",
+      "type": "post",
+      "x": 632,
+      "y": 410,
+      "rotation": 0,
+      "mount": "board"
+    },
+    {
+      "id": "COM",
+      "type": "post",
+      "x": 408,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board"
+    },
+    {
+      "id": "IO5",
+      "type": "post",
+      "x": 712,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board"
+    },
+    {
+      "id": "3V3",
+      "type": "post",
+      "x": 616,
+      "y": 410,
+      "rotation": 0,
+      "mount": "board"
+    },
+    {
+      "id": "RST",
+      "type": "post",
+      "x": 536,
+      "y": 410,
+      "rotation": 0,
+      "mount": "board"
     }
   ],
   "wires": [
     {
       "id": "pull",
-      "from": "esp:J3.10",
-      "to": "R1:1",
+      "from": "board:j30",
+      "to": "board:g44",
       "color": "#40dc9a",
-      "kind": "circuit"
+      "kind": "circuit",
+      "via": [
+        [
+          496,
+          630
+        ],
+        [
+          692,
+          630
+        ],
+        [
+          692,
+          566
+        ]
+      ]
     },
     {
       "id": "return",
-      "from": "R1:2",
-      "to": "esp:J3.12",
+      "from": "board:j28",
+      "to": "board:g51",
       "color": "#161c27",
       "kind": "circuit",
       "via": [
         [
-          720,
-          440
+          464,
+          696
         ],
         [
-          720,
-          378
+          858,
+          696
+        ],
+        [
+          858,
+          566
         ]
       ]
     },
     {
       "id": "black",
       "from": "DMM:COM",
-      "to": "esp:J3.15",
+      "to": "COM:test",
       "color": "#161c27",
       "kind": "lead",
       "via": [
         [
-          1049,
-          510
+          961,
+          1155
         ],
         [
-          740,
-          510
-        ],
-        [
-          740,
-          450
+          416,
+          1155
         ]
       ]
     },
     {
       "id": "red",
       "from": "DMM:VΩ",
-      "to": "esp:J3.10",
+      "to": "IO5:test",
       "color": "#ff4e59",
       "kind": "lead",
       "via": [
         [
-          1099,
-          546
+          1011,
+          1130
         ],
         [
-          852,
-          546
+          772,
+          1130
         ],
         [
-          852,
-          274
+          772,
+          714
         ],
         [
-          708,
-          274
-        ],
-        [
-          708,
-          312
+          720,
+          714
         ]
       ]
     },
     {
       "id": "supply",
       "from": "DMM:VΩ",
-      "to": "esp:J1.2",
+      "to": "3V3:test",
       "color": "#ff4e59",
       "kind": "lead",
       "via": [
         [
-          1099,
-          520
+          1011,
+          1140
         ],
         [
-          872,
-          520
+          1084,
+          1140
         ],
         [
-          872,
-          18
+          1084,
+          294
         ],
         [
-          410,
-          18
-        ],
-        [
-          410,
-          138
+          624,
+          294
         ]
       ]
     },
@@ -164,16 +228,16 @@
       "kind": "lead",
       "via": [
         [
-          52,
-          284
+          206,
+          256
         ],
         [
-          34,
-          284
+          -48,
+          256
         ],
         [
-          34,
-          484
+          -48,
+          797
         ]
       ]
     },
@@ -185,54 +249,50 @@
       "kind": "lead",
       "via": [
         [
-          110,
-          284
+          264,
+          304
         ],
         [
-          72,
-          284
+          517,
+          304
         ],
         [
-          72,
-          346
+          517,
+          185
         ]
       ]
     },
     {
       "id": "clip1",
       "from": "P1:clip",
-      "to": "esp:J3.7",
+      "to": "GND1:test",
       "color": "#161c27",
       "kind": "lead",
       "via": [
         [
-          232,
-          538
+          293,
+          880
         ],
         [
-          810,
-          538
-        ],
-        [
-          810,
-          258
+          544,
+          880
         ]
       ]
     },
     {
       "id": "clip2",
       "from": "P2:clip",
-      "to": "esp:J1.1",
+      "to": "GND2:test",
       "color": "#161c27",
       "kind": "lead",
       "via": [
         [
-          376,
-          380
+          689,
+          327
         ],
         [
-          376,
-          114
+          640,
+          327
         ]
       ]
     },
@@ -244,16 +304,12 @@
       "kind": "lead",
       "via": [
         [
-          1099,
-          584
+          1011,
+          1155
         ],
         [
-          614,
-          584
-        ],
-        [
-          614,
-          522
+          293,
+          1155
         ]
       ]
     },
@@ -265,66 +321,58 @@
       "kind": "lead",
       "via": [
         [
-          1099,
-          560
+          1011,
+          1155
         ],
         [
-          342,
-          560
+          1084,
+          1155
         ],
         [
-          342,
-          380
+          1084,
+          219
         ]
       ]
     },
     {
       "id": "tip1",
       "from": "P1:tip",
-      "to": "esp:J3.10",
+      "to": "IO5:test",
       "color": "#ffcd3c",
       "kind": "lead",
       "via": [
         [
-          310,
-          484
+          357,
+          797
         ],
         [
-          310,
-          514
+          357,
+          728
         ],
         [
-          838,
-          514
-        ],
-        [
-          838,
-          274
-        ],
-        [
-          708,
-          274
-        ],
-        [
-          708,
-          312
+          720,
+          728
         ]
       ]
     },
     {
       "id": "tip2",
       "from": "P2:tip",
-      "to": "esp:J1.2",
+      "to": "3V3:test",
       "color": "#33cdf2",
       "kind": "lead",
       "via": [
         [
-          404,
-          346
+          760,
+          185
         ],
         [
-          404,
-          138
+          760,
+          300
+        ],
+        [
+          624,
+          300
         ]
       ]
     },
@@ -336,8 +384,20 @@
       "kind": "lead",
       "via": [
         [
-          573,
-          596
+          187,
+          309
+        ],
+        [
+          187,
+          504
+        ],
+        [
+          380,
+          504
+        ],
+        [
+          380,
+          526
         ]
       ]
     },
@@ -345,16 +405,20 @@
       "id": "reset",
       "kind": "lead",
       "from": "P2:tip",
-      "to": "esp:J1.7",
+      "to": "RST:test",
       "color": "#33cdf2",
       "via": [
         [
-          404,
-          346
+          760,
+          185
         ],
         [
-          404,
-          258
+          760,
+          298
+        ],
+        [
+          544,
+          298
         ]
       ]
     }
@@ -362,7 +426,7 @@
   "steps": [
     {
       "title": "Check the pull-down",
-      "instruction": "Unplug USB and all supplies. Keep actuators disconnected throughout. Confirm zero voltage and discharge before Ω. Check the 10 kΩ resistor from IO5 to GND.",
+      "instruction": "Unplug USB and all supplies. Keep actuators disconnected. Verify zero voltage before Ω. Check R1 via the exposed IO5 and COM jumper ends.",
       "expected": "9.2–10 kΩ after settling",
       "stop": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.",
       "leads": [
@@ -496,5 +560,39 @@
         "usb"
       ]
     }
+  ],
+  "requiredNets": [
+    [
+      "esp:J3.10",
+      "R1:1"
+    ],
+    [
+      "esp:J3.12",
+      "R1:2"
+    ],
+    [
+      "esp:J3.7",
+      "GND1:test"
+    ],
+    [
+      "esp:J1.1",
+      "GND2:test"
+    ],
+    [
+      "esp:J3.15",
+      "COM:test"
+    ],
+    [
+      "esp:J3.10",
+      "IO5:test"
+    ],
+    [
+      "esp:J1.2",
+      "3V3:test"
+    ],
+    [
+      "esp:J1.7",
+      "RST:test"
+    ]
   ]
 }

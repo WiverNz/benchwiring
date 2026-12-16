@@ -282,6 +282,13 @@ export function Face({ d }: { d: Device }) {
           </text>
         </>
       );
+    case "post":
+      return (
+        <>
+          <path d="M8 4V28" stroke="#bc8531" strokeWidth="5" />
+          <rect x="2" y="10" width="12" height="13" fill="#193647" rx="2" />
+        </>
+      );
     case "bb830":
       return (
         <>
@@ -289,11 +296,27 @@ export function Face({ d }: { d: Device }) {
           {[12, 45, 287, 321].map((y, i) => (
             <path
               key={y}
-              d={"M32 " + y + "h992"}
+              d={"M32 " + y + (d.splitRails ? "h480m32 0h480" : "h992")}
               stroke={i % 2 ? "#27394f" : "#d24545"}
               strokeWidth="3"
             />
           ))}
+          {[20, 36, 296, 312].map((y, i) => (
+            <text key={y} x="35" y={y + 5} fill={i % 2 ? "#27394f" : "#d24545"}>
+              {i % 2 ? "−" : "+"}
+            </text>
+          ))}
+          {pins
+            .filter((p) => p.id.startsWith("a"))
+            .map((p) => (
+              <path
+                key={p.id}
+                stroke="#c2ced5"
+                strokeWidth="11"
+                strokeLinecap="round"
+                d={"M" + p.x + " 78v64m0 48v64"}
+              />
+            ))}
           <path d="M10 166h1036" stroke="#bbc1c6" strokeWidth="18" />
           {pins
             .filter((p) => p.id.startsWith("a"))

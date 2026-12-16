@@ -47,8 +47,8 @@ const esp = headers.flatMap((row, i) =>
     };
     return p(
       "J" + (i ? 3 : 1) + "." + (j + 1),
-      i ? 234 : 12,
-      44 + j * 24,
+      i ? 231 : 15,
+      42 + j * 24,
       volts !== undefined
         ? volts
           ? volts + " V rail"
@@ -157,8 +157,8 @@ export const catalog: Record<string, Model> = {
   resistor: {
     name: "Resistor",
     w: 42,
-    h: 118,
-    pins: [p("1", 21, 4, "Terminal 1"), p("2", 21, 114, "Terminal 2")],
+    h: 120,
+    pins: [p("1", 21, 4, "Terminal 1"), p("2", 21, 116, "Terminal 2")],
   },
   usb: {
     name: "USB 2.0 A → Micro-B",
@@ -380,3 +380,12 @@ moduleDef(
   "https://www.picotech.com/oscilloscope/2000/picoscope-2205a",
   "Verify common PC ground. Logical ports only.",
 );
+catalog.post = {
+  name: "Jumper test point",
+  w: 16,
+  h: 32,
+  pins: [
+    p("leg", 8, 28, "Inserted male end", "leg", { group: "link" }),
+    p("test", 8, 4, "Exposed jumper end", "test", { group: "link" }),
+  ],
+};
