@@ -1,0 +1,427 @@
+import { catalog, type Model, type Pin } from "./catalog.ts";
+export const modes = [
+  "off",
+  "resistance",
+  "continuity",
+  "voltage",
+  "current",
+] as const;
+export type Mode = (typeof modes)[number];
+export type Device = {
+  id: string;
+  type: string;
+  x: number;
+  y: number;
+  ratio?: 1 | 10;
+  ohms?: number;
+  mode?: Mode;
+  part?: string;
+  ports?: string[];
+};
+export type Wire = {
+  id: string;
+  from: string;
+  to: string;
+  color: string;
+  kind: "circuit" | "lead";
+  via?: number[][];
+};
+export type Step = {
+  command?: string;
+  title: string;
+  power: "on" | "off";
+  instruction: string;
+  expected: string;
+  stop: string;
+  leads: string[];
+  meter?: string;
+  mode?: Mode;
+  min?: number;
+  max?: number;
+  unit?: string;
+};
+export type Diagram = {
+  version: 1;
+  title: string;
+  verification: string;
+  warnings: string[];
+  devices: Device[];
+  wires: Wire[];
+  steps: Step[];
+  power: "off" | "on";
+  original?: unknown;
+};
+export function model(d: Device): Model {
+  if (d.type === "unknown")
+    return {
+      name: d.part || "Unknown",
+      w: 248,
+      h: 70 + 26 * d.ports!.length,
+      note: "Unmapped Wokwi terminals. Verify before wiring.",
+      pins: d.ports!.map((id, i) => ({
+        id,
+        label: id,
+        signal: "Unverified",
+        x: 12,
+        y: 56 + i * 26,
+      })),
+    };
+  return catalog[d.type];
+}
+export const endpoint = (d: Device, p: Pin) => d.id + ":" + p.id;
+function check(value: unknown, message: string): asserts value {
+  if (!value) throw Error(message);
+}
+const string = (v: unknown) => typeof v === "string" && v.length > 0;
+const id = (v: string) => string(v) && /^[\w.-]+$/.test(v);
+const power = (v: string) => v === "off" || v === "on";
+export function validate(d: Diagram) {
+  check(
+    d?.version === 1 &&
+      string(d.title) &&
+      string(d.verification) &&
+      power(d.power) &&
+      Array.isArray(d.warnings) &&
+      d.warnings.every(string),
+    "Invalid version or metadata",
+  );
+  check(
+    Array.isArray(d.devices) &&
+      Array.isArray(d.wires) &&
+      Array.isArray(d.steps),
+    "Missing devices, wires or steps",
+  );
+  const ids = new Set(),
+    pins = new Set(),
+    leads = new Set(),
+    wires = new Set();
+  for (const x of d.devices) {
+    check(
+      id(x.id) &&
+        !ids.has(x.id) &&
+        id(x.type) &&
+        Number.isFinite(x.x) &&
+        Number.isFinite(x.y),
+      "Invalid or duplicate device " + x.id,
+    );
+    ids.add(x.id);
+    if (x.type === "unknown")
+      check(
+        string(x.part) &&
+          Array.isArray(x.ports) &&
+          x.ports.every((t) => string(t) && !t.includes(":")) &&
+          new Set(x.ports).size === x.ports.length,
+        "Invalid placeholder",
+      );
+    else check(Object.hasOwn(catalog, x.type), "Unknown device " + x.type);
+    check(
+      (x.ratio === undefined || [1, 10].includes(x.ratio)) &&
+        (x.mode === undefined || modes.includes(x.mode)) &&
+        (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)),
+      "Invalid device settings",
+    );
+    model(x).pins.forEach((p) => pins.add(endpoint(x, p)));
+  }
+  for (const w of d.wires) {
+    check(
+      id(w.id) &&
+        !wires.has(w.id) &&
+        pins.has(w.from) &&
+        pins.has(w.to) &&
+        w.from !== w.to,
+      "Invalid wire or endpoint " + w.id,
+    );
+    check(
+      (w.kind === "lead" || w.kind === "circuit") &&
+        string(w.color) &&
+        /^#[\da-f]{6}$/i.test(w.color),
+      "Invalid wire style",
+    );
+    check(
+      w.via === undefined ||
+        (Array.isArray(w.via) &&
+          w.via.every(
+            (pt) =>
+              Array.isArray(pt) && pt.length === 2 && pt.every(Number.isFinite),
+          )),
+      "Invalid route",
+    );
+    wires.add(w.id);
+    if (w.kind === "lead") leads.add(w.id);
+  }
+  for (const s of d.steps) {
+    check(
+      (s.command === undefined || string(s.command)) &&
+        [s.title, s.instruction, s.expected, s.stop].every(string) &&
+        power(s.power) &&
+        Array.isArray(s.leads) &&
+        s.leads.every((l) => leads.has(l)),
+      "Invalid step or lead reference",
+    );
+    check(
+      (s.meter === undefined && s.mode === undefined) ||
+        (d.devices.some((x) => x.type === "meter" && x.id === s.meter) &&
+          modes.includes(s.mode!)),
+      "Invalid meter or mode",
+    );
+    check(
+      [s.min, s.max].every((n) => n === undefined || Number.isFinite(n)) &&
+        (s.unit === undefined || string(s.unit)),
+      "Invalid range",
+    );
+  }
+  return d;
+}
+export function empty(title: string): Diagram {
+  return {
+    version: 1,
+    title,
+    verification: "Proposed",
+    power: "off",
+    devices: [],
+    steps: [],
+    wires: [],
+    warnings: [],
+  };
+}
+export function importFile(raw: any) {
+  if (!Array.isArray(raw?.parts)) return validate(raw);
+  const d = empty("Wokwi import");
+  const virtual = new Map<string, Device>();
+  d.original = raw;
+  check(Array.isArray(raw.connections), "Missing Wokwi connections");
+  for (const a of raw.parts) {
+    const type =
+      a.type === "board-esp32-c3-devkitm-1"
+        ? "esp"
+        : a.type === "wokwi-resistor"
+          ? "resistor"
+          : "unknown";
+    const x: Device = {
+      id: a.id,
+      x: Number(a.left ?? 0),
+      y: Number(a.top ?? 0),
+      type,
+    };
+    if (type === "unknown") Object.assign(x, { part: a.type, ports: [] });
+    if (type === "resistor" && a.attrs?.value != null)
+      x.ohms = Number(a.attrs.value);
+    d.devices.push(x);
+  }
+  function map(ref: string) {
+    check(string(ref) && ref.includes(":"), "Invalid Wokwi endpoint");
+    const [key, ...rest] = ref.split(":");
+    const port = rest.join(".");
+    let x = d.devices.find((x) => x.id === key) ?? virtual.get(key);
+    if (!x && key.startsWith("$")) {
+      x = {
+        id: "virtual" + d.devices.length,
+        type: "unknown",
+        part: key,
+        x: 0,
+        y: -140,
+        ports: [],
+      };
+      d.devices.push(x);
+      virtual.set(key, x);
+    }
+    check(x && port, "Unknown Wokwi reference " + ref);
+    if (x.type === "resistor" && ["1", "2"].includes(port)) return ref;
+    if (x.type === "esp") {
+      const label = /^\d+$/.test(port) ? "IO" + port : port;
+      const pin = catalog.esp.pins.find(
+        (p) =>
+          p.label === label ||
+          (/^\d+$/.test(port) && p.signal.startsWith("GPIO" + port + " ")),
+      );
+      if (pin) {
+        if (["GND", "3V3", "5V"].includes(label))
+          d.warnings.push(
+            ref +
+              " mapped to equivalent " +
+              pin.id +
+              " rail contact. Verify location.",
+          );
+        return endpoint(x, pin);
+      }
+    }
+    if (x.type !== "unknown") {
+      const original = x;
+      x = d.devices.find((t) => t.part === "Unmapped " + key);
+      if (!x) {
+        x = {
+          id: "unmapped" + d.devices.length,
+          part: "Unmapped " + key,
+          type: "unknown",
+          x: original.x + 270,
+          y: original.y,
+          ports: [],
+        };
+        d.devices.push(x);
+      }
+    }
+    if (!x.ports!.includes(port)) x.ports!.push(port);
+    return x.id + ":" + port;
+  }
+  for (const [a, b, c] of raw.connections) {
+    const colors: Record<string, string> = {
+      red: "#e73746",
+      black: "#17181a",
+      green: "#22bf78",
+      yellow: "#ffd139",
+      blue: "#248bff",
+      orange: "#ff8833",
+      white: "#ffffff",
+      purple: "#aa72ff",
+    };
+    d.wires.push({
+      id: "w" + d.wires.length,
+      from: map(a),
+      to: map(b),
+      kind: "circuit",
+      color: /^#[0-9a-f]{6}$/i.test(c)
+        ? c
+        : Object.hasOwn(colors, c)
+          ? colors[c]
+          : "#98afc4",
+    });
+  }
+  return validate(d);
+}
+export const visible = (d: Diagram, s?: Step) =>
+  d.wires.filter((w) => w.kind === "circuit" || !s || s.leads.includes(w.id));
+export function analyze(d: Diagram, s?: Step) {
+  const roots = new Map<string, string>(),
+    pins = new Map<string, Pin>();
+  function net(a: string): string {
+    let b = roots.get(a);
+    while (b && b !== a) {
+      a = b;
+      b = roots.get(a);
+    }
+    return a;
+  }
+  function join(a: string, b: string) {
+    roots.set(net(a), net(b));
+  }
+  const warnings = new Set(d.warnings);
+  for (const x of d.devices) {
+    const m = model(x);
+    if (m.note) warnings.add(x.id + " · " + m.note);
+    for (const p of m.pins) {
+      const key = endpoint(x, p);
+      pins.set(key, p);
+      if (p.group) join(key, x.id + "#" + p.group);
+    }
+  }
+  const wires = visible(d, s);
+  for (const w of wires) join(w.from, w.to);
+  // Check each clip against its own board contact before combining scope shells.
+  for (const x of d.devices.filter((a) => a.type === "probe")) {
+    const clip = x.id + ":clip";
+    if (
+      wires.some((w) => w.from === clip || w.to === clip) &&
+      ![...pins].some(
+        ([k, p]) =>
+          net(k) === net(clip) && p.volts === 0 && p.domain === "logic",
+      )
+    )
+      warnings.add(x.id + " clip has no verified logic GND path.");
+  }
+  for (const x of d.devices.filter((a) => a.type === "probe")) {
+    if (
+      d.devices.some(
+        (a) =>
+          a.type === "scope" &&
+          model(a).pins.some((p) => net(endpoint(a, p)) === net(x.id + ":BNC")),
+      )
+    )
+      join(x.id + ":clip", "#PE");
+  }
+  const groups = new Map<string, Pin[]>();
+  for (const [k, p] of pins) {
+    const n = net(k);
+    if (!groups.has(n)) groups.set(n, []);
+    groups.get(n)!.push(p);
+  }
+  const at = (k: string) => groups.get(net(k)) || [];
+  for (const ps of groups.values()) {
+    const v = ps.flatMap((p) => (p.volts === undefined ? [] : [p.volts]));
+    const domains = ps.map((p) => p.domain);
+    if (new Set(v).size > 1)
+      warnings.add(
+        "Short between supply rails or ground (" +
+          [...new Set(v)].join(" / ") +
+          " V).",
+      );
+    if (ps.some((p) => p.signal.startsWith("GPIO")) && v.some((n) => n > 3.3))
+      warnings.add(
+        "Overvoltage on ESP32 GPIO. Disconnect " + Math.max(...v) + " V.",
+      );
+    if (
+      domains.includes("isolated") &&
+      (domains.includes("logic") || domains.includes("earth"))
+    )
+      warnings.add("Connection bypasses RS485 isolation.");
+    if (ps.filter((p) => p.source).length > 1)
+      warnings.add("Multiple power sources on one net.");
+  }
+  for (const x of d.devices) {
+    const k = (p: string) => x.id + ":" + p;
+    const used = (p: string) =>
+      wires.some((w) => [w.from, w.to].includes(k(p)));
+    if (
+      x.type === "esp" &&
+      ["USB", "J1.2", "J1.13"].filter((t) => at(k(t)).some((p) => p.source))
+        .length > 1
+    )
+      warnings.add("Use only one ESP32 power input.");
+    if (x.type === "probe" && used("clip")) {
+      const ps = at(k("clip"));
+      if (
+        !ps.some((p) => p.volts === 0 && p.domain === "logic") ||
+        ps.some(
+          (p) =>
+            (p.volts !== 0 && p.domain === "logic") ||
+            p.volts ||
+            p.domain === "isolated",
+        )
+      )
+        warnings.add(
+          "Check " +
+            x.id +
+            " ground clip. Use verified earth-compatible board GND only.",
+        );
+    }
+    if (x.type === "meter") {
+      const mode = s?.meter === x.id ? s.mode : x.mode;
+      const current = used("10A") || used("mA");
+      if (
+        (s?.power ?? d.power) === "on" &&
+        ["resistance", "continuity"].includes(mode || "")
+      )
+        warnings.add("Disconnect power before Ω or continuity tests.");
+      if (current || mode === "current") {
+        if (
+          !current ||
+          mode !== "current" ||
+          used("VΩ") ||
+          !used("COM") ||
+          (used("10A") && used("mA"))
+        )
+          warnings.add("Incorrect current mode or meter sockets.");
+        for (const pin of ["10A", "mA"])
+          if (
+            used(pin) &&
+            at(k(pin)).some((p) => p.volts !== undefined) &&
+            at(k("COM")).some((p) => p.volts !== undefined)
+          )
+            warnings.add("Current input across rails can short the supply.");
+        warnings.add(
+          "Verify rated current input and series connection before power.",
+        );
+      }
+    }
+  }
+  return { net, pins, warnings: [...warnings] };
+}

@@ -1,0 +1,382 @@
+export type Pin = {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  signal: string;
+  group?: string;
+  volts?: number;
+  domain?: string;
+  source?: boolean;
+};
+export type Model = {
+  name: string;
+  w: number;
+  h: number;
+  pins: Pin[];
+  note?: string;
+  url?: string;
+};
+const p = (
+  id: string,
+  x: number,
+  y: number,
+  signal: string,
+  label = id,
+  attrs: Partial<Pin> = {},
+): Pin => ({ id, x, y, signal, label, ...attrs });
+const headers = [
+  "GND 3V3 3V3 IO2 IO3 GND RST GND IO0 IO1 IO10 GND 5V 5V GND",
+  "GND TX RX GND IO9 IO8 GND IO7 IO6 IO5 IO4 GND IO18 IO19 GND",
+];
+const esp = headers.flatMap((row, i) =>
+  row.split(" ").map((label, j) => {
+    const volts = ({ GND: 0, "3V3": 3.3, "5V": 5 } as Record<string, number>)[
+      label
+    ];
+    const gpio = label === "TX" ? 21 : label === "RX" ? 20 : label.slice(2);
+    const fn: Record<string, string> = {
+      21: "UART0 TX",
+      20: "UART0 RX",
+      2: "strap",
+      8: "strap / RGB",
+      9: "strap / BOOT",
+      18: "USB D−",
+      19: "USB D+",
+      5: "ADC2 / MTDI",
+    };
+    return p(
+      "J" + (i ? 3 : 1) + "." + (j + 1),
+      i ? 234 : 12,
+      44 + j * 24,
+      volts !== undefined
+        ? volts
+          ? volts + " V rail"
+          : "Logic GND"
+        : label === "RST"
+          ? "Reset / EN"
+          : "GPIO" + gpio + " · 3.3 V " + (fn[gpio] || "I/O"),
+      label,
+      {
+        group: volts === undefined ? undefined : label,
+        volts,
+        domain: "logic",
+      },
+    );
+  }),
+);
+esp.push(
+  p("USB", 123, 414, "Micro-B · 5 V USB input", "USB", {
+    volts: 5,
+    domain: "logic",
+  }),
+);
+const holes: Pin[] = [];
+for (let n = 1; n <= 63; n++)
+  Array.from("abcdefghij").forEach((letter, j) => {
+    const group = (j < 5 ? "a–e" : "f–j") + n;
+    holes.push(
+      p(
+        letter + n,
+        32 + (n - 1) * 16,
+        78 + j * 16 + (j >= 5 ? 32 : 0),
+        "Strip " + group,
+        letter + n,
+        { group },
+      ),
+    );
+  });
+for (const [i, group] of ["T+", "T-", "B+", "B-"].entries())
+  for (let j = 0; j < 50; j++) {
+    const id = group + (j + 1);
+    holes.push(
+      p(
+        id,
+        64 + (j + Math.floor(j / 5)) * 16,
+        [20, 36, 296, 312][i],
+        "Rail " + group,
+        id,
+        { group },
+      ),
+    );
+  }
+export const catalog: Record<string, Model> = {
+  esp: {
+    name: "ESP32-C3-DevKitM-1-N4X",
+    w: 246,
+    h: 420,
+    pins: esp,
+    url: "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html",
+  },
+  meter: {
+    name: "PeakTech P4390",
+    w: 216,
+    h: 344,
+    pins: ["10A", "mA", "COM", "VΩ"].map((id, i) =>
+      p(
+        id,
+        33 + i * 50,
+        316,
+        [
+          "10 A input",
+          "µA / mA input",
+          "Black lead",
+          "Red · voltage / Ω / continuity",
+        ][i],
+      ),
+    ),
+    url: "https://www.peaktech.de/media/fd/42/8d/1688116234/PeakTech_4390_06-2023_PL.pdf",
+  },
+  scope: {
+    name: "RIGOL DHO814",
+    w: 328,
+    h: 206,
+    pins: [1, 2, 3, 4].map((i) =>
+      p(
+        "CH" + i,
+        40 + 58 * (i - 1),
+        180,
+        "BNC input · shell to protective earth",
+      ),
+    ),
+    url: "https://au.rigol.com/Images/DHO800_UserGuide_EN_tcm7-5920.pdf",
+  },
+  probe: {
+    name: "Passive probe",
+    w: 192,
+    h: 64,
+    pins: [
+      p("BNC", 4, 24, "To scope channel"),
+      p("tip", 188, 24, "Signal tip"),
+      p("clip", 152, 58, "Ground clip · protective earth", "clip", {
+        domain: "earth",
+        volts: 0,
+      }),
+    ],
+  },
+  resistor: {
+    name: "Resistor",
+    w: 42,
+    h: 118,
+    pins: [p("1", 21, 4, "Terminal 1"), p("2", 21, 114, "Terminal 2")],
+  },
+  usb: {
+    name: "USB 2.0 A → Micro-B",
+    w: 148,
+    h: 44,
+    pins: [
+      p("USB", 144, 22, "USB power + return", "USB", {
+        volts: 5,
+        source: true,
+      }),
+    ],
+  },
+  bb830: {
+    name: "BusBoard BB830",
+    w: 1056,
+    h: 332,
+    pins: holes,
+    url: "https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf",
+  },
+};
+type Terminal = [string, string, number?, string?, boolean?];
+function moduleDef(
+  type: string,
+  name: string,
+  terms: Terminal[],
+  url?: string,
+  note = "Functional labels only. Verify connector order and polarity.",
+) {
+  catalog[type] = {
+    name,
+    w: 250,
+    h: 66 + terms.length * 26,
+    url,
+    note,
+    pins: terms.map(([id, signal, volts, domain, source], i) =>
+      p(id, 12, 56 + i * 26, signal, id, { volts, domain, source }),
+    ),
+  };
+}
+const df = (id: string) => "https://wiki.dfrobot.com/" + id + "/";
+moduleDef(
+  "dfr0845",
+  "DFRobot DFR0845",
+  [
+    ["T", "UART TX", undefined, "logic"],
+    ["R", "UART RX", undefined, "logic"],
+    ["-", "Logic GND", 0, "logic"],
+    ["+", "3.3–5 V", undefined, "logic"],
+    ["12V", "12 V out · 2 W", 12, "isolated", true],
+    ["GND", "RS485 GND", 0, "isolated"],
+    ["A", "485 A", undefined, "isolated"],
+    ["B", "485 B", undefined, "isolated"],
+    ["IN+", "12 V IN", 12],
+    ["IN-", "Input return", 0],
+  ],
+  df("dfr0845"),
+);
+moduleDef(
+  "sen0601",
+  "DFRobot SEN0601",
+  [
+    ["VCC", "Brown · 5–30 V"],
+    ["GND", "Black · return", 0, "sensor"],
+    ["A", "Yellow · 485 A"],
+    ["B", "Blue · 485 B"],
+  ],
+  df("sen0601"),
+);
+moduleDef(
+  "fit0737",
+  "DFRobot FIT0737",
+  [
+    ["A", "485 A"],
+    ["B", "485 B"],
+    ["USB", "Host"],
+  ],
+  "https://www.dfrobot.com/product-2189.html",
+);
+moduleDef(
+  "dfr0523",
+  "DFRobot DFR0523",
+  [
+    ["D", "PPM"],
+    ["+", "5–6 V"],
+    ["-", "Pump return", 0, "pump"],
+    ["M+", "Motor +"],
+    ["M-", "Motor −"],
+  ],
+  df("dfr0523"),
+  "Verify driver labels. Keep pump disconnected until startup safety is proven. Never use breadboard power.",
+);
+moduleDef(
+  "dfr0457",
+  "DFRobot DFR0457",
+  [
+    ["VIN", "5–36 V"],
+    ["GND", "Return", 0],
+    ["VOUT", "Switched load"],
+    ["control", "3.3–10 V"],
+  ],
+  df("dfr0457"),
+);
+moduleDef(
+  "ina260",
+  "Adafruit INA260 #4226",
+  [
+    ["VCC", "2.7–5.5 V"],
+    ["GND", "Return", 0],
+    ["SDA", "I²C data"],
+    ["SCL", "I²C clock"],
+    ["VIN+", "Source"],
+    ["VIN-", "Load"],
+  ],
+  "https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts",
+);
+moduleDef(
+  "sh1106",
+  "SH1106 OLED",
+  [
+    ["VCC", "Verify rating"],
+    ["GND", "Return", 0],
+    ["SDA", "I²C data"],
+    ["SCL", "I²C clock"],
+  ],
+  undefined,
+  "Unverified PCB. Read labels and check supply and pull-ups.",
+);
+for (const [key, name, v] of [
+  ["dc12", "Seeed 110061506", 12],
+  ["dc595", "GlobTek TR9CB3000LCP-N", 5.95],
+  ["dc5", "5 V DC source", 5],
+] as const)
+  moduleDef(
+    key,
+    name,
+    [
+      ["+", v + " V nominal", v, "supply", true],
+      ["-", "Return", 0, "supply"],
+    ],
+    undefined,
+    "Unverified plug. Measure voltage and polarity before use.",
+  );
+moduleDef(
+  "float",
+  "LS03 float switch",
+  [
+    ["1", "Contact"],
+    ["2", "Contact"],
+  ],
+  undefined,
+  "Verify contact state and orientation.",
+);
+moduleDef(
+  "jumper",
+  "Jumper cable",
+  [
+    ["1", "End A"],
+    ["2", "End B"],
+  ],
+  undefined,
+  "Verify continuity. Signal only.",
+);
+catalog.jumper.pins.forEach((t) => (t.group = "link"));
+moduleDef(
+  "sen0454",
+  "DFRobot SEN0454",
+  [
+    ["V+", "Red · 7–18 V"],
+    ["GND", "Black · return", 0],
+    ["COM", "Blue"],
+    ["NO", "Green"],
+    ["NC", "Yellow"],
+  ],
+  "https://www.dfrobot.com/product-2316.html",
+  "Verify relay isolation before wiring.",
+);
+moduleDef(
+  "tps63070",
+  "SparkFun COM-15208",
+  [
+    ["IN", "3–16 V"],
+    ["OUT", "Verify setting"],
+    ["GND", "Return", 0],
+  ],
+  "https://www.sparkfun.com/sparkfun-buck-boost-converter.html",
+  "Verify terminals and measure output before connecting a load.",
+);
+moduleDef(
+  "bq25185",
+  "Adafruit #6091",
+  [
+    ["DCIN", "5–18 V"],
+    ["BATT", "Cell port"],
+    ["LOAD", "Variable output"],
+    ["GND", "Return", 0],
+  ],
+  "https://www.adafruit.com/product/6091",
+  "Functional ports only. Verify cell compatibility and connector polarity.",
+);
+moduleDef(
+  "solar",
+  "Voltaic P126",
+  [
+    ["+", "Unregulated"],
+    ["-", "Return", 0],
+  ],
+  "https://www.adafruit.com/product/5366",
+  "Verify plug and open-circuit voltage. No direct GPIO connection.",
+);
+moduleDef(
+  "pico",
+  "PicoScope 2205A",
+  [
+    ["A", "Analog input"],
+    ["B", "Analog input"],
+    ["AWG", "Generator"],
+    ["USB", "Host"],
+  ],
+  "https://www.picotech.com/oscilloscope/2000/picoscope-2205a",
+  "Verify common PC ground. Logical ports only.",
+);

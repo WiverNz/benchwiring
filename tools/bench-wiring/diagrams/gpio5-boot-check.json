@@ -1,0 +1,500 @@
+{
+  "version": 1,
+  "title": "GPIO5 boot / reset check",
+  "verification": "Proposed · verify on bench",
+  "warnings": [],
+  "power": "off",
+  "devices": [
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 450,
+      "y": 70
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": 766,
+      "y": 326,
+      "ohms": 10000
+    },
+    {
+      "id": "DMM",
+      "type": "meter",
+      "x": 916,
+      "y": 92,
+      "mode": "off"
+    },
+    {
+      "id": "rigol",
+      "type": "scope",
+      "x": 12,
+      "y": 64
+    },
+    {
+      "id": "P1",
+      "type": "probe",
+      "x": 80,
+      "y": 460,
+      "ratio": 10
+    },
+    {
+      "id": "P2",
+      "type": "probe",
+      "x": 108,
+      "y": 322,
+      "ratio": 10
+    },
+    {
+      "id": "pc",
+      "type": "usb",
+      "x": 282,
+      "y": 574
+    }
+  ],
+  "wires": [
+    {
+      "id": "pull",
+      "from": "esp:J3.10",
+      "to": "R1:1",
+      "color": "#40dc9a",
+      "kind": "circuit"
+    },
+    {
+      "id": "return",
+      "from": "R1:2",
+      "to": "esp:J3.12",
+      "color": "#161c27",
+      "kind": "circuit",
+      "via": [
+        [
+          720,
+          440
+        ],
+        [
+          720,
+          378
+        ]
+      ]
+    },
+    {
+      "id": "black",
+      "from": "DMM:COM",
+      "to": "esp:J3.15",
+      "color": "#161c27",
+      "kind": "lead",
+      "via": [
+        [
+          1049,
+          510
+        ],
+        [
+          740,
+          510
+        ],
+        [
+          740,
+          450
+        ]
+      ]
+    },
+    {
+      "id": "red",
+      "from": "DMM:VΩ",
+      "to": "esp:J3.10",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1099,
+          546
+        ],
+        [
+          852,
+          546
+        ],
+        [
+          852,
+          274
+        ],
+        [
+          708,
+          274
+        ],
+        [
+          708,
+          312
+        ]
+      ]
+    },
+    {
+      "id": "supply",
+      "from": "DMM:VΩ",
+      "to": "esp:J1.2",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1099,
+          520
+        ],
+        [
+          872,
+          520
+        ],
+        [
+          872,
+          18
+        ],
+        [
+          410,
+          18
+        ],
+        [
+          410,
+          138
+        ]
+      ]
+    },
+    {
+      "id": "bnc1",
+      "from": "rigol:CH1",
+      "to": "P1:BNC",
+      "color": "#ffcd3c",
+      "kind": "lead",
+      "via": [
+        [
+          52,
+          284
+        ],
+        [
+          34,
+          284
+        ],
+        [
+          34,
+          484
+        ]
+      ]
+    },
+    {
+      "id": "bnc2",
+      "from": "rigol:CH2",
+      "to": "P2:BNC",
+      "color": "#33cdf2",
+      "kind": "lead",
+      "via": [
+        [
+          110,
+          284
+        ],
+        [
+          72,
+          284
+        ],
+        [
+          72,
+          346
+        ]
+      ]
+    },
+    {
+      "id": "clip1",
+      "from": "P1:clip",
+      "to": "esp:J3.7",
+      "color": "#161c27",
+      "kind": "lead",
+      "via": [
+        [
+          232,
+          538
+        ],
+        [
+          810,
+          538
+        ],
+        [
+          810,
+          258
+        ]
+      ]
+    },
+    {
+      "id": "clip2",
+      "from": "P2:clip",
+      "to": "esp:J1.1",
+      "color": "#161c27",
+      "kind": "lead",
+      "via": [
+        [
+          376,
+          380
+        ],
+        [
+          376,
+          114
+        ]
+      ]
+    },
+    {
+      "id": "test1",
+      "from": "DMM:VΩ",
+      "to": "P1:clip",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1099,
+          584
+        ],
+        [
+          614,
+          584
+        ],
+        [
+          614,
+          522
+        ]
+      ]
+    },
+    {
+      "id": "test2",
+      "from": "DMM:VΩ",
+      "to": "P2:clip",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1099,
+          560
+        ],
+        [
+          342,
+          560
+        ],
+        [
+          342,
+          380
+        ]
+      ]
+    },
+    {
+      "id": "tip1",
+      "from": "P1:tip",
+      "to": "esp:J3.10",
+      "color": "#ffcd3c",
+      "kind": "lead",
+      "via": [
+        [
+          310,
+          484
+        ],
+        [
+          310,
+          514
+        ],
+        [
+          838,
+          514
+        ],
+        [
+          838,
+          274
+        ],
+        [
+          708,
+          274
+        ],
+        [
+          708,
+          312
+        ]
+      ]
+    },
+    {
+      "id": "tip2",
+      "from": "P2:tip",
+      "to": "esp:J1.2",
+      "color": "#33cdf2",
+      "kind": "lead",
+      "via": [
+        [
+          404,
+          346
+        ],
+        [
+          404,
+          138
+        ]
+      ]
+    },
+    {
+      "id": "usb",
+      "from": "pc:USB",
+      "to": "esp:USB",
+      "color": "#44dba1",
+      "kind": "lead",
+      "via": [
+        [
+          573,
+          596
+        ]
+      ]
+    },
+    {
+      "id": "reset",
+      "kind": "lead",
+      "from": "P2:tip",
+      "to": "esp:J1.7",
+      "color": "#33cdf2",
+      "via": [
+        [
+          404,
+          346
+        ],
+        [
+          404,
+          258
+        ]
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Check the pull-down",
+      "instruction": "Unplug USB and all supplies. Keep actuators disconnected throughout. Confirm zero voltage and discharge before Ω. Check the 10 kΩ resistor from IO5 to GND.",
+      "expected": "9.2–10 kΩ after settling",
+      "stop": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.",
+      "leads": [
+        "black",
+        "red"
+      ],
+      "mode": "resistance",
+      "meter": "DMM",
+      "power": "off",
+      "min": 9.2,
+      "max": 10,
+      "unit": "kΩ"
+    },
+    {
+      "title": "Check CH1 ground",
+      "instruction": "With tips free and BNCs unplugged, attach only the CH1 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.",
+      "expected": "Steady beep and near lead resistance",
+      "stop": "Stop if intermittent or open. Remove the clip after checking.",
+      "leads": [
+        "black",
+        "clip1",
+        "test1"
+      ],
+      "mode": "continuity",
+      "meter": "DMM",
+      "power": "off"
+    },
+    {
+      "title": "Check CH2 ground",
+      "instruction": "With tips free and BNCs unplugged, attach only the CH2 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.",
+      "expected": "Steady beep and near lead resistance",
+      "stop": "Stop if intermittent or open. Remove the clip after checking.",
+      "leads": [
+        "black",
+        "clip2",
+        "test2"
+      ],
+      "mode": "continuity",
+      "meter": "DMM",
+      "power": "off"
+    },
+    {
+      "title": "Rule out a rail short",
+      "instruction": "Keep USB and probes disconnected. With voltage absent, check 3V3 against GND. Allow capacitors to settle.",
+      "expected": "No sustained beep or persistent near-zero resistance",
+      "stop": "Stop on sustained continuity or an uncertain result. Inspect the rails.",
+      "leads": [
+        "black",
+        "supply"
+      ],
+      "mode": "continuity",
+      "meter": "DMM",
+      "power": "off"
+    },
+    {
+      "title": "Attach both probes",
+      "instruction": "Remove the meter. Verify two compensated probes and both channel ratios at 10×. Confirm board GND can share protective earth. Connect BNCs, both clips to GND, then tips.",
+      "expected": "CH1 on IO5 and CH2 on 3V3. Both clips secure on logic GND.",
+      "stop": "Stop if ground compatibility is uncertain or a grabber bridges pins.",
+      "leads": [
+        "bnc1",
+        "bnc2",
+        "clip1",
+        "clip2",
+        "tip1",
+        "tip2"
+      ],
+      "power": "off"
+    },
+    {
+      "title": "Arm the capture",
+      "instruction": "Leave USB unplugged. From the Rhizo Edge repo run the capture command below. Check DC coupling, 10× and CH2 rising trigger at 1.5 V.",
+      "expected": "Wait for ARMED before proceeding",
+      "stop": "If the command fails or times out, leave power off and re-arm.",
+      "leads": [
+        "bnc1",
+        "bnc2",
+        "clip1",
+        "clip2",
+        "tip1",
+        "tip2"
+      ],
+      "power": "off",
+      "command": "./scripts/dho814.sh capture --profile gpio5-boot --json"
+    },
+    {
+      "title": "Apply USB power",
+      "instruction": "Only after all checks pass and ARMED appears, connect Micro-B USB as the sole supply. Review saved traces and timing. Unplug USB before moving any lead. Disconnect USB after capture.",
+      "expected": "CH2 rises toward 3.3 V. Inspect CH1 for unexpected HIGH pulses throughout the record.",
+      "stop": "Disconnect USB on abnormal behavior. Stop on any excursion or incomplete capture. One trace cannot prove startup safety.",
+      "leads": [
+        "bnc1",
+        "bnc2",
+        "clip1",
+        "clip2",
+        "tip1",
+        "tip2",
+        "usb"
+      ],
+      "power": "on"
+    },
+    {
+      "title": "Prepare the reset check",
+      "power": "off",
+      "instruction": "Only after a clean boot capture, unplug USB and confirm zero voltage. Move CH2 from 3V3 to J1.7 RST (EN). Leave CH1 on IO5 and both clips on logic GND. Keep both channels at 10×.",
+      "expected": "CH2 on RST, no contact with adjacent pins.",
+      "stop": "Stop if RST cannot be positively identified or a clip could slip.",
+      "leads": [
+        "bnc1",
+        "bnc2",
+        "clip1",
+        "clip2",
+        "tip1",
+        "reset"
+      ]
+    },
+    {
+      "title": "Capture reset release",
+      "power": "on",
+      "instruction": "Reconnect USB only. After startup, run the command below from Rhizo Edge. Wait for ARMED, then press and release the board RST button. Review the saved interval and disconnect USB.",
+      "command": "./scripts/dho814.sh capture --profile gpio5-boot --json",
+      "expected": "CH2 triggers as RST rises through 1.5 V. Inspect CH1 before and after release for HIGH pulses.",
+      "stop": "Stop on any unexpected pulse, timeout or missing coverage. Keep all actuators disconnected.",
+      "leads": [
+        "bnc1",
+        "bnc2",
+        "clip1",
+        "clip2",
+        "tip1",
+        "reset",
+        "usb"
+      ]
+    }
+  ]
+}

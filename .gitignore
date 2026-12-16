@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+npm-debug.log*
+
+# Local environment and machine-specific files
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+.DS_Store
+Thumbs.db
+
+# Temporary files left by interrupted diagram saves
+/tools/bench-wiring/diagrams/.????????-????-????-????-????????????
