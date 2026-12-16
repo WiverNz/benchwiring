@@ -774,7 +774,10 @@ header .lang {
   color: #056557;
 }
 header .diagrams {
-  max-width: min(100%, 240px);
+  flex: 1 1 210px;
+  min-width: 0;
+  max-width: min(100%, 410px);
+  text-overflow: ellipsis;
 }
 header {
   gap: 7px;
@@ -840,7 +843,7 @@ footer {
     padding: 7px;
   }
   header .diagrams {
-    max-width: 180px;
+    max-width: 260px;
   }
   nav {
     flex-wrap: wrap;
@@ -866,7 +869,8 @@ footer {
     padding: 5px;
   }
   header .diagrams {
-    max-width: 150px;
+    flex-basis: 100%;
+    max-width: 100%;
   }
   nav h2 {
     font-size: 14px;

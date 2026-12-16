@@ -82,6 +82,29 @@ function App() {
   const [expires, expire] = useState("");
   const [previews, setPreviews] = useState<Preview[]>([]);
   const manager = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    let live = true;
+    async function refreshPreviews() {
+      if (document.hidden || manager.current?.open) return;
+      try {
+        const items: Preview[] = await api("/diagrams");
+        if (live)
+          setPreviews((prev) =>
+            JSON.stringify(prev) === JSON.stringify(items) ? prev : items,
+          );
+      } catch {
+        // Keep the last list on transient failures. Manage reports errors explicitly.
+      }
+    }
+    refreshPreviews();
+    const timer = setInterval(refreshPreviews, 5000);
+    document.addEventListener("visibilitychange", refreshPreviews);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshPreviews);
+    };
+  }, []);
   async function manage() {
     try {
       setPreviews(await api("/diagrams"));
@@ -546,7 +569,8 @@ function App() {
         <select
           className="diagrams"
           aria-label={ui("Diagram")}
-          value={temporary ? "@" : id}
+          title={temporary ? local(d.title) : id || local(d.title)}
+          value={temporary ? "@" + id : id}
           onChange={(e) => {
             if (e.target.value === "!") {
               if (discard()) {
@@ -555,15 +579,13 @@ function App() {
               }
             } else if (discard()) {
               skip.current = true;
-              location.href = "/diagrams/" + e.target.value;
+              const value = e.target.value;
+              location.href = value.startsWith("@")
+                ? "/preview/" + value.slice(1)
+                : "/diagrams/" + value;
             }
           }}
         >
-          {temporary && (
-            <option value="@">
-              {ui("Temporary")} · {local(d.title)}
-            </option>
-          )}
           {!id && <option value="">{ui("Unsaved")}</option>}
           <optgroup label={ui("Permanent diagrams")}>
             {Object.keys(files).map((k) => (
@@ -571,19 +593,36 @@ function App() {
             ))}
           </optgroup>
           <option value="!">{ui("＋ New diagram")}</option>
+          {(temporary || previews.length > 0) && (
+            <optgroup label={ui("Temporary diagrams")}>
+              {temporary && !previews.some((p) => p.id === id) && (
+                <option value={"@" + id}>
+                  {local(d.title)} · {ui("Temporary")}
+                </option>
+              )}
+              {previews.map((p) => {
+                const title = local(
+                  temporary && p.id === id ? d.title : p.title,
+                );
+                return (
+                  <option key={p.id} value={"@" + p.id} title={title}>
+                    {title} · {ui("Temporary")}
+                  </option>
+                );
+              })}
+            </optgroup>
+          )}
         </select>
         <button onClick={manage}>
           <Clock />
           {ui("Previews")}
         </button>
         <span className="space" />
-        <small className={dirty ? "dirty" : ""}>
-          {dirty
-            ? ui("Unsaved changes")
-            : temporary
-              ? ui("Temporary")
-              : ui("Permanent")}
-        </small>
+        {(dirty || !temporary) && (
+          <small className={dirty ? "dirty" : ""}>
+            {dirty ? ui("Unsaved changes") : ui("Permanent")}
+          </small>
+        )}
         <input
           hidden
           ref={input}
