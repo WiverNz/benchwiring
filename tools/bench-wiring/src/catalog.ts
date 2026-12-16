@@ -1,3 +1,4 @@
+import { panels } from "./controls.ts";
 export type Pin = {
   id: string;
   label: string;
@@ -14,6 +15,7 @@ export type Model = {
   w: number;
   h: number;
   pins: Pin[];
+  panel?: (typeof panels)[string];
   note?: string;
   url?: string;
 };
@@ -125,7 +127,7 @@ export const catalog: Record<string, Model> = {
         ][i],
       ),
     ),
-    url: "https://www.peaktech.de/media/fd/42/8d/1688116234/PeakTech_4390_06-2023_PL.pdf",
+    url: "https://media.pt-cdn.de/production/public/media/2d/35/cc/1631104109/PeakTech_4390_09-2021_DE-EN.pdf",
   },
   scope: {
     name: "RIGOL DHO814",
@@ -139,7 +141,7 @@ export const catalog: Record<string, Model> = {
         "BNC input · shell to protective earth",
       ),
     ),
-    url: "https://au.rigol.com/Images/DHO800_UserGuide_EN_tcm7-5920.pdf",
+    url: "https://www.rigol.com/dam/global/downloads/brochures/en/user-manual/oscilloscopes/DHO800_UserGuide_EN.pdf",
   },
   probe: {
     name: "Passive probe",
@@ -389,3 +391,28 @@ catalog.post = {
     p("test", 8, 4, "Exposed jumper end", "test", { group: "link" }),
   ],
 };
+
+// Keep endpoint IDs stable while matching the socket centres in the new faces.
+for (const [key, panel] of Object.entries(panels)) {
+  const m = catalog[key];
+  m.panel = panel;
+  for (const pin of m.pins) {
+    const pt = panel.controls[pin.id];
+    pin.x = (pt.x * m.w) / panel.w;
+    pin.y = (pt.y * m.h) / panel.h;
+  }
+}
+for (const id of ["COMP", "GND"]) {
+  const m = catalog.scope,
+    t = panels.scope.controls[id];
+  m.pins.push(
+    p(
+      id,
+      (t.x * m.w) / panels.scope.w,
+      (t.y * m.h) / panels.scope.h,
+      t.label,
+      id,
+      id === "GND" ? { volts: 0, domain: "earth" } : {},
+    ),
+  );
+}

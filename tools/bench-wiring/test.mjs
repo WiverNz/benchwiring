@@ -105,3 +105,43 @@ test("mounted contacts, move, lift and rail breaks", () => {
 
 // Check the standalone specification alongside the existing diagram tests.
 import "./authoring-guide.mjs";
+
+test("Instrument targets, action references and compensation contacts", () => {
+  const demo = validate(
+    JSON.parse(readFileSync("diagrams/rigol-compensation.json")),
+  );
+  const first = demo.steps[0];
+  const invalid = (patch) =>
+    assert.throws(() =>
+      validate({
+        ...demo,
+        steps: [{ ...first, actions: [{ ...first.actions[0], ...patch }] }],
+      }),
+    );
+  invalid({ control: "missing" });
+  invalid({ control: "trigger", value: "CH5" });
+  invalid({ wire: "signal" });
+  const short = {
+    ...demo,
+    wires: [
+      ...demo.wires,
+      {
+        id: "short",
+        from: "DHO814:COMP",
+        to: "DHO814:GND",
+        kind: "circuit",
+        color: "#222222",
+      },
+    ],
+  };
+  assert.match(analyze(short).warnings.join(), /Compensation output shorted/);
+  const meter = validate(
+    JSON.parse(readFileSync("diagrams/peaktech-gpio5.json")),
+  );
+  const step = meter.steps.find((s) =>
+    s.actions.some((a) => a.control === "dial.ohms"),
+  );
+  assert.throws(() =>
+    validate({ ...meter, steps: [{ ...step, mode: "voltage" }] }),
+  );
+});

@@ -18,12 +18,20 @@ const pins = [
   "|---|---|---|---|---|---|",
 ];
 const notes = [];
+const controls = [
+  "| Type | Control ID | Target | Allowed value strings |",
+  "|---|---|---|---|",
+];
 for (const [type, m] of Object.entries(catalog)) {
   const ids =
     type === "bb830"
       ? "See BB830 ranges below"
       : m.pins.map((p) => code(p.id)).join(", ");
   table.push(`| ${code(type)} | ${m.name} | ${m.w} × ${m.h} | ${ids} |`);
+  for (const [id, t] of Object.entries(m.panel?.controls || {}))
+    controls.push(
+      `| ${code(type)} | ${code(id)} | ${t.label} | ${t.options?.map(code).join(", ") || "Free text"} |`,
+    );
   if (m.note) notes.push("- " + code(type) + " — " + m.note);
   if (type === "bb830") continue;
   for (const p of m.pins)
@@ -33,7 +41,7 @@ for (const [type, m] of Object.entries(catalog)) {
 }
 // Explicit review gate for changes that cannot be inferred from catalog tables.
 const hash = createHash("sha256").update(JSON.stringify(catalog));
-for (const file of ["model", "layout"])
+for (const file of ["model", "layout", "controls"])
   hash.update(
     readFileSync(
       new URL("./src/" + file + ".ts", import.meta.url),
@@ -50,6 +58,8 @@ const section = [
   "### Pin coordinates and signals",
   "Only the pin ID goes after the colon. Coordinates and domains are catalog data for planning. A dash means no domain is declared. Terminal order on schematic module cards does not establish physical connector order.",
   pins.join("\n"),
+  "### Instrument control IDs",
+  controls.join("\n"),
   "### Built-in module cautions",
   notes.join("\n"),
   end,
@@ -65,7 +75,7 @@ else
     "Authoring guide out of date. Review schema, mounting and catalog, then run node authoring-guide.mjs --write",
   );
 const examples = [...doc.matchAll(/^```json\n([\s\S]*?)\n```$/gm)];
-assert(examples.length >= 4, "Expected all four standalone diagrams");
+assert(examples.length >= 6, "Expected all six standalone diagrams");
 for (const [, body] of examples) {
   const raw = JSON.parse(body);
   const d = validate(importFile(raw));
@@ -77,11 +87,12 @@ for (const [, body] of examples) {
       d.warnings,
       d.title + " / " + (step?.title || "circuit"),
     );
-    assert.notEqual(
-      net("esp:J3.10"),
-      net("esp:J3.12"),
-      "Pull-down cannot be a short",
-    );
+    if (d.devices.some((x) => x.type === "esp" && x.id === "esp"))
+      assert.notEqual(
+        net("esp:J3.10"),
+        net("esp:J3.12"),
+        "Pull-down cannot be a short",
+      );
   }
 }
 console.log(

@@ -1,0 +1,364 @@
+{
+  "version": 1,
+  "title": "ESP32-C3 · 3V3 rail check",
+  "verification": "Proposed layout · no physical measurements",
+  "warnings": [
+    "Keep actuators and external supplies disconnected. Scope ground is earth-referenced."
+  ],
+  "power": "off",
+  "devices": [
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 460
+    },
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 405,
+      "y": 416,
+      "rotation": 90,
+      "mount": "board"
+    },
+    {
+      "id": "DMM",
+      "type": "meter",
+      "x": 822,
+      "y": 36,
+      "mode": "off"
+    },
+    {
+      "id": "Rigol",
+      "type": "scope",
+      "x": 52,
+      "y": 48
+    },
+    {
+      "id": "P1",
+      "type": "probe",
+      "x": 268,
+      "y": 286,
+      "ratio": 10
+    },
+    {
+      "id": "PC",
+      "type": "usb",
+      "x": 52,
+      "y": 878
+    },
+    {
+      "id": "REF",
+      "type": "post",
+      "x": 264,
+      "y": 510,
+      "mount": "board"
+    },
+    {
+      "id": "DC",
+      "type": "post",
+      "x": 776,
+      "y": 510,
+      "mount": "board"
+    },
+    {
+      "id": "GND",
+      "type": "post",
+      "x": 552,
+      "y": 510,
+      "mount": "board"
+    },
+    {
+      "id": "VCC",
+      "type": "post",
+      "x": 600,
+      "y": 510,
+      "mount": "board"
+    }
+  ],
+  "wires": [
+    {
+      "id": "reference",
+      "kind": "circuit",
+      "from": "board:a28",
+      "to": "board:d16",
+      "color": "#161c27",
+      "via": [
+        [
+          464,
+          502
+        ],
+        [
+          235,
+          502
+        ],
+        [
+          235,
+          586
+        ]
+      ]
+    },
+    {
+      "id": "rail",
+      "kind": "circuit",
+      "from": "board:a38",
+      "to": "board:d48",
+      "color": "#ee7233",
+      "via": [
+        [
+          624,
+          494
+        ],
+        [
+          814,
+          494
+        ],
+        [
+          814,
+          586
+        ]
+      ]
+    },
+    {
+      "id": "black",
+      "kind": "lead",
+      "from": "DMM:COM",
+      "to": "REF:test",
+      "color": "#161c27",
+      "via": [
+        [
+          955,
+          402
+        ],
+        [
+          272,
+          402
+        ]
+      ]
+    },
+    {
+      "id": "red",
+      "kind": "lead",
+      "from": "DMM:VΩ",
+      "to": "DC:test",
+      "color": "#ff4e59",
+      "via": [
+        [
+          1005,
+          427
+        ],
+        [
+          784,
+          427
+        ]
+      ]
+    },
+    {
+      "id": "bnc",
+      "kind": "lead",
+      "from": "Rigol:CH1",
+      "to": "P1:BNC",
+      "color": "#ffcd3c",
+      "via": [
+        [
+          92,
+          310
+        ]
+      ]
+    },
+    {
+      "id": "clip",
+      "kind": "lead",
+      "from": "P1:clip",
+      "to": "GND:test",
+      "color": "#161c27",
+      "via": [
+        [
+          420,
+          385
+        ],
+        [
+          422,
+          385
+        ],
+        [
+          422,
+          470
+        ],
+        [
+          560,
+          470
+        ]
+      ]
+    },
+    {
+      "id": "tip",
+      "kind": "lead",
+      "from": "P1:tip",
+      "to": "VCC:test",
+      "color": "#ffcd3c",
+      "via": [
+        [
+          650,
+          310
+        ],
+        [
+          650,
+          472
+        ],
+        [
+          608,
+          472
+        ]
+      ]
+    },
+    {
+      "id": "usb",
+      "kind": "lead",
+      "from": "PC:USB",
+      "to": "esp:USB",
+      "color": "#35d6aa",
+      "via": [
+        [
+          212,
+          900
+        ],
+        [
+          212,
+          654
+        ],
+        [
+          380,
+          654
+        ],
+        [
+          380,
+          626
+        ]
+      ]
+    }
+  ],
+  "requiredNets": [
+    [
+      "esp:J1.12",
+      "REF:test"
+    ],
+    [
+      "esp:J1.2",
+      "DC:test"
+    ],
+    [
+      "esp:J1.6",
+      "GND:test"
+    ],
+    [
+      "esp:J1.3",
+      "VCC:test"
+    ]
+  ],
+  "steps": [
+    {
+      "title": "Confirm zero voltage",
+      "power": "off",
+      "instruction": "Unplug USB and all supplies. Check Micro-B faces left, J1 spans b39–b25 and J3 spans i39–i25. Verify a28 to d16 and a38 to d48. Select DC V, autorange. Black COM to REF at a16, red VΩ to DC at a48. Touch exposed jumper ends only.",
+      "expected": "After discharge, approximately 0 V between 3V3 and GND.",
+      "stop": "Stop if any residual voltage persists or the board markings differ.",
+      "leads": [
+        "black",
+        "red"
+      ],
+      "meter": "DMM",
+      "mode": "voltage"
+    },
+    {
+      "title": "Check for a rail short",
+      "power": "off",
+      "instruction": "Lift both leads. With power absent, select continuity on the P4390. Recheck the same posts. Allow input capacitors to settle.",
+      "expected": "No sustained beep or persistent near-zero resistance.",
+      "stop": "Stop on a steady beep, near-zero resistance or uncertainty. Inspect for bridged rows.",
+      "leads": [
+        "black",
+        "red"
+      ],
+      "meter": "DMM",
+      "mode": "continuity"
+    },
+    {
+      "title": "Prepare the DC check",
+      "power": "off",
+      "instruction": "Lift both leads and return to DC V, autorange. Verify the red lead is in VΩ and black in COM. Secure the contacts at DC and REF without bridging neighboring pins.",
+      "expected": "Approximately 0 V. USB still disconnected.",
+      "stop": "Do not power up if either contact is unstable or a current socket is in use.",
+      "leads": [
+        "black",
+        "red"
+      ],
+      "meter": "DMM",
+      "mode": "voltage"
+    },
+    {
+      "title": "Read the USB-powered rail",
+      "power": "on",
+      "instruction": "Only after the previous checks pass, apply Micro-B USB as the sole supply. Read the steady DC voltage without moving either lead.",
+      "expected": "Stable positive reading near 3.3 V. Record the actual reading for comparison.",
+      "stop": "Disconnect USB immediately on negative, missing, unstable or unexpectedly high voltage, heat or odor.",
+      "leads": [
+        "black",
+        "red",
+        "usb"
+      ],
+      "meter": "DMM",
+      "mode": "voltage"
+    },
+    {
+      "title": "Remove USB and discharge",
+      "power": "off",
+      "instruction": "Disconnect USB first. Keep the P4390 in DC V until the rail discharges. Remove the meter leads before connecting the scope.",
+      "expected": "Reading returns to approximately 0 V.",
+      "stop": "If voltage persists, stop and investigate backfeeding before changing leads.",
+      "leads": [
+        "black",
+        "red"
+      ],
+      "meter": "DMM",
+      "mode": "voltage"
+    },
+    {
+      "title": "Connect and arm CH1",
+      "power": "off",
+      "instruction": "Verify board GND can share protective earth. Connect a compensated 10× probe to CH1, short clip to GND at a34, then tip to VCC at a37. Set CH1 to 10×, DC, 1 V/div, 20 ms/div. Arm Single on a rising edge at 1.5 V with pre-trigger history.",
+      "expected": "Scope waiting for trigger. USB absent and trace near 0 V.",
+      "stop": "Leave USB disconnected if earth compatibility, attenuation or trigger state is uncertain.",
+      "leads": [
+        "bnc",
+        "clip",
+        "tip"
+      ]
+    },
+    {
+      "title": "Capture the 3V3 rise",
+      "power": "on",
+      "instruction": "Once armed, connect only USB. Compare the CH1 plateau with the DC reading. Inspect the captured rise for dropouts, repeated starts or overshoot.",
+      "expected": "One rise from near 0 V to a plateau near 3.3 V. The trigger level is not a pass threshold.",
+      "stop": "Disconnect USB on abnormal behavior. Stop on missing trigger, inconsistent voltage or incomplete coverage.",
+      "leads": [
+        "bnc",
+        "clip",
+        "tip",
+        "usb"
+      ]
+    },
+    {
+      "title": "Leave the bench unpowered",
+      "power": "off",
+      "instruction": "Unplug USB. Use live DC acquisition to confirm the rail has discharged, not the saved capture. Remove the tip first, then the clip.",
+      "expected": "Live CH1 near 0 V before removing the probe. Keep the capture and meter reading for review.",
+      "stop": "Stop if a live voltage remains or the reference is uncertain.",
+      "leads": [
+        "bnc",
+        "clip",
+        "tip"
+      ]
+    }
+  ]
+}

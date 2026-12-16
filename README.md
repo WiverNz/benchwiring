@@ -12,13 +12,19 @@ Open [Bench Wiring](http://localhost:8765/) or the [GPIO5 walkthrough](http://lo
 
 ## Use
 
-- In Guide, select a numbered step. The power badge describes the **required board state**. Disconnect all actuator loads throughout the GPIO5 checks. Check physical labels and earth compatibility first. The meter screen shows the mode only. Read the actual instrument. The 9.2–10 kΩ range is specific to this bench procedure. Stop on uncertainty. Check marks are session notes and clear on edits or refresh. Step navigation allows preview at any time.
+- In Guide, select a numbered step. The power badge describes the **required board state**. Disconnect all actuator loads throughout the GPIO5 checks. Check physical labels and earth compatibility first. The meter preview shows a mode or expected reading. Read the actual instrument. The 9.2–10 kΩ range is specific to this bench procedure. Stop on uncertainty. Check marks are session notes and clear on edits or refresh. Step navigation allows preview at any time.
 - Files open fitted to the canvas. Drag the divider to resize the guide. Scroll over a point to zoom, drag empty space to pan and choose **Fit**, **Board** or **100%** to recenter. The app remembers the panel width locally and keeps manual zoom and pan while switching steps or modes.
 - Guide keeps equipment in place. Select a step to show its active leads, click a wire or pin to trace a net, or open **Physical placement** for the hole list. Hover for contact IDs. Crossings without a terminal are separate.
 - In **Edit wiring**, drag a device, then use Rotate or Delete. Drag the BB830 by its edge or center gap to carry seated parts. Alt-drag moves it independently and disconnects those parts. Rotate an unseated ESP across the gap before dragging it into position. A seated ESP rotates 180°. Shifted headers use their new strips. Check disconnect warnings before proceeding.
 - Pick a layer and color, then click two exposed contacts. Select a wire to drag its white endpoints or click From or To and pick a new contact. Drag a teal midpoint to add a bend, drag a white bend to move it, or double-click it to remove it. Select a temporary lead to edit its guide membership. The all-leads layer overlays different tests for editing only. Use Guide for actual measurements. Edit instruction text in JSON.
 - Undo and redo use Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or the toolbar. Esc clears the selection. Delete removes selected items. Check the guide text and actual labels after every wiring change.
 - Use the top selector for existing files or a blank diagram. Import creates an unsaved copy. Save as creates a new file. Export downloads native JSON. A stale browser save is rejected if the disk revision changed. Keep diagrams local and trusted. The unauthenticated service publishes only on IPv4 loopback.
+
+## Instrument panels
+
+Try the [PeakTech P4390 pull-down check](http://localhost:8765/diagrams/peaktech-gpio5) and [RIGOL DHO814 compensation check](http://localhost:8765/diagrams/rigol-compensation). **Next** walks through each physical action. Toggle **Full panel** and **Magnify** without moving the wiring. In **Edit wiring**, click a control or choose one in the inspector to set its intended value. Edit ordered step actions in JSON. These illustrations never read or operate real instruments.
+
+Panel references include the [DHO814 front photo](https://www.rigolna.com/images/products/DHO800.jpg), [DHO800 user guide](https://www.rigol.com/dam/global/downloads/brochures/en/user-manual/oscilloscopes/DHO800_UserGuide_EN.pdf), [P4390 front photo](https://media.pt-cdn.de/production/public/media/eb/8e/0b/1614947889/4390_Front.jpg) and [P4390 manual](https://media.pt-cdn.de/production/public/media/2d/35/cc/1631104109/PeakTech_4390_09-2021_DE-EN.pdf). Screen layouts and the passive probe are schematic. Confirm markings, probe compatibility and menu choices on your own hardware.
 
 ## GPIO5 example
 

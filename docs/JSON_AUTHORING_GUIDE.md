@@ -59,6 +59,7 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `ohms` | No | Nonnegative number in Ω for a resistor. Use `10000` for 10 kΩ. The editor creates 10 kΩ resistors, but import does not fill a missing value. Only 10000 has the illustrated color bands. |
 | `ratio` | No | Numeric `1` or `10` for a passive probe. Display defaults to 10×. Specify it explicitly. |
 | `mode` | No | Meter setting from the mode list below. The face shows off if absent. Use explicit `"off"` for a meter used only by steps. |
+| `settings` | No | Scope, meter or probe only. Object mapping catalog control IDs to nonempty intended value strings. See Instrument actions. |
 | `part`, `ports` | Only for `unknown` | `part` is descriptive text. `ports` is an array of unique nonempty strings without colons. Use only known labels, or `[]`. The renderer shows an unverified placeholder, width 248, height 70 + 26 per port, ports at (12, 56 + 26i) for zero-based index i. |
 
 A device ID such as `DMM` is chosen by the author. A type such as `meter` selects its pins. A wire referring to `meter:COM` fails if the meter's ID is `DMM`. Unsupported types do not automatically become placeholders in native files. The separate Wokwi importer can translate some parts, including the C3 DevKitM-1 and resistors. Native files use `devices` and `wires`, never Wokwi `parts` and `connections`.
@@ -87,9 +88,10 @@ Wires join endpoints only. Bends, crossings, overlapping artwork and matching co
 | `leads` | Yes | Array of **wire IDs** whose kind is `lead`. Use `[]` for no temporary connections. Device IDs, endpoints and circuit wire IDs fail. |
 | `meter`, `mode` | Together or neither | `meter` is an existing `meter` instance ID. `mode` is one supported mode. Overrides that meter for this step only. |
 | `min`, `max`, `unit` | No | Independent optional numbers for lower and upper bounds and text for the unit. No automatic comparison, ordering check or unit conversion. |
+| `actions` | No | Ordered array of instrument actions described below. An absent or empty array preserves the original one-step view. |
 | `command` | No | Nonempty display-only text. Include only if the user has specified or confirmed the external procedure. |
 
-No per-step device positions, independent channel settings, automatic delays, pass/fail branches, recorded measurements or persistent completion flags are defined. Use prose for procedure-specific settings. The current guide uses `expected` rather than rendering a range from `min` and `max`.
+No per-step device positions, automatic delays, pass/fail branches, recorded measurements or persistent completion flags are defined. Use prose for procedure-specific settings. The current guide uses `expected` rather than rendering a range from `min` and `max`.
 
 ## Supported device catalog
 
@@ -97,7 +99,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout and catalog SHA-256 7fe00ea94492e0893712992f8cdcfa9255c973b088538afd6201f2630f4528d7 -->
+<!-- Reviewed model, layout and catalog SHA-256 61b04eed925de2032571ffa7bc2837adda22a88a0a6d7bbcc74c784c3546df26 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`.
 
@@ -105,7 +107,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 |---|---|---|---|
 | `esp` | ESP32-C3-DevKitM-1-N4X | 246 × 420 | `J1.1`, `J1.2`, `J1.3`, `J1.4`, `J1.5`, `J1.6`, `J1.7`, `J1.8`, `J1.9`, `J1.10`, `J1.11`, `J1.12`, `J1.13`, `J1.14`, `J1.15`, `J3.1`, `J3.2`, `J3.3`, `J3.4`, `J3.5`, `J3.6`, `J3.7`, `J3.8`, `J3.9`, `J3.10`, `J3.11`, `J3.12`, `J3.13`, `J3.14`, `J3.15`, `USB` |
 | `meter` | PeakTech P4390 | 216 × 344 | `10A`, `mA`, `COM`, `VΩ` |
-| `scope` | RIGOL DHO814 | 328 × 206 | `CH1`, `CH2`, `CH3`, `CH4` |
+| `scope` | RIGOL DHO814 | 328 × 206 | `CH1`, `CH2`, `CH3`, `CH4`, `COMP`, `GND` |
 | `probe` | Passive probe | 192 × 64 | `BNC`, `tip`, `clip` |
 | `resistor` | Resistor | 42 × 120 | `1`, `2` |
 | `usb` | USB 2.0 A → Micro-B | 148 × 44 | `USB` |
@@ -166,14 +168,16 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `esp` | `J3.14` | IO19 | 231, 354 | GPIO19 · 3.3 V USB D+ | logic |
 | `esp` | `J3.15` | GND | 231, 378 | Logic GND | logic |
 | `esp` | `USB` | USB | 123, 414 | Micro-B · 5 V USB input | logic |
-| `meter` | `10A` | 10A | 33, 316 | 10 A input | — |
-| `meter` | `mA` | mA | 83, 316 | µA / mA input | — |
-| `meter` | `COM` | COM | 133, 316 | Black lead | — |
-| `meter` | `VΩ` | VΩ | 183, 316 | Red · voltage / Ω / continuity | — |
-| `scope` | `CH1` | CH1 | 40, 180 | BNC input · shell to protective earth | — |
-| `scope` | `CH2` | CH2 | 98, 180 | BNC input · shell to protective earth | — |
-| `scope` | `CH3` | CH3 | 156, 180 | BNC input · shell to protective earth | — |
-| `scope` | `CH4` | CH4 | 214, 180 | BNC input · shell to protective earth | — |
+| `meter` | `10A` | 10A | 54.864, 294.31111111111113 | 10 A input | — |
+| `meter` | `mA` | mA | 90.72, 294.31111111111113 | µA / mA input | — |
+| `meter` | `COM` | COM | 126.576, 294.31111111111113 | Black lead | — |
+| `meter` | `VΩ` | VΩ | 162.432, 294.31111111111113 | Red · voltage / Ω / continuity | — |
+| `scope` | `CH1` | CH1 | 164, 169.04117647058823 | BNC input · shell to protective earth | — |
+| `scope` | `CH2` | CH2 | 206.31316725978647, 169.04117647058823 | BNC input · shell to protective earth | — |
+| `scope` | `CH3` | CH3 | 248.62633451957296, 169.04117647058823 | BNC input · shell to protective earth | — |
+| `scope` | `CH4` | CH4 | 290.93950177935943, 169.04117647058823 | BNC input · shell to protective earth | — |
+| `scope` | `COMP` | COMP | 316.3274021352313, 162.98235294117646 | Compensation signal output | — |
+| `scope` | `GND` | GND | 316.3274021352313, 175.1 | Compensation ground | earth |
 | `probe` | `BNC` | BNC | 4, 24 | To scope channel | — |
 | `probe` | `tip` | tip | 188, 24 | Signal tip | — |
 | `probe` | `clip` | clip | 152, 58 | Ground clip · protective earth | earth |
@@ -247,6 +251,86 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `post` | `leg` | leg | 8, 28 | Inserted male end | — |
 | `post` | `test` | test | 8, 4 | Exposed jumper end | — |
 
+### Instrument control IDs
+
+| Type | Control ID | Target | Allowed value strings |
+|---|---|---|---|
+| `meter` | `display` | LCD · expected reading | Free text |
+| `meter` | `hold` | Hold / Light | Free text |
+| `meter` | `duty` | Hz / Duty | Free text |
+| `meter` | `rel` | Rel / USB | Free text |
+| `meter` | `max` | Max / Min | Free text |
+| `meter` | `range` | Range | Free text |
+| `meter` | `select` | Select | Free text |
+| `meter` | `dial` | Function selector | `off`, `ac`, `dc`, `temp`, `ohms`, `cap`, `continuity`, `hz`, `uA`, `mA`, `10A`, `bottomOff` |
+| `meter` | `10A` | 10A current input | `plugged`, `empty` |
+| `meter` | `mA` | µA / mA current input | `plugged`, `empty` |
+| `meter` | `COM` | COM · black lead | `plugged`, `empty` |
+| `meter` | `VΩ` | VΩHz · red lead | `plugged`, `empty` |
+| `meter` | `dial.off` | Selector · OFF | Free text |
+| `meter` | `dial.ac` | Selector · V∿ | Free text |
+| `meter` | `dial.dc` | Selector · V⎓ | Free text |
+| `meter` | `dial.temp` | Selector · TEMP | Free text |
+| `meter` | `dial.ohms` | Selector · Ω | Free text |
+| `meter` | `dial.cap` | Selector · ⊣⊢ | Free text |
+| `meter` | `dial.continuity` | Selector · •))) ▷│ | Free text |
+| `meter` | `dial.hz` | Selector · Hz / Duty | Free text |
+| `meter` | `dial.uA` | Selector · µA | Free text |
+| `meter` | `dial.mA` | Selector · mA | Free text |
+| `meter` | `dial.10A` | Selector · 10A | Free text |
+| `meter` | `dial.bottomOff` | Selector · OFF | Free text |
+| `scope` | `screen` | Touchscreen · expected trace | `none`, `square` |
+| `scope` | `multi1` | Multipurpose 1 · Intensity | Free text |
+| `scope` | `multi2` | Multipurpose 2 | Free text |
+| `scope` | `measure` | Measure | Free text |
+| `scope` | `cursor` | Cursor | Free text |
+| `scope` | `analyse` | Analyse | Free text |
+| `scope` | `single` | SINGLE | Free text |
+| `scope` | `auto` | AUTO | Free text |
+| `scope` | `runStop` | RUN / STOP | `stopped`, `running`, `armed` |
+| `scope` | `default` | DEFAULT | Free text |
+| `scope` | `clear` | CLEAR | Free text |
+| `scope` | `lock` | Touch Lock | Free text |
+| `scope` | `quick` | Quick | Free text |
+| `scope` | `verticalPosition` | Vertical POSITION | Free text |
+| `scope` | `verticalScale` | Vertical SCALE | Free text |
+| `scope` | `math` | Math | Free text |
+| `scope` | `ref` | Ref | Free text |
+| `scope` | `horizontalPosition` | Horizontal POSITION | Free text |
+| `scope` | `timebase` | Horizontal SCALE · time/div | Free text |
+| `scope` | `menu` | Horizontal Menu | Free text |
+| `scope` | `navigate` | Navigate | Free text |
+| `scope` | `left` | Navigate left | Free text |
+| `scope` | `stop` | Navigation stop | Free text |
+| `scope` | `right` | Navigate right | Free text |
+| `scope` | `trigger` | Trigger · Source | `CH1`, `CH2`, `CH3`, `CH4` |
+| `scope` | `level` | Trigger LEVEL | Free text |
+| `scope` | `slope` | Slope · Edge trigger | `rising`, `falling`, `either` |
+| `scope` | `force` | Force | Free text |
+| `scope` | `power` | Power | Free text |
+| `scope` | `COMP` | Compensation signal output | Free text |
+| `scope` | `GND` | Compensation ground | Free text |
+| `scope` | `CH1` | CH1 BNC input | Free text |
+| `scope` | `channel1` | CH1 channel key | `on`, `off` |
+| `scope` | `ratio1` | CH1 status → Probe → Attenuation | `1X`, `10X` |
+| `scope` | `scale1` | CH1 · Vertical SCALE | Free text |
+| `scope` | `CH2` | CH2 BNC input | Free text |
+| `scope` | `channel2` | CH2 channel key | `on`, `off` |
+| `scope` | `ratio2` | CH2 status → Probe → Attenuation | `1X`, `10X` |
+| `scope` | `scale2` | CH2 · Vertical SCALE | Free text |
+| `scope` | `CH3` | CH3 BNC input | Free text |
+| `scope` | `channel3` | CH3 channel key | `on`, `off` |
+| `scope` | `ratio3` | CH3 status → Probe → Attenuation | `1X`, `10X` |
+| `scope` | `scale3` | CH3 · Vertical SCALE | Free text |
+| `scope` | `CH4` | CH4 BNC input | Free text |
+| `scope` | `channel4` | CH4 channel key | `on`, `off` |
+| `scope` | `ratio4` | CH4 status → Probe → Attenuation | `1X`, `10X` |
+| `scope` | `scale4` | CH4 · Vertical SCALE | Free text |
+| `probe` | `BNC` | BNC plug | Free text |
+| `probe` | `tip` | Probe tip | Free text |
+| `probe` | `clip` | Ground clip | Free text |
+| `probe` | `ratio` | Physical attenuation switch | `1X`, `10X` |
+
 ### Built-in module cautions
 
 - `dfr0845` — Functional labels only. Verify connector order and polarity.
@@ -307,7 +391,7 @@ To place a pin on a world hole H₀, solve `(x,y) = H₀ − (W/2,H/2) − scale
 
 ### Exact recipes for an unrotated BB830
 
-Let the board origin be (X,Y). All examples use (0,360).
+Let the board origin be (X,Y). The breadboard examples use (0,360).
 
 - **ESP**. Front view at 0° has Micro-B down, J1 on the left and J3 on the right, numbered from the top. Mounted at 90° USB faces left. Use `x = X + 405` and `y = Y − 44`. The center is (X + 528, Y + 166). J1.1 through J1.15 occupy b39 down to b25. J3.1 through J3.15 occupy i39 down to i25. Pin number k maps to column 40 − k. At 270° with the same center, J1 occupies i25 through i39 and J3 occupies b25 through b39. Shift the device by 16 units per column and adjust wiring and test posts accordingly. Keep all columns within 1–63. The drag editor seats the ESP across b and i, leaving a and j exposed. USB is never inserted as a header pin.
 - **Resistor**. The two leads are seven pitches apart (112 units). At 270° terminal 1 is left, terminal 2 right. For terminal 1 at world (U,V), use `x = U + 35`, `y = V − 60`. At h44, (U,V) = (720,582), giving (755,522). Terminal 2 lands at h51. At 0° terminal 1 is the upper lead. To place it at (U,V) use `x = U − 21`, `y = V − 4`. Check the center gap before assuming which row the other lead reaches.
@@ -336,6 +420,31 @@ The names IO5, COM, GND1, GND2, 3V3 and RST here are **post instance IDs**. The 
 2. Use short IDs. Route leads around equipment and through distinct lanes. A vertical-then-horizontal path from (x₁,y₁) to (x₂,y₂) needs a single bend at (x₁,y₂). Long wires going around an edge can use two bends with a shared outside x or y. Keep bends away from hole centers and labels. Keep actual scope ground leads short regardless of the schematic path.
 3. Translating a group in JSON requires adding the same offset to its devices, mounted parts and associated absolute bends. Rotation does not rewrite bend coordinates on import. Avoid changing board and instrument scale to fit a page. No `zoom`, `viewport`, `scale` or per-device size field exists. The UI offers Fit, Board and 100% controls.
 
+## Instrument actions
+
+Optional version 1 extensions let the author show an intended front-panel state and walk through individual controls. The highlights and screens are illustrations. Nothing contacts hardware, reads a trace, senses a switch or sends SCPI. A captured record must come from the physical scope.
+
+Use the exact **Instrument control IDs** table above. A device's optional `settings` supplies baseline targets, for example `{"channel1":"on","channel2":"on","scale1":"500 mV/div","ratio1":"10X","trigger":"CH2","level":"1.5 V","timebase":"100 ms/div","runStop":"armed"}` on a scope. Values are strings, including `"10X"`. The existing top-level probe property `ratio` remains numeric. Keep them consistent if both are supplied. A control key describes an operating target and only doubles as a wire endpoint if it also appears in the device pin table.
+
+Each item of a step's optional `actions` array is an object.
+
+| Key | Required | Meaning |
+|---|---|---|
+| `device` | Yes | Exact instance ID of a scope, probe or meter. |
+| `control` | Yes | One case-sensitive control ID for that device. Use `CH1` for the BNC, `channel1` for the physical key, `ratio1` for the bottom touchscreen channel label and `scale1` for the shared vertical knob targeting CH1. |
+| `instruction` | Yes | Nonempty text stating the physical operation and what to confirm. Put prerequisites before actions. |
+| `value` | No | Intended nonblank string from the table. Omit for a location-only action. Free text on a button is a note, not a simulated operation. |
+| `wire` | No | ID of an existing circuit wire or a lead listed in this step. It must touch the named device. Highlights both endpoints. |
+| `focus` | No | `"detail"` (default) or `"panel"` for initial close-up or full instrument. Both preserve the diagram viewport. |
+
+**Sequence.** Use Next action and Back to inspect an ordered list. Step wires still appear as a complete snapshot. Split a step if the set of connections changes. Selecting a later step replays earlier scope and probe targets for display. Explicit meter socket targets persist until changed. Use `empty` when unplugging a lead. Other meter actions apply only within their own step. The current action's value overlays the baseline and earlier values. The user can preview steps out of order. Target states do not establish that any action actually occurred.
+
+**DHO814.** Use `channel1` through `channel4` to show enabled channels, `ratio1` through `ratio4` for displayed probe settings and `scale1` through `scale4` for channel scale text. The physical knob is shared. Select the correct channel first. To change ratio, tap the corresponding channel label at the bottom, then Probe → Attenuation. On the separate probe, target `ratio` for the switch. Its shape is generic. Verify the actual probe. For edge triggering use `trigger` with an enabled source, instruct Trigger → Type → Edge → Source, then set `slope` and `level`. Pressing LEVEL selects the waveform midpoint. Use `single` to highlight SINGLE and preview the armed state, then `runStop` to illustrate the expected acquisition status. Set `measure` to short target text such as `Vavg 3.3 V` to annotate the display. AUTO can replace scale, timebase and trigger choices. `screen: "square"` shows an illustrative CH1 reference waveform with no calibrated timing or amplitude. Other traces are unsupported.
+
+**P4390.** Use `dial` with a listed value for a baseline pointer. A `dial.ohms` or `dial.continuity` action automatically points to that detent. Set matching `meter` and `mode` in the same step. The corresponding modes are resistance for ohms, continuity for continuity, voltage for dc/ac, and current for uA/mA/10A. Other markings are visual targets without dedicated electrical modes. Do not use off as a substitute for a live test. A step mode overrides the baseline. Voltage defaults to DC. For current explicitly select the verified input and range. A shared continuity/diode position needs a second action on `select` until the sound symbol appears. Use `display` for short expected text only. `plugged` and `empty` are visual socket targets. Actual lead wires determine connectivity and show plugs when present. Put all numerical criteria and units in `expected` as well.
+
+Free text settings without a dedicated readout appear in the control tooltip. Use the instruction to explain them. An orange outline locates the current action. Controls can be selected in Edit mode to change device targets. Author the action sequence in JSON.
+
 ## Instruments and step sequencing
 
 ### PeakTech P4390
@@ -346,14 +455,14 @@ Before resistance or continuity, remove USB and all other power, discharge store
 
 ### RIGOL DHO814
 
-Choose one `scope` and one `probe` per channel. Model each probe with **three** temporary wires. For CH1 these are `rigol:CH1` → `P1:BNC`, `P1:tip` → signal test end, and `P1:clip` → verified compatible logic ground. CH2 uses a different probe. There are four channel IDs, no separate `scope:GND` contact. The BNC connection does not replace the tip and clip. The model does not join BNC directly to the signal tip.
+Choose one `scope` and one `probe` per channel. Model each probe with **three** temporary wires. For CH1 these are `rigol:CH1` → `P1:BNC`, `P1:tip` → signal test end, and `P1:clip` → verified compatible logic ground. CH2 uses a different probe. There are four channel IDs. The additional `COMP` (upper) and `GND` (lower) tabs beside CH4 are the built-in compensation signal and earth reference. Use them only for the scope reference exercise. Never wire COMP to an ESP pin. The BNC connection does not replace the tip and clip. The model does not join BNC directly to the signal tip.
 
-Set each probe's numeric `ratio`, match the physical switch and channel ratio, and verify probe condition and compensation. Coupling, vertical range, timebase, trigger source, slope, threshold and capture coverage go into step text. The tool has no structured scope configuration fields. Connected probe clips share a protective-earth reference in the analyzer. Check each ground path separately with the circuit unpowered. Never connect a clip to a positive rail or bridge isolated returns. For a meter check of a single clip, leave BNCs disconnected and other clips free so a shared earth path cannot mask the result.
+Set each probe's numeric `ratio`, match the physical switch and channel ratio, and verify probe condition and compensation. Coupling, vertical range, timebase, trigger source, slope, threshold and capture coverage go into step text. Use instrument settings and actions below for the modeled subset. Write touchscreen navigation and remaining settings in prose. Connected probe clips share a protective-earth reference in the analyzer. Check each ground path separately with the circuit unpowered. Never connect a clip to a positive rail or bridge isolated returns. For a meter check of a single clip, leave BNCs disconnected and other clips free so a shared earth path cannot mask the result.
 
 ### Building a walkthrough
 
 1. Put stable jumpers in `circuit`. Create each selectable meter lead, BNC, tip, clip and temporary USB cable once as `lead`. A cable from `pc:USB` to `esp:USB` represents the whole USB connection. It is not a GPIO wire. Use exactly one intended ESP power source.
-2. Each step is a **complete snapshot**. The guide shows all devices, every circuit wire, and exactly the temporary wires named in that step's `leads`. It highlights the endpoint nets of these leads. It does not carry over any previous lead. The Connections list follows diagram wire order. A step with `leads: []` shows no temporary wiring. There is no separate per-step highlight field for permanent wires.
+2. Each step is a **complete snapshot**. The guide shows all devices, every circuit wire, and exactly the temporary wires named in that step's `leads`. It highlights the endpoint nets of these leads. It does not carry over any previous lead. The Connections list follows diagram wire order. A step with `leads: []` shows no temporary wiring. An instrument action can emphasize a visible wire without changing its connections.
 3. Separate power-off setup, arming and power-on capture. Remove meter routes before powering. Repeat both BNCs, clips and tips for every scope step. Add the USB lead only when it should be connected. The power badge describes the required state and does not change connections by itself. Include an explicit instruction to wait for the real instrument to arm.
 4. To move CH2 from 3V3 to reset, make a new tip wire to `RST:test`. Replace the old tip ID in each subsequent step. Remove power and verify zero voltage before changing the probe. Do not include both destinations at once. The existing breadboard coordinate for RST is given above.
 5. Text must state when to proceed or stop. Numeric bounds are descriptive metadata. The 9.2–10 kΩ range below is the requested in-circuit bench criterion, not a universal resistor tolerance. The 1.5 V rising trigger is an example capture setting, not a GPIO safety limit.
@@ -678,5 +787,360 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
       "power": "on"
     }
   ]
+}
+```
+
+### Example 5 · P4390 · GPIO5 pull-down with ordered actions
+
+```json
+{
+  "version": 1,
+  "title": "P4390 · GPIO5 pull-down",
+  "verification": "Proposed · illustrated settings only",
+  "warnings": [],
+  "power": "off",
+  "devices": [
+    {"id": "esp", "type": "esp", "x": 405, "y": 316, "rotation": 90, "mount": "board"},
+    {"id": "R1", "type": "resistor", "x": 755, "y": 522, "ohms": 10000, "rotation": 270, "mount": "board"},
+    {"id": "DMM", "type": "meter", "x": 828, "y": 754, "mode": "off"},
+    {"id": "board", "type": "bb830", "x": 0, "y": 360},
+    {"id": "COM", "type": "post", "x": 408, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "IO5", "type": "post", "x": 712, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "3V3", "type": "post", "x": 616, "y": 410, "rotation": 0, "mount": "board"}
+  ],
+  "wires": [
+    {"id": "pull", "from": "board:j30", "to": "board:g44", "color": "#40dc9a", "kind": "circuit", "via": [[496, 630], [692, 630], [692, 566]]},
+    {"id": "return", "from": "board:j28", "to": "board:g51", "color": "#161c27", "kind": "circuit", "via": [[464, 696], [858, 696], [858, 566]]},
+    {"id": "black", "from": "DMM:COM", "to": "COM:test", "color": "#161c27", "kind": "lead", "via": [[961, 1155], [416, 1155]]},
+    {"id": "red", "from": "DMM:VΩ", "to": "IO5:test", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1130], [772, 1130], [772, 714], [720, 714]]},
+    {"id": "supply", "from": "DMM:VΩ", "to": "3V3:test", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1140], [1084, 1140], [1084, 294], [624, 294]]}
+  ],
+  "steps": [
+    {
+  "title": "Prepare the meter",
+  "instruction": "Unplug USB and every other supply. Keep actuators disconnected. Confirm zero voltage and discharge safely before Ω. Keep tips clear.",
+  "expected": "Both plugs seated with leads clear of current jacks.",
+  "stop": "Stop if power is present, leads are damaged or the jacks differ.",
+  "leads": [],
+  "power": "off",
+  "actions": [
+    {
+      "device": "DMM",
+      "control": "COM",
+      "instruction": "Disconnect all supplies and verify zero volts. With the selector OFF, insert black into COM, third jack from the left.",
+      "value": "plugged"
+    },
+    {
+      "device": "DMM",
+      "control": "VΩ",
+      "instruction": "Insert red into the rightmost VΩHz jack. Leave both current inputs empty.",
+      "value": "plugged"
+    }
+  ],
+  "meter": "DMM",
+  "mode": "off"
+},
+    {
+  "title": "Select resistance",
+  "instruction": "With tips free, check that the board is still unpowered.",
+  "expected": "Resistance units on the real LCD. An open circuit indication is normal with free tips.",
+  "stop": "Stop if diode, continuity or current is selected.",
+  "leads": [],
+  "power": "off",
+  "actions": [
+    {
+      "device": "DMM",
+      "control": "dial.ohms",
+      "instruction": "Turn the pointer to Ω between TEMP and capacitance. Check the Ω annunciator."
+    }
+  ],
+  "meter": "DMM",
+  "mode": "resistance"
+},
+    {
+  "title": "Measure the pull-down",
+  "instruction": "Verify R1 at h44–h51. IO5 reaches h44 through j30–g44. GND reaches h51 through j28–g51.",
+  "expected": "9.2–10 kΩ after settling for this bench check.",
+  "stop": "Stop on OL, near zero or outside the proposed range. Lift both tips before moving the dial.",
+  "leads": [
+    "black",
+    "red"
+  ],
+  "power": "off",
+  "actions": [
+    {
+      "device": "DMM",
+      "control": "COM",
+      "instruction": "Touch the black tip to the exposed GND jumper at j25 (J3.15).",
+      "wire": "black"
+    },
+    {
+      "device": "DMM",
+      "control": "VΩ",
+      "instruction": "Touch red to the exposed IO5 jumper at j44 (J3.10). Keep the conductors apart.",
+      "wire": "red"
+    },
+    {
+      "device": "DMM",
+      "control": "display",
+      "instruction": "Compare the settled reading with the target. An installed resistor can read differently from an isolated part.",
+      "value": "9.2–10 kΩ"
+    }
+  ],
+  "meter": "DMM",
+  "mode": "resistance",
+  "min": 9.2,
+  "max": 10,
+  "unit": "kΩ"
+},
+    {
+  "title": "Select continuity",
+  "instruction": "Lift both tips before changing modes. Keep all power disconnected.",
+  "expected": "The continuity sound symbol appears.",
+  "stop": "Do not proceed in diode mode or with voltage present.",
+  "leads": [],
+  "power": "off",
+  "actions": [
+    {
+      "device": "DMM",
+      "control": "dial.continuity",
+      "instruction": "Lift both tips with power still disconnected. Turn to the shared sound / diode mark above Hz / Duty."
+    },
+    {
+      "device": "DMM",
+      "control": "select",
+      "instruction": "Press orange Select until the sound symbol appears. Do not rely on the number of presses."
+    }
+  ],
+  "meter": "DMM",
+  "mode": "continuity"
+},
+    {
+  "title": "Check 3V3 to GND",
+  "instruction": "Check only with USB removed and voltage absent. Allow capacitors to settle. Lift the tips and turn OFF afterward.",
+  "expected": "No sustained beep or persistent near-zero reading.",
+  "stop": "Stop on sustained continuity. Leave the board unpowered.",
+  "leads": [
+    "black",
+    "supply"
+  ],
+  "power": "off",
+  "actions": [
+    {
+      "device": "DMM",
+      "control": "COM",
+      "instruction": "Black to the GND jumper at j25.",
+      "wire": "black"
+    },
+    {
+      "device": "DMM",
+      "control": "VΩ",
+      "instruction": "Red to the 3V3 jumper at a38. Listen for sustained continuity.",
+      "wire": "supply"
+    }
+  ],
+  "meter": "DMM",
+  "mode": "continuity"
+}
+  ],
+  "requiredNets": [
+    ["esp:J3.10", "R1:1"],
+    ["esp:J3.12", "R1:2"],
+    ["esp:J3.15", "COM:test"],
+    ["esp:J3.10", "IO5:test"],
+    ["esp:J1.2", "3V3:test"]
+  ]
+}
+```
+
+### Example 6 · DHO814 · probe check with ordered actions
+
+```json
+{
+  "version": 1,
+  "title": "DHO814 · probe check",
+  "verification": "Proposed · illustrated settings only",
+  "warnings": [],
+  "power": "off",
+  "devices": [
+    {"id": "DHO814", "type": "scope", "x": 44, "y": 65, "settings": {"channel1": "on", "channel2": "off", "channel3": "off", "channel4": "off"}},
+    {"id": "P1", "type": "probe", "x": 463, "y": 198, "ratio": 10}
+  ],
+  "wires": [
+    {"id": "cable", "kind": "lead", "color": "#ffcf36", "from": "DHO814:CH1", "to": "P1:BNC", "via": [[208, 323], [420, 323], [420, 222]]},
+    {"id": "ground", "kind": "lead", "color": "#161c27", "from": "P1:clip", "to": "DHO814:GND", "via": [[615, 287], [395, 287], [395, 240]]},
+    {"id": "signal", "kind": "lead", "color": "#ffcf36", "from": "P1:tip", "to": "DHO814:COMP", "via": [[687, 222], [687, 124], [394, 124], [394, 228]]}
+  ],
+  "steps": [
+    {
+  "title": "Connect CH1",
+  "instruction": "DUT power refers to the external circuit. Use the powered scope’s built-in compensation contacts. Disconnect all external circuits. Inspect the probe insulation and confirm protective grounding.",
+  "expected": "Probe locked to the yellow CH1 BNC.",
+  "stop": "Stop if grounding or probe condition is uncertain.",
+  "leads": [
+    "cable"
+  ],
+  "power": "off",
+  "actions": [
+    {
+      "device": "DHO814",
+      "control": "CH1",
+      "instruction": "With the external circuit disconnected and scope correctly grounded and on, align the BNC slots, push on and twist to lock at input 1.",
+      "wire": "cable",
+      "focus": "panel"
+    },
+    {
+      "device": "P1",
+      "control": "ratio",
+      "instruction": "Set the physical probe switch to 10×. Verify its markings. The switch drawing is representative.",
+      "value": "10X"
+    }
+  ]
+},
+    {
+  "title": "Match attenuation",
+  "instruction": "Use the bottom channel status label on the touchscreen.",
+  "expected": "CH1 enabled and the scope and probe both set to 10×.",
+  "stop": "Stop on a ratio mismatch or incompatible probe.",
+  "leads": [
+    "cable"
+  ],
+  "power": "off",
+  "actions": [
+    {
+      "device": "DHO814",
+      "control": "channel1",
+      "instruction": "Verify channel 1 is active. Press 1 only if it is disabled.",
+      "value": "on"
+    },
+    {
+      "device": "DHO814",
+      "control": "ratio1",
+      "instruction": "Tap CH1 at the bottom of the display. Open Probe and choose Attenuation → 10X.",
+      "value": "10X"
+    }
+  ]
+},
+    {
+  "title": "Connect the reference",
+  "instruction": "Keep the probe off every external circuit. Use the two front contacts at the far right.",
+  "expected": "Clip on lower ground, tip on upper square-wave output.",
+  "stop": "Stop if the tip bridges both contacts.",
+  "leads": [
+    "cable",
+    "ground"
+  ],
+  "power": "off",
+  "actions": [
+    {
+      "device": "P1",
+      "control": "clip",
+      "instruction": "Locate the probe ground clip. Keep the tip clear.",
+      "wire": "ground"
+    },
+    {
+      "device": "DHO814",
+      "control": "GND",
+      "instruction": "Attach the clip to the lower ground tab beside CH4.",
+      "wire": "ground"
+    }
+  ]
+},
+    {
+  "title": "Find the square wave",
+  "instruction": "The upper contact is the compensation signal. AUTO can replace scale, timebase and trigger settings.",
+  "expected": "A repetitive square wave is visible.",
+  "stop": "If absent, check the contacts, CH1 and both attenuation settings.",
+  "leads": [
+    "cable",
+    "ground",
+    "signal"
+  ],
+  "power": "off",
+  "actions": [
+    {
+      "device": "DHO814",
+      "control": "COMP",
+      "instruction": "Attach the probe tip to the upper tab marked with a square wave.",
+      "wire": "signal"
+    },
+    {
+      "device": "DHO814",
+      "control": "auto",
+      "instruction": "Press AUTO once. Let the scope find a stable display."
+    },
+    {
+      "device": "DHO814",
+      "control": "runStop",
+      "instruction": "Check acquisition is running. Use RUN/STOP only if stopped.",
+      "value": "running"
+    }
+  ]
+},
+    {
+  "title": "Set an edge trigger",
+  "instruction": "Use the observed waveform to choose the level. Retain the scales found by AUTO if they show several complete cycles.",
+  "expected": "A steady rising-edge trigger on CH1.",
+  "stop": "Stop if the chosen source has no waveform.",
+  "leads": [
+    "cable",
+    "ground",
+    "signal"
+  ],
+  "power": "off",
+  "actions": [
+    {
+      "device": "DHO814",
+      "control": "trigger",
+      "instruction": "Press Trigger. In the touchscreen menu set Type → Edge, then Source → CH1.",
+      "value": "CH1"
+    },
+    {
+      "device": "DHO814",
+      "control": "slope",
+      "instruction": "Choose rising under Slope. Alternatively press Slope until the rising symbol appears.",
+      "value": "rising"
+    },
+    {
+      "device": "DHO814",
+      "control": "level",
+      "instruction": "Press LEVEL to place the threshold midway between the observed low and high levels.",
+      "value": "50%"
+    }
+  ]
+},
+    {
+  "title": "Capture one record",
+  "instruction": "SINGLE can complete immediately on this repetitive signal. Check the actual acquisition status.",
+  "expected": "A stopped record showing a square wave with flat tops and clean edges.",
+  "stop": "If there is no trigger, stop and check the setup. Rounded or peaked edges require a probe compensation check.",
+  "leads": [
+    "cable",
+    "ground",
+    "signal"
+  ],
+  "power": "off",
+  "actions": [
+    {
+      "device": "DHO814",
+      "control": "single",
+      "instruction": "Press SINGLE once for one triggered acquisition."
+    },
+    {
+      "device": "DHO814",
+      "control": "runStop",
+      "instruction": "Confirm acquisition stopped after the trigger. Do not press RUN/STOP to restart it.",
+      "value": "stopped"
+    },
+    {
+      "device": "DHO814",
+      "control": "screen",
+      "instruction": "Compare the shape only. The sketch has no calibrated amplitude or frequency. Remove the tip first and the ground clip last.",
+      "value": "square"
+    }
+  ]
+}
+  ],
+  "requiredNets": []
 }
 ```

@@ -1,0 +1,324 @@
+{
+  "version": 1,
+  "title": "P4390 · GPIO5 pull-down",
+  "verification": "Proposed · illustrated settings only",
+  "warnings": [],
+  "power": "off",
+  "devices": [
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 405,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board"
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": 755,
+      "y": 522,
+      "ohms": 10000,
+      "rotation": 270,
+      "mount": "board"
+    },
+    {
+      "id": "DMM",
+      "type": "meter",
+      "x": 828,
+      "y": 754,
+      "mode": "off"
+    },
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "COM",
+      "type": "post",
+      "x": 408,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board"
+    },
+    {
+      "id": "IO5",
+      "type": "post",
+      "x": 712,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board"
+    },
+    {
+      "id": "3V3",
+      "type": "post",
+      "x": 616,
+      "y": 410,
+      "rotation": 0,
+      "mount": "board"
+    }
+  ],
+  "wires": [
+    {
+      "id": "pull",
+      "from": "board:j30",
+      "to": "board:g44",
+      "color": "#40dc9a",
+      "kind": "circuit",
+      "via": [
+        [
+          496,
+          630
+        ],
+        [
+          692,
+          630
+        ],
+        [
+          692,
+          566
+        ]
+      ]
+    },
+    {
+      "id": "return",
+      "from": "board:j28",
+      "to": "board:g51",
+      "color": "#161c27",
+      "kind": "circuit",
+      "via": [
+        [
+          464,
+          696
+        ],
+        [
+          858,
+          696
+        ],
+        [
+          858,
+          566
+        ]
+      ]
+    },
+    {
+      "id": "black",
+      "from": "DMM:COM",
+      "to": "COM:test",
+      "color": "#161c27",
+      "kind": "lead",
+      "via": [
+        [
+          961,
+          1155
+        ],
+        [
+          416,
+          1155
+        ]
+      ]
+    },
+    {
+      "id": "red",
+      "from": "DMM:VΩ",
+      "to": "IO5:test",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1011,
+          1130
+        ],
+        [
+          772,
+          1130
+        ],
+        [
+          772,
+          714
+        ],
+        [
+          720,
+          714
+        ]
+      ]
+    },
+    {
+      "id": "supply",
+      "from": "DMM:VΩ",
+      "to": "3V3:test",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1011,
+          1140
+        ],
+        [
+          1084,
+          1140
+        ],
+        [
+          1084,
+          294
+        ],
+        [
+          624,
+          294
+        ]
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Prepare the meter",
+      "instruction": "Unplug USB and every other supply. Keep actuators disconnected. Confirm zero voltage and discharge safely before Ω. Keep tips clear.",
+      "expected": "Both plugs seated with leads clear of current jacks.",
+      "stop": "Stop if power is present, leads are damaged or the jacks differ.",
+      "leads": [],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DMM",
+          "control": "COM",
+          "instruction": "Disconnect all supplies and verify zero volts. With the selector OFF, insert black into COM, third jack from the left.",
+          "value": "plugged"
+        },
+        {
+          "device": "DMM",
+          "control": "VΩ",
+          "instruction": "Insert red into the rightmost VΩHz jack. Leave both current inputs empty.",
+          "value": "plugged"
+        }
+      ],
+      "meter": "DMM",
+      "mode": "off"
+    },
+    {
+      "title": "Select resistance",
+      "instruction": "With tips free, check that the board is still unpowered.",
+      "expected": "Resistance units on the real LCD. An open circuit indication is normal with free tips.",
+      "stop": "Stop if diode, continuity or current is selected.",
+      "leads": [],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DMM",
+          "control": "dial.ohms",
+          "instruction": "Turn the pointer to Ω between TEMP and capacitance. Check the Ω annunciator."
+        }
+      ],
+      "meter": "DMM",
+      "mode": "resistance"
+    },
+    {
+      "title": "Measure the pull-down",
+      "instruction": "Verify R1 at h44–h51. IO5 reaches h44 through j30–g44. GND reaches h51 through j28–g51.",
+      "expected": "9.2–10 kΩ after settling for this bench check.",
+      "stop": "Stop on OL, near zero or outside the proposed range. Lift both tips before moving the dial.",
+      "leads": [
+        "black",
+        "red"
+      ],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DMM",
+          "control": "COM",
+          "instruction": "Touch the black tip to the exposed GND jumper at j25 (J3.15).",
+          "wire": "black"
+        },
+        {
+          "device": "DMM",
+          "control": "VΩ",
+          "instruction": "Touch red to the exposed IO5 jumper at j44 (J3.10). Keep the conductors apart.",
+          "wire": "red"
+        },
+        {
+          "device": "DMM",
+          "control": "display",
+          "instruction": "Compare the settled reading with the target. An installed resistor can read differently from an isolated part.",
+          "value": "9.2–10 kΩ"
+        }
+      ],
+      "meter": "DMM",
+      "mode": "resistance",
+      "min": 9.2,
+      "max": 10,
+      "unit": "kΩ"
+    },
+    {
+      "title": "Select continuity",
+      "instruction": "Lift both tips before changing modes. Keep all power disconnected.",
+      "expected": "The continuity sound symbol appears.",
+      "stop": "Do not proceed in diode mode or with voltage present.",
+      "leads": [],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DMM",
+          "control": "dial.continuity",
+          "instruction": "Lift both tips with power still disconnected. Turn to the shared sound / diode mark above Hz / Duty."
+        },
+        {
+          "device": "DMM",
+          "control": "select",
+          "instruction": "Press orange Select until the sound symbol appears. Do not rely on the number of presses."
+        }
+      ],
+      "meter": "DMM",
+      "mode": "continuity"
+    },
+    {
+      "title": "Check 3V3 to GND",
+      "instruction": "Check only with USB removed and voltage absent. Allow capacitors to settle. Lift the tips and turn OFF afterward.",
+      "expected": "No sustained beep or persistent near-zero reading.",
+      "stop": "Stop on sustained continuity. Leave the board unpowered.",
+      "leads": [
+        "black",
+        "supply"
+      ],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DMM",
+          "control": "COM",
+          "instruction": "Black to the GND jumper at j25.",
+          "wire": "black"
+        },
+        {
+          "device": "DMM",
+          "control": "VΩ",
+          "instruction": "Red to the 3V3 jumper at a38. Listen for sustained continuity.",
+          "wire": "supply"
+        }
+      ],
+      "meter": "DMM",
+      "mode": "continuity"
+    }
+  ],
+  "requiredNets": [
+    [
+      "esp:J3.10",
+      "R1:1"
+    ],
+    [
+      "esp:J3.12",
+      "R1:2"
+    ],
+    [
+      "esp:J3.15",
+      "COM:test"
+    ],
+    [
+      "esp:J3.10",
+      "IO5:test"
+    ],
+    [
+      "esp:J1.2",
+      "3V3:test"
+    ]
+  ]
+}

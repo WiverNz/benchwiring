@@ -1,3 +1,10 @@
+import {
+  control,
+  modeForDial,
+  validSetting,
+  type Action,
+  type Settings,
+} from "./controls.ts";
 import { contacts, footprint } from "./layout.ts";
 import { catalog, type Model, type Pin } from "./catalog.ts";
 export const modes = [
@@ -9,6 +16,7 @@ export const modes = [
 ] as const;
 export type Mode = (typeof modes)[number];
 export type Device = {
+  settings?: Settings;
   id: string;
   type: string;
   x: number;
@@ -31,6 +39,7 @@ export type Wire = {
   via?: number[][];
 };
 export type Step = {
+  actions?: Action[];
   command?: string;
   title: string;
   power: "on" | "off";
@@ -131,6 +140,24 @@ export function validate(d: Diagram) {
         (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)),
       "Invalid device settings",
     );
+    if (x.settings !== undefined)
+      check(
+        model(x).panel &&
+          x.settings &&
+          typeof x.settings === "object" &&
+          !Array.isArray(x.settings) &&
+          Object.entries(x.settings).every(([key, v]) =>
+            validSetting(x.type, key, v),
+          ),
+        "Invalid panel settings on " + x.id,
+      );
+    if (x.settings?.dial && x.mode)
+      check(
+        modeForDial(x.settings.dial) === x.mode,
+        "Dial disagrees with meter mode",
+      );
+    if (x.type === "probe" && x.ratio && x.settings?.ratio)
+      check(x.settings.ratio === x.ratio + "X", "Conflicting probe ratios");
     model(x).pins.forEach((p) => pins.add(endpoint(x, p)));
   }
   check(
@@ -172,6 +199,39 @@ export function validate(d: Diagram) {
     if (w.kind === "lead") leads.add(w.id);
   }
   for (const s of d.steps) {
+    if (s.actions !== undefined) {
+      check(Array.isArray(s.actions), "Expected actions array");
+      for (const a of s.actions) {
+        const x = d.devices.find((x) => x.id === a?.device);
+        check(
+          x &&
+            string(a.control) &&
+            control(x.type, a.control) &&
+            string(a.instruction) &&
+            (a.value === undefined ||
+              validSetting(x.type, a.control, a.value)) &&
+            (a.focus === undefined || ["panel", "detail"].includes(a.focus)) &&
+            (a.wire === undefined ||
+              d.wires.some(
+                (w) =>
+                  w.id === a.wire &&
+                  (w.kind === "circuit" || s.leads?.includes(w.id)) &&
+                  [w.from, w.to].some((k) => k.startsWith(x.id + ":")),
+              )),
+          "Invalid instrument action in " + s.title,
+        );
+        if (
+          x.type === "meter" &&
+          (a.control.startsWith("dial.") || (a.control === "dial" && a.value))
+        ) {
+          const dial = a.control === "dial" ? a.value! : a.control.slice(5);
+          check(
+            s.meter === x.id && s.mode === modeForDial(dial),
+            "Match selector action to step meter and mode",
+          );
+        }
+      }
+    }
     check(
       (s.command === undefined || string(s.command)) &&
         [s.title, s.instruction, s.expected, s.stop].every(string) &&
@@ -373,6 +433,7 @@ export function analyze(d: Diagram, s?: Step) {
       )
         warnings.add(x.id + " disconnected from breadboard.");
     }
+  for (const x of d.devices) if (x.type === "scope") join(x.id + ":GND", "#PE");
   const wires = visible(d, s);
   const usedHoles = new Set(occupied);
   for (const w of wires) {
@@ -395,17 +456,23 @@ export function analyze(d: Diagram, s?: Step) {
       wires.some((w) => w.from === clip || w.to === clip) &&
       ![...pins].some(
         ([k, p]) =>
-          net(k) === net(clip) && p.volts === 0 && p.domain === "logic",
+          net(k) === net(clip) &&
+          p.volts === 0 &&
+          (p.domain === "logic" || (p.id === "GND" && p.domain === "earth")),
       )
     )
-      warnings.add(x.id + " clip has no verified logic GND path.");
+      warnings.add(x.id + " clip has no logic or compensation GND path.");
   }
   for (const x of d.devices.filter((a) => a.type === "probe")) {
     if (
       d.devices.some(
         (a) =>
           a.type === "scope" &&
-          model(a).pins.some((p) => net(endpoint(a, p)) === net(x.id + ":BNC")),
+          model(a).pins.some(
+            (p) =>
+              /^CH[1-4]$/.test(p.id) &&
+              net(endpoint(a, p)) === net(x.id + ":BNC"),
+          ),
       )
     )
       join(x.id + ":clip", "#PE");
@@ -417,6 +484,10 @@ export function analyze(d: Diagram, s?: Step) {
     groups.get(n)!.push(p);
   }
   const at = (k: string) => groups.get(net(k)) || [];
+  for (const x of d.devices.filter((a) => a.type === "scope")) {
+    if (net(x.id + ":COMP") === net("#PE"))
+      warnings.add("Compensation output shorted to earth.");
+  }
   for (const ps of groups.values()) {
     const v = ps.flatMap((p) => (p.volts === undefined ? [] : [p.volts]));
     const domains = ps.map((p) => p.domain);
@@ -451,7 +522,11 @@ export function analyze(d: Diagram, s?: Step) {
     if (x.type === "probe" && used("clip")) {
       const ps = at(k("clip"));
       if (
-        !ps.some((p) => p.volts === 0 && p.domain === "logic") ||
+        !ps.some(
+          (p) =>
+            p.volts === 0 &&
+            (p.domain === "logic" || (p.id === "GND" && p.domain === "earth")),
+        ) ||
         ps.some(
           (p) =>
             (p.volts !== 0 && p.domain === "logic") ||
@@ -462,11 +537,15 @@ export function analyze(d: Diagram, s?: Step) {
         warnings.add(
           "Check " +
             x.id +
-            " ground clip. Use verified earth-compatible board GND only.",
+            " ground clip. Use verified earth-compatible GND only.",
         );
     }
     if (x.type === "meter") {
-      const mode = s?.meter === x.id ? s.mode : x.mode;
+      const mode =
+        s?.meter === x.id
+          ? s.mode
+          : (x.mode ??
+            (x.settings?.dial ? modeForDial(x.settings.dial) : "off"));
       const current = used("10A") || used("mA");
       if (
         (s?.power ?? d.power) === "on" &&

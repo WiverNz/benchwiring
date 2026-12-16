@@ -1,3 +1,5 @@
+import { PanelEditor, GuidePanel, Lens, panelState } from "./Instruments";
+import { control } from "./controls.ts";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -40,6 +42,8 @@ async function api(path: string, opts?: RequestInit) {
 const initial = location.pathname.split("/")[2] || "gpio5-boot-check";
 const uid = () => "w" + crypto.randomUUID().slice(0, 8);
 function App() {
+  const [actionIndex, actionGo] = useState(0);
+  const [panelKey, choose] = useState(["", ""]);
   const [files, list] = useState<Record<string, string>>({}),
     [error, alert] = useState(""),
     [id, name] = useState(initial),
@@ -74,6 +78,8 @@ function App() {
     end(null);
     complete([]);
     jump(0);
+    actionGo(0);
+    choose(["", ""]);
     select(["", ""]);
     alert("");
     reset((n) => n + 1);
@@ -144,14 +150,37 @@ function App() {
   function edit(p: Partial<Diagram>) {
     const next = { ...d, ...p };
     if (JSON.stringify(next) === JSON.stringify(d)) return;
+    if (p.wires)
+      next.steps = next.steps.map((s) =>
+        s.actions
+          ? {
+              ...s,
+              actions: s.actions.map((a) => {
+                if (
+                  !a.wire ||
+                  next.wires.some(
+                    (w) =>
+                      w.id === a.wire &&
+                      [w.from, w.to].some((k) => k.startsWith(a.device + ":")),
+                  )
+                )
+                  return a;
+                const { wire, ...rest } = a;
+                return rest;
+              }),
+            }
+          : s,
+      );
     if (d.steps.length && (p.wires || p.devices || p.steps || p.power))
       next.reviewRequired = true;
     back([...past.slice(-59), d]);
     forward([]);
     update(next);
+    actionGo(0);
     complete([]);
   }
   const step = guide ? d.steps[index] : undefined;
+  const lastAction = Math.max(0, (step?.actions?.length || 0) - 1);
   const wires = step
     ? visible(d, step)
     : d.wires.filter((w) => kind === "lead" || w.kind === "circuit");
@@ -227,6 +256,15 @@ function App() {
     const steps = d.steps.map((s) => {
       const next = {
         ...s,
+        ...(s.actions
+          ? {
+              actions: s.actions.filter(
+                (a) =>
+                  !gone.has(a.device) &&
+                  (!a.wire || wires.some((w) => w.id === a.wire)),
+              ),
+            }
+          : {}),
         leads: s.leads.filter((id) => wires.some((w) => w.id === id)),
       };
       if (s.meter && gone.has(s.meter)) {
@@ -298,7 +336,13 @@ function App() {
   });
   function go(i: number) {
     jump(i);
+    actionGo(0);
     end(null);
+    select(["", ""]);
+    document.querySelector("aside")?.scrollTo(0, 0);
+  }
+  function actionMove(n: number) {
+    actionGo(n);
     select(["", ""]);
     document.querySelector("aside")?.scrollTo(0, 0);
   }
@@ -474,8 +518,12 @@ function App() {
             analysis={analysis}
             focus={pin ? target : wire?.from || ""}
             selected={device?.id || ""}
-            meter={step?.meter}
-            mode={step?.mode}
+            step={step}
+            actionIndex={actionIndex}
+            selectedControl={
+              device?.id === panelKey[0] ? panelKey[1] : undefined
+            }
+            onControl={(x, k) => choose([x, k])}
             pick={pick}
             edit={edit}
             guide={guide}
@@ -520,7 +568,8 @@ function App() {
                   STEP {index + 1} OF {d.steps.length}
                 </small>
                 <span className={"power " + step.power}>
-                  <Power /> Power {step.power.toUpperCase()}
+                  <Power /> {step.actions ? "DUT power" : "Power"}{" "}
+                  {step.power.toUpperCase()}
                 </span>
               </div>
               <div className="steps">
@@ -538,6 +587,27 @@ function App() {
                 ))}
               </div>
               <h1>{step.title}</h1>
+              <GuidePanel
+                diagram={d}
+                index={index}
+                n={actionIndex}
+                go={actionMove}
+              />
+              {!step.actions?.length &&
+                d.devices
+                  .filter(
+                    (x) =>
+                      model(x).panel &&
+                      (x === device || (pin && target.startsWith(x.id + ":"))),
+                  )
+                  .map((x) => (
+                    <Lens
+                      key={x.id}
+                      d={x}
+                      s={panelState(x, d, index, 0)}
+                      active={pin ? target.split(":")[1] : undefined}
+                    />
+                  ))}
               <strong>
                 {step.meter
                   ? model(d.devices.find((x) => x.id === step.meter)!).name +
@@ -611,14 +681,25 @@ function App() {
                 Check completed
               </label>
               <div className="actions">
-                <button disabled={!index} onClick={() => go(index - 1)}>
+                <button
+                  disabled={!index && !actionIndex}
+                  onClick={() =>
+                    actionIndex ? actionMove(actionIndex - 1) : go(index - 1)
+                  }
+                >
                   <ChevronLeft />
                   Previous
                 </button>
                 <button
                   className="primary"
-                  disabled={index === d.steps.length - 1}
-                  onClick={() => go(index + 1)}
+                  disabled={
+                    index === d.steps.length - 1 && actionIndex === lastAction
+                  }
+                  onClick={() =>
+                    actionIndex < lastAction
+                      ? actionMove(actionIndex + 1)
+                      : go(index + 1)
+                  }
                 >
                   Next
                   <ChevronRight />
@@ -628,6 +709,23 @@ function App() {
           ) : (
             <>
               <h1>Wiring editor</h1>
+              {d.devices
+                .filter(
+                  (a) => a === device || (pin && a.id === target.split(":")[0]),
+                )
+                .map((a) => (
+                  <PanelEditor
+                    key={a.id}
+                    d={a}
+                    active={
+                      a.id === panelKey[0] && control(a.type, panelKey[1])
+                        ? panelKey[1]
+                        : undefined
+                    }
+                    choose={(k) => choose([a.id, k])}
+                    change={(p) => changeDevice(a, p)}
+                  />
+                ))}
               <input
                 aria-label="Title"
                 value={d.title}
@@ -735,6 +833,11 @@ function App() {
                       onChange={(e) =>
                         changeDevice(device, {
                           ratio: Number(e.target.value) as 1 | 10,
+                          settings: Object.fromEntries(
+                            Object.entries(device.settings || {}).filter(
+                              ([k]) => k !== "ratio",
+                            ),
+                          ),
                         })
                       }
                     >
@@ -748,6 +851,11 @@ function App() {
                       onChange={(e) =>
                         changeDevice(device, {
                           mode: e.target.value as Device["mode"],
+                          settings: Object.fromEntries(
+                            Object.entries(device.settings || {}).filter(
+                              ([k]) => k !== "dial",
+                            ),
+                          ),
                         })
                       }
                     >
@@ -788,6 +896,14 @@ function App() {
                                     ? a
                                     : {
                                         ...s,
+                                        ...(s.actions &&
+                                        s.leads.includes(wire.id)
+                                          ? {
+                                              actions: s.actions.filter(
+                                                (a) => a.wire !== wire.id,
+                                              ),
+                                            }
+                                          : {}),
                                         leads: s.leads.includes(wire.id)
                                           ? s.leads.filter((k) => k !== wire.id)
                                           : [...s.leads, wire.id],

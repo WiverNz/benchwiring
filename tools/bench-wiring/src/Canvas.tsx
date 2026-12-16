@@ -1,3 +1,5 @@
+import { Instrument, panelState } from "./Instruments";
+import type { Step } from "./model.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Minus, Plus, Scan, RotateCcw } from "lucide-react";
 import { model, endpoint, analyze, type Diagram, type Wire } from "./model.ts";
@@ -11,8 +13,10 @@ type Props = {
   selected: string;
   wire?: Wire;
   guide: boolean;
-  mode?: string;
-  meter?: string;
+  step?: Step;
+  actionIndex: number;
+  selectedControl?: string;
+  onControl: (id: string, key: string) => void;
   pick: (t: string, k: string) => void;
   edit: (p: Partial<Diagram>) => void;
 };
@@ -32,11 +36,14 @@ export default function Canvas({
   selected,
   wire,
   guide,
-  mode,
-  meter,
+  step,
+  actionIndex,
+  selectedControl,
+  onControl,
   pick,
   edit,
 }: Props) {
+  const action = step?.actions?.[actionIndex];
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
   const [preview, draw] = useState<Diagram>();
@@ -163,6 +170,13 @@ export default function Canvas({
         fill="#eef5ff"
         onPointerDown={(e) => {
           let a = target(e.target as Element);
+          const btn = (e.target as SVGElement).dataset.control;
+          if (!guide && a.t === "device" && btn) onControl(a.id, btn);
+          if (!guide && a.t === "pin" && !focus) {
+            const [id, key] = a.id.split(":");
+            onControl(id, key);
+          }
+
           if (!guide && a.t === "pin" && mounts.has(a.id)) {
             a = { ...a, id: a.id.split(":")[0], t: "device" };
           }
@@ -298,13 +312,35 @@ export default function Canvas({
                   <g
                     transform={`translate(${cx} ${cy}) rotate(${x.rotation || 0}) scale(${scale(x)}) translate(${-m.w / 2} ${-m.h / 2})`}
                   >
-                    <Face
-                      d={
-                        x.id === meter
-                          ? { ...x, mode: mode as typeof x.mode }
-                          : x
-                      }
-                    />
+                    {m.panel ? (
+                      <g
+                        transform={`scale(${m.w / m.panel.w} ${m.h / m.panel.h})`}
+                      >
+                        <rect
+                          width={m.panel.w}
+                          height={m.panel.h}
+                          fill="transparent"
+                        />
+                        <Instrument
+                          d={x}
+                          s={panelState(
+                            x,
+                            d,
+                            step ? d.steps.indexOf(step) : -1,
+                            actionIndex,
+                          )}
+                          active={
+                            action?.device === x.id
+                              ? action.control
+                              : sel
+                                ? selectedControl
+                                : undefined
+                          }
+                        />
+                      </g>
+                    ) : (
+                      <Face d={x} />
+                    )}
                     {sel && (
                       <rect
                         x="-4"
@@ -322,6 +358,22 @@ export default function Canvas({
                       const k = endpoint(x, p),
                         c = colors.get(k),
                         light = hit(k) || active.has(net(k));
+                      if (m.panel)
+                        return (
+                          <circle
+                            key={k}
+                            data-t="pin"
+                            data-id={k}
+                            cx={p.x}
+                            cy={p.y}
+                            r={["COMP", "GND"].includes(p.id) ? 5 : 9}
+                            fill="transparent"
+                            stroke={hit(k) ? "#00f9b5" : "none"}
+                            strokeWidth={2}
+                          >
+                            <title>{describe(k)}</title>
+                          </circle>
+                        );
                       return (
                         <g
                           key={k}
@@ -402,7 +454,13 @@ export default function Canvas({
                 fill="none"
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                opacity={focus && !hit(w.from) ? 0.42 : 1}
+                opacity={
+                  focus && !hit(w.from)
+                    ? 0.42
+                    : action?.wire && w.kind === "lead" && w.id !== action.wire
+                      ? 0.55
+                      : 1
+                }
               >
                 <title>
                   {w.from} → {w.to}
@@ -417,7 +475,7 @@ export default function Canvas({
                         ? "#a0afc4"
                         : "#0a1422"
                   }
-                  strokeWidth={hit(w.from) ? 10 : 7}
+                  strokeWidth={hit(w.from) || action?.wire === w.id ? 10 : 7}
                 />
                 <path d={path} stroke={w.color} strokeWidth="5" />
                 {w.kind === "lead" && (
@@ -431,6 +489,67 @@ export default function Canvas({
               </g>
             );
           })}
+          {shown.map((w) => {
+            if (w.kind !== "lead") return null;
+            const meter = (k: string) =>
+              scene.devices.some(
+                (x) => x.type === "meter" && k.startsWith(x.id + ":"),
+              );
+            const start = meter(w.from),
+              end = meter(w.to);
+            if (!start && !end) return null;
+            const path = [
+              points.get(w.from)!,
+              ...(w.via || []),
+              points.get(w.to)!,
+            ];
+            if (start) path.reverse();
+            const [[x, y], [u, v]] = path;
+            const angle = (Math.atan2(v - y, u - x) * 180) / Math.PI;
+            return (
+              <g
+                key={w.id}
+                pointerEvents="none"
+                transform={`translate(${x} ${y}) rotate(${angle}) scale(${Math.min(1, Math.hypot(u - x, v - y) / 70)})`}
+              >
+                <path d="M1 0L22 -2V2Z" fill="#dbe4ed" stroke="#667b8a" />
+                <rect
+                  x="17"
+                  y="-5"
+                  width="46"
+                  height="10"
+                  rx="4"
+                  fill={w.color}
+                  stroke="#8091a4"
+                />
+                <rect
+                  x="30"
+                  y="-10"
+                  width="4"
+                  height="20"
+                  rx="1"
+                  fill={w.color}
+                />
+                <path d="M40 -3h18" stroke="#ffffff70" strokeWidth="2" />
+              </g>
+            );
+          })}
+          {action?.wire &&
+            shown
+              .filter((w) => w.id === action.wire)
+              .flatMap((w) => [w.from, w.to])
+              .map((k) => (
+                <circle
+                  key={k}
+                  pointerEvents="none"
+                  cx={points.get(k)![0]}
+                  cy={points.get(k)![1]}
+                  r={/:(COMP|GND)$/.test(k) ? 6 : 11}
+                  fill="none"
+                  stroke="#ff8818"
+                  strokeWidth="3"
+                />
+              ))}
           {[...colors].map(([k, c]) => (
             <circle
               key={k}
@@ -438,7 +557,7 @@ export default function Canvas({
               data-id={k}
               cx={points.get(k)![0]}
               cy={points.get(k)![1]}
-              r="6"
+              r={/:(COMP|GND)$/.test(k) ? 3.5 : 5}
               stroke="white"
               fill={c}
               strokeWidth="2"

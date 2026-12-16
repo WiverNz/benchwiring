@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "title": "DHO814 · probe check",
+  "verification": "Proposed · illustrated settings only",
+  "warnings": [],
+  "power": "off",
+  "devices": [
+    {
+      "id": "DHO814",
+      "type": "scope",
+      "x": 44,
+      "y": 65,
+      "settings": {
+        "channel1": "on",
+        "channel2": "off",
+        "channel3": "off",
+        "channel4": "off"
+      }
+    },
+    {
+      "id": "P1",
+      "type": "probe",
+      "x": 463,
+      "y": 198,
+      "ratio": 10
+    }
+  ],
+  "wires": [
+    {
+      "id": "cable",
+      "kind": "lead",
+      "color": "#ffcf36",
+      "from": "DHO814:CH1",
+      "to": "P1:BNC",
+      "via": [
+        [
+          208,
+          323
+        ],
+        [
+          420,
+          323
+        ],
+        [
+          420,
+          222
+        ]
+      ]
+    },
+    {
+      "id": "ground",
+      "kind": "lead",
+      "color": "#161c27",
+      "from": "P1:clip",
+      "to": "DHO814:GND",
+      "via": [
+        [
+          615,
+          287
+        ],
+        [
+          395,
+          287
+        ],
+        [
+          395,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "signal",
+      "kind": "lead",
+      "color": "#ffcf36",
+      "from": "P1:tip",
+      "to": "DHO814:COMP",
+      "via": [
+        [
+          687,
+          222
+        ],
+        [
+          687,
+          124
+        ],
+        [
+          394,
+          124
+        ],
+        [
+          394,
+          228
+        ]
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Connect CH1",
+      "instruction": "DUT power refers to the external circuit. Use the powered scope’s built-in compensation contacts. Disconnect all external circuits. Inspect the probe insulation and confirm protective grounding.",
+      "expected": "Probe locked to the yellow CH1 BNC.",
+      "stop": "Stop if grounding or probe condition is uncertain.",
+      "leads": [
+        "cable"
+      ],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DHO814",
+          "control": "CH1",
+          "instruction": "With the external circuit disconnected and scope correctly grounded and on, align the BNC slots, push on and twist to lock at input 1.",
+          "wire": "cable",
+          "focus": "panel"
+        },
+        {
+          "device": "P1",
+          "control": "ratio",
+          "instruction": "Set the physical probe switch to 10×. Verify its markings. The switch drawing is representative.",
+          "value": "10X"
+        }
+      ]
+    },
+    {
+      "title": "Match attenuation",
+      "instruction": "Use the bottom channel status label on the touchscreen.",
+      "expected": "CH1 enabled and the scope and probe both set to 10×.",
+      "stop": "Stop on a ratio mismatch or incompatible probe.",
+      "leads": [
+        "cable"
+      ],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DHO814",
+          "control": "channel1",
+          "instruction": "Verify channel 1 is active. Press 1 only if it is disabled.",
+          "value": "on"
+        },
+        {
+          "device": "DHO814",
+          "control": "ratio1",
+          "instruction": "Tap CH1 at the bottom of the display. Open Probe and choose Attenuation → 10X.",
+          "value": "10X"
+        }
+      ]
+    },
+    {
+      "title": "Connect the reference",
+      "instruction": "Keep the probe off every external circuit. Use the two front contacts at the far right.",
+      "expected": "Clip on lower ground, tip on upper square-wave output.",
+      "stop": "Stop if the tip bridges both contacts.",
+      "leads": [
+        "cable",
+        "ground"
+      ],
+      "power": "off",
+      "actions": [
+        {
+          "device": "P1",
+          "control": "clip",
+          "instruction": "Locate the probe ground clip. Keep the tip clear.",
+          "wire": "ground"
+        },
+        {
+          "device": "DHO814",
+          "control": "GND",
+          "instruction": "Attach the clip to the lower ground tab beside CH4.",
+          "wire": "ground"
+        }
+      ]
+    },
+    {
+      "title": "Find the square wave",
+      "instruction": "The upper contact is the compensation signal. AUTO can replace scale, timebase and trigger settings.",
+      "expected": "A repetitive square wave is visible.",
+      "stop": "If absent, check the contacts, CH1 and both attenuation settings.",
+      "leads": [
+        "cable",
+        "ground",
+        "signal"
+      ],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DHO814",
+          "control": "COMP",
+          "instruction": "Attach the probe tip to the upper tab marked with a square wave.",
+          "wire": "signal"
+        },
+        {
+          "device": "DHO814",
+          "control": "auto",
+          "instruction": "Press AUTO once. Let the scope find a stable display."
+        },
+        {
+          "device": "DHO814",
+          "control": "runStop",
+          "instruction": "Check acquisition is running. Use RUN/STOP only if stopped.",
+          "value": "running"
+        }
+      ]
+    },
+    {
+      "title": "Set an edge trigger",
+      "instruction": "Use the observed waveform to choose the level. Retain the scales found by AUTO if they show several complete cycles.",
+      "expected": "A steady rising-edge trigger on CH1.",
+      "stop": "Stop if the chosen source has no waveform.",
+      "leads": [
+        "cable",
+        "ground",
+        "signal"
+      ],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DHO814",
+          "control": "trigger",
+          "instruction": "Press Trigger. In the touchscreen menu set Type → Edge, then Source → CH1.",
+          "value": "CH1"
+        },
+        {
+          "device": "DHO814",
+          "control": "slope",
+          "instruction": "Choose rising under Slope. Alternatively press Slope until the rising symbol appears.",
+          "value": "rising"
+        },
+        {
+          "device": "DHO814",
+          "control": "level",
+          "instruction": "Press LEVEL to place the threshold midway between the observed low and high levels.",
+          "value": "50%"
+        }
+      ]
+    },
+    {
+      "title": "Capture one record",
+      "instruction": "SINGLE can complete immediately on this repetitive signal. Check the actual acquisition status.",
+      "expected": "A stopped record showing a square wave with flat tops and clean edges.",
+      "stop": "If there is no trigger, stop and check the setup. Rounded or peaked edges require a probe compensation check.",
+      "leads": [
+        "cable",
+        "ground",
+        "signal"
+      ],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DHO814",
+          "control": "single",
+          "instruction": "Press SINGLE once for one triggered acquisition."
+        },
+        {
+          "device": "DHO814",
+          "control": "runStop",
+          "instruction": "Confirm acquisition stopped after the trigger. Do not press RUN/STOP to restart it.",
+          "value": "stopped"
+        },
+        {
+          "device": "DHO814",
+          "control": "screen",
+          "instruction": "Compare the shape only. The sketch has no calibrated amplitude or frequency. Remove the tip first and the ground clip last.",
+          "value": "square"
+        }
+      ]
+    }
+  ],
+  "requiredNets": []
+}
