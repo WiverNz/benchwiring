@@ -1,0 +1,682 @@
+# Bench Wiring JSON authoring guide · version 1
+
+Use this file alone to write one native Bench Wiring diagram. Save the contents of any **one** JSON block in the examples as UTF-8 with a `.json` extension. Open Bench Wiring, choose **Import**, then select the file. **Save as** gives the imported copy a local filename. **Export** downloads the current diagram. No repository checkout, diagram generator or hardware connection is needed to author a file.
+
+For the common GPIO5 boot task, start with **Example 4**. It combines pre-power checks and a two-channel capture. Examples 1–3 isolate the circuit, oscilloscope and multimeter respectively. Reusing the coordinate sets avoids alignment errors.
+
+## Instructions for ChatGPT and Other AI Assistants
+
+1. Identify the exact board variant, instrument, intended signal, return domain, supply, sequence and stop conditions. Separate the user's observations from proposed connections. Preserve existing identifiers and verified details when editing an uploaded diagram.
+2. Select `type` values from the catalog in this document. Choose short, unique instance IDs. Write each endpoint as `instance:pin` using the **pin ID**, including case, punctuation and Unicode. For example, `esp:J3.10` is GPIO5. `esp:GPIO5` and `esp:IO5` are invalid.
+3. If a connector or rating is uncertain, keep the affected wiring disconnected. Describe what must be verified in `warnings`, use `power: "off"` and give a stop condition. Use an `unknown` placeholder with empty ports for unidentified hardware. Ask for a model, marking or photo if necessary. Never assign pins by resemblance or wire color alone.
+4. Build the permanent circuit first. For mounted parts compute all hole matches before adding wires. Use free holes on the same strip or exposed jumper ends. Add `requiredNets` for critical paths. Then add temporary leads and select them separately for every step. Include disconnect instructions, checks with power removed, instrument settings, expected observations and failure actions.
+5. Check every ID and reference, numeric type, lead list, contact, ground domain and power transition. Use only fields specified below. Do not invent pin definitions, coordinates for unverified footprints, control commands or measurements. Omit optional fields instead of supplying `null`. Do not claim validation, rendering or hardware testing unless performed.
+6. Return **one complete JSON file** with a meaningful filename. If file attachments are unavailable, return the raw JSON object alone. Use strict JSON with double quotes, finite numbers and no comments, trailing commas, Markdown wrappers, ellipses, expressions, template variables or omitted array entries. Never return a patch, a set of fragments or multiple concatenated objects.
+
+### Reusable prompt
+
+> Using the attached Bench Wiring JSON authoring guide, create one complete version 1 JSON file for [hardware models and task]. Use the documented physical mounting, exact terminals, permanent wiring and per-step leads. Include pre-power checks, instrument settings, expected results and stop conditions. Mark the layout proposed. Leave uncertain connections open and flag them. Return only the importable .json file.
+
+## What a successful import means
+
+- **JSON syntax** checks whether the text parses. **Bench Wiring validation** checks the data structure and many references. A file can pass both and still have disconnected pins, a short, or unsafe instructions.
+- **Intended wiring** is the drawing. **Physical verification** requires inspection and measurements on the actual equipment. A warning-free diagram, check mark or `verification` string cannot establish that the real assembly is safe.
+- This is a low-voltage instruction viewer and editor. It does not simulate components, measure voltages, execute commands, operate instruments, detect actual power, enforce step order or certify safety. Keep actuators disconnected for these examples. Do not route pump current through breadboard contacts. Never put 5 V or 12 V on ESP32 GPIO. Respect isolation and check polarity before powering.
+- If a check fails or is ambiguous, stop, disconnect power safely and investigate. Do not move physical connections under power. Never defeat protective earth. An unknown reference potential requires a separate measurement plan.
+
+## Native data contract
+
+The root is a single object. All keys and IDs are case-sensitive. “Text” below means a nonempty JSON string. Use meaningful text even though whitespace alone can pass the length check. “Number” means a finite JSON number. Use `true` and `false` for booleans. Arrays are ordered and may be empty unless otherwise indicated. There is no field to import a new catalog definition. The validator may tolerate extra keys, but they have no defined behavior.
+
+### Root fields
+
+| Key | Required | Value and behavior |
+|---|---|---|
+| `version` | Yes | Integer value `1`. A quoted version fails. |
+| `title` | Yes | Text shown over the canvas. |
+| `verification` | Yes | Free text, e.g. `"Proposed · verify on bench"`. A prefix of `Edited` also triggers the guide review notice. |
+| `warnings` | Yes | Array of text strings displayed alongside computed warnings. Use `[]` when none are authored. Warnings apply globally. |
+| `power` | Yes | `"off"` or `"on"`, the diagram state used outside a guide step. Prefer `"off"`. Each step declares its own state. |
+| `devices` | Yes | Array of device objects. |
+| `wires` | Yes | Array of wire objects, including all possible temporary leads. |
+| `steps` | Yes | Ordered array of step objects. `[]` opens the wiring editor without a walkthrough. |
+| `requiredNets` | No | Array of two-element endpoint arrays, for example `[["esp:J3.10","R1:1"]]`. No checks when omitted. Each pair asserts permanent continuity. It creates no connection. |
+| `reviewRequired` | No | Boolean, effectively false when absent. Set true for instructions needing review. The editor sets it on many edits to guided diagrams. It is a reminder, never a safety interlock. |
+| `original` | No | Arbitrary JSON retained by the Wokwi converter. Omit for new native diagrams. Preserve if editing a conversion. |
+
+The filename is external to the JSON. For local saves use a slug matching `^[a-z0-9][a-z0-9_-]{0,80}$` before `.json`. Example `gpio5-boot.json` opens after saving at `http://localhost:8765/diagrams/gpio5-boot` on the default deployment. A browser import is an unsaved copy. A stale save or duplicate new slug can be refused. Save a separate copy before resolving a conflict.
+
+### Device objects
+
+| Key | Required | Value and behavior |
+|---|---|---|
+| `id` | Yes | Unique among devices. ASCII letters, digits, dot, underscore and hyphen only, one or more. No spaces or colons. |
+| `type` | Yes | Exact catalog key below, or the special `unknown` type. Multiple instances can share one type. |
+| `x`, `y` | Both | Absolute numbers in canvas units. Negative and fractional values are allowed. Origin of the unrotated catalog box, before scaling. |
+| `rotation` | No | Clockwise degrees `0`, `90`, `180` or `270`, default `0`. Pivot is the box center. |
+| `mount` | No | ID of an existing `bb830`. Only `esp`, `resistor` and `post` have footprints. Omit for a loose device. This is not a map of pin names to holes. |
+| `splitRails` | No | Boolean for a `bb830`. False or omitted means four continuous rails. True splits each rail at its midpoint. |
+| `ohms` | No | Nonnegative number in Ω for a resistor. Use `10000` for 10 kΩ. The editor creates 10 kΩ resistors, but import does not fill a missing value. Only 10000 has the illustrated color bands. |
+| `ratio` | No | Numeric `1` or `10` for a passive probe. Display defaults to 10×. Specify it explicitly. |
+| `mode` | No | Meter setting from the mode list below. The face shows off if absent. Use explicit `"off"` for a meter used only by steps. |
+| `part`, `ports` | Only for `unknown` | `part` is descriptive text. `ports` is an array of unique nonempty strings without colons. Use only known labels, or `[]`. The renderer shows an unverified placeholder, width 248, height 70 + 26 per port, ports at (12, 56 + 26i) for zero-based index i. |
+
+A device ID such as `DMM` is chosen by the author. A type such as `meter` selects its pins. A wire referring to `meter:COM` fails if the meter's ID is `DMM`. Unsupported types do not automatically become placeholders in native files. The separate Wokwi importer can translate some parts, including the C3 DevKitM-1 and resistors. Native files use `devices` and `wires`, never Wokwi `parts` and `connections`.
+
+### Wire objects
+
+| Key | Required | Value and behavior |
+|---|---|---|
+| `id` | Yes | Unique among wires. Same allowed characters as device IDs. Keep this stable when editing steps. |
+| `from`, `to` | Both | Two distinct existing endpoints. Direction controls route order, not conductivity. |
+| `kind` | Yes | `"circuit"` for permanent wiring, `"lead"` for temporary connections. |
+| `color` | Yes | `#` followed by exactly six hexadecimal digits. Examples include `"#161c27"` for black and `"#ff4e59"` for red. Names and shorthand fail. |
+| `via` | No | Ordered array of absolute numeric `[x,y]` bend pairs from source to destination. Omit or use `[]` for a straight segment. End coordinates come from the pins. |
+
+Wires join endpoints only. Bends, crossings, overlapping artwork and matching colors do not create junctions. Use different free holes on the same strip for a branch. Identical colors have no electrical meaning. A plain wire is enough for a jumper between holes. The `jumper` device is a schematic two-ended cable with internal continuity. The `post` device represents a single mounted jumper with one exposed test end.
+
+### Step objects
+
+| Key | Required | Value and behavior |
+|---|---|---|
+| `title` | Yes | Short text heading. Order comes from the array. |
+| `power` | Yes | `"off"` or `"on"` for the circuit under test. Name other supplies and their states in the instructions. |
+| `instruction` | Yes | Text explaining what to disconnect, connect, configure and observe. |
+| `expected` | Yes | Text shown to the operator. Write the actual criterion and units here, even if numeric metadata is present. |
+| `stop` | Yes | Text describing failure, uncertainty and what action to take. |
+| `leads` | Yes | Array of **wire IDs** whose kind is `lead`. Use `[]` for no temporary connections. Device IDs, endpoints and circuit wire IDs fail. |
+| `meter`, `mode` | Together or neither | `meter` is an existing `meter` instance ID. `mode` is one supported mode. Overrides that meter for this step only. |
+| `min`, `max`, `unit` | No | Independent optional numbers for lower and upper bounds and text for the unit. No automatic comparison, ordering check or unit conversion. |
+| `command` | No | Nonempty display-only text. Include only if the user has specified or confirmed the external procedure. |
+
+No per-step device positions, independent channel settings, automatic delays, pass/fail branches, recorded measurements or persistent completion flags are defined. Use prose for procedure-specific settings. The current guide uses `expected` rather than rendering a range from `min` and `max`.
+
+## Supported device catalog
+
+The tables are generated from the application catalog. All component IDs are listed here. `unknown` is the separate placeholder described above. Numeric pin IDs in the tables are strings when used in endpoints. Copy the Greek capital omega `Ω` in `VΩ` exactly (U+03A9). Use ASCII `-` and `+` in terminal IDs.
+
+<!-- catalog:start -->
+
+<!-- Reviewed model, layout and catalog SHA-256 7fe00ea94492e0893712992f8cdcfa9255c973b088538afd6201f2630f4528d7 -->
+
+Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`.
+
+| Type | Model | Box (W × H) | Valid pin IDs |
+|---|---|---|---|
+| `esp` | ESP32-C3-DevKitM-1-N4X | 246 × 420 | `J1.1`, `J1.2`, `J1.3`, `J1.4`, `J1.5`, `J1.6`, `J1.7`, `J1.8`, `J1.9`, `J1.10`, `J1.11`, `J1.12`, `J1.13`, `J1.14`, `J1.15`, `J3.1`, `J3.2`, `J3.3`, `J3.4`, `J3.5`, `J3.6`, `J3.7`, `J3.8`, `J3.9`, `J3.10`, `J3.11`, `J3.12`, `J3.13`, `J3.14`, `J3.15`, `USB` |
+| `meter` | PeakTech P4390 | 216 × 344 | `10A`, `mA`, `COM`, `VΩ` |
+| `scope` | RIGOL DHO814 | 328 × 206 | `CH1`, `CH2`, `CH3`, `CH4` |
+| `probe` | Passive probe | 192 × 64 | `BNC`, `tip`, `clip` |
+| `resistor` | Resistor | 42 × 120 | `1`, `2` |
+| `usb` | USB 2.0 A → Micro-B | 148 × 44 | `USB` |
+| `bb830` | BusBoard BB830 | 1056 × 332 | See BB830 ranges below |
+| `dfr0845` | DFRobot DFR0845 | 250 × 326 | `T`, `R`, `-`, `+`, `12V`, `GND`, `A`, `B`, `IN+`, `IN-` |
+| `sen0601` | DFRobot SEN0601 | 250 × 170 | `VCC`, `GND`, `A`, `B` |
+| `fit0737` | DFRobot FIT0737 | 250 × 144 | `A`, `B`, `USB` |
+| `dfr0523` | DFRobot DFR0523 | 250 × 196 | `D`, `+`, `-`, `M+`, `M-` |
+| `dfr0457` | DFRobot DFR0457 | 250 × 170 | `VIN`, `GND`, `VOUT`, `control` |
+| `ina260` | Adafruit INA260 #4226 | 250 × 222 | `VCC`, `GND`, `SDA`, `SCL`, `VIN+`, `VIN-` |
+| `sh1106` | SH1106 OLED | 250 × 170 | `VCC`, `GND`, `SDA`, `SCL` |
+| `dc12` | Seeed 110061506 | 250 × 118 | `+`, `-` |
+| `dc595` | GlobTek TR9CB3000LCP-N | 250 × 118 | `+`, `-` |
+| `dc5` | 5 V DC source | 250 × 118 | `+`, `-` |
+| `float` | LS03 float switch | 250 × 118 | `1`, `2` |
+| `jumper` | Jumper cable | 250 × 118 | `1`, `2` |
+| `sen0454` | DFRobot SEN0454 | 250 × 196 | `V+`, `GND`, `COM`, `NO`, `NC` |
+| `tps63070` | SparkFun COM-15208 | 250 × 144 | `IN`, `OUT`, `GND` |
+| `bq25185` | Adafruit #6091 | 250 × 170 | `DCIN`, `BATT`, `LOAD`, `GND` |
+| `solar` | Voltaic P126 | 250 × 118 | `+`, `-` |
+| `pico` | PicoScope 2205A | 250 × 170 | `A`, `B`, `AWG`, `USB` |
+| `post` | Jumper test point | 16 × 32 | `leg`, `test` |
+
+### Pin coordinates and signals
+
+Only the pin ID goes after the colon. Coordinates and domains are catalog data for planning. A dash means no domain is declared. Terminal order on schematic module cards does not establish physical connector order.
+
+| Type | Pin ID | Label | Local (u, v) | Signal | Domain |
+|---|---|---|---|---|---|
+| `esp` | `J1.1` | GND | 15, 42 | Logic GND | logic |
+| `esp` | `J1.2` | 3V3 | 15, 66 | 3.3 V rail | logic |
+| `esp` | `J1.3` | 3V3 | 15, 90 | 3.3 V rail | logic |
+| `esp` | `J1.4` | IO2 | 15, 114 | GPIO2 · 3.3 V strap | logic |
+| `esp` | `J1.5` | IO3 | 15, 138 | GPIO3 · 3.3 V I/O | logic |
+| `esp` | `J1.6` | GND | 15, 162 | Logic GND | logic |
+| `esp` | `J1.7` | RST | 15, 186 | Reset / EN | logic |
+| `esp` | `J1.8` | GND | 15, 210 | Logic GND | logic |
+| `esp` | `J1.9` | IO0 | 15, 234 | GPIO0 · 3.3 V I/O | logic |
+| `esp` | `J1.10` | IO1 | 15, 258 | GPIO1 · 3.3 V I/O | logic |
+| `esp` | `J1.11` | IO10 | 15, 282 | GPIO10 · 3.3 V I/O | logic |
+| `esp` | `J1.12` | GND | 15, 306 | Logic GND | logic |
+| `esp` | `J1.13` | 5V | 15, 330 | 5 V rail | logic |
+| `esp` | `J1.14` | 5V | 15, 354 | 5 V rail | logic |
+| `esp` | `J1.15` | GND | 15, 378 | Logic GND | logic |
+| `esp` | `J3.1` | GND | 231, 42 | Logic GND | logic |
+| `esp` | `J3.2` | TX | 231, 66 | GPIO21 · 3.3 V UART0 TX | logic |
+| `esp` | `J3.3` | RX | 231, 90 | GPIO20 · 3.3 V UART0 RX | logic |
+| `esp` | `J3.4` | GND | 231, 114 | Logic GND | logic |
+| `esp` | `J3.5` | IO9 | 231, 138 | GPIO9 · 3.3 V strap / BOOT | logic |
+| `esp` | `J3.6` | IO8 | 231, 162 | GPIO8 · 3.3 V strap / RGB | logic |
+| `esp` | `J3.7` | GND | 231, 186 | Logic GND | logic |
+| `esp` | `J3.8` | IO7 | 231, 210 | GPIO7 · 3.3 V I/O | logic |
+| `esp` | `J3.9` | IO6 | 231, 234 | GPIO6 · 3.3 V I/O | logic |
+| `esp` | `J3.10` | IO5 | 231, 258 | GPIO5 · 3.3 V ADC2 / MTDI | logic |
+| `esp` | `J3.11` | IO4 | 231, 282 | GPIO4 · 3.3 V I/O | logic |
+| `esp` | `J3.12` | GND | 231, 306 | Logic GND | logic |
+| `esp` | `J3.13` | IO18 | 231, 330 | GPIO18 · 3.3 V USB D− | logic |
+| `esp` | `J3.14` | IO19 | 231, 354 | GPIO19 · 3.3 V USB D+ | logic |
+| `esp` | `J3.15` | GND | 231, 378 | Logic GND | logic |
+| `esp` | `USB` | USB | 123, 414 | Micro-B · 5 V USB input | logic |
+| `meter` | `10A` | 10A | 33, 316 | 10 A input | — |
+| `meter` | `mA` | mA | 83, 316 | µA / mA input | — |
+| `meter` | `COM` | COM | 133, 316 | Black lead | — |
+| `meter` | `VΩ` | VΩ | 183, 316 | Red · voltage / Ω / continuity | — |
+| `scope` | `CH1` | CH1 | 40, 180 | BNC input · shell to protective earth | — |
+| `scope` | `CH2` | CH2 | 98, 180 | BNC input · shell to protective earth | — |
+| `scope` | `CH3` | CH3 | 156, 180 | BNC input · shell to protective earth | — |
+| `scope` | `CH4` | CH4 | 214, 180 | BNC input · shell to protective earth | — |
+| `probe` | `BNC` | BNC | 4, 24 | To scope channel | — |
+| `probe` | `tip` | tip | 188, 24 | Signal tip | — |
+| `probe` | `clip` | clip | 152, 58 | Ground clip · protective earth | earth |
+| `resistor` | `1` | 1 | 21, 4 | Terminal 1 | — |
+| `resistor` | `2` | 2 | 21, 116 | Terminal 2 | — |
+| `usb` | `USB` | USB | 144, 22 | USB power + return (source) | — |
+| `dfr0845` | `T` | T | 12, 56 | UART TX | logic |
+| `dfr0845` | `R` | R | 12, 82 | UART RX | logic |
+| `dfr0845` | `-` | - | 12, 108 | Logic GND | logic |
+| `dfr0845` | `+` | + | 12, 134 | 3.3–5 V | logic |
+| `dfr0845` | `12V` | 12V | 12, 160 | 12 V out · 2 W (source) | isolated |
+| `dfr0845` | `GND` | GND | 12, 186 | RS485 GND | isolated |
+| `dfr0845` | `A` | A | 12, 212 | 485 A | isolated |
+| `dfr0845` | `B` | B | 12, 238 | 485 B | isolated |
+| `dfr0845` | `IN+` | IN+ | 12, 264 | 12 V IN | — |
+| `dfr0845` | `IN-` | IN- | 12, 290 | Input return | — |
+| `sen0601` | `VCC` | VCC | 12, 56 | Brown · 5–30 V | — |
+| `sen0601` | `GND` | GND | 12, 82 | Black · return | sensor |
+| `sen0601` | `A` | A | 12, 108 | Yellow · 485 A | — |
+| `sen0601` | `B` | B | 12, 134 | Blue · 485 B | — |
+| `fit0737` | `A` | A | 12, 56 | 485 A | — |
+| `fit0737` | `B` | B | 12, 82 | 485 B | — |
+| `fit0737` | `USB` | USB | 12, 108 | Host | — |
+| `dfr0523` | `D` | D | 12, 56 | PPM | — |
+| `dfr0523` | `+` | + | 12, 82 | 5–6 V | — |
+| `dfr0523` | `-` | - | 12, 108 | Pump return | pump |
+| `dfr0523` | `M+` | M+ | 12, 134 | Motor + | — |
+| `dfr0523` | `M-` | M- | 12, 160 | Motor − | — |
+| `dfr0457` | `VIN` | VIN | 12, 56 | 5–36 V | — |
+| `dfr0457` | `GND` | GND | 12, 82 | Return | — |
+| `dfr0457` | `VOUT` | VOUT | 12, 108 | Switched load | — |
+| `dfr0457` | `control` | control | 12, 134 | 3.3–10 V | — |
+| `ina260` | `VCC` | VCC | 12, 56 | 2.7–5.5 V | — |
+| `ina260` | `GND` | GND | 12, 82 | Return | — |
+| `ina260` | `SDA` | SDA | 12, 108 | I²C data | — |
+| `ina260` | `SCL` | SCL | 12, 134 | I²C clock | — |
+| `ina260` | `VIN+` | VIN+ | 12, 160 | Source | — |
+| `ina260` | `VIN-` | VIN- | 12, 186 | Load | — |
+| `sh1106` | `VCC` | VCC | 12, 56 | Verify rating | — |
+| `sh1106` | `GND` | GND | 12, 82 | Return | — |
+| `sh1106` | `SDA` | SDA | 12, 108 | I²C data | — |
+| `sh1106` | `SCL` | SCL | 12, 134 | I²C clock | — |
+| `dc12` | `+` | + | 12, 56 | 12 V nominal (source) | supply |
+| `dc12` | `-` | - | 12, 82 | Return | supply |
+| `dc595` | `+` | + | 12, 56 | 5.95 V nominal (source) | supply |
+| `dc595` | `-` | - | 12, 82 | Return | supply |
+| `dc5` | `+` | + | 12, 56 | 5 V nominal (source) | supply |
+| `dc5` | `-` | - | 12, 82 | Return | supply |
+| `float` | `1` | 1 | 12, 56 | Contact | — |
+| `float` | `2` | 2 | 12, 82 | Contact | — |
+| `jumper` | `1` | 1 | 12, 56 | End A | — |
+| `jumper` | `2` | 2 | 12, 82 | End B | — |
+| `sen0454` | `V+` | V+ | 12, 56 | Red · 7–18 V | — |
+| `sen0454` | `GND` | GND | 12, 82 | Black · return | — |
+| `sen0454` | `COM` | COM | 12, 108 | Blue | — |
+| `sen0454` | `NO` | NO | 12, 134 | Green | — |
+| `sen0454` | `NC` | NC | 12, 160 | Yellow | — |
+| `tps63070` | `IN` | IN | 12, 56 | 3–16 V | — |
+| `tps63070` | `OUT` | OUT | 12, 82 | Verify setting | — |
+| `tps63070` | `GND` | GND | 12, 108 | Return | — |
+| `bq25185` | `DCIN` | DCIN | 12, 56 | 5–18 V | — |
+| `bq25185` | `BATT` | BATT | 12, 82 | Cell port | — |
+| `bq25185` | `LOAD` | LOAD | 12, 108 | Variable output | — |
+| `bq25185` | `GND` | GND | 12, 134 | Return | — |
+| `solar` | `+` | + | 12, 56 | Unregulated | — |
+| `solar` | `-` | - | 12, 82 | Return | — |
+| `pico` | `A` | A | 12, 56 | Analog input | — |
+| `pico` | `B` | B | 12, 82 | Analog input | — |
+| `pico` | `AWG` | AWG | 12, 108 | Generator | — |
+| `pico` | `USB` | USB | 12, 134 | Host | — |
+| `post` | `leg` | leg | 8, 28 | Inserted male end | — |
+| `post` | `test` | test | 8, 4 | Exposed jumper end | — |
+
+### Built-in module cautions
+
+- `dfr0845` — Functional labels only. Verify connector order and polarity.
+- `sen0601` — Functional labels only. Verify connector order and polarity.
+- `fit0737` — Functional labels only. Verify connector order and polarity.
+- `dfr0523` — Verify driver labels. Keep pump disconnected until startup safety is proven. Never use breadboard power.
+- `dfr0457` — Functional labels only. Verify connector order and polarity.
+- `ina260` — Functional labels only. Verify connector order and polarity.
+- `sh1106` — Unverified PCB. Read labels and check supply and pull-ups.
+- `dc12` — Unverified plug. Measure voltage and polarity before use.
+- `dc595` — Unverified plug. Measure voltage and polarity before use.
+- `dc5` — Unverified plug. Measure voltage and polarity before use.
+- `float` — Verify contact state and orientation.
+- `jumper` — Verify continuity. Signal only.
+- `sen0454` — Verify relay isolation before wiring.
+- `tps63070` — Verify terminals and measure output before connecting a load.
+- `bq25185` — Functional ports only. Verify cell compatibility and connector polarity.
+- `solar` — Verify plug and open-circuit voltage. No direct GPIO connection.
+- `pico` — Verify common PC ground. Logical ports only.
+
+<!-- catalog:end -->
+
+## BB830 ranges and connectivity
+
+`bb830` has 830 contacts. Use the formulas below to enumerate every valid pin ID. Do not write brackets, leading zeroes, spaces or literal range notation in an endpoint.
+
+| Location | Pin ID rule | Local x | Local y |
+|---|---|---|---|
+| Upper strip | One lowercase letter `a` through `e` followed by 1 through 63 | 32 + 16(n − 1) | a 78, b 94, c 110, d 126, e 142 |
+| Lower strip | One lowercase letter `f` through `j` followed by 1 through 63 | 32 + 16(n − 1) | f 190, g 206, h 222, i 238, j 254 |
+| Top rails | `T+` or `T-` followed by 1 through 50 | Rail formula below | T+ 20, T- 36 |
+| Bottom rails | `B+` or `B-` followed by 1 through 50 | Rail formula below | B+ 296, B- 312 |
+
+For strips, n is the printed column. For a rail contact numbered n, let j = n − 1. Its local x is `64 + 16 × (j + floor(j / 5))`. The spaces every five holes are visual gaps. Do not treat them as five-hole electrical groups.
+
+- `board:a30` through `board:e30` share one net. `board:f30` through `board:j30` share another. The gap between e and f separates them. Adjacent columns are independent. There are 63 × 2 strips of five holes.
+- The four rail prefixes name separate conductors. `board:T+1` and `board:T+50` ordinarily share a net. With `splitRails: true`, each of the four rails has two independent segments, contacts 1–25 and 26–50. There is no per-rail split setting. Verify the actual board with power removed. A rail marking does not supply power or select a voltage.
+- Each physical hole should have only one inserted lead at a time. Avoid holes under a module body even if the validator accepts them. The editor warns on double use and direct wiring to inserted pins. It cannot verify mechanical clearance.
+- Each ESP instance internally groups all its GND pins, its two 3V3 pins, and its two 5V pins as three distinct nets. USB is a whole connector, not an alias for a header pin. A `post` joins `leg` to `test`. A `jumper` joins `1` to `2`. Resistor terminals stay on distinct nets unless externally shorted. No resistance, switch state, relay action or voltage conversion is simulated. Same labels or domain names on different devices do not connect them automatically.
+- `requiredNets` is checked after internal groups, mounts and circuit wires, **before temporary leads**. A pair means “these endpoints must already be on the same conductor.” Never assert continuity across the resistor itself. To check a pull-down, pair the GPIO with one resistor end and logic GND with the other. The app does not assert that the two nets remain distinct.
+
+## Positioning and physical mounting
+
+### General coordinate rule
+
+Canvas x increases rightward and y downward. Given the catalog width W, height H, pin coordinates (u,v), and instance (x,y), compute the center `C = (x + W/2, y + H/2)`. Set `q = (u − W/2, v − H/2)`. Rotate q using the table. The world pin position is `C + scale × rotated(q)`. Scale is 2/3 for `esp` and 1 for every other type. The ESP's displayed box is therefore 164 × 280 before rotation, while the pivot still uses 246 × 420.
+
+| Rotation | Rotated vector for (a,b) |
+|---|---|
+| 0 | (a,b) |
+| 90 | (−b,a) |
+| 180 | (−a,−b) |
+| 270 | (b,−a) |
+
+To place a pin on a world hole H₀, solve `(x,y) = H₀ − (W/2,H/2) − scale × rotated(q)`. For a rotated breadboard, transform the hole with the same rule first. Check every other inserted pin using the forward rule. Use literal resulting numbers in JSON.
+
+**Mounting requires both `mount` and alignment.** A child stores absolute coordinates even when mounted. Import does not run drag snapping. The analyzer compares each world coordinate after rounding 100 times the coordinate to an integer. If any footprint pin misses a hole, the entire footprint is disconnected. A structurally valid `mount` alone is insufficient. Conversely, overlapping holes without `mount` do not create contacts.
+
+### Exact recipes for an unrotated BB830
+
+Let the board origin be (X,Y). All examples use (0,360).
+
+- **ESP**. Front view at 0° has Micro-B down, J1 on the left and J3 on the right, numbered from the top. Mounted at 90° USB faces left. Use `x = X + 405` and `y = Y − 44`. The center is (X + 528, Y + 166). J1.1 through J1.15 occupy b39 down to b25. J3.1 through J3.15 occupy i39 down to i25. Pin number k maps to column 40 − k. At 270° with the same center, J1 occupies i25 through i39 and J3 occupies b25 through b39. Shift the device by 16 units per column and adjust wiring and test posts accordingly. Keep all columns within 1–63. The drag editor seats the ESP across b and i, leaving a and j exposed. USB is never inserted as a header pin.
+- **Resistor**. The two leads are seven pitches apart (112 units). At 270° terminal 1 is left, terminal 2 right. For terminal 1 at world (U,V), use `x = U + 35`, `y = V − 60`. At h44, (U,V) = (720,582), giving (755,522). Terminal 2 lands at h51. At 0° terminal 1 is the upper lead. To place it at (U,V) use `x = U − 21`, `y = V − 4`. Check the center gap before assuming which row the other lead reaches.
+- **Test point**. Only `leg` is inserted. For a top-facing `post` at world hole (U,V), use rotation 0 and `(x,y) = (U − 8,V − 28)`. For a bottom-facing post use 180 and `(U − 8,V − 4)`. `test` is the accessible free end 24 units above or below the hole. Use `postID:test` for a measurement wire. Keep neighboring exposed ends physically separated.
+- **Other types**. The catalog defines no other mounting footprints. Use explicit wiring to labeled contacts. Never model a module card as a physical connector layout. Moving a board normally carries mounted parts. Alt-drag detaches them. A seated ESP rotates 180° in the editor.
+
+### Worked signal paths
+
+For the common placement in the examples, follow the path across the strip before choosing each wire endpoint.
+
+| Target | Inserted contact | Free hole or jumper route |
+|---|---|---|
+| GPIO5 | `esp:J3.10` at i30 | j30 → g44. R1 terminal 1 is at h44. IO5 test post can use j44. |
+| Pull-down return | `esp:J3.12` at i28 | j28 → g51. R1 terminal 2 is at h51. |
+| Meter reference | `esp:J3.15` at i25 | COM post at j25 |
+| CH1 ground | `esp:J3.7` at i33 | GND1 post at j33 |
+| CH2 ground | `esp:J1.1` at b39 | GND2 post at a39 |
+| Supply sense | `esp:J1.2` at b38 | 3V3 post at a38 |
+| Reset sense | `esp:J1.7` at b33 | Optional RST post at a33 |
+
+The names IO5, COM, GND1, GND2, 3V3 and RST here are **post instance IDs**. The suffix for each instrument destination is `:test`. The example `DMM:COM` → `COM:test` connects two different devices.
+
+### Layout for readable diagrams
+
+1. Start with the shared board geometry. Reserve roughly 1056 × 332 units for the BB830. Keep 40–80 units of clearance for labels and cable turns. Place the scope above the board, meter below or beside it, and probes near their destinations. The view auto-fits all device boxes and all stored bends, even those for other steps. A distant unused bend can make everything tiny.
+2. Use short IDs. Route leads around equipment and through distinct lanes. A vertical-then-horizontal path from (x₁,y₁) to (x₂,y₂) needs a single bend at (x₁,y₂). Long wires going around an edge can use two bends with a shared outside x or y. Keep bends away from hole centers and labels. Keep actual scope ground leads short regardless of the schematic path.
+3. Translating a group in JSON requires adding the same offset to its devices, mounted parts and associated absolute bends. Rotation does not rewrite bend coordinates on import. Avoid changing board and instrument scale to fit a page. No `zoom`, `viewport`, `scale` or per-device size field exists. The UI offers Fit, Board and 100% controls.
+
+## Instruments and step sequencing
+
+### PeakTech P4390
+
+Use one `meter` with a stable ID such as `DMM`. Black goes from `DMM:COM` to the reference. Red uses `DMM:VΩ` for `resistance`, `continuity` and `voltage`. Each destination needs a distinct temporary wire ID. Reuse black where appropriate. Select just one red route in a step. `V/Ohm`, `VΩ` (ohm sign U+2126) and `V` are not the catalog ID. A JSON escape for the correct socket is `"DMM:V\u03A9"`.
+
+Before resistance or continuity, remove USB and all other power, discharge stored energy safely and verify absence of voltage. Use `power: "off"` throughout. A steady near-zero reading may indicate a short. Capacitors can cause a transient indication. Never treat a generic beep threshold as universal. For voltage, specify AC/DC, range and reference in the instruction. For current the catalog has `mA` and `10A`. Use only a verified rated, protected input and a series path with the circuit opened under power-off conditions. Never put a current-configured meter across a supply. Return red to VΩ after the test. The mode field alone cannot verify actual socket selection or ratings.
+
+### RIGOL DHO814
+
+Choose one `scope` and one `probe` per channel. Model each probe with **three** temporary wires. For CH1 these are `rigol:CH1` → `P1:BNC`, `P1:tip` → signal test end, and `P1:clip` → verified compatible logic ground. CH2 uses a different probe. There are four channel IDs, no separate `scope:GND` contact. The BNC connection does not replace the tip and clip. The model does not join BNC directly to the signal tip.
+
+Set each probe's numeric `ratio`, match the physical switch and channel ratio, and verify probe condition and compensation. Coupling, vertical range, timebase, trigger source, slope, threshold and capture coverage go into step text. The tool has no structured scope configuration fields. Connected probe clips share a protective-earth reference in the analyzer. Check each ground path separately with the circuit unpowered. Never connect a clip to a positive rail or bridge isolated returns. For a meter check of a single clip, leave BNCs disconnected and other clips free so a shared earth path cannot mask the result.
+
+### Building a walkthrough
+
+1. Put stable jumpers in `circuit`. Create each selectable meter lead, BNC, tip, clip and temporary USB cable once as `lead`. A cable from `pc:USB` to `esp:USB` represents the whole USB connection. It is not a GPIO wire. Use exactly one intended ESP power source.
+2. Each step is a **complete snapshot**. The guide shows all devices, every circuit wire, and exactly the temporary wires named in that step's `leads`. It highlights the endpoint nets of these leads. It does not carry over any previous lead. The Connections list follows diagram wire order. A step with `leads: []` shows no temporary wiring. There is no separate per-step highlight field for permanent wires.
+3. Separate power-off setup, arming and power-on capture. Remove meter routes before powering. Repeat both BNCs, clips and tips for every scope step. Add the USB lead only when it should be connected. The power badge describes the required state and does not change connections by itself. Include an explicit instruction to wait for the real instrument to arm.
+4. To move CH2 from 3V3 to reset, make a new tip wire to `RST:test`. Replace the old tip ID in each subsequent step. Remove power and verify zero voltage before changing the probe. Do not include both destinations at once. The existing breadboard coordinate for RST is given above.
+5. Text must state when to proceed or stop. Numeric bounds are descriptive metadata. The 9.2–10 kΩ range below is the requested in-circuit bench criterion, not a universal resistor tolerance. The 1.5 V rising trigger is an example capture setting, not a GPIO safety limit.
+6. In Edit mode, **Circuit only** omits leads and **All test leads** overlays even mutually exclusive routes. Interpret a measurement in Guide. In the all-leads view, warnings for guided diagrams are computed per step with unassigned leads added to each. Keep no orphan leads.
+
+### What the analyzer can miss
+
+The analyzer can flag misaligned mounts, occupied holes, missing required nets, known rail conflicts, GPIO overvoltage from modeled rails, some isolation bridges, scope ground issues, powered Ω or continuity modes, current socket conflicts and some competing sources. A catalog signal string that mentions a voltage range does not imply a modeled supply or enforce that range. Independent supply returns, USB earth paths, hidden circuitry, shorts through real components and actual physical contact cannot be inferred. For DFR0845, keep logic `-` separate from isolated `GND` and distinguish `12V` output from `IN+` input. Unknown or unverified devices must not be energized on the strength of the drawing.
+
+## Troubleshooting a generated diagram
+
+| Message or symptom | What to check first |
+|---|---|
+| Invalid version or metadata | Numeric version, nonempty title and verification strings, lowercase power and warnings array. |
+| Invalid or duplicate device | Separate the instance ID from the catalog type. Check for duplicate IDs and quoted coordinates. |
+| Invalid wire or endpoint | Verify both instance IDs, exact pin spellings and case. Check for a duplicate wire ID or identical endpoints. |
+| Invalid wire style or route | Check kind, six-digit hex color and numeric bend pairs. |
+| Invalid step or lead reference | List only existing lead IDs and include every required text field, power and leads. |
+| Invalid meter or mode | Set both fields together and use the meter instance ID. Remove both on a scope-only step. |
+| Missing highlights | Check Guide mode, step membership and the route endpoint. An unlisted lead is hidden. |
+| Disconnected after import | Check mount ID, rotation, offsets and every pin-to-hole match. A valid ID cannot fix a misaligned footprint. |
+| Two warnings about a hole | Check both physical mounts and active wires. Move the extra connection to a different free hole on the same strip. |
+| Diagram appears very small | Check all device coordinates and all via points, including inactive leads. Fit includes all of them. |
+
+### Optional hardware cross-checks
+
+No external reference is needed to construct the JSON. For real assembly, compare the actual equipment with the [Espressif pinout](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html), [mechanical dimensions](https://dl.espressif.com/dl/schematics/PCB_ESP32-C3-DEVKITM-1_V1_20200915AA.pdf#page=6), [BB830 datasheet](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf), [RIGOL DHO800 user guide](https://au.rigol.com/Images/DHO800_UserGuide_EN_tcm7-5920.pdf) and [PeakTech 4390 manual](https://www.peaktech.de/media/fd/42/8d/1688116234/PeakTech_4390_06-2023_PL.pdf). Follow the instrument manufacturers’ safety limits and verify the actual probe ratings.
+
+## Complete importable examples
+
+Each fenced block below contains a separate complete document. Copy the contents without the fence. The common board placement is proposed, not physically verified. Colors identify routes, not guaranteed wire insulation.
+
+
+### Example 1 · GPIO5 pull-down on BB830
+
+A board, a mounted 10 kΩ resistor and two physical jumpers. The inspection step keeps the circuit unpowered.
+
+```json
+{
+  "version": 1,
+  "title": "GPIO5 pull-down on BB830",
+  "verification": "Proposed · verify physical wiring",
+  "power": "off",
+  "warnings": ["Keep actuators disconnected. Verify jumper positions and polarity before power."],
+  "devices": [
+    {"id": "esp", "type": "esp", "x": 405, "y": 316, "rotation": 90, "mount": "board"},
+    {"id": "R1", "type": "resistor", "x": 755, "y": 522, "ohms": 10000, "rotation": 270, "mount": "board"},
+    {"id": "board", "type": "bb830", "x": 0, "y": 360}
+  ],
+  "wires": [
+    {"id": "pull", "from": "board:j30", "to": "board:g44", "color": "#40dc9a", "kind": "circuit", "via": [[496, 630], [692, 630], [692, 566]]},
+    {"id": "return", "from": "board:j28", "to": "board:g51", "color": "#161c27", "kind": "circuit", "via": [[464, 696], [858, 696], [858, 566]]}
+  ],
+  "requiredNets": [
+    ["esp:J3.10", "R1:1"],
+    ["esp:J3.12", "R1:2"]
+  ],
+  "steps": [
+    {
+      "title": "Inspect the unpowered circuit",
+      "power": "off",
+      "leads": [],
+      "instruction": "Unplug USB and all other power. Keep actuators disconnected. Confirm zero voltage. Verify USB faces left, J1 spans b39 to b25 and J3 spans i39 to i25. Check R1 at h44 and h51 and the two jumpers.",
+      "expected": "IO5 reaches h44 via j30 to g44. GND reaches h51 via j28 to g51. R1 is 10 kΩ.",
+      "stop": "Keep power off if any label, placement or value differs. Inspect for shorts before proceeding."
+    }
+  ]
+}
+```
+
+### Example 2 · GPIO5 boot capture with DHO814
+
+Use only after the independent pre-power checks have passed. The first two steps keep USB out of the picture electrically. The cable remains visible as a device.
+
+```json
+{
+  "version": 1,
+  "title": "GPIO5 boot capture with DHO814",
+  "verification": "Proposed · verify physical wiring",
+  "power": "off",
+  "warnings": ["Keep actuators disconnected. Verify jumper positions and polarity before power."],
+  "devices": [
+    {"id": "esp", "type": "esp", "x": 405, "y": 316, "rotation": 90, "mount": "board"},
+    {"id": "R1", "type": "resistor", "x": 755, "y": 522, "ohms": 10000, "rotation": 270, "mount": "board"},
+    {"id": "rigol", "type": "scope", "x": 166, "y": 40},
+    {"id": "P1", "type": "probe", "x": 141, "y": 773, "ratio": 10},
+    {"id": "P2", "type": "probe", "x": 537, "y": 161, "ratio": 10},
+    {"id": "pc", "type": "usb", "x": 22, "y": 287},
+    {"id": "board", "type": "bb830", "x": 0, "y": 360},
+    {"id": "GND1", "type": "post", "x": 536, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "GND2", "type": "post", "x": 632, "y": 410, "rotation": 0, "mount": "board"},
+    {"id": "IO5", "type": "post", "x": 712, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "3V3", "type": "post", "x": 616, "y": 410, "rotation": 0, "mount": "board"}
+  ],
+  "wires": [
+    {"id": "pull", "from": "board:j30", "to": "board:g44", "color": "#40dc9a", "kind": "circuit", "via": [[496, 630], [692, 630], [692, 566]]},
+    {"id": "return", "from": "board:j28", "to": "board:g51", "color": "#161c27", "kind": "circuit", "via": [[464, 696], [858, 696], [858, 566]]},
+    {"id": "bnc1", "from": "rigol:CH1", "to": "P1:BNC", "color": "#ffcd3c", "kind": "lead", "via": [[206, 256], [-48, 256], [-48, 797]]},
+    {"id": "bnc2", "from": "rigol:CH2", "to": "P2:BNC", "color": "#33cdf2", "kind": "lead", "via": [[264, 304], [517, 304], [517, 185]]},
+    {"id": "clip1", "from": "P1:clip", "to": "GND1:test", "color": "#161c27", "kind": "lead", "via": [[293, 880], [544, 880]]},
+    {"id": "clip2", "from": "P2:clip", "to": "GND2:test", "color": "#161c27", "kind": "lead", "via": [[689, 327], [640, 327]]},
+    {"id": "tip1", "from": "P1:tip", "to": "IO5:test", "color": "#ffcd3c", "kind": "lead", "via": [[357, 797], [357, 728], [720, 728]]},
+    {"id": "tip2", "from": "P2:tip", "to": "3V3:test", "color": "#33cdf2", "kind": "lead", "via": [[760, 185], [760, 300], [624, 300]]},
+    {"id": "usb", "from": "pc:USB", "to": "esp:USB", "color": "#44dba1", "kind": "lead", "via": [[187, 309], [187, 504], [380, 504], [380, 526]]}
+  ],
+  "requiredNets": [
+    ["esp:J3.10", "R1:1"],
+    ["esp:J3.12", "R1:2"],
+    ["esp:J3.7", "GND1:test"],
+    ["esp:J1.1", "GND2:test"],
+    ["esp:J3.10", "IO5:test"],
+    ["esp:J1.2", "3V3:test"]
+  ],
+  "steps": [
+    {
+      "title": "Attach both probes",
+      "instruction": "Proceed only after power-off pull-down, rail short and clip checks pass. Remove the meter. Confirm logic GND may share earth. Verify compensated 10× probes and 10× channels. Connect BNCs, GND clips, then tips.",
+      "expected": "CH1 on IO5 and CH2 on 3V3. Both clips secure on logic GND.",
+      "stop": "Stop if ground compatibility is uncertain or a grabber bridges pins.",
+      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2"],
+      "power": "off"
+    },
+    {
+      "title": "Arm the capture",
+      "instruction": "With USB unplugged, select DC coupling, 1 V/div, 100 ms/div and a CH2 rising edge at 1.5 V. Use single acquisition with pre-trigger history. Arm the scope and confirm it is waiting.",
+      "expected": "The scope is armed and waiting for the supply ramp.",
+      "stop": "Leave power off if the trigger is already satisfied or acquisition fails to arm.",
+      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2"],
+      "power": "off"
+    },
+    {
+      "title": "Apply USB power",
+      "instruction": "Only while armed, connect Micro-B USB as the sole supply. Review CH1 and CH2 through the captured startup interval and verify time coverage. Disconnect USB afterward.",
+      "expected": "CH2 rises toward 3.3 V. Inspect CH1 for unexpected HIGH pulses throughout the record.",
+      "stop": "Disconnect USB on abnormal behavior. Stop on any excursion or incomplete capture. One trace cannot prove startup safety.",
+      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2", "usb"],
+      "power": "on"
+    }
+  ]
+}
+```
+
+### Example 3 · GPIO5 and 3V3 checks with P4390
+
+The meter uses the same black reference in both steps. The red destination and the selected mode change. The board remains off.
+
+```json
+{
+  "version": 1,
+  "title": "GPIO5 and 3V3 checks with P4390",
+  "verification": "Proposed · verify physical wiring",
+  "power": "off",
+  "warnings": ["Keep actuators disconnected. Verify jumper positions and polarity before power."],
+  "devices": [
+    {"id": "esp", "type": "esp", "x": 405, "y": 316, "rotation": 90, "mount": "board"},
+    {"id": "R1", "type": "resistor", "x": 755, "y": 522, "ohms": 10000, "rotation": 270, "mount": "board"},
+    {"id": "DMM", "type": "meter", "x": 828, "y": 754, "mode": "off"},
+    {"id": "board", "type": "bb830", "x": 0, "y": 360},
+    {"id": "COM", "type": "post", "x": 408, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "IO5", "type": "post", "x": 712, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "3V3", "type": "post", "x": 616, "y": 410, "rotation": 0, "mount": "board"}
+  ],
+  "wires": [
+    {"id": "pull", "from": "board:j30", "to": "board:g44", "color": "#40dc9a", "kind": "circuit", "via": [[496, 630], [692, 630], [692, 566]]},
+    {"id": "return", "from": "board:j28", "to": "board:g51", "color": "#161c27", "kind": "circuit", "via": [[464, 696], [858, 696], [858, 566]]},
+    {"id": "black", "from": "DMM:COM", "to": "COM:test", "color": "#161c27", "kind": "lead", "via": [[961, 1155], [416, 1155]]},
+    {"id": "red", "from": "DMM:VΩ", "to": "IO5:test", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1130], [772, 1130], [772, 714], [720, 714]]},
+    {"id": "supply", "from": "DMM:VΩ", "to": "3V3:test", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1140], [1084, 1140], [1084, 294], [624, 294]]}
+  ],
+  "requiredNets": [
+    ["esp:J3.10", "R1:1"],
+    ["esp:J3.12", "R1:2"],
+    ["esp:J3.15", "COM:test"],
+    ["esp:J3.10", "IO5:test"],
+    ["esp:J1.2", "3V3:test"]
+  ],
+  "steps": [
+    {
+      "title": "Check the pull-down",
+      "instruction": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.",
+      "expected": "9.2–10 kΩ after settling",
+      "stop": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.",
+      "leads": ["black", "red"],
+      "mode": "resistance",
+      "meter": "DMM",
+      "power": "off",
+      "min": 9.2,
+      "max": 10,
+      "unit": "kΩ"
+    },
+    {
+      "title": "Rule out a rail short",
+      "instruction": "Leave all supplies and probes disconnected. Confirm zero voltage. Lift both leads before selecting continuity. Black COM to j25 GND post, red VΩ to a38 3V3 post. Allow capacitors to settle. Remove both leads afterward.",
+      "expected": "No sustained beep or persistent near-zero resistance",
+      "stop": "Stop on sustained continuity or an uncertain result. Inspect the rails.",
+      "leads": ["black", "supply"],
+      "mode": "continuity",
+      "meter": "DMM",
+      "power": "off"
+    }
+  ]
+}
+```
+
+### Example 4 · GPIO5 boot with P4390 and DHO814
+
+Use this complete seven-step sequence for a combined task. The two clip tests use disconnected BNCs. The final step adds USB only after arming.
+
+```json
+{
+  "version": 1,
+  "title": "GPIO5 boot with P4390 and DHO814",
+  "verification": "Proposed · verify physical wiring",
+  "power": "off",
+  "warnings": ["Keep actuators disconnected. Verify jumper positions and polarity before power."],
+  "devices": [
+    {"id": "esp", "type": "esp", "x": 405, "y": 316, "rotation": 90, "mount": "board"},
+    {"id": "R1", "type": "resistor", "x": 755, "y": 522, "ohms": 10000, "rotation": 270, "mount": "board"},
+    {"id": "DMM", "type": "meter", "x": 828, "y": 754, "mode": "off"},
+    {"id": "rigol", "type": "scope", "x": 166, "y": 40},
+    {"id": "P1", "type": "probe", "x": 141, "y": 773, "ratio": 10},
+    {"id": "P2", "type": "probe", "x": 537, "y": 161, "ratio": 10},
+    {"id": "pc", "type": "usb", "x": 22, "y": 287},
+    {"id": "board", "type": "bb830", "x": 0, "y": 360},
+    {"id": "GND1", "type": "post", "x": 536, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "GND2", "type": "post", "x": 632, "y": 410, "rotation": 0, "mount": "board"},
+    {"id": "COM", "type": "post", "x": 408, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "IO5", "type": "post", "x": 712, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "3V3", "type": "post", "x": 616, "y": 410, "rotation": 0, "mount": "board"}
+  ],
+  "wires": [
+    {"id": "pull", "from": "board:j30", "to": "board:g44", "color": "#40dc9a", "kind": "circuit", "via": [[496, 630], [692, 630], [692, 566]]},
+    {"id": "return", "from": "board:j28", "to": "board:g51", "color": "#161c27", "kind": "circuit", "via": [[464, 696], [858, 696], [858, 566]]},
+    {"id": "black", "from": "DMM:COM", "to": "COM:test", "color": "#161c27", "kind": "lead", "via": [[961, 1155], [416, 1155]]},
+    {"id": "red", "from": "DMM:VΩ", "to": "IO5:test", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1130], [772, 1130], [772, 714], [720, 714]]},
+    {"id": "supply", "from": "DMM:VΩ", "to": "3V3:test", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1140], [1084, 1140], [1084, 294], [624, 294]]},
+    {"id": "bnc1", "from": "rigol:CH1", "to": "P1:BNC", "color": "#ffcd3c", "kind": "lead", "via": [[206, 256], [-48, 256], [-48, 797]]},
+    {"id": "bnc2", "from": "rigol:CH2", "to": "P2:BNC", "color": "#33cdf2", "kind": "lead", "via": [[264, 304], [517, 304], [517, 185]]},
+    {"id": "clip1", "from": "P1:clip", "to": "GND1:test", "color": "#161c27", "kind": "lead", "via": [[293, 880], [544, 880]]},
+    {"id": "clip2", "from": "P2:clip", "to": "GND2:test", "color": "#161c27", "kind": "lead", "via": [[689, 327], [640, 327]]},
+    {"id": "test1", "from": "DMM:VΩ", "to": "P1:clip", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1155], [293, 1155]]},
+    {"id": "test2", "from": "DMM:VΩ", "to": "P2:clip", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1155], [1084, 1155], [1084, 219]]},
+    {"id": "tip1", "from": "P1:tip", "to": "IO5:test", "color": "#ffcd3c", "kind": "lead", "via": [[357, 797], [357, 728], [720, 728]]},
+    {"id": "tip2", "from": "P2:tip", "to": "3V3:test", "color": "#33cdf2", "kind": "lead", "via": [[760, 185], [760, 300], [624, 300]]},
+    {"id": "usb", "from": "pc:USB", "to": "esp:USB", "color": "#44dba1", "kind": "lead", "via": [[187, 309], [187, 504], [380, 504], [380, 526]]}
+  ],
+  "requiredNets": [
+    ["esp:J3.10", "R1:1"],
+    ["esp:J3.12", "R1:2"],
+    ["esp:J3.7", "GND1:test"],
+    ["esp:J1.1", "GND2:test"],
+    ["esp:J3.15", "COM:test"],
+    ["esp:J3.10", "IO5:test"],
+    ["esp:J1.2", "3V3:test"]
+  ],
+  "steps": [
+    {
+      "title": "Check the pull-down",
+      "instruction": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.",
+      "expected": "9.2–10 kΩ after settling",
+      "stop": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.",
+      "leads": ["black", "red"],
+      "mode": "resistance",
+      "meter": "DMM",
+      "power": "off",
+      "min": 9.2,
+      "max": 10,
+      "unit": "kΩ"
+    },
+    {
+      "title": "Check CH1 ground",
+      "instruction": "With tips free and BNCs unplugged, attach only the CH1 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.",
+      "expected": "Steady beep and near lead resistance",
+      "stop": "Stop if intermittent or open. Remove the clip after checking.",
+      "leads": ["black", "clip1", "test1"],
+      "mode": "continuity",
+      "meter": "DMM",
+      "power": "off"
+    },
+    {
+      "title": "Check CH2 ground",
+      "instruction": "With tips free and BNCs unplugged, attach only the CH2 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.",
+      "expected": "Steady beep and near lead resistance",
+      "stop": "Stop if intermittent or open. Remove the clip after checking.",
+      "leads": ["black", "clip2", "test2"],
+      "mode": "continuity",
+      "meter": "DMM",
+      "power": "off"
+    },
+    {
+      "title": "Rule out a rail short",
+      "instruction": "Leave all supplies and probes disconnected. Confirm zero voltage. Lift both leads before selecting continuity. Black COM to j25 GND post, red VΩ to a38 3V3 post. Allow capacitors to settle. Remove both leads afterward.",
+      "expected": "No sustained beep or persistent near-zero resistance",
+      "stop": "Stop on sustained continuity or an uncertain result. Inspect the rails.",
+      "leads": ["black", "supply"],
+      "mode": "continuity",
+      "meter": "DMM",
+      "power": "off"
+    },
+    {
+      "title": "Attach both probes",
+      "instruction": "Proceed only after power-off pull-down, rail short and clip checks pass. Remove the meter. Confirm logic GND may share earth. Verify compensated 10× probes and 10× channels. Connect BNCs, GND clips, then tips.",
+      "expected": "CH1 on IO5 and CH2 on 3V3. Both clips secure on logic GND.",
+      "stop": "Stop if ground compatibility is uncertain or a grabber bridges pins.",
+      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2"],
+      "power": "off"
+    },
+    {
+      "title": "Arm the capture",
+      "instruction": "With USB unplugged, select DC coupling, 1 V/div, 100 ms/div and a CH2 rising edge at 1.5 V. Use single acquisition with pre-trigger history. Arm the scope and confirm it is waiting.",
+      "expected": "The scope is armed and waiting for the supply ramp.",
+      "stop": "Leave power off if the trigger is already satisfied or acquisition fails to arm.",
+      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2"],
+      "power": "off"
+    },
+    {
+      "title": "Apply USB power",
+      "instruction": "Only while armed, connect Micro-B USB as the sole supply. Review CH1 and CH2 through the captured startup interval and verify time coverage. Disconnect USB afterward.",
+      "expected": "CH2 rises toward 3.3 V. Inspect CH1 for unexpected HIGH pulses throughout the record.",
+      "stop": "Disconnect USB on abnormal behavior. Stop on any excursion or incomplete capture. One trace cannot prove startup safety.",
+      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2", "usb"],
+      "power": "on"
+    }
+  ]
+}
+```

@@ -102,3 +102,6 @@ test("mounted contacts, move, lift and rail breaks", () => {
   assert.match(analyze(shifted).warnings.join(), /Disconnected/);
   assert.ok(analyze(place(d, { ...board, y: 800 }, true)).warnings.length);
 });
+
+// Check the standalone specification alongside the existing diagram tests.
+import "./authoring-guide.mjs";

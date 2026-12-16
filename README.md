@@ -1,5 +1,7 @@
 # Bench Wiring
 
+Upload the [standalone JSON authoring guide](docs/JSON_AUTHORING_GUIDE.md) to ChatGPT or another assistant to generate importable diagrams. It includes the catalog, mounting formulas, examples and a reusable prompt.
+
 Run from the root of this repo with Docker Compose on WSL2 or Docker Desktop.
 
 ```sh
