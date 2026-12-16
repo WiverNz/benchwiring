@@ -1,46 +1,198 @@
 import http from "node:http";
-import {
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-  renameSync,
-  openSync,
-  closeSync,
-  constants,
-} from "node:fs";
-import { randomUUID, createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
 import { validate } from "./src/model.ts";
-const name = /^[a-z0-9][a-z0-9_-]{0,80}$/;
-const hash = (b) => createHash("sha256").update(b).digest("hex");
-const read = (id) => {
-  const fd = openSync(
-    "diagrams/" + id + ".json",
-    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-  );
-  try {
-    return readFileSync(fd);
-  } finally {
-    closeSync(fd);
-  }
+import { schema, devices, checked } from "./schema.mjs";
+import {
+  previews,
+  ttl,
+  limit,
+  read,
+  atomic,
+  fail,
+  revision,
+} from "./previews.mjs";
+const store = previews(
+  process.env.PREVIEW_DIR || homedir() + "/.local/share/bench-wiring/previews",
+);
+const version = JSON.parse(readFileSync("package.json")).version;
+const isSlug = /^[a-z0-9][a-z0-9_-]{0,80}$/;
+const guide = "../../docs/JSON_AUTHORING_GUIDE.md";
+const routes = {
+  "/api/info": ["GET"],
+  "/api/schema": ["GET"],
+  "/api/catalog": ["GET"],
+  "/api/docs/json-authoring-guide": ["GET"],
+  "/api/diagrams": ["GET", "POST"],
+  "/api/diagrams/{id}": ["GET", "PUT", "PATCH", "DELETE"],
+  "/preview/{id}": ["GET"],
+  "/diagrams/{slug}": ["GET"],
+  "/api": ["GET"],
+  "/api/files/{slug}": ["GET", "PUT"],
 };
+function info(base) {
+  return {
+    name: "Bench Wiring",
+    version,
+    apiVersion: 1,
+    format: "Bench Wiring JSON",
+    schemaVersion: schema.properties.version.const,
+    endpoints: routes,
+    schemaUrl: base + "/api/schema",
+    catalogUrl: base + "/api/catalog",
+    authoringGuideUrl: base + "/api/docs/json-authoring-guide",
+    browserUrlTemplate: base + "/preview/{id}",
+    temporaryTtlHours: ttl / 3600000,
+    maxBytes: limit,
+    operations: {
+      create:
+        "POST a native diagram as application/json to /api/diagrams. Use browserUrl and apiUrl from the response.",
+      read: "GET apiUrl returns native JSON with ETag. GET /api/diagrams lists metadata.",
+      update:
+        "PUT replaces, PATCH replaces supplied top-level fields including whole arrays. Send If-Match with revision or ETag. Expiration stays fixed.",
+      delete: "DELETE apiUrl removes a preview. Optional If-Match.",
+      permanent:
+        "Use files on disk or Save permanently in the editor. /api/files writes require same-origin editor requests and If-Match.",
+    },
+    limitations: [
+      "Local only. No CORS or hardware control.",
+      "References are checked after schema validation. Valid diagrams cannot verify physical wiring.",
+      "Previews expire seven days after creation.",
+    ],
+  };
+}
+async function body(req) {
+  if (!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || ""))
+    fail(415, "Use application/json");
+  if (Number(req.headers["content-length"]) > limit)
+    fail(413, "Diagram too large");
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > limit) {
+      req.resume();
+      fail(413, "Diagram too large");
+    }
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString());
+  } catch {
+    fail(400, "Malformed JSON");
+  }
+}
+function metadata(base, item) {
+  const { id, created, diagram, revision } = item;
+  return {
+    id,
+    title: diagram.title,
+    revision,
+    createdAt: new Date(created),
+    expiresAt: new Date(created + ttl),
+    browserUrl: base + "/preview/" + id,
+    apiUrl: base + "/api/diagrams/" + id,
+  };
+}
+function clean() {
+  try {
+    store.list();
+  } catch (e) {
+    console.error("Preview cleanup failed", e.code);
+  }
+}
+clean();
+setInterval(clean, 60000).unref();
 http
   .createServer(async (req, res) => {
-    const send = (code, v, mime = "application/json") => {
-      res.writeHead(code, {
+    const send = (status, value, mime = "application/json") => {
+      res.writeHead(status, {
         "Content-Type": mime,
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy":
           "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
       });
-      res.end(mime === "application/json" ? JSON.stringify(v) : v);
+      res.end(mime === "application/json" ? JSON.stringify(value) : value);
     };
     const path = req.url.split("?")[0],
-      host = req.headers.host;
-    if (!["localhost:8765", "127.0.0.1:8765"].includes(host))
-      return send(403, "Local requests only");
+      { host, origin } = req.headers,
+      base = "http://" + host,
+      method = req.method,
+      get = method === "GET";
+    const match = req.headers["if-match"]?.replace(/^"([a-f0-9]{64})"$/, "$1");
+    const html = () => send(200, readFileSync("dist/index.html"), "text/html");
     try {
-      if (req.method === "GET" && path === "/api")
+      if (!["localhost:8765", "127.0.0.1:8765"].includes(host))
+        fail(403, "Local requests only");
+      if (
+        !get &&
+        ((origin !== undefined && origin !== base) ||
+          !["same-origin", "none", undefined].includes(
+            req.headers["sec-fetch-site"],
+          ))
+      )
+        fail(403, "Cross-origin write denied");
+      if (path === "/api/diagrams") {
+        if (get)
+          return send(
+            200,
+            store.list().map((r) => metadata(base, r)),
+          );
+        if (method !== "POST") fail(405, "Use GET or POST");
+        const item = store.save(await body(req)),
+          result = metadata(base, item);
+        res.setHeader("Location", result.apiUrl);
+        res.setHeader("ETag", '"' + item.revision + '"');
+        return send(201, result);
+      }
+      const route = path.match(/^\/(api\/diagrams|preview)\/([^/]+)$/);
+      if (route) {
+        const id = route[2];
+        if (route[1] === "preview") {
+          if (!get) fail(405, "Use GET");
+          store.get(id);
+          return html();
+        }
+        if (method === "DELETE") {
+          store.remove(id, match);
+          return send(204);
+        }
+        if (!["GET", "PUT", "PATCH"].includes(method))
+          fail(405, "Use GET, PUT, PATCH or DELETE");
+        const item = get
+          ? store.get(id)
+          : store.save(await body(req), id, match, method === "PATCH");
+        res.setHeader("ETag", '"' + item.revision + '"');
+        if (get) {
+          res.setHeader("Expires", new Date(item.created + ttl).toUTCString());
+          if (req.headers["if-none-match"] === res.getHeader("ETag"))
+            return send(304);
+        }
+        return send(200, get ? item.diagram : metadata(base, item));
+      }
+      if (Object.hasOwn(routes, path) && !get) fail(405, "Read-only endpoint");
+      if (path === "/api/info") return send(200, info(base));
+      if (path === "/api/schema") return send(200, schema);
+      if (path === "/api/catalog")
+        return send(200, {
+          devices,
+          endpoint: "deviceId:pinId",
+          connectors:
+            "Connector IDs are pins[].id. Physical controls use panel.controls keys.",
+          placeholder: {
+            type: "unknown",
+            required: ["part", "ports"],
+            verified: false,
+          },
+        });
+      if (path === "/api/docs/json-authoring-guide")
+        return send(
+          200,
+          readFileSync(process.env.GUIDE_PATH || guide),
+          "text/markdown; charset=utf-8",
+        );
+      if (path === "/api")
         return send(
           200,
           Object.fromEntries(
@@ -49,71 +201,62 @@ http
                 (f) =>
                   f.isFile() &&
                   f.name.endsWith(".json") &&
-                  name.test(f.name.slice(0, -5)),
+                  isSlug.test(f.name.slice(0, -5)),
               )
-              .map((f) => {
-                const id = f.name.slice(0, -5);
-                return [id, hash(read(id))];
-              }),
+              .map((f) => [
+                f.name.slice(0, -5),
+                revision(read("diagrams/" + f.name)),
+              ]),
           ),
         );
-      if (path.startsWith("/api/")) {
-        const id = path.slice(5);
-        if (!name.test(id)) return send(400, "Invalid diagram name");
-        if (req.method === "GET") {
-          const b = read(id);
+      // Keep legacy reads, with a separate namespace for files named info, schema, etc.
+      const file = path.match(/^\/api\/(files\/)?([a-z0-9_-]+)$/);
+      if (file && isSlug.test(file[2])) {
+        const target = "diagrams/" + file[2] + ".json";
+        if (get) {
+          const b = read(target);
           return send(200, {
             diagram: validate(JSON.parse(b)),
-            revision: hash(b),
+            revision: revision(b),
           });
         }
-        if (
-          req.method === "PUT" &&
-          req.headers.origin === "http://" + host &&
-          req.headers["content-type"] === "application/json"
-        ) {
-          let data = "";
-          req.setEncoding("utf8");
-          for await (const chunk of req) {
-            data += chunk;
-            if (data.length > 2000000) return send(413, "Diagram too large");
-          }
-          const d = validate(JSON.parse(data));
-          let revision = "new";
-          try {
-            revision = hash(read(id));
-          } catch (e) {
-            if (e.code !== "ENOENT") throw e;
-          }
-          if (req.headers["if-match"] !== revision)
-            return send(
-              409,
-              "File changed or name already used. Reload or save a copy.",
-            );
-          const tmp = "diagrams/." + randomUUID(),
-            body = JSON.stringify(d, null, 2) + "\n";
-          writeFileSync(tmp, body, { flag: "wx" });
-          renameSync(tmp, "diagrams/" + id + ".json");
-          return send(200, hash(body));
+        if (method !== "PUT" || !file[1] || origin !== base)
+          fail(403, "Same-origin file editor only");
+        const data = checked(await body(req));
+        let current = "new";
+        try {
+          current = revision(read(target));
+        } catch (e) {
+          if (e.code !== "ENOENT") throw e;
         }
-        return send(403, "Local JSON PUT only");
-      }
-      if (req.method === "GET") {
-        if (/^\/assets\/[\w.-]+\.(js|css)$/.test(path))
-          return send(
-            200,
-            readFileSync("dist" + path),
-            path.endsWith("css") ? "text/css" : "text/javascript",
+        if (match !== current)
+          fail(
+            409,
+            "File changed or name already used. Reload or save a copy.",
           );
-        if (path === "/" || /^\/diagrams\/[\w-]+$/.test(path))
-          return send(200, readFileSync("dist/index.html"), "text/html");
+        const output = JSON.stringify(data, null, 2) + "\n";
+        atomic(target, output);
+        return send(200, revision(output));
       }
-      send(404, "Not found");
+      if (get && /^\/assets\/[\w.-]+\.(js|css)$/.test(path))
+        return send(
+          200,
+          readFileSync("dist" + path),
+          path.endsWith("css") ? "text/css" : "text/javascript",
+        );
+      if (get && (path === "/" || /^\/diagrams\/[\w-]+$/.test(path)))
+        return html();
+      fail(404, "Not found");
     } catch (e) {
-      send(
-        e.code === "ENOENT" ? 404 : 400,
-        e.code ? "Cannot access diagram" : e.message,
-      );
+      const status = e.status || (e.code === "ENOENT" ? 404 : 500);
+      const message = e.status
+        ? e.message
+        : status === 404
+          ? "Not found"
+          : "Cannot access diagram";
+      if (path.startsWith("/preview/"))
+        return send(status, message, "text/plain; charset=utf-8");
+      return send(status, { error: { status, message, issue: e.issue } });
     }
   })
   .listen(8765, process.env.BIND || "127.0.0.1");

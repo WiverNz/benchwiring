@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
+  Clock,
   Upload,
   Download,
   Save,
@@ -35,13 +36,70 @@ import Canvas from "./Canvas";
 import "./style.css";
 async function api(path: string, opts?: RequestInit) {
   const r = await fetch("/api" + path, opts);
+  if (r.status === 204) return;
   const body = await r.json();
-  if (!r.ok) throw Error(body);
+  if (!r.ok) throw Error(body.error?.message || body);
   return body;
 }
 const initial = location.pathname.split("/")[2] || "gpio5-boot-check";
 const uid = () => "w" + crypto.randomUUID().slice(0, 8);
+type Preview = {
+  id: string;
+  title: string;
+  revision: string;
+  createdAt: string;
+  expiresAt: string;
+  browserUrl: string;
+  apiUrl: string;
+};
+const date = (v: string) =>
+  new Date(v).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 function App() {
+  const [temporary, setTemporary] = useState(
+    location.pathname.startsWith("/preview/"),
+  );
+  const [expires, expire] = useState("");
+  const [previews, setPreviews] = useState<Preview[]>([]);
+  const manager = useRef<HTMLDialogElement>(null);
+  async function manage() {
+    try {
+      setPreviews(await api("/diagrams"));
+      manager.current?.showModal();
+    } catch (e) {
+      alert(String(e));
+    }
+  }
+  async function removePreview(p: Preview) {
+    const current = temporary && p.id === id;
+    if (
+      !confirm(
+        "Delete temporary diagram “" +
+          p.title +
+          "”?" +
+          (current && dirty ? " Unsaved changes will also be lost." : "") +
+          " This cannot be undone.",
+      )
+    )
+      return;
+    try {
+      await api("/diagrams/" + p.id, {
+        method: "DELETE",
+        headers: { "If-Match": p.revision },
+      });
+      if (current) {
+        skip.current = true;
+        location.replace("/");
+        return;
+      }
+      setPreviews((items) => items.filter((item) => item.id !== p.id));
+    } catch (e) {
+      manager.current?.close();
+      alert(String(e));
+    }
+  }
   const [actionIndex, actionGo] = useState(0);
   const [panelKey, choose] = useState(["", ""]);
   const [files, list] = useState<Record<string, string>>({}),
@@ -66,7 +124,9 @@ function App() {
   const [reconnect, end] = useState<"from" | "to" | null>(null);
   const skip = useRef(false);
   const input = useRef<HTMLInputElement>(null);
-  function install(data: Diagram, r = "new", slug = "") {
+  function install(data: Diagram, r = "new", slug = "", preview = false) {
+    setTemporary(preview);
+    if (!slug) history.replaceState(null, "", "/");
     update(data);
     stamp(r);
     name(slug);
@@ -91,6 +151,33 @@ function App() {
         const f = await api("");
         if (!live) return;
         list((prev) => (JSON.stringify(prev) === JSON.stringify(f) ? prev : f));
+        if (temporary) {
+          const response = await fetch("/api/diagrams/" + id, {
+            headers: { "If-None-Match": '"' + rev + '"' },
+          });
+          if (!live || response.status === 304) return;
+          if (!response.ok) {
+            alert(
+              "Preview unavailable or expired. Export any edits or save permanently.",
+            );
+            return;
+          }
+          if (dirty) {
+            alert("Preview changed. Save permanently or reload.");
+            return;
+          }
+          const data = await response.json();
+          if (live) {
+            expire(response.headers.get("Expires")!);
+            install(
+              data,
+              response.headers.get("ETag")!.replaceAll('"', ""),
+              id,
+              true,
+            );
+          }
+          return;
+        }
         if (!id || rev === f[id]) return;
         if (dirty) {
           alert("File changed on disk. Save a copy or reload.");
@@ -100,7 +187,7 @@ function App() {
           alert("Diagram unavailable. Waiting for " + id + ".json");
           return;
         }
-        const r = await api("/" + id);
+        const r = await api("/files/" + id);
         if (live) install(r.diagram, r.revision, id);
       } catch (e) {
         if (live) alert(String(e));
@@ -117,7 +204,7 @@ function App() {
       clearInterval(timer);
       window.removeEventListener("beforeunload", warn);
     };
-  }, [id, rev, dirty]);
+  }, [id, rev, dirty, temporary]);
   async function save(copy = false) {
     const slug =
       copy || !id
@@ -130,7 +217,18 @@ function App() {
     if (!/^[a-z0-9][a-z0-9_-]{0,80}$/.test(slug))
       return alert("Use lowercase letters, numbers, underscores and hyphens.");
     try {
-      const r = await api("/" + slug, {
+      const keepTemporary = temporary && !copy;
+      if (
+        temporary &&
+        copy &&
+        !confirm(
+          "Create permanent file " +
+            slug +
+            ".json? The temporary preview will remain until expiry or deletion.",
+        )
+      )
+        return;
+      const r = await api((keepTemporary ? "/diagrams/" : "/files/") + slug, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -139,10 +237,15 @@ function App() {
         body: JSON.stringify(d),
       });
       name(slug);
-      stamp(r);
+      stamp(keepTemporary ? r.revision : r);
+      setTemporary(keepTemporary);
       baselineSet(JSON.stringify(d));
       alert("");
-      history.replaceState(null, "", "/diagrams/" + slug);
+      history.replaceState(
+        null,
+        "",
+        (keepTemporary ? "/preview/" : "/diagrams/") + slug,
+      );
     } catch (e) {
       alert(String(e));
     }
@@ -311,6 +414,7 @@ function App() {
   useEffect(() => {
     function keypress(e: KeyboardEvent) {
       if (
+        manager.current?.open ||
         guide ||
         (e.target as Element).closest("input,textarea,select,[contenteditable]")
       )
@@ -368,7 +472,7 @@ function App() {
         </strong>
         <select
           aria-label="Diagram"
-          value={id}
+          value={temporary ? "@" : id}
           onChange={(e) => {
             if (e.target.value === "!") {
               if (discard()) install(empty("New diagram"));
@@ -378,14 +482,23 @@ function App() {
             }
           }}
         >
+          {temporary && <option value="@">Temporary · {d.title}</option>}
           {!id && <option value="">Unsaved</option>}
-          {Object.keys(files).map((k) => (
-            <option key={k}>{k}</option>
-          ))}
+          <optgroup label="Permanent diagrams">
+            {Object.keys(files).map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </optgroup>
           <option value="!">＋ New diagram</option>
         </select>
+        <button onClick={manage}>
+          <Clock />
+          Previews
+        </button>
         <span className="space" />
-        <small>{dirty ? "Unsaved changes" : "Local workspace"}</small>
+        <small>
+          {dirty ? "Unsaved changes" : temporary ? "Temporary" : "Permanent"}
+        </small>
         <input
           hidden
           ref={input}
@@ -420,12 +533,67 @@ function App() {
           <Download />
           Export
         </button>
-        <button onClick={() => save(true)}>Save as</button>
+        <button onClick={() => save(true)}>
+          {temporary ? "Save permanently" : "Save as"}
+        </button>
         <button className="primary" onClick={() => save()}>
           <Save />
           Save
         </button>
       </header>
+      <dialog
+        ref={manager}
+        className="previews"
+        aria-label="Temporary diagrams"
+      >
+        <div className="line">
+          <h1>Temporary diagrams</h1>
+          <button onClick={() => manager.current?.close()}>Close</button>
+        </div>
+        <p>
+          Previews expire seven days after creation. Open one to edit, export or
+          save permanently.
+        </p>
+        {!previews.length && <p>No active previews.</p>}
+        {previews.map((p) => (
+          <article key={p.id}>
+            <div>
+              <strong>{p.title}</strong>
+              <small>
+                {p.id.slice(0, 8)}
+                {temporary && id === p.id ? " · Open" : ""}
+              </small>
+              <div>Created {date(p.createdAt)}</div>
+              <div>Expires {date(p.expiresAt)}</div>
+            </div>
+            <button
+              onClick={() => {
+                if (temporary && id === p.id) {
+                  manager.current?.close();
+                  return;
+                }
+                if (discard()) {
+                  skip.current = true;
+                  location.href = p.browserUrl;
+                }
+              }}
+            >
+              Open
+            </button>
+            <button className="remove" onClick={() => removePreview(p)}>
+              <Trash2 />
+              Delete
+            </button>
+          </article>
+        ))}
+      </dialog>
+      {temporary && (
+        <div className="expiry">
+          <Clock /> Temporary preview {expires && " · Expires " + date(expires)}
+          <span className="space" />
+          <button onClick={manage}>Manage</button>
+        </div>
+      )}
       {error && (
         <div className="error" onClick={() => alert("")}>
           {error} ×

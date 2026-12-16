@@ -145,3 +145,58 @@ test("Instrument targets, action references and compensation contacts", () => {
     validate({ ...meter, steps: [{ ...step, mode: "voltage" }] }),
   );
 });
+
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { previews } from "./previews.mjs";
+import { checked } from "./schema.mjs";
+
+test("Preview survives reopen and expires exactly 168 hours from creation", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "bw-test-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  let now = Date.UTC(2026, 1, 1);
+  const store = previews(dir, () => now);
+  const original = store.save(d);
+  now += 7 * 24 * 3600000 - 1;
+  const reopened = previews(dir, () => now);
+  const changed = reopened.save(
+    { title: "Edited" },
+    original.id,
+    original.revision,
+    true,
+  );
+  assert.equal(changed.created, original.created);
+  assert.equal(reopened.get(original.id).diagram.title, "Edited");
+  assert.throws(() => reopened.save(d, original.id, original.revision), {
+    status: 412,
+  });
+  assert.throws(() => reopened.save(d, original.id), { status: 428 });
+  const later = store.save(d);
+  now++;
+  assert.throws(() => store.get(original.id), { status: 404 });
+  assert.deepEqual(
+    store.list().map((x) => x.id),
+    [later.id],
+  );
+  store.remove(later.id);
+  assert.throws(() => store.get(later.id), { status: 404 });
+  assert.throws(() => store.get("../diagrams/gpio5-boot-check"), {
+    status: 404,
+  });
+});
+test("Schema and catalog checks apply to nested and cross-device references", () => {
+  assert.throws(() => checked({ ...d, extra: true }), { status: 422 });
+  assert.throws(
+    () => checked({ ...d, steps: [{ ...d.steps[0], typo: true }] }),
+    { status: 422 },
+  );
+  assert.throws(
+    () => checked({ ...d, wires: [{ ...d.wires[0], to: "esp:missing" }] }),
+    { status: 422 },
+  );
+  assert.throws(
+    () => checked({ ...d, wires: [{ ...d.wires[0], via: [[1]] }] }),
+    { status: 422 },
+  );
+});

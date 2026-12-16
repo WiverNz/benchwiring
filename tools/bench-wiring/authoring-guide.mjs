@@ -1,8 +1,9 @@
+import { schema, checked } from "./schema.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { catalog } from "./src/catalog.ts";
-import { analyze, importFile, validate, modes } from "./src/model.ts";
+import { analyze, importFile, modes } from "./src/model.ts";
 
 const guide = new URL("../../docs/JSON_AUTHORING_GUIDE.md", import.meta.url);
 const doc = readFileSync(guide, "utf8");
@@ -40,7 +41,7 @@ for (const [type, m] of Object.entries(catalog)) {
     );
 }
 // Explicit review gate for changes that cannot be inferred from catalog tables.
-const hash = createHash("sha256").update(JSON.stringify(catalog));
+const hash = createHash("sha256").update(JSON.stringify([catalog, schema]));
 for (const file of ["model", "layout", "controls"])
   hash.update(
     readFileSync(
@@ -50,7 +51,7 @@ for (const file of ["model", "layout", "controls"])
   );
 const section = [
   start,
-  "<!-- Reviewed model, layout and catalog SHA-256 " +
+  "<!-- Reviewed model, layout, schema and catalog SHA-256 " +
     hash.digest("hex") +
     " -->",
   "Supported meter modes are " + modes.map(code).join(", ") + ".",
@@ -78,7 +79,7 @@ const examples = [...doc.matchAll(/^```json\n([\s\S]*?)\n```$/gm)];
 assert(examples.length >= 6, "Expected all six standalone diagrams");
 for (const [, body] of examples) {
   const raw = JSON.parse(body);
-  const d = validate(importFile(raw));
+  const d = checked(importFile(raw));
   assert.deepEqual(d, raw, "Native examples must import unchanged");
   for (const step of d.steps.length ? d.steps : [undefined]) {
     const { warnings, net } = analyze(d, step);

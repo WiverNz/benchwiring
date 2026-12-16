@@ -24,9 +24,67 @@ For the common GPIO5 boot task, start with **Example 4**. It combines pre-power 
 - This is a low-voltage instruction viewer and editor. It does not simulate components, measure voltages, execute commands, operate instruments, detect actual power, enforce step order or certify safety. Keep actuators disconnected for these examples. Do not route pump current through breadboard contacts. Never put 5 V or 12 V on ESP32 GPIO. Respect isolation and check polarity before powering.
 - If a check fails or is ambiguous, stop, disconnect power safely and investigate. Do not move physical connections under power. Never defeat protective earth. An unknown reference potential requires a separate measurement plan.
 
+## Publish through the local API
+
+If you can reach [Bench Wiring on this computer](http://localhost:8765/api/info), use the local API for ad-hoc guidance. Give the user the returned `browserUrl`. For reusable project documentation, create or update a permanent file instead. **ChatGPT without localhost access** can still use this document alone. Generate a complete native JSON attachment from the examples below for **Import** and do not claim to have published it. Never expose the service to the network for this purpose.
+
+The following complete Python 3 example uses the standard library. Run it on the machine hosting Bench Wiring. It discovers the API, builds an unpowered inspection diagram, creates and lists a preview, updates it twice, exports the JSON to a new file and opens the returned URL. Replace the diagram with any complete example below for a guided measurement.
+
+```python
+import json, tempfile, urllib.request, webbrowser
+
+base = "http://localhost:8765"
+def call(url, method="GET", data=None, revision=None):
+    headers = {"Content-Type": "application/json"}
+    if revision:
+        headers["If-Match"] = revision
+    payload = None if data is None else json.dumps(data).encode()
+    request = urllib.request.Request(url, payload, headers, method=method)
+    with urllib.request.urlopen(request) as response:
+        if response.status != 204:
+            return json.load(response)
+
+info = call(base + "/api/info")
+schema = call(info["schemaUrl"])
+catalog = call(info["catalogUrl"])["devices"]
+assert schema["properties"]["version"]["const"] == 1
+assert "esp" in catalog and "meter" in catalog
+print([pin["id"] for pin in catalog["meter"]["pins"]])
+diagram = {
+    "version": 1, "title": "Unpowered bench inspection",
+    "verification": "Proposed", "warnings": ["Keep USB disconnected."],
+    "power": "off", "devices": [
+        {"id": "board", "type": "esp", "x": 0, "y": 0},
+        {"id": "dmm", "type": "meter", "mode": "off", "x": 340, "y": 0}
+    ], "wires": [], "steps": []
+}
+collection = base + "/api/diagrams"
+item = call(collection, "POST", diagram)
+url = item["apiUrl"]
+current = call(url)
+assert current == diagram
+current["title"] = "ESP32-C3 inspection"
+item = call(url, "PUT", current, item["revision"])
+item = call(url, "PATCH", {"reviewRequired": True}, item["revision"])
+print(call(collection))
+with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as out:
+    json.dump(call(url), out, indent=2, ensure_ascii=False)
+    print("Exported", out.name)
+print(item["browserUrl"], item["expiresAt"])
+webbrowser.open(item["browserUrl"])
+```
+
+To remove this example later in the same Python session, run `call(url, "DELETE", revision=item["revision"])`. A successful deletion returns HTTP 204. If the revision changed, inspect the latest contents and list before deciding to delete. Alternatively open **Previews**, choose **Delete** and confirm. To keep a permanent copy, open the preview, choose **Save permanently**, name the file and confirm. Existing names are protected. The original preview retains its own expiration. **Save** updates the open preview. **Export** downloads the current editor contents, including unsaved edits.
+
+- Discovery uses GET on `/api/info`, `/api/schema` (JSON Schema draft 7), `/api/catalog` and `/api/docs/json-authoring-guide` (this Markdown document). Catalog types are keys of `devices`, connector IDs are in `pins[].id`, physical controls in `panel.controls`. Use the live definitions if the application has changed.
+- POST accepts the native object directly, without a wrapper. POST (201), PUT and PATCH (200) return metadata with `id`, `title`, `revision`, `browserUrl`, `apiUrl`, `createdAt` and `expiresAt` (UTC). GET on the collection returns an array of these records. GET on the resource returns native JSON with the quoted revision in ETag. Use the revision corresponding to the copy you actually edited.
+- PUT and PATCH require If-Match (quoted ETag or raw revision). PATCH replaces complete top-level fields, including entire arrays. Use PUT to remove optional keys. DELETE accepts an optional revision. Stale and missing preconditions return 412 and 428. Fetch again and reconcile edits before retrying.
+- Use application/json with a maximum of 2,000,000 bytes. Unknown properties are rejected except inside opaque `original`. Malformed JSON returns 400. Schema or reference failures return 422 with `error.message` and, for schema errors, `error.issue`. Successful validation cannot establish physical wiring or safety.
+- Preview storage uses a named Docker volume independent of the repository. Restarts and rebuilds preserve previews. Expiration is exactly **168 hours from creation**, unaffected by edits. Expired and deleted resources and browser links return 404. Cleanup runs on access, startup and every minute. Removing the volume destroys its contents. Permanent files have no TTL.
+
 ## Native data contract
 
-The root is a single object. All keys and IDs are case-sensitive. “Text” below means a nonempty JSON string. Use meaningful text even though whitespace alone can pass the length check. “Number” means a finite JSON number. Use `true` and `false` for booleans. Arrays are ordered and may be empty unless otherwise indicated. There is no field to import a new catalog definition. The validator may tolerate extra keys, but they have no defined behavior.
+The root is a single object. All keys and IDs are case-sensitive. “Text” below means a nonempty JSON string. Use meaningful text even though whitespace alone can pass the length check. “Number” means a finite JSON number. Use `true` and `false` for booleans. Arrays are ordered and may be empty unless otherwise indicated. There is no field to import a new catalog definition. Use only documented fields. The REST API rejects unsupported properties.
 
 ### Root fields
 
@@ -99,7 +157,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout and catalog SHA-256 61b04eed925de2032571ffa7bc2837adda22a88a0a6d7bbcc74c784c3546df26 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 5b432deeb0b0103b2686ae0a0fd1363a225f755d55e2106118cd0c53eedb2484 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`.
 

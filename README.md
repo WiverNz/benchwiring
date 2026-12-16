@@ -10,6 +10,21 @@ docker compose -f tools/bench-wiring/compose.yml up -d --build
 
 Open [Bench Wiring](http://localhost:8765/) or the [GPIO5 walkthrough](http://localhost:8765/diagrams/gpio5-boot-check). Stop with the same Compose file and `down`. No firmware, broker, network instruments or Rhizo Edge installation are required to view or edit diagrams. The optional capture command displayed in the walkthrough runs separately from the Rhizo Edge repo. Review it before running. The app never executes diagram content.
 
+## Local API for agents
+
+For ad-hoc hardware connections or measurements, discover [the local API](http://localhost:8765/api/info), fetch its schema and catalog, then POST the complete native JSON to `/api/diagrams`. Return the response’s `browserUrl`. Update an existing preview via PUT or PATCH with its revision in If-Match. Previews expire after 168 hours from creation. For project documentation, reusable procedures or explicit permanent saves, update `tools/bench-wiring/diagrams/<slug>.json` and link to `http://localhost:8765/diagrams/<slug>`. Reuse existing diagrams.
+
+From the repository root, try the following commands.
+
+```sh
+curl -fsS http://localhost:8765/api/info
+curl -fsS http://localhost:8765/api/schema
+curl -fsS http://localhost:8765/api/catalog
+curl -fsS -H 'Content-Type: application/json' --data-binary @tools/bench-wiring/diagrams/peaktech-gpio5.json http://localhost:8765/api/diagrams
+```
+
+Use **Previews** to open or delete a temporary diagram. **Save permanently** creates a separate file. Normal Compose restarts, rebuilds and down/up retain the named `previews` volume mounted at `/var/lib/bench-wiring/previews`. Removing volumes with `down -v` destroys preview data. Native Node uses `~/.local/share/bench-wiring/previews` by default. See the [complete API example](docs/JSON_AUTHORING_GUIDE.md#publish-through-the-local-api).
+
 ## Use
 
 - In Guide, select a numbered step. The power badge describes the **required board state**. Disconnect all actuator loads throughout the GPIO5 checks. Check physical labels and earth compatibility first. The meter preview shows a mode or expected reading. Read the actual instrument. The 9.2–10 kΩ range is specific to this bench procedure. Stop on uncertainty. Check marks are session notes and clear on edits or refresh. Step navigation allows preview at any time.
