@@ -1,3 +1,4 @@
+import { equipment, levels, inventory, coverage } from "./src/equipment.ts";
 import { deviceKeys, wireKeys } from "./src/stepLayout.ts";
 import { languagePattern } from "./src/language.ts";
 import { units, waves, states } from "./src/outputs.ts";
@@ -44,6 +45,27 @@ export const devices = Object.fromEntries(
     type,
     {
       ...m,
+      type,
+      ...equipment[type],
+      inventory: inventory
+        .filter(([, key]) => type === key)
+        .map(([id, , , variant]) => ({ id, variant })),
+      capabilities: {
+        rotation: [0, 90, 180, 270],
+        wiring: true,
+        nativeJson: true,
+        currentState: true,
+        terminalVerification:
+          equipment[type].level === "partial"
+            ? "partial"
+            : "documented functions",
+        dimensions: "illustrative canvas units",
+        guide: true,
+        controls: !!m.panel,
+        geometry:
+          equipment[type].level === "physical" ? "reference" : "schematic",
+        breadboardMount: !!footprint({ type }).length,
+      },
       scale: scale({ type }),
       ...(type === "loose" ? { connectors, conductive: false } : {}),
       ...(type === "sh1106" ? { visualCarrier: "bb830" } : {}),
@@ -53,6 +75,13 @@ export const devices = Object.fromEntries(
     },
   ]),
 );
+export const discovery = {
+  count: Object.keys(devices).length,
+  categories: [...new Set(Object.values(devices).map((x) => x.category))],
+  levels,
+  coverage,
+  types: Object.keys(devices),
+};
 const mountable = Object.keys(devices).filter(
   (type) => devices[type].mountPins.length,
 );

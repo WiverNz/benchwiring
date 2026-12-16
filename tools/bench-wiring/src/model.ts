@@ -595,6 +595,17 @@ export function analyze(base: Diagram, s?: Step) {
     )
       join(x.id + ":clip", "#PE");
   }
+  // A PicoScope shares its BNC returns with its own PC reference.
+  for (const scope of d.devices.filter((a) => a.type === "pico")) {
+    for (const probe of d.devices.filter((a) => a.type === "probe")) {
+      if (
+        ["A", "B"].some(
+          (ch) => net(scope.id + ":" + ch) === net(probe.id + ":BNC"),
+        )
+      )
+        join(probe.id + ":clip", scope.id + ":GND");
+    }
+  }
   const groups = new Map<string, Pin[]>();
   for (const [k, p] of pins) {
     const n = net(k);
@@ -621,7 +632,9 @@ export function analyze(base: Diagram, s?: Step) {
       );
     if (
       domains.includes("isolated") &&
-      (domains.includes("logic") || domains.includes("earth"))
+      (domains.includes("logic") ||
+        domains.includes("earth") ||
+        domains.includes("pc"))
     )
       warnings.add("Connection bypasses RS485 isolation.");
     if (ps.filter((p) => p.source).length > 1)
@@ -637,6 +650,28 @@ export function analyze(base: Diagram, s?: Step) {
         .length > 1
     )
       warnings.add("Use only one ESP32 power input.");
+    const voltsAt = (pin: string) =>
+      at(k(pin)).flatMap((p) => (p.volts === undefined ? [] : [p.volts]));
+    if (x.type === "dfr0523" && used("+")) {
+      if (voltsAt("+").some((v) => v < 5 || v > 6))
+        warnings.add("DFR0523 requires 5–6 V at +.");
+      if (
+        d.devices.some(
+          (b) =>
+            ["bb830", "esp", "jumper", "post"].includes(b.type) &&
+            model(b).pins.some((p) => net(endpoint(b, p)) === net(k("+"))),
+        )
+      )
+        warnings.add("Keep pump power off breadboards, jumpers and the ESP32.");
+    }
+    if (
+      x.type === "dfr0845" &&
+      voltsAt("+").some((v) => v > 3.3) &&
+      at(k("T")).some((p) => p.signal.startsWith("GPIO"))
+    )
+      warnings.add("Use 3.3 V logic for DFR0845 TX to ESP32.");
+    if (x.type === "esp" && at(k("USB")).some((p) => p.id === "MicroB3"))
+      warnings.add("Wide USB 3.0 Micro-B does not fit the ESP32.");
     if (x.type === "probe" && used("clip")) {
       const ps = at(k("clip"));
       if (

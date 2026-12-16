@@ -243,9 +243,50 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 e02dd2949d0972d2933148217c3011d7290782d2441ffd7d4c025c3924a5904b -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 2aaeb0cb9b99c39b54f7b1a32e91b189c8e0059dbb039512c3abba4101129e6f -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
+
+### Support levels and limits
+
+- `physical` — Documented contact geometry or front-panel layout. Dimensions are illustrative.
+- `functional` — Documented terminal functions with schematic positions.
+- `partial` — Only the listed functions are represented. Verify variant, plug or markings.
+- `unsupported` — No native device type. Do not invent endpoints.
+
+| Type | Manufacturer and model | Category | Level | BB830 support | Supply | Limits |
+|---|---|---|---|---|---|---|
+| `esp` | Espressif ESP32-C3-DevKitM-1-N4X | controller | physical | Contacts J1.1, J1.2, J1.3, J1.4, J1.5, J1.6, J1.7, J1.8, J1.9, J1.10, J1.11, J1.12, J1.13, J1.14, J1.15, J3.1, J3.2, J3.3, J3.4, J3.5, J3.6, J3.7, J3.8, J3.9, J3.10, J3.11, J3.12, J3.13, J3.14, J3.15 | 3.3 V logic. USB, 5V or 3V3 supply. | Use one input. Check strap pins. GPIO5 reserved for pump control. |
+| `meter` | PeakTech P 4390 | measurement | physical | None | Battery | Use COM and the mode-specific socket. No powered resistance tests. |
+| `scope` | RIGOL DHO814 | measurement | physical | None | Bench instrument | Primary. BNC shells share protective earth. Low voltage only. No rear LAN or USB controls. |
+| `probe` | AUTOUTLET / RIGOL P6100 kit / passive probe | measurement | partial | None | Passive | Generic tip, BNC and clip. Check markings, rating and ratio. Kit count and RIGOL probe model unknown. |
+| `resistor` | SparkFun 10969 assortment | prototyping | functional | Contacts 1, 2 | Passive, ¼ W | Check resistance. Fixed or separately anchored leads, no mechanical reach check. |
+| `usb` | CNC Tech / Delock USB 2.0 A to Micro-B | cable | functional | None | USB 5 V | Whole cable to device. Confirm data support. No individual USB pins. |
+| `bb830` | BusBoard Prototype Systems BB830 | prototyping | physical | None | Passive | Check rail splits. No pump current. |
+| `dfr0845` | DFRobot DFR0845 | communication | functional | None | 3.3–5 V logic, use 3.3 V with ESP | Keep isolated return separate. 12V output up to 2 W. IN+ / IN- are external input. No hot plug. |
+| `sen0601` | DFRobot SEN0601 | sensor | functional | None | 5–30 V DC | Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
+| `fit0737` | DFRobot FIT0737 | communication | functional | None | USB host | Check A/B on unit. No sensor power or assumed isolation. |
+| `dfr0523` | DFRobot DFR0523 | actuator | functional | None | 5–6 V DC, 1.8 A continuous, 2.5 A peak | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
+| `dfr0457` | DFRobot DFR0457 | actuator | partial | None | 5–36 V VIN, 3.3–10 V control | Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver. |
+| `ina260` | Adafruit INA260 #4226 | sensor | functional | None | 2.7–5.5 V logic | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
+| `sh1106` | Binghe 1.3″ SH1106 128×64 | display | partial | Visual only | Check PCB and pull-ups | Reported VCC-first variant. Visual carrier only. Confirm each header and address. |
+| `loose` | Generic Loose wire end | cable | partial | None | Open | No electrical continuity. Connector illustration only. |
+| `dc12` | Seeed Studio 110061506 | power | partial | None | 12 V DC, 2 A output | DC side only. Verify plug and polarity. Never feed ESP or DFR0523. |
+| `dc595` | GlobTek TR9CB3000LCP-N(R6B) | power | partial | None | 5.95 V DC, 18 W output | DC side only. Verify polarity, voltage, connector and rated wiring. |
+| `dc5` | Generic 5 V source | power | partial | None | 5 V nominal | Planning aid only. No matching standalone adapter claimed. |
+| `float` | Standex-Meder LS03-1A66-PA-500W | sensor | functional | None | Passive reed contact | 1/2 denote the two leads. Check float orientation and contact state. No motor current. |
+| `jumper` | SparkFun / generic 12794 / 12795 / 12796 / Dupont | cable | functional | None | Passive | Signal only. Check gender and continuity. |
+| `sen0454` | DFRobot SEN0454 | sensor | functional | None | 7–18 V DC | Verify dry contacts before logic use. No relay switching modeled. |
+| `tps63070` | SparkFun COM-15208 TPS63070 | power | functional | None | 3–16 V input | Check VOUT selection before connecting a load. EN pulled toward VIN. PG open drain. |
+| `bq25185` | Adafruit bq25185 #6091 | power | functional | None | 5 V USB-C or 5–18 V DCIN | One compatible cell. Verify polarity and charge setting. LOAD up to 4.5 V. Battery not inventoried. |
+| `solar` | Voltaic / Adafruit P126 #5366 | power | partial | None | 6 V nominal, 2 W unregulated | Open circuit about 8.51 V. Verify plug and polarity. No direct GPIO or pump. |
+| `pico` | Pico Technology PicoScope 2205A | measurement | functional | None | USB host | Backup. Two inputs and AWG. Treat shells as common PC ground. No MSO, instrument controls or live capture. |
+| `xvf3800` | Seeed Studio ReSpeaker XMOS XVF3800 with enclosure | audio | partial | None | USB-C power and data | Check enclosure access and firmware. No assumed XIAO, I²S or I²C header. USB-C cable unconfirmed. |
+| `usb3` | SparkFun CAB-14724 | cable | functional | None | Passive cable | Wide USB 3.0 Micro-B. Incompatible with DevKitM-1 Micro-B socket. |
+| `usbExtension` | Delock 83881 / 83883 | cable | functional | None | Passive extension | A male to A female. No separate supply or pin breakout. |
+| `post` | Generic Jumper test point | prototyping | functional | Contacts leg | Passive | One inserted leg. Exposed end is on the same conductor. |
+
+### Types and canvas dimensions
 
 | Type | Model | Box (W × H) | Valid pin IDs |
 |---|---|---|---|
@@ -261,19 +302,22 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `fit0737` | DFRobot FIT0737 | 250 × 144 | `A`, `B`, `USB` |
 | `dfr0523` | DFRobot DFR0523 | 250 × 196 | `D`, `+`, `-`, `M+`, `M-` |
 | `dfr0457` | DFRobot DFR0457 | 250 × 170 | `VIN`, `GND`, `VOUT`, `control` |
-| `ina260` | Adafruit INA260 #4226 | 250 × 222 | `VCC`, `GND`, `SDA`, `SCL`, `VIN+`, `VIN-` |
+| `ina260` | Adafruit INA260 #4226 | 250 × 274 | `VCC`, `GND`, `SDA`, `SCL`, `VIN+`, `VIN-`, `Alert`, `VBus` |
 | `sh1106` | SH1106 OLED | 224 × 212 | `VCC`, `GND`, `SCL`, `SDA` |
 | `loose` | Loose end | 18 × 46 | `test` |
 | `dc12` | Seeed 110061506 | 250 × 118 | `+`, `-` |
-| `dc595` | GlobTek TR9CB3000LCP-N | 250 × 118 | `+`, `-` |
+| `dc595` | GlobTek TR9CB3000LCP-N(R6B) | 250 × 118 | `+`, `-` |
 | `dc5` | 5 V DC source | 250 × 118 | `+`, `-` |
-| `float` | LS03 float switch | 250 × 118 | `1`, `2` |
+| `float` | LS03-1A66-PA-500W | 250 × 118 | `1`, `2` |
 | `jumper` | Jumper cable | 250 × 118 | `1`, `2` |
 | `sen0454` | DFRobot SEN0454 | 250 × 196 | `V+`, `GND`, `COM`, `NO`, `NC` |
-| `tps63070` | SparkFun COM-15208 | 250 × 144 | `IN`, `OUT`, `GND` |
-| `bq25185` | Adafruit #6091 | 250 × 170 | `DCIN`, `BATT`, `LOAD`, `GND` |
+| `tps63070` | SparkFun COM-15208 | 250 × 196 | `IN`, `OUT`, `GND`, `EN`, `PG` |
+| `bq25185` | Adafruit #6091 | 250 × 196 | `DCIN`, `BATT`, `LOAD`, `GND`, `USB` |
 | `solar` | Voltaic P126 | 250 × 118 | `+`, `-` |
-| `pico` | PicoScope 2205A | 250 × 170 | `A`, `B`, `AWG`, `USB` |
+| `pico` | PicoScope 2205A | 250 × 196 | `A`, `B`, `AWG`, `USB`, `GND` |
+| `xvf3800` | ReSpeaker XVF3800 | 250 × 144 | `USB`, `AUX`, `SPK` |
+| `usb3` | USB 3.0 A → Micro-B | 250 × 118 | `A`, `MicroB3` |
+| `usbExtension` | USB-A extension | 250 × 118 | `A`, `socket` |
 | `post` | Jumper test point | 16 × 32 | `leg`, `test` |
 
 ### Pin coordinates and signals
@@ -325,7 +369,7 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `scope` | `GND` | GND | 316.3274021352313, 175.1 | Compensation ground | earth |
 | `probe` | `BNC` | BNC | 4, 24 | To scope channel | — |
 | `probe` | `tip` | tip | 188, 24 | Signal tip | — |
-| `probe` | `clip` | clip | 152, 58 | Ground clip · protective earth | earth |
+| `probe` | `clip` | clip | 152, 58 | Ground clip · check scope reference | probe |
 | `resistor` | `1` | 1 | 21, 4 | Terminal 1 | — |
 | `resistor` | `2` | 2 | 21, 116 | Terminal 2 | — |
 | `usb` | `USB` | USB | 144, 22 | USB power + return (source) | — |
@@ -337,9 +381,9 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dfr0845` | `GND` | GND | 12, 186 | RS485 GND | isolated |
 | `dfr0845` | `A` | A | 12, 212 | 485 A | isolated |
 | `dfr0845` | `B` | B | 12, 238 | 485 B | isolated |
-| `dfr0845` | `IN+` | IN+ | 12, 264 | 12 V IN | — |
-| `dfr0845` | `IN-` | IN- | 12, 290 | Input return | — |
-| `sen0601` | `VCC` | VCC | 12, 56 | Brown · 5–30 V | — |
+| `dfr0845` | `IN+` | IN+ | 12, 264 | 12 V IN | external |
+| `dfr0845` | `IN-` | IN- | 12, 290 | Input return | external |
+| `sen0601` | `VCC` | VCC | 12, 56 | Brown · 5–30 V | sensor |
 | `sen0601` | `GND` | GND | 12, 82 | Black · return | sensor |
 | `sen0601` | `A` | A | 12, 108 | Yellow · 485 A | — |
 | `sen0601` | `B` | B | 12, 134 | Blue · 485 B | — |
@@ -347,20 +391,22 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `fit0737` | `B` | B | 12, 82 | 485 B | — |
 | `fit0737` | `USB` | USB | 12, 108 | Host | — |
 | `dfr0523` | `D` | D | 12, 56 | PPM | — |
-| `dfr0523` | `+` | + | 12, 82 | 5–6 V | — |
+| `dfr0523` | `+` | + | 12, 82 | 5–6 V | pump |
 | `dfr0523` | `-` | - | 12, 108 | Pump return | pump |
 | `dfr0523` | `M+` | M+ | 12, 134 | Motor + | — |
 | `dfr0523` | `M-` | M- | 12, 160 | Motor − | — |
 | `dfr0457` | `VIN` | VIN | 12, 56 | 5–36 V | — |
-| `dfr0457` | `GND` | GND | 12, 82 | Return | — |
+| `dfr0457` | `GND` | GND | 12, 82 | Return | load |
 | `dfr0457` | `VOUT` | VOUT | 12, 108 | Switched load | — |
 | `dfr0457` | `control` | control | 12, 134 | 3.3–10 V | — |
 | `ina260` | `VCC` | VCC | 12, 56 | 2.7–5.5 V | — |
-| `ina260` | `GND` | GND | 12, 82 | Return | — |
+| `ina260` | `GND` | GND | 12, 82 | Return | logic |
 | `ina260` | `SDA` | SDA | 12, 108 | I²C data | — |
 | `ina260` | `SCL` | SCL | 12, 134 | I²C clock | — |
 | `ina260` | `VIN+` | VIN+ | 12, 160 | Source | — |
 | `ina260` | `VIN-` | VIN- | 12, 186 | Load | — |
+| `ina260` | `Alert` | Alert | 12, 212 | Interrupt output | — |
+| `ina260` | `VBus` | VBus | 12, 238 | Bus sense · check VB | — |
 | `sh1106` | `VCC` | VCC | 88, 10 | Verify rating | — |
 | `sh1106` | `GND` | GND | 104, 10 | Return | — |
 | `sh1106` | `SCL` | SCK | 120, 10 | I²C clock | — |
@@ -376,24 +422,35 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `float` | `2` | 2 | 12, 82 | Contact | — |
 | `jumper` | `1` | 1 | 12, 56 | End A | — |
 | `jumper` | `2` | 2 | 12, 82 | End B | — |
-| `sen0454` | `V+` | V+ | 12, 56 | Red · 7–18 V | — |
-| `sen0454` | `GND` | GND | 12, 82 | Black · return | — |
-| `sen0454` | `COM` | COM | 12, 108 | Blue | — |
-| `sen0454` | `NO` | NO | 12, 134 | Green | — |
-| `sen0454` | `NC` | NC | 12, 160 | Yellow | — |
-| `tps63070` | `IN` | IN | 12, 56 | 3–16 V | — |
-| `tps63070` | `OUT` | OUT | 12, 82 | Verify setting | — |
-| `tps63070` | `GND` | GND | 12, 108 | Return | — |
+| `sen0454` | `V+` | V+ | 12, 56 | Red · 7–18 V | leak |
+| `sen0454` | `GND` | GND | 12, 82 | Black · return | leak |
+| `sen0454` | `COM` | COM | 12, 108 | Blue | relay |
+| `sen0454` | `NO` | NO | 12, 134 | Green | relay |
+| `sen0454` | `NC` | NC | 12, 160 | Yellow | relay |
+| `tps63070` | `IN` | VIN | 12, 56 | 3–16 V | — |
+| `tps63070` | `OUT` | VOUT | 12, 82 | Verify setting | — |
+| `tps63070` | `GND` | GND | 12, 108 | Return | converter |
+| `tps63070` | `EN` | EN | 12, 134 | Enable · VIN pull-up | — |
+| `tps63070` | `PG` | PG | 12, 160 | Power good · open drain | — |
 | `bq25185` | `DCIN` | DCIN | 12, 56 | 5–18 V | — |
 | `bq25185` | `BATT` | BATT | 12, 82 | Cell port | — |
 | `bq25185` | `LOAD` | LOAD | 12, 108 | Variable output | — |
-| `bq25185` | `GND` | GND | 12, 134 | Return | — |
+| `bq25185` | `GND` | GND | 12, 134 | Return | charger |
+| `bq25185` | `USB` | USB | 12, 160 | USB-C · 5 V | — |
 | `solar` | `+` | + | 12, 56 | Unregulated | — |
-| `solar` | `-` | - | 12, 82 | Return | — |
+| `solar` | `-` | - | 12, 82 | Return | solar |
 | `pico` | `A` | A | 12, 56 | Analog input | — |
 | `pico` | `B` | B | 12, 82 | Analog input | — |
 | `pico` | `AWG` | AWG | 12, 108 | Generator | — |
 | `pico` | `USB` | USB | 12, 134 | Host | — |
+| `pico` | `GND` | GND | 12, 160 | BNC shells | pc |
+| `xvf3800` | `USB` | USB | 12, 56 | USB-C · data + power | — |
+| `xvf3800` | `AUX` | AUX | 12, 82 | 3.5 mm audio out | — |
+| `xvf3800` | `SPK` | SPK | 12, 108 | JST speaker output | — |
+| `usb3` | `A` | A | 12, 56 | USB-A plug | — |
+| `usb3` | `MicroB3` | MicroB3 | 12, 82 | Wide Micro-B | — |
+| `usbExtension` | `A` | A | 12, 56 | USB-A plug | — |
+| `usbExtension` | `socket` | socket | 12, 82 | USB-A socket | — |
 | `post` | `leg` | leg | 8, 28 | Inserted male end | — |
 | `post` | `test` | test | 8, 4 | Exposed jumper end | — |
 
@@ -496,6 +553,9 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 - `bq25185` — Functional ports only. Verify cell compatibility and connector polarity.
 - `solar` — Verify plug and open-circuit voltage. No direct GPIO connection.
 - `pico` — Verify common PC ground. Logical ports only.
+- `xvf3800` — Check revision, firmware and accessible ports.
+- `usb3` — Wide USB 3.0 Micro-B only.
+- `usbExtension` — Verify cable type and rating.
 
 <!-- catalog:end -->
 
@@ -682,6 +742,14 @@ The analyzer can flag misaligned mounts, occupied holes, missing required nets, 
 ### Optional hardware cross-checks
 
 No external reference is needed to construct the JSON. For real assembly, compare the actual equipment with the [Espressif pinout](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html), [mechanical dimensions](https://dl.espressif.com/dl/schematics/PCB_ESP32-C3-DEVKITM-1_V1_20200915AA.pdf#page=6), [BB830 datasheet](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf), [RIGOL DHO800 user guide](https://au.rigol.com/Images/DHO800_UserGuide_EN_tcm7-5920.pdf) and [PeakTech 4390 manual](https://www.peaktech.de/media/fd/42/8d/1688116234/PeakTech_4390_06-2023_PL.pdf). Follow the instrument manufacturers’ safety limits and verify the actual probe ratings.
+
+## Composing equipment diagrams
+
+Discover `equipment` on `GET /api/info` for the count, categories, support levels, inventory summary and type IDs. Look up `devices[type]` on `GET /api/catalog`. Use the exact `pins[].id` for a terminal, including a whole connector like USB. The label may differ. Only `mountPins` have electrical breadboard geometry. `capabilities.geometry` describes artwork and `panel.controls` names interactive controls. Never put these catalog properties on a diagram device.
+
+Start with separate device IDs, even for identical units. For three SEN0601 instances use IDs like `soil1`, `soil2`, `soil3`. Resolve Modbus addresses individually before sharing a bus. Distinct instance IDs do not change a sensor address. Add a single power source per intended rail, trace the return explicitly and keep isolation barriers intact. DC adapter + and − represent logical outputs, never a guess at center polarity. Never assume a cable or battery is available just because the port exists.
+
+For the backup `pico`, use A or B with a probe BNC. GND represents common shell reference. AWG is an output. Neither input is modeled as a differential channel. The primary RIGOL and PeakTech are shown together in Example 4. Use diagram steps with text instructions for equipment lacking interactive controls. All examples below are proposals or illustrations, never records of an actual connection.
 
 ## Complete importable examples
 
@@ -1802,6 +1870,96 @@ This is an illustrative placement. The OLED generates its normal module verifica
   "wires": [
     {"id":"clock","kind":"circuit","from":"oled:SCL","to":"free:test","color":"#f59e0b","via":[[891,370],[819,340]],"evidence":"observed"}
   ],
+  "steps": []
+}
+```
+
+### Example 8 · Isolated soil sensor · UART1
+
+The reference assignment uses J3.13 GPIO18 TX to R and J3.14 GPIO19 RX from T. These pins also have native USB functions. Check the firmware configuration. The single sensor here uses the isolated output as a design option. Leave external IN+ and IN- open. No automatic supply switching is implied.
+
+```json
+{
+  "version": 1,
+  "kind": "walkthrough",
+  "title": {"en": "Isolated soil sensor · UART1", "ru": "Изолированный датчик почвы · UART1"},
+  "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
+  "power": "off",
+  "warnings": [{"en": "All power removed. Check 3.3 V UART logic, A/B, isolation and the 12 V / 2 W budget before use. No hot plug.", "ru": "Обесточьте схему. Сверьте логику UART 3,3 В, A/B, развязку и предел 12 В / 2 Вт. Не подключайте под напряжением."}],
+  "devices": [
+    {"id": "board", "type": "bb830", "x": 0, "y": 360},
+    {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
+    {"id": "iso", "type": "dfr0845", "x": 440, "y": -40},
+    {"id": "soil1", "type": "sen0601", "x": 875, "y": 50}
+  ],
+  "wires": [
+    {"id": "tx", "kind": "circuit", "from": "board:j3", "to": "iso:R", "color": "#46afcf", "via": [[64, 740], [344, 740], [344, 42]]},
+    {"id": "rx", "kind": "circuit", "from": "iso:T", "to": "board:j2", "color": "#ba88ed", "via": [[328, 16], [328, 756], [48, 756]]},
+    {"id": "logic", "kind": "circuit", "from": "board:a14", "to": "iso:+", "color": "#da4652", "via": [[240, 94]]},
+    {"id": "return", "kind": "circuit", "from": "board:a15", "to": "iso:-", "color": "#161c27", "via": [[256, 68]]},
+    {"id": "isolated", "kind": "circuit", "from": "iso:12V", "to": "soil1:VCC", "color": "#d0554d", "via": [[420, 120], [420, -104], [760, -104], [760, 106]]},
+    {"id": "field", "kind": "circuit", "from": "iso:GND", "to": "soil1:GND", "color": "#222d41", "via": [[405, 146], [405, -122], [780, -122], [780, 132]]},
+    {"id": "busA", "kind": "circuit", "from": "iso:A", "to": "soil1:A", "color": "#e3bc45", "via": [[405, 172], [405, 302], [764, 302], [764, 158]]},
+    {"id": "busB", "kind": "circuit", "from": "iso:B", "to": "soil1:B", "color": "#347dca", "via": [[420, 198], [420, 288], [748, 288], [748, 184]]}
+  ],
+  "requiredNets": [["esp:J3.13", "iso:R"], ["esp:J3.14", "iso:T"], ["esp:J1.2", "iso:+"], ["esp:J1.1", "iso:-"]],
+  "steps": []
+}
+```
+
+### Example 9 · DFR0523 control review · unpowered
+
+GPIO5 is J3.10. The D line and signal reference below describe a proposed interface only. The driver + and both motor terminals are open. M+ denotes the motor positive function. Inspect the marking on the actual driver. The documented 500 Hz and 2500 µs maximum pulse do not fit one period. No timing command is implied.
+
+```json
+{
+  "version": 1,
+  "kind": "walkthrough",
+  "title": {"en": "DFR0523 control review · unpowered", "ru": "Проверка управления DFR0523 без питания"},
+  "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
+  "power": "off",
+  "warnings": [{"en": "Do not energize. Confirm logic thresholds, idle and reset behavior before attaching the driver. No pump current through BB830 or jumpers.", "ru": "Не подавайте питание. До подключения драйвера проверьте пороги, сигнал в покое и при сбросе. Не пропускайте ток насоса через BB830 или перемычки."}],
+  "devices": [
+    {"id": "board", "type": "bb830", "x": 0, "y": 360},
+    {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
+    {"id": "R1", "type": "resistor", "x": 387, "y": 522, "rotation": 270, "mount": "board", "ohms": 10000},
+    {"id": "pump", "type": "dfr0523", "x": 635, "y": 770}
+  ],
+  "wires": [
+    {"id": "pull", "kind": "circuit", "from": "board:j6", "to": "board:j21", "color": "#45bc8c", "via": [[112, 720], [352, 720]]},
+    {"id": "low", "kind": "circuit", "from": "board:j9", "to": "board:j28", "color": "#161c27", "via": [[160, 736], [464, 736]]},
+    {"id": "ppm", "kind": "circuit", "from": "board:g21", "to": "pump:D", "color": "#d39738", "via": [[352, 498], [554, 498], [554, 826]]},
+    {"id": "ref", "kind": "circuit", "from": "board:g28", "to": "pump:-", "color": "#161c27", "via": [[464, 548], [530, 548], [530, 878]]}
+  ],
+  "requiredNets": [["esp:J3.10", "pump:D"], ["esp:J3.10", "R1:1"], ["esp:J3.12", "R1:2"], ["esp:J3.12", "pump:-"]],
+  "steps": []
+}
+```
+
+### Example 10 · OLED on a BB830 · GPIO3 and GPIO2
+
+J1.5 GPIO3 is SDA and J1.4 GPIO2 is SCL. Leave GPIO5 for the pump. The module marking SCK uses pin ID SCL. All four conductors are explicit, independent of the visual carrier.
+
+```json
+{
+  "version": 1,
+  "kind": "walkthrough",
+  "title": {"en": "OLED on a BB830 · GPIO3 and GPIO2", "ru": "OLED на BB830 · GPIO3 и GPIO2"},
+  "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
+  "power": "off",
+  "warnings": [{"en": "Keep power off. Confirm VCC order, 3.3 V compatibility, pull-ups and GPIO2 boot strap behavior.", "ru": "Не подавайте питание. Проверьте порядок выводов, совместимость с 3,3 В, подтяжки и влияние GPIO2 на загрузку."}],
+  "devices": [
+    {"id": "board", "type": "bb830", "x": 0, "y": 360},
+    {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
+    {"id": "oled", "type": "sh1106", "x": 730, "y": 412, "carrier": "board"}
+  ],
+  "wires": [
+    {"id": "vcc", "kind": "circuit", "from": "board:a14", "to": "oled:VCC", "color": "#dc4352", "via": [[240, 304], [818, 304]]},
+    {"id": "gnd", "kind": "circuit", "from": "board:a15", "to": "oled:GND", "color": "#24334a", "via": [[256, 322], [834, 322]]},
+    {"id": "clock", "kind": "circuit", "from": "board:a12", "to": "oled:SCL", "color": "#e49524", "via": [[208, 286], [850, 286]]},
+    {"id": "data", "kind": "circuit", "from": "board:a11", "to": "oled:SDA", "color": "#43ae85", "via": [[192, 268], [866, 268]]}
+  ],
+  "requiredNets": [["esp:J1.5", "oled:SDA"], ["esp:J1.4", "oled:SCL"], ["esp:J1.2", "oled:VCC"], ["esp:J1.1", "oled:GND"]],
   "steps": []
 }
 ```

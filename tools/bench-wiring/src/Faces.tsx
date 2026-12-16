@@ -1,3 +1,5 @@
+import { EquipmentArt } from "./EquipmentArt";
+import { equipment } from "./equipment.ts";
 import { local, ui, technical, num } from "./i18n.ts";
 import type { Pin } from "./catalog.ts";
 import { model, type Device } from "./model.ts";
@@ -361,14 +363,36 @@ export function Face({
       return (
         <>
           {box("#30475d")}
-          <text x="14" y="25" fill="#ffca78" fontSize="13">
-            ⚠ {ui("VERIFY LABELS")}
+          <text x="12" y="22" fill="#ffcf83" fontWeight="bold" fontSize="12">
+            ⚠{" "}
+            {ui(
+              equipment[d.type]?.level === "functional"
+                ? "Schematic"
+                : "Verify layout",
+            )}
           </text>
-          {pins.map((p) => (
-            <text key={p.id} x="28" y={p.y + 5} fontSize="14">
-              {p.label} · {technical(p.signal)}
-            </text>
-          ))}
+          {d.type !== "unknown" && (
+            <g
+              transform={`translate(162 ${(h - 80) / 2})`}
+              pointerEvents="none"
+            >
+              <EquipmentArt type={d.type} />
+            </g>
+          )}
+          {pins.map((p) => {
+            const signal = technical(p.signal);
+            return (
+              <g key={p.id}>
+                <text x="25" y={p.y} fontWeight="bold" fontSize="14">
+                  {p.label}
+                </text>
+                <text x="25" y={p.y + 11} fontSize="10" fill="#d2e3f2">
+                  {signal.length > 25 ? signal.slice(0, 24) + "…" : signal}
+                  <title>{signal}</title>
+                </text>
+              </g>
+            );
+          })}
         </>
       );
   }

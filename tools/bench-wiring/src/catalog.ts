@@ -150,8 +150,8 @@ export const catalog: Record<string, Model> = {
     pins: [
       p("BNC", 4, 24, "To scope channel"),
       p("tip", 188, 24, "Signal tip"),
-      p("clip", 152, 58, "Ground clip · protective earth", "clip", {
-        domain: "earth",
+      p("clip", 152, 58, "Ground clip · check scope reference", "clip", {
+        domain: "probe",
         volts: 0,
       }),
     ],
@@ -213,8 +213,8 @@ moduleDef(
     ["GND", "RS485 GND", 0, "isolated"],
     ["A", "485 A", undefined, "isolated"],
     ["B", "485 B", undefined, "isolated"],
-    ["IN+", "12 V IN", 12],
-    ["IN-", "Input return", 0],
+    ["IN+", "12 V IN", 12, "external"],
+    ["IN-", "Input return", 0, "external"],
   ],
   df("dfr0845"),
 );
@@ -222,7 +222,7 @@ moduleDef(
   "sen0601",
   "DFRobot SEN0601",
   [
-    ["VCC", "Brown · 5–30 V"],
+    ["VCC", "Brown · 5–30 V", undefined, "sensor"],
     ["GND", "Black · return", 0, "sensor"],
     ["A", "Yellow · 485 A"],
     ["B", "Blue · 485 B"],
@@ -244,7 +244,7 @@ moduleDef(
   "DFRobot DFR0523",
   [
     ["D", "PPM"],
-    ["+", "5–6 V"],
+    ["+", "5–6 V", undefined, "pump"],
     ["-", "Pump return", 0, "pump"],
     ["M+", "Motor +"],
     ["M-", "Motor −"],
@@ -257,7 +257,7 @@ moduleDef(
   "DFRobot DFR0457",
   [
     ["VIN", "5–36 V"],
-    ["GND", "Return", 0],
+    ["GND", "Return", 0, "load"],
     ["VOUT", "Switched load"],
     ["control", "3.3–10 V"],
   ],
@@ -268,11 +268,13 @@ moduleDef(
   "Adafruit INA260 #4226",
   [
     ["VCC", "2.7–5.5 V"],
-    ["GND", "Return", 0],
+    ["GND", "Return", 0, "logic"],
     ["SDA", "I²C data"],
     ["SCL", "I²C clock"],
     ["VIN+", "Source"],
     ["VIN-", "Load"],
+    ["Alert", "Interrupt output"],
+    ["VBus", "Bus sense · check VB"],
   ],
   "https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts",
 );
@@ -299,7 +301,7 @@ catalog.loose = {
 
 for (const [key, name, v] of [
   ["dc12", "Seeed 110061506", 12],
-  ["dc595", "GlobTek TR9CB3000LCP-N", 5.95],
+  ["dc595", "GlobTek TR9CB3000LCP-N(R6B)", 5.95],
   ["dc5", "5 V DC source", 5],
 ] as const)
   moduleDef(
@@ -314,12 +316,12 @@ for (const [key, name, v] of [
   );
 moduleDef(
   "float",
-  "LS03 float switch",
+  "LS03-1A66-PA-500W",
   [
     ["1", "Contact"],
     ["2", "Contact"],
   ],
-  undefined,
+  "https://www.digikey.com/en/products/detail/standex-meder-electronics/LS03-1A66-PA-500W/385416",
   "Verify contact state and orientation.",
 );
 moduleDef(
@@ -337,11 +339,11 @@ moduleDef(
   "sen0454",
   "DFRobot SEN0454",
   [
-    ["V+", "Red · 7–18 V"],
-    ["GND", "Black · return", 0],
-    ["COM", "Blue"],
-    ["NO", "Green"],
-    ["NC", "Yellow"],
+    ["V+", "Red · 7–18 V", undefined, "leak"],
+    ["GND", "Black · return", 0, "leak"],
+    ["COM", "Blue", undefined, "relay"],
+    ["NO", "Green", undefined, "relay"],
+    ["NC", "Yellow", undefined, "relay"],
   ],
   "https://www.dfrobot.com/product-2316.html",
   "Verify relay isolation before wiring.",
@@ -352,9 +354,11 @@ moduleDef(
   [
     ["IN", "3–16 V"],
     ["OUT", "Verify setting"],
-    ["GND", "Return", 0],
+    ["GND", "Return", 0, "converter"],
+    ["EN", "Enable · VIN pull-up"],
+    ["PG", "Power good · open drain"],
   ],
-  "https://www.sparkfun.com/sparkfun-buck-boost-converter.html",
+  "https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all",
   "Verify terminals and measure output before connecting a load.",
 );
 moduleDef(
@@ -364,9 +368,10 @@ moduleDef(
     ["DCIN", "5–18 V"],
     ["BATT", "Cell port"],
     ["LOAD", "Variable output"],
-    ["GND", "Return", 0],
+    ["GND", "Return", 0, "charger"],
+    ["USB", "USB-C · 5 V", 5],
   ],
-  "https://www.adafruit.com/product/6091",
+  "https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts",
   "Functional ports only. Verify cell compatibility and connector polarity.",
 );
 moduleDef(
@@ -374,7 +379,7 @@ moduleDef(
   "Voltaic P126",
   [
     ["+", "Unregulated"],
-    ["-", "Return", 0],
+    ["-", "Return", 0, "solar"],
   ],
   "https://www.adafruit.com/product/5366",
   "Verify plug and open-circuit voltage. No direct GPIO connection.",
@@ -387,10 +392,50 @@ moduleDef(
     ["B", "Analog input"],
     ["AWG", "Generator"],
     ["USB", "Host"],
+    ["GND", "BNC shells", 0, "pc"],
   ],
   "https://www.picotech.com/oscilloscope/2000/picoscope-2205a",
   "Verify common PC ground. Logical ports only.",
 );
+catalog.dc12.url =
+  "https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html";
+catalog.dc595.url =
+  "https://www.digikey.ro/ro/products/detail/globtek-inc/TR9CB3000LCP-N-R6B/8598020";
+catalog.tps63070.pins[0].label = "VIN";
+catalog.tps63070.pins[1].label = "VOUT";
+moduleDef(
+  "xvf3800",
+  "ReSpeaker XVF3800",
+  [
+    ["USB", "USB-C · data + power"],
+    ["AUX", "3.5 mm audio out"],
+    ["SPK", "JST speaker output"],
+  ],
+  "https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/",
+  "Check revision, firmware and accessible ports.",
+);
+moduleDef(
+  "usb3",
+  "USB 3.0 A → Micro-B",
+  [
+    ["A", "USB-A plug"],
+    ["MicroB3", "Wide Micro-B"],
+  ],
+  "https://www.sparkfun.com/usb-3-0-micro-b-cable-1m.html",
+  "Wide USB 3.0 Micro-B only.",
+);
+moduleDef(
+  "usbExtension",
+  "USB-A extension",
+  [
+    ["A", "USB-A plug"],
+    ["socket", "USB-A socket"],
+  ],
+  undefined,
+  "Verify cable type and rating.",
+);
+for (const type of ["usb3", "usbExtension"])
+  for (const pin of catalog[type].pins) pin.group = "cable";
 catalog.post = {
   name: "Jumper test point",
   w: 16,

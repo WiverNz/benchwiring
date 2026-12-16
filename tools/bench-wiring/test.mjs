@@ -510,3 +510,79 @@ test("Bent resistor legs follow exact holes while the OLED rides on the board wi
     checked({ ...data, devices: [board, { ...oled, mount: "bb" }] }),
   );
 });
+
+import { devices as equipmentCatalog, discovery } from "./schema.mjs";
+test("Every catalog contact is addressable in snapshots and procedures", () => {
+  assert.equal(discovery.count, Object.keys(catalog).length);
+  assert.equal(discovery.coverage.inventoryRows, 37);
+  assert.equal(discovery.coverage.representedRows, 32);
+  for (const [type, entry] of Object.entries(equipmentCatalog)) {
+    assert.ok(
+      entry.model &&
+        entry.manufacturer &&
+        entry.level &&
+        entry.capabilities.rotation.length === 4,
+    );
+    assert.equal(new Set(entry.pins.map((p) => p.id)).size, entry.pins.length);
+    const data = {
+      ...emptyState(),
+      devices: [
+        { type, id: "dut", rotation: 90, x: 5, y: -1 },
+        { type: "probe", id: "P", x: 20, y: 10 },
+      ],
+      wires: entry.pins.map((p, i) => ({
+        id: "check" + i,
+        kind: "lead",
+        from: "P:tip",
+        to: "dut:" + p.id,
+        color: "#e08a47",
+      })),
+    };
+    assert.deepEqual(
+      importFile(JSON.parse(JSON.stringify(checked(data)))),
+      data,
+    );
+    const points = coords(data.devices);
+    for (const w of data.wires)
+      assert.ok(points.get(w.to)?.every(Number.isFinite));
+    const step = { ...d.steps[0], leads: ["check0"] };
+    delete step.meter;
+    delete step.mode;
+    delete step.actions;
+    delete step.preview;
+    delete step.layout;
+    checked({ ...data, kind: "walkthrough", steps: [step] });
+  }
+});
+test("Supply compatibility, isolated bus, connector mismatch and repeated sensors", () => {
+  const data = {
+    ...emptyState(),
+    kind: "temporary",
+    devices: [
+      "dc12",
+      "dfr0523",
+      "usb3",
+      "esp",
+      "dfr0845",
+      "pico",
+      "sen0601",
+      "sen0601",
+      "sen0601",
+    ].map((type, i) => ({ id: "d" + i, type, x: i * 300, y: 0 })),
+    wires: [
+      ["d0:+", "d1:+"],
+      ["d2:MicroB3", "d3:USB"],
+      ["d4:GND", "d5:GND"],
+    ].map(([from, to], i) => ({
+      from,
+      to,
+      kind: "circuit",
+      id: "w" + i,
+      color: "#afefdb",
+    })),
+  };
+  const warnings = analyze(checked(data)).warnings.join();
+  assert.match(warnings, /DFR0523 requires/);
+  assert.match(warnings, /does not fit/);
+  assert.match(warnings, /bypasses RS485/);
+});

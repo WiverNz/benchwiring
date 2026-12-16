@@ -24,6 +24,8 @@ Before writing wiring or measurement instructions, read [the current bench state
 
 ## Local API for agents
 
+See [hardware coverage](docs/HARDWARE_COVERAGE.md) for inventoried models, support levels and exclusions. Discover types and limitations through `GET /api/info` → `equipment` and `GET /api/catalog` → `devices`. Run `node authoring-guide.mjs --write` in `tools/bench-wiring` after reviewing catalog or inventory changes.
+
 Choose English, Русский, Deutsch or Español in the header. The choice stays in this browser. In **Edit wiring → Translations**, select a field to edit or add a language. A missing translation falls back to English, then the original text. Legacy strings remain readable. Use `GET /api/catalog?lang=ru` for translated descriptions. PATCH merges supplied language entries. Use GET and the latest revision before replacing arrays or submitting a full PUT.
 
 For ad-hoc hardware connections or measurements, discover [the local API](http://localhost:8765/api/info), fetch its schema and catalog, then POST the complete native JSON to `/api/diagrams`. Return the response’s `browserUrl`. Update an existing preview via PUT or PATCH with its revision in If-Match. Previews expire after 168 hours from creation. For project documentation, reusable procedures or explicit permanent saves, update `tools/bench-wiring/diagrams/<slug>.json` and link to `http://localhost:8765/diagrams/<slug>`. Reuse existing diagrams.

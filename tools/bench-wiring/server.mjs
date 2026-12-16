@@ -5,7 +5,7 @@ import http from "node:http";
 import { readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { validate } from "./src/model.ts";
-import { schema, devices, checked } from "./schema.mjs";
+import { schema, devices, checked, discovery } from "./schema.mjs";
 import {
   previews,
   ttl,
@@ -89,6 +89,7 @@ function info(base) {
     },
     schemaUrl: base + "/api/schema",
     catalogUrl: base + "/api/catalog",
+    equipment: discovery,
     authoringGuideUrl: base + "/api/docs/json-authoring-guide",
     browserUrlTemplate: base + "/preview/{id}",
     temporaryTtlHours: ttl / 3600000,
@@ -257,6 +258,7 @@ http
       if (path === "/api/catalog")
         return send(200, {
           devices: localizedCatalog(req.url),
+          equipment: discovery,
           endpoint: "deviceId:pinId",
           connectors:
             "Connector IDs are pins[].id. Physical controls use panel.controls keys.",
