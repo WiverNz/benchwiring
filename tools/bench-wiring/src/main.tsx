@@ -1,3 +1,4 @@
+import { movedRoute, type Drop, type Side } from "./wireMove";
 import { reviewLayout } from "./photo.ts";
 import { Library, PartProperties } from "./Library";
 import {
@@ -17,6 +18,7 @@ import {
   local,
   ui,
   technical,
+  evidenceText,
   num,
   type Language,
   translate,
@@ -595,30 +597,72 @@ function App() {
         .querySelector(wire ? ".wireEditAnchor" : ".deviceEdit")
         ?.scrollIntoView({ block: "start" });
   }, [guide, wire?.id, device?.id]);
-  function detachEnd(side: "from" | "to") {
-    if (!wire || editing) return;
-    const [x, y] = coords(d.devices).get(wire[side])!;
-    const id = nextId("end");
-    const loose: Device = {
-      id,
-      type: "loose",
-      connector: "unknown",
-      x: x + 23,
-      y: y + 27,
+  function moveEndpoint(w: Wire, side: Side, { key, point, problem }: Drop) {
+    if (problem || key === w.from || key === w.to || (!key && editing)) return;
+    const points = coords(d.devices);
+    const previous = d.devices.find(
+      (x) => x.type === "loose" && w[side] === x.id + ":test",
+    );
+    const disposable =
+      previous &&
+      !editing &&
+      !d.steps.length &&
+      !d.requiredNets?.some((pair) => pair.includes(w[side])) &&
+      !d.wires.some(
+        (other) =>
+          other.id !== w.id && [other.from, other.to].includes(w[side]),
+      );
+    let devices = disposable
+      ? d.devices.filter((x) => x !== previous)
+      : d.devices;
+    if (!key) {
+      const loose = freeConnector(
+        point,
+        points.get(w[side === "from" ? "to" : "from"])!,
+      );
+      if (disposable) {
+        loose.id = previous.id;
+        loose.connector = previous.connector;
+      }
+      devices = [...devices, { ...(disposable ? previous : {}), ...loose }];
+      key = loose.id + ":test";
+    }
+    const changed = {
+      ...rewire(w, side, key),
+      via: movedRoute(w, side, point, points),
     };
-    edit({
-      devices: [...d.devices, loose],
-      wires: d.wires.map((w) =>
-        w === wire ? { ...w, [side]: id + ":test", evidence: "inferred" } : w,
-      ),
-    });
-  }
-  function reconnectWire(side: "from" | "to", key: string) {
-    if (!wire || wire.from === key || wire.to === key) return;
-    edit({
-      wires: d.wires.map((w) => (w === wire ? rewire(w, side, key) : w)),
-    });
+    const updated = d.wires.map((a) => (a.id === w.id ? changed : a));
+    if (!editing && d.steps.length) {
+      // A shared endpoint edit also invalidates step confirmations where
+      // that endpoint is inherited. Leave unrelated steps and wires alone.
+      const steps = d.steps.map((s) => {
+        if (!s.layout?.wires) return s;
+        return {
+          ...s,
+          layout: {
+            ...s.layout,
+            wires: s.layout.wires.map((a) =>
+              a.id === w.id && !a[side] && a.placementConfirmed
+                ? { ...a, placementConfirmed: null }
+                : a,
+            ),
+          },
+        };
+      });
+      edit({ devices, wires: updated, steps });
+    } else edit({ devices, wires: updated });
+    select(["wire", w.id]);
     end(null);
+    setTool("select");
+  }
+  function detachEnd(side: Side) {
+    if (!wire) return;
+    const [x, y] = coords(d.devices).get(wire[side])!;
+    moveEndpoint(wire, side, { point: [x + 23, y + 27] });
+  }
+  function reconnectWire(side: Side, key: string) {
+    if (wire)
+      moveEndpoint(wire, side, { key, point: coords(d.devices).get(key)! });
   }
   function connect(to: string, free?: Device) {
     const w: Wire = {
@@ -637,10 +681,9 @@ function App() {
     choose(["", ""]);
     select(["wire", w.id]);
   }
-  function floatAt([x, y]: number[]) {
-    if (!pin || editing) return;
+  function freeConnector([x, y]: number[], [a, b]: number[]): Device {
     const p = catalog.loose.pins[0];
-    const [a, b] = coords(d.devices).get(target)!;
+
     const rotation =
       Math.abs(a - x) > Math.abs(b - y) ? (x > a ? 270 : 90) : y > b ? 0 : 180;
     const [u, v] = position(
@@ -655,9 +698,19 @@ function App() {
       x: Math.round(x - u),
       y: Math.round(y - v),
     };
+    return part;
+  }
+  function floatAt(point: number[]) {
+    if (!pin || editing) return;
+    const part = freeConnector(point, coords(d.devices).get(target)!);
     connect(part.id + ":test", part);
   }
   function pick(t: string, k: string) {
+    if (t === "endpoint") {
+      end(null);
+      select(["wire", k]);
+      return;
+    }
     if (!guide && t === "pin" && analysis.mounts.has(k)) return;
     end(null);
     if (!guide && wire && reconnect && t === "pin") {
@@ -909,9 +962,12 @@ function App() {
         onClick={() => pick("wire", w.id)}
       >
         <i style={{ background: w.color }} />
+        {w.placementConfirmed && (
+          <span className="personal">◆ {ui("Verified by me")}</span>
+        )}
         {(w.evidence || stateView || looseEnd(d, w)) && (
           <span className="evidence">
-            {ui(w.evidence || "unverified")}
+            {evidenceText(w.evidence || "unverified")}
             {looseEnd(d, w) ? " · " + ui("Loose end") : ""}
           </span>
         )}
@@ -1257,6 +1313,16 @@ function App() {
                 <Cable />
                 {ui("Add wire")}
               </button>
+              <button
+                className={tool === "endpoint" ? "activeTool" : ""}
+                onClick={() => {
+                  startTool("endpoint");
+                  if (wire) select(["wire", wire.id]);
+                }}
+              >
+                <MousePointer2 />
+                {ui("Move endpoint")}
+              </button>
               {tool === "wire" && (
                 <>
                   <input
@@ -1375,6 +1441,8 @@ function App() {
                   ) : (
                     ui("Pick the first contact")
                   )
+                ) : tool === "endpoint" ? (
+                  ui("Drag a wire end to a contact")
                 ) : tool !== "select" ? (
                   ui("Click to place {0}", ui(catalog[tool].name))
                 ) : (
@@ -1399,6 +1467,9 @@ function App() {
               <Library choose={startTool} close={() => setLibrary(false)} />
             )}
             <Canvas
+              moveEndpoint={moveEndpoint}
+              reconnect={!!reconnect}
+              canDetach={!editing}
               fitId={fitId}
               tool={guide ? "select" : tool}
               color={color}
@@ -1444,7 +1515,7 @@ function App() {
                     " / " +
                     ui("unverified") +
                     " · ✓ " +
-                    ui("verified")
+                    evidenceText("verified")
                   : ui(
                       "Drag background to pan · Scroll to zoom · Select a pin to trace",
                     )}
@@ -2016,6 +2087,48 @@ function App() {
                       </select>
                     </label>
                   )}
+                  <Endpoints
+                    d={d}
+                    wires={wires}
+                    wire={wire}
+                    change={reconnectWire}
+                    pick={end}
+                  />
+                  <button
+                    className={wire.placementConfirmed ? "personal" : ""}
+                    aria-pressed={!!wire.placementConfirmed}
+                    onClick={() =>
+                      edit({
+                        wires: d.wires.map((w) =>
+                          w === wire
+                            ? {
+                                ...w,
+                                placementConfirmed: wire.placementConfirmed
+                                  ? undefined
+                                  : true,
+                              }
+                            : w,
+                        ),
+                      })
+                    }
+                  >
+                    <span aria-hidden="true">◆</span>{" "}
+                    {ui(
+                      wire.placementConfirmed
+                        ? "Remove my confirmation"
+                        : "Verified by me",
+                    )}
+                  </button>
+                  {wire.placementConfirmed && (
+                    <strong className="personal">
+                      ◆ {ui("Verified by me")}
+                    </strong>
+                  )}
+                  <small>
+                    {ui(
+                      "Physical placement only. Continuity requires a separate test.",
+                    )}
+                  </small>
                   <EvidenceField
                     state={stateView}
                     value={wire.evidence}
@@ -2079,13 +2192,6 @@ function App() {
                       )}
                     </div>
                   )}
-                  <Endpoints
-                    d={d}
-                    wires={wires}
-                    wire={wire}
-                    change={reconnectWire}
-                    pick={end}
-                  />
                   <button
                     onClick={() =>
                       edit({

@@ -1,5 +1,15 @@
 // English keys followed by Russian, German and Spanish. Physical panel markings stay verbatim.
 export const messages:Record<string,[string,string,string]>={
+  "Release to detach": ["Отпустите, чтобы отсоединить", "Zum Lösen loslassen", "Suelta para desconectar"],
+  "Release to insert": ["Отпустите, чтобы вставить", "Zum Einstecken loslassen", "Suelta para insertar"],
+  "Drop on a contact": ["Перетащите на контакт", "Auf Kontakt ablegen", "Suelta sobre un contacto"],
+  "Covered hole": ["Отверстие перекрыто", "Steckloch verdeckt", "Orificio cubierto"],
+  "Occupied contact": ["Контакт занят", "Kontakt belegt", "Contacto ocupado"],
+  "Drag a wire end to a contact": ["Перетащите конец провода на контакт", "Drahtende auf einen Kontakt ziehen", "Arrastra el extremo a un contacto"],
+  "Move endpoint": ["Переместить конец провода", "Drahtende verschieben", "Mover extremo"],
+  "Physical placement only. Continuity requires a separate test.": ["Только физическое подключение. Для подтверждения контакта нужна отдельная прозвонка.", "Nur die Platzierung. Durchgang separat messen.", "Solo confirma la colocación física. Comprueba la continuidad por separado."],
+  "Remove my confirmation": ["Снять моё подтверждение", "Meine Bestätigung entfernen", "Quitar mi confirmación"],
+  "Verified by me": ["Проверено мной", "Von mir geprüft", "Verificado por mí"],
   "Hole under ESP32":["Отверстие закрыто ESP32","Loch unter dem ESP32","Orificio cubierto por ESP32"],
   "Use an exposed breadboard hole":["Выберите открытое отверстие платы","Freies Steckloch wählen","Usa un orificio accesible"],
   "A lead hole is over ten pitches from the body center.":["Отверстие вывода дальше десяти шагов от центра корпуса.","Anschluss über zehn Rasterabstände von der Körpermitte entfernt.","El orificio está a más de diez pasos del centro del cuerpo."],

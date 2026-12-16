@@ -701,3 +701,63 @@ test("Manual mounts and jumpers reserve holes before establishing continuity", (
     "unverified",
   );
 });
+
+import { dropTarget, movedRoute } from "./src/wireMove.ts";
+test("Exact endpoint snaps respect occupancy and keep physical confirmation out of continuity", () => {
+  const board = { type: "bb830", id: "board", x: 0, y: 0, rotation: 90 };
+  const w = {
+    id: "green",
+    kind: "circuit",
+    from: "board:j6",
+    to: "board:j21",
+    color: "#16a34a",
+    placementConfirmed: true,
+    evidence: "observed",
+  };
+  const other = { ...w, id: "blue", from: "board:j9", to: "board:f22" };
+  const data = checked({
+    ...d,
+    devices: [board],
+    wires: [w, other],
+    steps: [],
+    requiredNets: [],
+  });
+  const analysis = analyze(data),
+    points = coords(data.devices);
+  const resolve = (k) =>
+    dropTarget(
+      points.get(k),
+      points,
+      data,
+      data.wires,
+      w,
+      "to",
+      analysis,
+      true,
+    );
+  assert.equal(resolve("board:j22").key, "board:j22");
+  assert.equal(resolve("board:j22").problem, undefined);
+  assert.equal(resolve("board:f22").problem, "Occupied contact");
+  assert.notEqual(analysis.net(w.from), analysis.net(w.to));
+  const moved = rewire(w, "to", "board:j22");
+  assert.equal(moved.placementConfirmed, undefined);
+  assert.equal(moved.from, w.from);
+  assert.equal(other.placementConfirmed, true);
+  assert.equal(
+    movedRoute(
+      { ...w, via: [[3000, 5000]] },
+      "to",
+      points.get("board:j22"),
+      points,
+    ),
+    undefined,
+  );
+  assert.throws(() =>
+    checked({ ...data, wires: [{ ...w, placementConfirmed: "true" }] }),
+  );
+  const s = {
+    ...d.steps[0],
+    layout: { wires: [{ id: w.id, to: "board:j22" }] },
+  };
+  assert.equal(forStep(data, s).wires[0].placementConfirmed, undefined);
+});

@@ -101,7 +101,7 @@ function info(base) {
     maxBytes: limit,
     operations: {
       editor:
-        "Manual v1 editing with searchable catalog, drop or click placement, duplication, mounting, independent leads, wire routing, open ends, evidence, undo/redo and explicit saves. New manual connections are unverified.",
+        "Manual v1 editing with searchable catalog, drop or click placement, duplication, mounting, independent leads, wire routing, endpoint snapping, open ends, evidence, independent physical placement confirmation (placementConfirmed), undo/redo and explicit saves. New manual connections are unverified.",
       layout:
         "POST native JSON to /api/diagnostics/layout for non-mutating geometry warnings. Review a screenshot before publishing.",
       create:

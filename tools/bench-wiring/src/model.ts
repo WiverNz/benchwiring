@@ -56,6 +56,7 @@ export type Device = {
   ports?: string[];
 };
 export type Wire = {
+  placementConfirmed?: boolean;
   evidence?: Evidence;
   id: string;
   label?: LocalText;
@@ -155,6 +156,7 @@ export function rewire(w: Wire, side: string, key: string) {
   return {
     ...w,
     [side]: key,
+    placementConfirmed: undefined,
     evidence: w.evidence ? ("inferred" as const) : ("unverified" as const),
   };
 }
@@ -271,6 +273,8 @@ export function validate(d: Diagram) {
     check(
       id(w.id) &&
         (w.label === undefined || isText(w.label)) &&
+        (w.placementConfirmed === undefined ||
+          typeof w.placementConfirmed === "boolean") &&
         (w.evidence === undefined || evidenceLevels.includes(w.evidence)) &&
         !(w.evidence === "verified" && looseEnd(d, w)) &&
         !wires.has(w.id) &&

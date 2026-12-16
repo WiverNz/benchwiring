@@ -15,7 +15,14 @@ export const deviceKeys = [
   "ohms",
   "settings",
 ] as const;
-export const wireKeys = ["from", "to", "color", "via", "evidence"] as const;
+export const wireKeys = [
+  "from",
+  "to",
+  "color",
+  "via",
+  "evidence",
+  "placementConfirmed",
+] as const;
 type Change<T extends { id: string }, K extends keyof T> = { id: string } & {
   [P in K]?: T[P] | null;
 };
@@ -63,9 +70,19 @@ export function forStep(base: Diagram, s?: Step): Diagram {
     }
     return { ...x, mode: s.mode };
   });
-  const wires = apply(base.wires, layout?.wires, wireKeys).filter(
-    (w) => !layout?.removed?.includes(w.id),
-  );
+  // A different pair of contacts cannot inherit a shared confirmation.
+  const wires = apply(base.wires, layout?.wires, wireKeys)
+    .map((w, i) => {
+      const original = base.wires[i];
+      if (
+        w.placementConfirmed &&
+        (original.from !== w.from || original.to !== w.to) &&
+        !layout?.wires?.find((c) => c.id === w.id)?.placementConfirmed
+      )
+        return { ...w, placementConfirmed: undefined };
+      return w;
+    })
+    .filter((w) => !layout?.removed?.includes(w.id));
   return {
     ...base,
     power: s.power,
@@ -102,6 +119,13 @@ export function editLayout(base: Diagram, view: Diagram, step: Step): Step {
     deviceKeys,
   );
   const wires = changes(base.wires, view.wires, wireKeys);
+  for (const override of wires) {
+    if (
+      (override.from || override.to) &&
+      view.wires.find((w) => w.id === override.id)?.placementConfirmed
+    )
+      override.placementConfirmed = true;
+  }
   const added = view.wires.filter(
     (w) => !base.wires.some((x) => x.id === w.id),
   );

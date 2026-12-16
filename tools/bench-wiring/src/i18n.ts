@@ -15,6 +15,21 @@ export function translate(key: string, lang: Language) {
 }
 export const ui = (key: string, value = "") =>
   translate(key, locale).replace("{0}", () => value);
+export function evidenceText(value: string) {
+  if (locale !== "en") return ui(value);
+  switch (value) {
+    case "verified":
+      return "Electrically verified";
+    case "observed":
+      return "Observed in a photo";
+    case "unverified":
+      return "Not verified";
+    case "inferred":
+      return "Inferred";
+    default:
+      return value;
+  }
+}
 export const num = (n: number, digits?: number) =>
   n.toLocaleString(locale, {
     useGrouping: false,

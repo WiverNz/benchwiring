@@ -1,5 +1,6 @@
+import { dropTarget, movedRoute, type Drop, type Side } from "./wireMove";
 import { catalog } from "./catalog";
-import { local, ui, technical, num } from "./i18n.ts";
+import { local, ui, technical, num, evidenceText } from "./i18n.ts";
 import { Instrument, panelState } from "./Instruments";
 import type { Step } from "./model.ts";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -8,7 +9,6 @@ import {
   model,
   endpoint,
   analyze,
-  rewire,
   looseEnd,
   type Diagram,
   type Wire,
@@ -23,6 +23,9 @@ import {
 } from "./layout.ts";
 import { Face } from "./Faces";
 type Props = {
+  moveEndpoint: (wire: Wire, side: Side, drop: Drop) => void;
+  reconnect: boolean;
+  canDetach: boolean;
   tool: string;
   color: string;
   fitId: number;
@@ -51,6 +54,9 @@ type Drag = {
   independent: boolean;
 };
 export default function Canvas({
+  moveEndpoint,
+  reconnect,
+  canDetach,
   tool,
   color,
   fitId,
@@ -80,15 +86,28 @@ export default function Canvas({
   const outline = useRef<SVGRectElement>(null);
   const ghost = useRef<SVGLineElement>(null);
   const drawing = tool === "wire";
-  const placing = !drawing && tool !== "select";
+  const moving = tool === "endpoint";
+  const placing = !drawing && !moving && tool !== "select";
+  const [snap, setSnap] = useState<Drop>();
+  const [inserted, mark] = useState("");
+  function finish() {
+    drag.current = null;
+    draw(undefined);
+    setSnap(undefined);
+  }
+  useLayoutEffect(() => {
+    mark("");
+  }, [wire?.id]);
+
   useLayoutEffect(() => {
     if (fitId) fit();
   }, [fitId]);
   useLayoutEffect(() => {
     function cancel(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        drag.current = null;
-        draw(undefined);
+        finish();
+        trace("");
+        hint("");
       }
     }
     window.addEventListener("keydown", cancel);
@@ -179,7 +198,11 @@ export default function Canvas({
       index: Number(a?.dataset.index),
     };
   }
+  const attached =
+    wire && [wire.from, wire.to].includes(inserted) ? inserted : "";
   const hit = (k: string) =>
+    (snap?.key && !snap.problem && net(k) === net(snap.key)) ||
+    (!snap && attached && net(k) === net(attached)) ||
     (focus && net(k) === net(focus)) ||
     (!guide && hoverPin && pins.has(hoverPin) && net(k) === net(hoverPin));
   const colors = new Map<string, string>();
@@ -190,6 +213,37 @@ export default function Canvas({
       colors.set(k, w.color);
       if (guide && w.kind === "lead") active.add(net(k));
     }
+  }
+  function destination(w: Wire, side: Side, x: number, y: number) {
+    const point = world(x, y);
+    const rect = svg.current!.getBoundingClientRect();
+    if (x < rect.left || y < rect.top || x > rect.right || y > rect.bottom)
+      return { point, problem: "Drop on a contact" };
+    return dropTarget(
+      point,
+      points,
+      d,
+      wires,
+      w,
+      side,
+      { mounts, pins },
+      canDetach,
+    );
+  }
+  function pathPoints(w: Wire) {
+    const side = drag.current?.t;
+    if (
+      snap &&
+      drag.current?.id === w.id &&
+      (side === "from" || side === "to")
+    ) {
+      return [
+        side === "from" ? snap.point : points.get(w.from)!,
+        ...(movedRoute(w, side, snap.point, points) || []),
+        side === "to" ? snap.point : points.get(w.to)!,
+      ];
+    }
+    return [points.get(w.from)!, ...(w.via || []), points.get(w.to)!];
   }
   function describe(k: string) {
     const p = pins.get(k);
@@ -209,7 +263,15 @@ export default function Canvas({
     };
   }
   return (
-    <div className={tool === "select" ? "canvas" : "canvas placing"}>
+    <div
+      className={
+        snap
+          ? "canvas draggingEnd"
+          : tool === "select"
+            ? "canvas"
+            : "canvas placing"
+      }
+    >
       <svg
         ref={svg}
         width="100%"
@@ -231,6 +293,8 @@ export default function Canvas({
             );
         }}
         onPointerDown={(e) => {
+          if (e.button !== 0 || drag.current) return;
+          mark("");
           if (placing) {
             add(tool, world(e.clientX, e.clientY));
             return;
@@ -249,6 +313,36 @@ export default function Canvas({
             return;
           }
           let a = target(e.target as Element);
+          if (!guide) {
+            const handle = a.t === "from" || a.t === "to";
+            const loose =
+              a.t === "device" &&
+              d.devices.some((x) => x.type === "loose" && x.id === a.id);
+            const endKey = loose ? a.id + ":test" : a.id;
+            const match = handle
+              ? wire
+              : (a.t === "pin" && !reconnect) || loose
+                ? wires.find((w) => w.from === endKey || w.to === endKey)
+                : undefined;
+            if (match) {
+              const side = handle ? a.t : match.from === endKey ? "from" : "to";
+              drag.current = {
+                ...a,
+                t: side,
+                id: match.id,
+                start: [e.clientX, e.clientY],
+                pan: [view.x, view.y],
+                independent: false,
+              };
+              if (loose && !moving) pick("device", a.id);
+              else pick("endpoint", match.id);
+              hint("");
+              trace("");
+              e.currentTarget.setPointerCapture(e.pointerId);
+              return;
+            }
+            if (moving && a.t === "device") return;
+          }
           const btn = (e.target as SVGElement).dataset.control;
           if (a.t === "device") onControl(a.id, btn || "");
           if (a.t === "pin" && (guide || !focus || mounts.has(a.id))) {
@@ -301,11 +395,18 @@ export default function Canvas({
           const dx = e.clientX - a.start[0],
             dy = e.clientY - a.start[1];
           if (Math.hypot(dx, dy) < 3) {
+            setSnap(undefined);
             draw(undefined);
             return;
           }
           const p = world(e.clientX, e.clientY);
-          if (a.t === "device") {
+          if (a.t === "from" || a.t === "to") {
+            const w = wires.find((w) => w.id === a.id);
+            if (w) {
+              if (wire?.id !== w.id) pick("endpoint", w.id);
+              setSnap(destination(w, a.t, e.clientX, e.clientY));
+            }
+          } else if (a.t === "device") {
             const x = d.devices.find((x) => x.id === a.id)!;
             draw(
               place(
@@ -322,8 +423,7 @@ export default function Canvas({
             const via = [...(wire.via || [])];
             if (a.t === "bend") via[a.index] = p;
             else if (a.t === "insert") via.splice(a.index, 0, p);
-            else if (a.t === "from") via.unshift(p);
-            else via.push(p);
+
             draw(route(wire, via));
           } else {
             manual.current = true;
@@ -332,25 +432,25 @@ export default function Canvas({
         }}
         onPointerUp={(e) => {
           const a = drag.current;
-          if (a && wire && (a.t === "from" || a.t === "to")) {
-            const pin = document
-              .elementsFromPoint(e.clientX, e.clientY)
-              .map(target)
-              .find((h) => h.t === "pin" && !mounts.has(h.id));
-            if (pin && pin.id !== wire.from && pin.id !== wire.to)
-              edit({
-                wires: d.wires.map((w) =>
-                  w === wire ? rewire(w, a.t, pin.id) : w,
-                ),
-              });
+          if (a && (a.t === "from" || a.t === "to")) {
+            const w = wires.find((w) => w.id === a.id);
+            if (
+              w &&
+              Math.hypot(e.clientX - a.start[0], e.clientY - a.start[1]) >= 3
+            ) {
+              const dest = destination(w, a.t, e.clientX, e.clientY);
+              if (dest.problem)
+                hint([dest.key, ui(dest.problem)].filter(Boolean).join(" · "));
+              else {
+                moveEndpoint(w, a.t, dest);
+                mark(dest.key || "");
+              }
+            }
           } else if (preview) edit(preview);
-          drag.current = null;
-          draw(undefined);
+          finish();
         }}
-        onLostPointerCapture={() => {
-          drag.current = null;
-          draw(undefined);
-        }}
+        onLostPointerCapture={finish}
+        onPointerCancel={finish}
         onPointerLeave={() => {
           trace("");
           hint("");
@@ -568,11 +668,7 @@ export default function Canvas({
               );
             })}
           {shown.map((w) => {
-            const pts = [
-              points.get(w.from)!,
-              ...(w.via || []),
-              points.get(w.to)!,
-            ];
+            const pts = pathPoints(w);
             const path = "M" + pts.join(" L");
             const open = looseEnd(scene, w);
             const status =
@@ -589,7 +685,8 @@ export default function Canvas({
             }
             const detail = [
               w.from + " → " + w.to,
-              status && ui(status),
+              status && evidenceText(status),
+              w.placementConfirmed && ui("Verified by me"),
               open && ui("Loose end"),
               local(w.label),
             ]
@@ -627,6 +724,20 @@ export default function Canvas({
                   strokeWidth={hit(w.from) || action?.wire === w.id ? 10 : 7}
                 />
                 <path d={path} stroke={w.color} strokeWidth="5" />
+                {w.placementConfirmed && (
+                  <g
+                    data-confirmed="true"
+                    transform={`translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2 - (status || open ? 21 : 0)})`}
+                  >
+                    <title>{ui("Verified by me")}</title>
+                    <path
+                      d="M0 -10 L10 0 0 10 -10 0Z"
+                      fill="#6550bc"
+                      stroke="#f2eaff"
+                      strokeWidth="2"
+                    />
+                  </g>
+                )}
                 {(status || open) && (
                   <g
                     transform={`translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2})`}
@@ -680,11 +791,7 @@ export default function Canvas({
             const start = meter(w.from),
               end = meter(w.to);
             if (!start && !end) return null;
-            const path = [
-              points.get(w.from)!,
-              ...(w.via || []),
-              points.get(w.to)!,
-            ];
+            const path = pathPoints(w);
             if (start) path.reverse();
             const [[x, y], [u, v]] = path;
             const angle = (Math.atan2(v - y, u - x) * 180) / Math.PI;
@@ -735,11 +842,12 @@ export default function Canvas({
           {[...colors].map(([k, c]) => (
             <circle
               key={k}
+              className="plug"
               data-t="pin"
               data-id={k}
               cx={points.get(k)![0]}
               cy={points.get(k)![1]}
-              r={/:(COMP|GND)$/.test(k) ? 3.5 : 5}
+              r={/:(COMP|GND)$/.test(k) ? 3.5 : 6}
               stroke="white"
               fill={c}
               strokeWidth="2"
@@ -782,8 +890,31 @@ export default function Canvas({
               strokeDasharray="7 4"
             />
           )}
+          {snap && (
+            <g
+              pointerEvents="none"
+              data-snap={snap.key || "loose"}
+              data-blocked={!!snap.problem}
+              transform={`translate(${snap.point.join(" ")}) scale(${1 / view.z})`}
+            >
+              <circle r="12" fill="none" stroke="#112337" strokeWidth="6" />
+              <circle
+                r="12"
+                fill="none"
+                stroke={snap.problem ? "#ff795f" : "#42ffca"}
+                strokeWidth="3"
+              />
+              <circle
+                r="4"
+                fill={snap.problem ? "#ff795f" : "#42ffca"}
+                stroke="#112337"
+                strokeWidth="2"
+              />
+            </g>
+          )}
           {wire &&
             !guide &&
+            !snap &&
             [
               points.get(wire.from)!,
               ...(wire.via || []),
@@ -811,7 +942,7 @@ export default function Canvas({
                     data-index={i - 1}
                     cx={x}
                     cy={y}
-                    r={kind === "bend" ? 7 : 10}
+                    r={kind === "bend" ? 7 : 8}
                     fill="white"
                     stroke="#008671"
                     strokeWidth="3"
@@ -826,7 +957,12 @@ export default function Canvas({
                     }}
                   >
                     <title>
-                      {ui("Drag {0} · double-click a bend to remove", ui(kind))}
+                      {kind === "bend"
+                        ? ui(
+                            "Drag {0} · double-click a bend to remove",
+                            ui(kind),
+                          )
+                        : ui("Drag a wire end to a contact")}
                     </title>
                   </circle>
                 </g>
@@ -855,7 +991,20 @@ export default function Canvas({
           <RotateCcw /> 100%
         </button>
       </div>
-      {hover && <div className="tooltip">{hover}</div>}
+      {snap ? (
+        <div
+          className={"tooltip snapHint" + (snap.problem ? " blocked" : "")}
+          role="status"
+        >
+          {ui("Move endpoint")} · {snap.key || ui("Loose end")} ·{" "}
+          {ui(
+            snap.problem ||
+              (snap.key ? "Release to insert" : "Release to detach"),
+          )}
+        </div>
+      ) : (
+        hover && <div className="tooltip">{hover}</div>
+      )}
     </div>
   );
 }

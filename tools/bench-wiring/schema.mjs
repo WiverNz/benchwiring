@@ -183,6 +183,10 @@ const wire = object(
     id,
     label: localized,
     evidence,
+    placementConfirmed: {
+      type: "boolean",
+      description: "User inspected physical placement of this exact wire. Independent of electrical evidence. Clear when reconnecting either end.",
+    },
     from: pin,
     to: pin,
     color: { ...text, pattern: "^#[0-9a-fA-F]{6}$" },

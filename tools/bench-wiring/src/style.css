@@ -1237,3 +1237,26 @@ section {
     display: none;
   }
 }
+.canvas:not(.placing) .plug {
+  cursor: grab;
+}
+.canvas.draggingEnd svg,
+.canvas.draggingEnd svg * {
+  cursor: grabbing;
+}
+.snapHint {
+  background: #093537;
+  border: 1px solid #42ffca;
+  font-weight: 600;
+  max-width: 95%;
+}
+.snapHint.blocked {
+  background: #572414;
+  border-color: #ff795f;
+}
+.personal {
+  color: #5532aa;
+  background: #eeeaff;
+  padding: 5px;
+  border-radius: 6px;
+}

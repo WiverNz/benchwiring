@@ -129,9 +129,10 @@ The editor, imports and API use the same version 1 document. There are no editor
 
 1. In **Edit wiring**, choose **Add component**. Search by model, maker, function or pin. Drag a card onto the canvas or click the card and then click the placement point. The point centers the unconnected device. **Duplicate** copies settings and labels with a new ID and no wires or mounting. Equipment belongs to shared wiring. Change **Edit scope** to work on one step's placement and wires.
 2. Select a device for its label, X/Y (unrotated box origin), rotation, exact pin IDs and settings. For an ESP32 select the BB830 and the first header hole for J1.1, then **Mount on board**. Choices b15–b63 and i1–i49 account for the two orientations and 15 columns. Inspect the resulting pin list. For a resistor, **Set lead holes** fixes the two endpoints independently of its body. Drag or rotate the body without moving those ends. The OLED carrier is visual only.
-3. Choose **Add wire**, a color and **Circuit** or **Test leads**. Click two exposed contacts in either order. In shared wiring, click blank canvas for the second end to create a movable `loose` socket instead. Select its body to change the connector. A wire starts straight. Select it to change **From**, **To**, evidence, label or color. Drag a teal midpoint to add a bend, drag a white handle to move it, double-click a bend to remove it. Select **Straighten** to remove all bends. Change the kind in shared wiring and review guide lead membership.
-4. Manual wires and newly seated parts start with `evidence: "unverified"`. Unverified, inferred, observed and loose links do not establish continuity. Physical occupancy still matters. For a proposed topology in a walkthrough, explicitly choose **Planned circuit** to omit evidence on the relevant wires and mounts. Never select verified solely to make a net highlight. Hover over individual holes to inspect the strip. Check rail splits separately.
-5. Press Escape to cancel, Delete to remove, Ctrl+Z to undo and Ctrl+Y to redo. Use **Fit** after large moves. **Save** writes explicitly, **Save as** creates a separate permanent file and **Export** downloads native JSON. Importing opens a draft. Review warnings, translations and actual placements before publishing.
+3. In **Select / Move**, clicking two holes only inspects them. Drag an existing colored endpoint directly or select the wire first and drag a white end handle. **Move endpoint** also lets you do this without moving devices. Check the exact ID next to the green target before dropping. A red occupied or covered target cancels the drop. The highlighted strip describes internal connectivity, even if the wire has no measured continuity. Drop on empty canvas in shared wiring to pull a connector free. Escape cancels a drag. Reconnecting can trim bends that double back or create a large detour.
+4. Choose **Add wire**, a color and **Circuit** or **Test leads**. Click two exposed contacts in either order. In shared wiring, click blank canvas for the second end to create a movable `loose` socket instead. Select its body to change the connector. A wire starts straight. Select it to change **From**, **To**, evidence, label or color. Drag a teal midpoint to add a bend, drag a white handle to move it, double-click a bend to remove it. Select **Straighten** to remove all bends. Change the kind in shared wiring and review guide lead membership.
+5. Manual wires and newly seated parts start with `evidence: "unverified"`. Unverified, inferred, observed and loose links do not establish continuity. Physical occupancy still matters. For a proposed topology in a walkthrough, explicitly choose **Planned circuit** to omit evidence on the relevant wires and mounts. Never select verified solely to make a net highlight. Hover over individual holes to inspect the strip. Check rail splits separately.
+6. Press Escape to cancel, Delete to remove, Ctrl+Z to undo and Ctrl+Y to redo. Use **Fit** after large moves. **Save** writes explicitly, **Save as** creates a separate permanent file and **Export** downloads native JSON. Importing opens a draft. Review warnings, translations and actual placements before publishing.
 
 ## Current bench state
 
@@ -274,6 +275,12 @@ A device ID such as `DMM` is chosen by the author. A type such as `meter` select
 
 ### Photographs, loose ends and evidence
 
+**Verified by me** adds `"placementConfirmed": true` to an individual wire and displays a purple diamond. **Remove my confirmation** clears it. Missing or false means no confirmation. It is independent of `evidence` and never changes continuity analysis. For example, a user can confirm the placement of a wire previously recorded from a photo while electrical continuity remains unknown.
+
+    {"id":"green","kind":"circuit","from":"board:j6","to":"board:j21","color":"#16a34a","evidence":"observed","placementConfirmed":true}
+
+Never set this flag from images, software checks or generated instructions. Preserve it on unchanged connections. Clear it on either endpoint change, including detaching, and downgrade stale electrical evidence. Color changes and routing bends alone do not change contacts. A step that overrides an endpoint does not inherit the original placement confirmation. When editing raw JSON or sending API replacements, the author is responsible for clearing stale claims.
+
 Keep every visible cable. Use `observed` for a visible attachment, `inferred` for estimated destinations and `unverified` when evidence is unavailable. Use `verified` only for an explicitly established electrical connection. Choosing this value records the author's assertion. The app cannot perform a physical check. Add a bilingual label describing which end is uncertain. Selection and hover show details. Eye markers denote visual observations, question marks denote uncertainty and check marks denote electrical verification.
 
 In a `current-state` diagram omitted evidence is unverified. Only verified mounts and verified wires between real endpoints join nets. Ordinary procedures without evidence retain legacy planned connectivity. When copying a state into a procedure retain evidence and make implicit uncertainty explicit with `"evidence":"unverified"`. Save As and preview creation from a current state do this automatically. Internal strips and device groups remain as specified by the catalog. Excluded links cannot satisfy required nets or carry a fault into the analyzer. Absence of a warning is never clearance to apply power.
@@ -290,6 +297,7 @@ The blue 1.3-inch `sh1106` artwork follows the [ETT module drawing](https://www.
 | `from`, `to` | Both | Two distinct existing endpoints. Direction controls route order, not conductivity. |
 | `kind` | Yes | `"circuit"` for permanent wiring, `"lead"` for temporary connections. |
 | `color` | Yes | `#` followed by exactly six hexadecimal digits. Examples include `"#161c27"` for black and `"#ff4e59"` for red. Names and shorthand fail. |
+| `placementConfirmed` | No | Boolean. True only when the user has personally checked both physical ends in the depicted positions. Omit for new wiring. |
 | `evidence` | No | `observed`, `inferred`, `unverified` or `verified` for the whole connection. Use the least certain endpoint. |
 | `via` | No | Ordered array of absolute numeric `[x,y]` bend pairs from source to destination. Omit or use `[]` for a straight segment. End coordinates come from the pins. |
 
@@ -321,7 +329,7 @@ Each step starts with the shared devices and wires. Apply only that step’s opt
 All four arrays inside `layout` are optional.
 
 - `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `leadHoles`, `connector`, `carrier`, `evidence`, `splitRails`, `ohms`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
-- `wires` contains changes keyed by an existing wire `id`. Each object requires that ID. Override `from`, `to`, `color`, `evidence` or `via`. Each device or wire ID can occur once per change array. Use `null` to clear an optional inherited property, such as `via` or `mount`. Required fields cannot be cleared.
+- `wires` contains changes keyed by an existing wire `id`. Each object requires that ID. Override `from`, `to`, `color`, `evidence`, `placementConfirmed` or `via`. Each device or wire ID can occur once per change array. Use `null` to clear an optional inherited property, such as `via` or `mount`. Required fields cannot be cleared.
 - `added` holds complete wire objects local to this step, with new IDs and no `label`. Include the IDs of local measurement leads in `leads`.
 - `removed` lists unique IDs of shared circuit wires to omit in this step. To omit a test lead, leave it out of `leads`. Keep action references consistent with visible connections.
 
@@ -333,7 +341,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 cc6907fa45ba8d03ca6b9fbcb2004ccb289ccd861a37a78b9ed1815e87d1f368 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 2ecf664dd8e6a01a595ab15b5c366704dced7cbfae8cf60463a54adb9c8d0ac2 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 

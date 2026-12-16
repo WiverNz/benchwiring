@@ -1,4 +1,4 @@
-import { ui } from "./i18n.ts";
+import { ui, evidenceText } from "./i18n.ts";
 import {
   connectors,
   evidenceLevels,
@@ -28,7 +28,7 @@ export function EvidenceField({
         onChange={(e) => change((e.target.value as Evidence) || undefined)}
       >
         <option value="">
-          {ui(state || open ? "unverified" : "Planned circuit")}
+          {state || open ? evidenceText("unverified") : ui("Planned circuit")}
         </option>
         {evidenceLevels
           .filter(
@@ -38,7 +38,7 @@ export function EvidenceField({
           )
           .map((v) => (
             <option key={v} value={v}>
-              {ui(v)}
+              {evidenceText(v)}
             </option>
           ))}
       </select>
