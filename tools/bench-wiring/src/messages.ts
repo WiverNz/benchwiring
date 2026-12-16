@@ -1,5 +1,9 @@
 // English keys followed by Russian, German and Spanish. Physical panel markings stay verbatim.
 export const messages:Record<string,[string,string,string]>={
+  "Hide inspector": ["Скрыть панель свойств", "Inspektor ausblenden", "Ocultar inspector"],
+  "Show inspector": ["Показать панель свойств", "Inspektor einblenden", "Mostrar inspector"],
+  "Saved": ["Сохранено", "Gespeichert", "Guardado"],
+  "Warnings": ["Предупреждения", "Warnungen", "Advertencias"],
   "Select a pin, hole or instrument control to see its function here.": ["Выберите контакт, отверстие платы или кнопку прибора, чтобы увидеть подсказку.", "Pin, Steckloch oder Bedienelement auswählen, um seine Funktion anzuzeigen.", "Selecciona un pin, un orificio o un control del instrumento para ver su función."],
   "Release to detach": ["Отпустите, чтобы отсоединить", "Zum Lösen loslassen", "Suelta para desconectar"],
   "Release to insert": ["Отпустите, чтобы вставить", "Zum Einstecken loslassen", "Suelta para insertar"],

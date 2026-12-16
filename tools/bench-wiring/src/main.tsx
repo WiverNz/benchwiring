@@ -2,6 +2,16 @@ import { movedRoute, type Drop, type Side } from "./wireMove";
 import { reviewLayout } from "./photo.ts";
 import { Library, PartProperties } from "./Library";
 import {
+  PanelRightOpen,
+  PanelRightClose,
+  SaveAll,
+  ShieldCheck,
+  Eye,
+  CircleHelp,
+  CircleDashed,
+  Unplug,
+  BadgeCheck,
+  SlidersHorizontal,
   MousePointer2,
   Plus,
   Copy,
@@ -120,6 +130,7 @@ const date = (v: string) =>
     timeStyle: "short",
   });
 setLanguage(localStorage.getItem("bw-language") || "en");
+const compactQuery = "(width < 710px), (width < 1060px) and (height < 710px)";
 function App() {
   const [lang, changeLang] = useState(locale);
   const [temporary, setTemporary] = useState(
@@ -251,8 +262,28 @@ function App() {
   const dirty = !!baseline && JSON.stringify(base) !== baseline;
   const [past, back] = useState<Diagram[]>([]),
     [future, forward] = useState<Diagram[]>([]);
+  const [collapsed, collapse] = useState<boolean>();
+  const [compact, compactSet] = useState(
+    () => matchMedia(compactQuery).matches,
+  );
+  useEffect(() => {
+    const media = matchMedia(compactQuery);
+    const resize = () => {
+      compactSet(media.matches);
+      collapse(undefined);
+    };
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
+  const folded = collapsed ?? (compact && !guide);
+  const [feedback, notify] = useState("");
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => notify(""), 1700);
+    return () => clearTimeout(timer);
+  }, [feedback]);
   const [panel, width] = useState(
-    Number(localStorage.getItem("bw-width")) || 380,
+    Number(localStorage.getItem("bw-width")) || 350,
   );
   const [reconnect, end] = useState<"from" | "to" | null>(null);
   const [library, setLibrary] = useState(false);
@@ -295,6 +326,7 @@ function App() {
   const fresh = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   function install(data: Diagram, r = "new", slug = "", preview = false) {
+    collapse(undefined);
     startTool();
     fresh.current = false;
     setTemporary(preview);
@@ -403,6 +435,7 @@ function App() {
         update(diagram);
         stamp(revision);
         baselineSet(JSON.stringify(diagram));
+        notify("Saved");
         alert("");
         return;
       }
@@ -442,6 +475,7 @@ function App() {
       setTemporary(keepTemporary);
       update(saved);
       baselineSet(JSON.stringify(saved));
+      notify("Saved");
       alert("");
       history.replaceState(
         null,
@@ -555,11 +589,21 @@ function App() {
       ),
     ];
   }
+  // Keep analyzer findings visible. Only authored notes, catalog caveats and
+  // layout hints belong in the expandable reference list.
+  const advisory = new Set(d.warnings);
+  for (const part of d.devices) {
+    const note = model(part).note;
+    if (note) advisory.add(part.id + " · " + note);
+  }
   if (!guide) {
     const checks = reviewLayout({ ...d, steps: [], wires }).warnings;
     for (const check of checks) {
-      if (["no-mount", "lead-reach", "carrier-offset"].includes(check.code))
-        analysis.warnings.push(check.id + " · " + check.message);
+      if (["no-mount", "lead-reach", "carrier-offset"].includes(check.code)) {
+        const text = check.id + " · " + check.message;
+        advisory.add(text);
+        analysis.warnings.push(text);
+      }
     }
   }
   const [type, target] = selection;
@@ -587,11 +631,20 @@ function App() {
     return k.replace(":", " · ") + (p && p.label !== p.id ? " " + p.label : "");
   };
   useEffect(() => {
-    if (!guide && (device || wire))
-      document
-        .querySelector(wire ? ".wireEditAnchor" : ".deviceEdit")
-        ?.scrollIntoView({ block: "start" });
-  }, [guide, wire?.id, device?.id]);
+    if (folded) return;
+    const inspector = document.querySelector("aside");
+    if (!inspector) return;
+    const anchor =
+      !guide && (wire || device)
+        ? inspector.querySelector(wire ? ".wireEditAnchor" : ".deviceEdit")
+        : null;
+    inspector.scrollTop = anchor
+      ? inspector.scrollTop +
+        anchor.getBoundingClientRect().top -
+        inspector.getBoundingClientRect().top -
+        44
+      : 0;
+  }, [guide, folded, wire?.id, device?.id, index, key]);
   function moveEndpoint(w: Wire, side: Side, { key, point, problem }: Drop) {
     if (problem || key === w.from || key === w.to || (!key && editing)) return;
     const points = coords(d.devices);
@@ -854,6 +907,7 @@ function App() {
     startTool();
     const stack = redo ? future : past;
     if (!stack.length) return;
+    notify(redo ? "Redo" : "Undo");
     if (redo) {
       forward(stack.slice(0, -1));
       back([...past, base]);
@@ -983,27 +1037,57 @@ function App() {
   }
   const discard = () => !dirty || confirm(ui("Discard unsaved edits?"));
   const rows = (items: Wire[]) =>
-    items.map((w) => (
-      <button
-        key={w.id}
-        className={"row " + (wire === w ? "chosen" : "")}
-        onClick={() => pick("wire", w.id)}
-      >
-        <i style={{ background: w.color }} />
-        {w.placementConfirmed && (
-          <span className="personal">◆ {ui("Verified by me")}</span>
-        )}
-        {(w.evidence || stateView || looseEnd(d, w)) && (
-          <span className="evidence">
-            {evidenceText(w.evidence || "unverified")}
-            {looseEnd(d, w) ? " · " + ui("Loose end") : ""}
+    items.map((w) => {
+      const evidence = w.evidence || "unverified";
+      const Icon = {
+        verified: ShieldCheck,
+        observed: Eye,
+        inferred: CircleHelp,
+        unverified: CircleDashed,
+      }[evidence];
+      const status = [
+        evidenceText(evidence),
+        w.placementConfirmed && ui("Verified by me"),
+        looseEnd(d, w) && ui("Loose end"),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const caption = local(w.label);
+      return (
+        <button
+          key={w.id}
+          className={"row " + (wire === w ? "chosen" : "")}
+          aria-pressed={wire === w}
+          title={[label(w.from) + " → " + label(w.to), status, caption]
+            .filter(Boolean)
+            .join("\n")}
+          onClick={() => pick("wire", w.id)}
+        >
+          <i style={{ background: w.color }} />
+          <span>{label(w.from)}</span>
+          <ArrowRight />
+          <span>{label(w.to)}</span>
+          <span
+            className={"marks " + evidence}
+            title={status}
+            role="img"
+            aria-label={status}
+          >
+            {looseEnd(d, w) && <Unplug />}
+            {w.placementConfirmed && <BadgeCheck />}
+            <Icon />
           </span>
-        )}
-        {label(w.from)}
-        <ArrowRight />
-        {label(w.to)} {w.label && local(w.label)}
-      </button>
-    ));
+          {caption && (
+            <span className={guide ? "caption" : "srOnly"}>{caption}</span>
+          )}
+        </button>
+      );
+    });
+  const alerts = analysis.warnings.filter((w) => !advisory.has(w));
+  const notes = analysis.warnings.filter((w) => advisory.has(w));
+  const warningText = (w: (typeof notes)[number]) =>
+    typeof w === "string" && !d.warnings.includes(w) ? message(w) : local(w);
+  const toggleLabel = ui(folded ? "Show inspector" : "Hide inspector");
   return (
     <>
       <header>
@@ -1088,9 +1172,11 @@ function App() {
           <Clock />
           {ui("Previews")}
         </button>
-        <span className="space" />
-        {(dirty || !temporary) && (
-          <small className={dirty ? "dirty" : ""}>
+        <span className="space docTitle" title={local(d.title)}>
+          {!guide && local(d.title)}
+        </span>
+        {(dirty || !temporary || feedback) && (
+          <small role="status" className={dirty ? "dirty" : "saved"}>
             {dirty
               ? ui("Unsaved changes")
               : ui(isCurrent ? "Current state" : "Permanent")}
@@ -1138,12 +1224,32 @@ function App() {
           <Download />
           {ui("Export")}
         </button>
-        <button onClick={() => save(true)}>
+        <button
+          title={ui(temporary ? "Save permanently" : "Save as")}
+          aria-label={ui(temporary ? "Save permanently" : "Save as")}
+          onClick={() => save(true)}
+        >
+          <SaveAll />
           {temporary ? ui("Save permanently") : ui("Save as")}
         </button>
-        <button className="primary" onClick={() => save()}>
+        <button
+          className="primary"
+          aria-label={ui("Save")}
+          title={ui("Save")}
+          onClick={() => save()}
+        >
           <Save />
           {ui("Save")}
+        </button>
+        <button
+          className="panelToggle"
+          title={toggleLabel}
+          aria-label={toggleLabel}
+          aria-controls="inspector"
+          aria-expanded={!folded}
+          onClick={() => collapse(!folded)}
+        >
+          {folded ? <PanelRightOpen /> : <PanelRightClose />}
         </button>
       </header>
       <dialog
@@ -1285,10 +1391,193 @@ function App() {
           {errorText(error)} ×
         </div>
       )}
-      <main style={{ "--panel": panel + "px" } as React.CSSProperties}>
+      <main
+        className={folded ? "folded" : ""}
+        style={{ "--panel": panel + "px" } as React.CSSProperties}
+      >
         <section>
           <nav>
-            <h2 title={local(d.title)}>{local(d.title)}</h2>
+            {guide && <h2 title={local(d.title)}>{local(d.title)}</h2>}{" "}
+            {!guide && (
+              <div
+                className="tools"
+                role="group"
+                aria-label={ui("Wiring editor")}
+              >
+                <button
+                  title={ui("Select / Move")}
+                  aria-label={ui("Select / Move")}
+                  aria-pressed={tool === "select" && !library}
+                  className={tool === "select" && !library ? "activeTool" : ""}
+                  onClick={() => startTool()}
+                >
+                  <MousePointer2 />
+                  {ui("Select / Move")}
+                </button>
+                <button
+                  title={ui("Add component")}
+                  aria-label={ui("Add component")}
+                  aria-pressed={library}
+                  className={library ? "activeTool" : ""}
+                  onClick={() => {
+                    startTool();
+                    setShared(true);
+                    setLibrary(!library);
+                  }}
+                >
+                  <Plus />
+                  {ui("Add component")}
+                </button>
+                <button
+                  title={ui("Add wire")}
+                  aria-label={ui("Add wire")}
+                  aria-pressed={tool === "wire"}
+                  className={tool === "wire" ? "activeTool" : ""}
+                  onClick={() => startTool("wire")}
+                >
+                  <Cable />
+                  {ui("Add wire")}
+                </button>
+                <button
+                  title={ui("Move endpoint")}
+                  aria-label={ui("Move endpoint")}
+                  aria-pressed={tool === "endpoint"}
+                  className={tool === "endpoint" ? "activeTool" : ""}
+                  onClick={() => {
+                    startTool("endpoint");
+                    if (wire) select(["wire", wire.id]);
+                  }}
+                >
+                  <Move />
+                  {ui("Move endpoint")}
+                </button>
+                {tool === "wire" && (
+                  <>
+                    <input
+                      aria-label={ui("Wire color")}
+                      className="toolColor"
+                      type="color"
+                      value={color}
+                      onChange={(e) => paint(e.target.value)}
+                    />
+                    <select
+                      aria-label={ui("Wire kind")}
+                      value={kind}
+                      onChange={(e) => layer(e.target.value as Wire["kind"])}
+                    >
+                      <option value="circuit">{ui("Circuit")}</option>
+                      <option value="lead">{ui("Test leads")}</option>
+                    </select>
+                  </>
+                )}
+                <button
+                  title={ui("Add resistor")}
+                  aria-label={ui("Add resistor")}
+                  aria-pressed={tool === "resistor"}
+                  className={tool === "resistor" ? "activeTool" : ""}
+                  onClick={() => {
+                    setShared(true);
+                    startTool("resistor");
+                  }}
+                >
+                  <CircuitBoard />
+                  {ui("Add resistor")}
+                </button>
+                <button
+                  title={ui("Add probe")}
+                  aria-label={ui("Add probe")}
+                  aria-pressed={tool === "probe"}
+                  className={tool === "probe" ? "activeTool" : ""}
+                  onClick={() => {
+                    setShared(true);
+                    startTool("probe");
+                  }}
+                >
+                  <Plug />
+                  {ui("Add probe")}
+                </button>
+                <i className="separator" />
+                <button
+                  aria-label={ui("Duplicate")}
+                  disabled={!device || !!editing || device.type === "unknown"}
+                  title={ui("Duplicate")}
+                  onClick={() => {
+                    if (device)
+                      addPart(
+                        device.type,
+                        [
+                          device.x + model(device).w / 2 + 40,
+                          device.y + model(device).h / 2 + 40,
+                        ],
+                        device,
+                      );
+                  }}
+                >
+                  <Copy />
+                  {ui("Duplicate")}
+                </button>
+                <button
+                  aria-label={ui("Fit")}
+                  title={ui("Fit to view")}
+                  onClick={() => fitNow((n) => n + 1)}
+                >
+                  <Scan />
+                  {ui("Fit")}
+                </button>
+                <i className="separator" />
+                <button
+                  aria-label={ui("Undo")}
+                  title={ui("Undo")}
+                  disabled={!past.length}
+                  onClick={() => historyStep(false)}
+                >
+                  <Undo2 />
+                </button>
+                <button
+                  aria-label={ui("Redo")}
+                  title={ui("Redo")}
+                  disabled={!future.length}
+                  onClick={() => historyStep(true)}
+                >
+                  <Redo2 />
+                </button>
+                <button
+                  title={ui("Rotate")}
+                  aria-label={ui("Rotate")}
+                  disabled={!device}
+                  onClick={() => {
+                    if (device)
+                      edit(
+                        place(d, {
+                          ...device,
+                          rotation:
+                            ((device.rotation || 0) +
+                              (device.mount && device.type === "esp"
+                                ? 180
+                                : 90)) %
+                            360,
+                        }),
+                      );
+                  }}
+                >
+                  <RotateCw />
+                  {ui("Rotate")}
+                </button>
+                <button
+                  aria-label={ui("Delete")}
+                  title={ui("Delete")}
+                  disabled={!wire && (!device || !!editing)}
+                  onClick={remove}
+                >
+                  <Trash2 />
+                </button>
+                {editing && (
+                  <span className="instruction">
+                    {ui("Step")} {index + 1}
+                  </span>
+                )}
+              </div>
+            )}
             {!isCurrent && !!base.devices.length && (
               <button
                 className="promote"
@@ -1301,6 +1590,8 @@ function App() {
             )}
             <div className="tabs">
               <button
+                title={ui("Edit wiring")}
+                aria-label={ui("Edit wiring")}
                 className={!guide ? "on" : ""}
                 onClick={() => {
                   if (guide) {
@@ -1317,9 +1608,12 @@ function App() {
                 {ui("Edit wiring")}
               </button>
               <button
+                title={ui("Guide")}
+                aria-label={ui("Guide")}
                 className={guide ? "on" : ""}
                 disabled={!d.steps.length}
                 onClick={() => {
+                  collapse(false);
                   show(true);
                   go(index);
                 }}
@@ -1329,170 +1623,19 @@ function App() {
               </button>
             </div>
           </nav>
-          {!guide && (
-            <div className="tools">
-              <button
-                title={ui("Select / Move")}
-                aria-label={ui("Select / Move")}
-                className={tool === "select" && !library ? "activeTool" : ""}
-                onClick={() => startTool()}
-              >
-                <MousePointer2 />
-                {ui("Select / Move")}
-              </button>
-              <button
-                title={ui("Add component")}
-                aria-label={ui("Add component")}
-                className={library ? "activeTool" : ""}
-                onClick={() => {
-                  startTool();
-                  setShared(true);
-                  setLibrary(!library);
-                }}
-              >
-                <Plus />
-                {ui("Add component")}
-              </button>
-              <button
-                title={ui("Add wire")}
-                aria-label={ui("Add wire")}
-                className={tool === "wire" ? "activeTool" : ""}
-                onClick={() => startTool("wire")}
-              >
-                <Cable />
-                {ui("Add wire")}
-              </button>
-              <button
-                title={ui("Move endpoint")}
-                aria-label={ui("Move endpoint")}
-                className={tool === "endpoint" ? "activeTool" : ""}
-                onClick={() => {
-                  startTool("endpoint");
-                  if (wire) select(["wire", wire.id]);
-                }}
-              >
-                <Move />
-                {ui("Move endpoint")}
-              </button>
-              {tool === "wire" && (
-                <>
-                  <input
-                    aria-label={ui("Wire color")}
-                    className="toolColor"
-                    type="color"
-                    value={color}
-                    onChange={(e) => paint(e.target.value)}
-                  />
-                  <select
-                    aria-label={ui("Wire kind")}
-                    value={kind}
-                    onChange={(e) => layer(e.target.value as Wire["kind"])}
-                  >
-                    <option value="circuit">{ui("Circuit")}</option>
-                    <option value="lead">{ui("Test leads")}</option>
-                  </select>
-                </>
-              )}
-              <button
-                title={ui("Add resistor")}
-                aria-label={ui("Add resistor")}
-                className={tool === "resistor" ? "activeTool" : ""}
-                onClick={() => {
-                  setShared(true);
-                  startTool("resistor");
-                }}
-              >
-                <CircuitBoard />
-                {ui("Add resistor")}
-              </button>
-              <button
-                title={ui("Add probe")}
-                aria-label={ui("Add probe")}
-                className={tool === "probe" ? "activeTool" : ""}
-                onClick={() => {
-                  setShared(true);
-                  startTool("probe");
-                }}
-              >
-                <Plug />
-                {ui("Add probe")}
-              </button>
-              <button
-                aria-label={ui("Duplicate")}
-                disabled={!device || !!editing || device.type === "unknown"}
-                title={ui("Duplicate")}
-                onClick={() => {
-                  if (device)
-                    addPart(
-                      device.type,
-                      [
-                        device.x + model(device).w / 2 + 40,
-                        device.y + model(device).h / 2 + 40,
-                      ],
-                      device,
-                    );
-                }}
-              >
-                <Copy />
-                {ui("Duplicate")}
-              </button>
-              <button
-                aria-label={ui("Fit")}
-                title={ui("Fit to view")}
-                onClick={() => fitNow((n) => n + 1)}
-              >
-                <Scan />
-                {ui("Fit")}
-              </button>
-              <button
-                title={ui("Undo")}
-                disabled={!past.length}
-                onClick={() => historyStep(false)}
-              >
-                <Undo2 />
-              </button>
-              <button
-                title={ui("Redo")}
-                disabled={!future.length}
-                onClick={() => historyStep(true)}
-              >
-                <Redo2 />
-              </button>
-              <button
-                title={ui("Rotate")}
-                aria-label={ui("Rotate")}
-                disabled={!device}
-                onClick={() => {
-                  if (device)
-                    edit(
-                      place(d, {
-                        ...device,
-                        rotation:
-                          ((device.rotation || 0) +
-                            (device.mount && device.type === "esp"
-                              ? 180
-                              : 90)) %
-                          360,
-                      }),
-                    );
-                }}
-              >
-                <RotateCw />
-                {ui("Rotate")}
-              </button>
-              <button
-                title={ui("Delete")}
-                disabled={!wire && (!device || !!editing)}
-                onClick={remove}
-              >
-                <Trash2 />
-              </button>
-              {editing && (
-                <span className="instruction">
-                  {ui("Step")} {index + 1}
-                </span>
-              )}
-            </div>
+          {folded && analysis.warnings.length > 0 && (
+            <button
+              className={"warningStrip" + (alerts.length ? " hazard" : "")}
+              onClick={() => {
+                collapse(false);
+                requestAnimationFrame(() =>
+                  document.querySelector("aside")?.scrollTo(0, 0),
+                );
+              }}
+            >
+              <TriangleAlert /> {ui("Warnings")} ({analysis.warnings.length}){" "}
+              <span>{warningText(alerts[0] ?? notes[0])}</span>
+            </button>
           )}
           <div className="workspace">
             {library && !guide && (
@@ -1568,7 +1711,13 @@ function App() {
             }
           }}
         />
-        <aside>
+        <aside id="inspector">
+          {!guide && (
+            <h1 className="inspectorHeading">
+              <SlidersHorizontal />
+              {ui("Wiring editor")}
+            </h1>
+          )}
           {stateView && (
             <div className="scopeEdit">
               <strong>◉ {ui("Current state")}</strong>
@@ -1670,15 +1819,38 @@ function App() {
                 </label>
               </div>
             )}
-          {d.description && <p>{local(d.description)}</p>}
-          {analysis.warnings.map((w, i) => (
-            <div key={i} className="warn">
-              <TriangleAlert />{" "}
-              {typeof w === "string" && !d.warnings.includes(w)
-                ? message(w)
-                : local(w)}
+          {d.description &&
+            (guide ? (
+              <p>{local(d.description)}</p>
+            ) : (
+              <details className="description">
+                <summary title={local(d.title)}>{local(d.title)}</summary>
+                <p>{local(d.description)}</p>
+              </details>
+            ))}
+          {alerts.map((w, i) => (
+            <div className="warn hazard" key={i}>
+              <TriangleAlert /> {warningText(w)}
             </div>
           ))}
+          {!!notes.length && (
+            <div className="advisory">
+              <TriangleAlert />
+              <div>
+                {warningText(notes[0])}
+                {notes.length > 1 && (
+                  <details key={key}>
+                    <summary>
+                      {ui("Warnings")} (+{notes.length - 1})
+                    </summary>
+                    {notes.slice(1).map((w, i) => (
+                      <p key={i}>{warningText(w)}</p>
+                    ))}
+                  </details>
+                )}
+              </div>
+            </div>
+          )}
           {step ? (
             <>
               <div className="line">
@@ -1853,7 +2025,6 @@ function App() {
             </>
           ) : (
             <>
-              <h1>{ui("Wiring editor")}</h1>
               {editing && (
                 <ResultEditor
                   key={index}
@@ -1930,11 +2101,6 @@ function App() {
                       {ui(d.power.toUpperCase())}
                     </button>
                   </div>
-                  <p>
-                    {ui(
-                      "Use Add wire to connect contacts. Drag a part to move it. New connections are unverified.",
-                    )}
-                  </p>
                   {editing && (
                     <p>
                       {ui(
@@ -2060,6 +2226,7 @@ function App() {
               )}
               {wire && (
                 <div className="wireEdit">
+                  {wire.label && <strong>{local(wire.label)}</strong>}
                   <div className="line">
                     <strong>{wire.id}</strong>
                     <label>
@@ -2235,9 +2402,6 @@ function App() {
                   >
                     {ui("Straighten")}
                   </button>
-                  {ui(
-                    "Drag white handles to move ends or bends. Drag teal dots to insert bends. Double-click a bend to remove it.",
-                  )}
                 </div>
               )}
               {((device && !editing) || wire) && (

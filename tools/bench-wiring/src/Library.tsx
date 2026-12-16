@@ -146,7 +146,9 @@ export function Library({
                     {ui(e.manufacturer)} · {ui(e.model)}
                     <br />
                     <em>{ui(e.level)}</em> · {pins.length} {ui("contacts")}
-                    <small>
+                    <small
+                      title={type === "bb830" ? undefined : pins.join(" · ")}
+                    >
                       {type === "bb830" ? "a1–j63 · T± / B±" : pins.join(" · ")}
                     </small>
                   </span>

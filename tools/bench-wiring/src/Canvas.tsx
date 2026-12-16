@@ -139,14 +139,14 @@ export default function Canvas({
     const z = reset
       ? 1
       : Math.min(
-          boardOnly ? 4 : 1.25,
+          boardOnly ? 4 : 1.7,
           el.clientWidth / w,
-          Math.max(1, el.clientHeight - 58) / h,
+          Math.max(1, el.clientHeight - 44) / h,
         );
     set({
       z,
       x: (el.clientWidth - w * z) / 2 - l * z,
-      y: (el.clientHeight - 58 - h * z) / 2 - t * z,
+      y: (el.clientHeight - 44 - h * z) / 2 - t * z,
     });
   }
   function zoom(
@@ -556,10 +556,12 @@ export default function Canvas({
                         y="-4"
                         width={m.w + 8}
                         height={m.h + 8}
-                        stroke="#00cba2"
-                        strokeWidth="4"
+                        stroke="#40e1c0"
+                        vectorEffect="non-scaling-stroke"
+                        pointerEvents="none"
+                        strokeWidth="2"
                         fill="none"
-                        strokeDasharray="9 3"
+                        strokeDasharray="7 3"
                         rx="6"
                       />
                     )}
