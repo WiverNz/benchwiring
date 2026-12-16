@@ -1,0 +1,286 @@
+import { useId, useState } from "react";
+import { colors, type Settings } from "./controls.ts";
+import {
+  samples,
+  periodOf,
+  readingText,
+  type Reading,
+  type Scope,
+  type Output,
+  type Trace,
+} from "./outputs.ts";
+import type { Step } from "./model.ts";
+
+const fmt = (n: number) => String(Number(n.toPrecision(4)));
+const time = (s: number) =>
+  Math.abs(s) < 0.001 - 1e-12
+    ? fmt(s * 1e6) + " µs"
+    : Math.abs(s) >= 1
+      ? fmt(s) + " s"
+      : fmt(s * 1000) + " ms";
+const voltage = (v: number) => fmt(v) + " V";
+const color = (c: Trace) => c.color || colors[c.channel - 1];
+const y = (c: Trace, v: number) => 304 - 30 * ((c.zeroDiv ?? 2) + v / c.vDiv);
+const title = "EXPECTED · NOT LIVE";
+export function ScopeScreen({ p, s }: { p: Scope; s: Settings }) {
+  const clip = useId(),
+    t = p.trigger,
+    position = t?.position ?? 0;
+  const x = (sec: number) => 50 + 500 * position + (50 * sec) / p.timeDiv;
+  const source = p.channels.find((c) => c.channel === t?.source);
+  return (
+    <g
+      fontFamily="Arial,sans-serif"
+      fontSize="18"
+      fontWeight="600"
+      fill="#dbeaf8"
+      data-output="scope"
+    >
+      <rect width="664" height="369" fill="#0b131e" />
+      <rect width="664" height="41" fill="#223446" />
+      <text x="12" y="27" fill="#90f3d9">
+        {title}
+      </text>
+      <text x="253" y="27">
+        {time(p.timeDiv)}/div
+      </text>
+      {t && (
+        <text x="649" textAnchor="end" y="27" fill="#ffb951">
+          T · CH{t.source} {t.edge === "rising" ? "↗" : "↘"} {voltage(t.level)}
+        </text>
+      )}
+      <defs>
+        <clipPath id={clip}>
+          <rect x="50" y="64" width="500" height="240" />
+        </clipPath>
+      </defs>
+      <rect
+        x="50"
+        y="64"
+        width="500"
+        height="240"
+        fill="#080e17"
+        stroke="#607283"
+      />
+      {Array.from({ length: 11 }, (_, i) => (
+        <path
+          key={i}
+          d={`M${50 + i * 50} 64v240${i <= 8 ? " M50 " + (64 + i * 30) + "h500" : ""}`}
+          fill="none"
+          stroke="#405161"
+          strokeDasharray="3 4"
+        />
+      ))}
+      <g clipPath={`url(#${clip})`}>
+        {p.channels.map((c) => (
+          <g key={c.channel}>
+            {c.range && (
+              <rect
+                x="50"
+                width="500"
+                y={y(c, c.range[1])}
+                height={y(c, c.range[0]) - y(c, c.range[1])}
+                fill={color(c)}
+                opacity=".18"
+              />
+            )}
+            <path
+              d={`M50 ${y(c, 0)}h500`}
+              stroke={color(c)}
+              opacity=".38"
+              strokeDasharray="6 4"
+            />
+            <polyline
+              data-channel={c.channel}
+              points={samples(c, p)
+                .map(([a, b]) => x(a) + "," + y(c, b))
+                .join(" ")}
+              stroke={color(c)}
+              fill="none"
+              strokeWidth="3.6"
+              strokeLinejoin="round"
+            />
+          </g>
+        ))}
+        {t && source && (
+          <path
+            d={`M${x(0)} 64v240 M50 ${y(source, t.level)}h500`}
+            stroke="#ffae49"
+            strokeDasharray="7 6"
+            strokeWidth="1.6"
+          />
+        )}
+      </g>
+      {t && source && (
+        <g fill="#ffae49" data-trigger={t.source}>
+          <path d={`M${x(0)} 65l-8 -15h16Z`} />
+          <circle cx={x(0)} cy={y(source, t.level)} r="5" stroke="#241c13" />
+          <text x={x(0)} y="322" textAnchor="middle" fontSize="16">
+            0 s
+          </text>
+        </g>
+      )}
+      {p.channels.map((c, i) => (
+        <g key={c.channel} fill={color(c)}>
+          {!p.channels
+            .slice(0, i)
+            .some((o) => (o.zeroDiv ?? 2) === (c.zeroDiv ?? 2)) && (
+            <text x="42" y={y(c, 0) + 5} textAnchor="end" fontSize="15">
+              0 V
+            </text>
+          )}
+          <text x="561" y={86 + i * 59}>
+            CH{c.channel}
+          </text>
+          <text x="561" y={108 + i * 59} fontSize="16">
+            {c.label?.slice(0, 10) || s["ratio" + c.channel] || ""}
+          </text>
+          <text x={12 + i * 162} y="354">
+            {c.channel} · {voltage(c.vDiv)}/div
+          </text>
+        </g>
+      ))}
+      {source && (
+        <text
+          x="42"
+          textAnchor="end"
+          fontSize="15"
+          y={y(source, source.high ?? t!.level) + 5}
+          fill={color(source)}
+        >
+          {fmt(source.high ?? t!.level)}
+        </text>
+      )}
+      {p.channels.length < 4 && (
+        <text x="650" y="354" textAnchor="end" fill="#a0b7cd" fontSize="15">
+          {s.runStop?.toUpperCase() || "REFERENCE"}
+        </text>
+      )}
+    </g>
+  );
+}
+const modes = {
+  dc: "V DC",
+  ac: "V AC",
+  ohms: "Ω",
+  continuity: "Continuity",
+  hz: "Hz",
+  mA: "mA",
+  uA: "µA",
+  "10A": "10A",
+};
+export function MeterScreen({ p }: { p: Reading }) {
+  const text = readingText(p);
+  return (
+    <g
+      data-output="meter"
+      textAnchor="middle"
+      fontFamily="Arial,sans-serif"
+      fill="#122948"
+    >
+      <rect width="270" height="169" rx="10" fill="#bed4ee" />
+      <text x="135" y="24" fontWeight="bold" fontSize="15">
+        {title}
+      </text>
+      <text
+        x="135"
+        y="96"
+        fontSize={Math.min(56, 375 / text.length)}
+        fontWeight="bold"
+      >
+        {text}
+      </text>
+      <text x="135" y="129" fontSize="17">
+        {modes[p.dial]}
+      </text>
+      <path
+        d="M13 147h244"
+        stroke="#284367"
+        strokeWidth="7"
+        strokeDasharray="1 4"
+      />
+    </g>
+  );
+}
+function summary(c: Trace) {
+  const parts = [
+    "CH" + c.channel,
+    c.label,
+    c.low !== undefined && c.high !== undefined
+      ? fmt(c.low) + " to " + voltage(c.high)
+      : c.low !== undefined || c.high !== undefined
+        ? voltage(c.low ?? c.high!)
+        : "Custom",
+  ];
+  if (c.range) parts.push(c.range.join("–") + " V band");
+  if (["square", "train"].includes(c.wave)) {
+    const period = periodOf(c),
+      width = c.duration ?? period * (c.duty ?? 0.5);
+    parts.push(
+      period <= 0.001 ? fmt(0.001 / period) + " kHz" : fmt(1 / period) + " Hz",
+      fmt((width / period) * 100) + "%",
+      time(width) + " high",
+      time(period - width) + " low",
+    );
+  }
+  return parts.filter(Boolean).join(" · ");
+}
+export function ExpectedResult({
+  p,
+  step,
+  s,
+  inLens,
+}: {
+  p: Output;
+  step: Step;
+  s: Settings;
+  inLens: boolean;
+}) {
+  const [large, expand] = useState(false);
+  const scope = p.kind === "scope";
+  const screen = (
+    <svg
+      role="img"
+      aria-label="Expected instrument display"
+      viewBox={scope ? "0 0 664 369" : "0 0 270 169"}
+    >
+      {scope ? <ScopeScreen p={p} s={s} /> : <MeterScreen p={p} />}
+    </svg>
+  );
+  return (
+    <div className="result">
+      <div className="line">
+        <strong>Expected result</strong>
+        <button onClick={() => expand(!large)} aria-expanded={large}>
+          {large ? "Collapse" : "Enlarge"}
+        </button>
+      </div>
+      {!inLens && <div className={"readout " + p.kind}>{screen}</div>}
+      {large && (
+        <div className={"bigOutput " + p.kind}>
+          <div className="line">
+            <strong>{scope ? "RIGOL DHO814" : "PeakTech P4390"}</strong>
+            <button onClick={() => expand(false)}>Close preview</button>
+          </div>
+          {screen}
+        </div>
+      )}
+      {scope
+        ? p.channels.map((c) => (
+            <div key={c.channel} className="traceKey">
+              <i style={{ background: color(c) }} />
+              {summary(c)}
+            </div>
+          ))
+        : p.range && (
+            <b>
+              {p.range.map((v) => v.toFixed(p.precision ?? 2)).join("–")}{" "}
+              {p.unit}
+            </b>
+          )}
+      <p>{step.expected}</p>
+      {p.note && <p>{p.note}</p>}
+      <div className="stop">{step.stop}</div>
+    </div>
+  );
+}

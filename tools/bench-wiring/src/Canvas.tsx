@@ -323,7 +323,7 @@ export default function Canvas({
                         />
                         <Instrument
                           d={x}
-                          s={panelState(
+                          {...panelState(
                             x,
                             d,
                             step ? d.steps.indexOf(step) : -1,

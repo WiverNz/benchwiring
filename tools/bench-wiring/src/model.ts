@@ -1,3 +1,4 @@
+import { checkOutput, type Output } from "./outputs.ts";
 import {
   control,
   modeForDial,
@@ -13,6 +14,7 @@ export const modes = [
   "continuity",
   "voltage",
   "current",
+  "frequency",
 ] as const;
 export type Mode = (typeof modes)[number];
 export type Device = {
@@ -39,6 +41,7 @@ export type Wire = {
   via?: number[][];
 };
 export type Step = {
+  preview?: Output;
   actions?: Action[];
   command?: string;
   title: string;
@@ -153,7 +156,8 @@ export function validate(d: Diagram) {
       );
     if (x.settings?.dial && x.mode)
       check(
-        modeForDial(x.settings.dial) === x.mode,
+        modeForDial(x.settings.dial) === x.mode ||
+          (x.settings.dial === "hz" && x.mode === "off"),
         "Dial disagrees with meter mode",
       );
     if (x.type === "probe" && x.ratio && x.settings?.ratio)
@@ -226,7 +230,9 @@ export function validate(d: Diagram) {
         ) {
           const dial = a.control === "dial" ? a.value! : a.control.slice(5);
           check(
-            s.meter === x.id && s.mode === modeForDial(dial),
+            s.meter === x.id &&
+              (s.mode === modeForDial(dial) ||
+                (dial === "hz" && s.mode === "off" && !s.preview)),
             "Match selector action to step meter and mode",
           );
         }
@@ -251,6 +257,7 @@ export function validate(d: Diagram) {
         (s.unit === undefined || string(s.unit)),
       "Invalid range",
     );
+    checkOutput(d, s);
   }
   return d;
 }

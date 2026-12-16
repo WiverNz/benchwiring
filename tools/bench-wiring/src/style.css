@@ -660,3 +660,81 @@ header {
   border: none;
   text-decoration: underline;
 }
+.result {
+  border: 1px solid #c9dbe2;
+  padding: 12px;
+  border-radius: 12px;
+  margin: 12px 0;
+  background: #f2f7f9;
+  font-size: 13px;
+}
+.result .line button,
+.bigOutput button {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+.result p {
+  margin: 8px 0;
+  color: #263f53;
+}
+.readout {
+  margin: 10px auto;
+}
+.readout svg,
+.bigOutput svg {
+  width: 100%;
+  display: block;
+  border-radius: 7px;
+}
+.readout.meter {
+  max-width: 220px;
+}
+.traceKey {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 0;
+  font-weight: 600;
+}
+.traceKey i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid #15263b55;
+}
+.bigOutput {
+  position: fixed;
+  top: 15vh;
+  right: 2vw;
+  width: min(680px, 60vw);
+  padding: 12px;
+  background: #162637;
+  box-shadow: 0 12px 40px #07132366;
+  z-index: 10;
+  border-radius: 12px;
+}
+.bigOutput .line {
+  margin-bottom: 10px;
+}
+.bigOutput strong {
+  color: white;
+}
+.bigOutput.meter {
+  width: min(410px, 58vw);
+}
+.bigOutput svg {
+  max-height: 62vh;
+}
+@media (max-width: 709px) {
+  .bigOutput,
+  .bigOutput.meter {
+    right: 3vw;
+    top: auto;
+    bottom: 5vh;
+    width: 94vw;
+  }
+  .bigOutput svg {
+    max-height: 43vh;
+  }
+}

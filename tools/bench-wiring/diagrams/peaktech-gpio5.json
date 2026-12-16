@@ -239,15 +239,26 @@
         {
           "device": "DMM",
           "control": "display",
-          "instruction": "Compare the settled reading with the target. An installed resistor can read differently from an isolated part.",
-          "value": "9.2–10 kΩ"
+          "instruction": "Compare the settled reading with the target. An installed resistor can read differently from an isolated part."
         }
       ],
       "meter": "DMM",
       "mode": "resistance",
       "min": 9.2,
       "max": 10,
-      "unit": "kΩ"
+      "unit": "kΩ",
+      "preview": {
+        "kind": "meter",
+        "dial": "ohms",
+        "value": 9.6,
+        "unit": "kΩ",
+        "precision": 2,
+        "range": [
+          9.2,
+          10
+        ],
+        "note": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit."
+      }
     },
     {
       "title": "Select continuity",
@@ -296,7 +307,13 @@
         }
       ],
       "meter": "DMM",
-      "mode": "continuity"
+      "mode": "continuity",
+      "preview": {
+        "kind": "meter",
+        "dial": "continuity",
+        "state": "noTone",
+        "note": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring."
+      }
     }
   ],
   "requiredNets": [

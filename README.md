@@ -41,6 +41,12 @@ Try the [PeakTech P4390 pull-down check](http://localhost:8765/diagrams/peaktech
 
 Panel references include the [DHO814 front photo](https://www.rigolna.com/images/products/DHO800.jpg), [DHO800 user guide](https://www.rigol.com/dam/global/downloads/brochures/en/user-manual/oscilloscopes/DHO800_UserGuide_EN.pdf), [P4390 front photo](https://media.pt-cdn.de/production/public/media/eb/8e/0b/1614947889/4390_Front.jpg) and [P4390 manual](https://media.pt-cdn.de/production/public/media/2d/35/cc/1631104109/PeakTech_4390_09-2021_DE-EN.pdf). Screen layouts and the passive probe are schematic. Confirm markings, probe compatibility and menu choices on your own hardware.
 
+### Expected results
+
+The [GPIO5 boot and reset walkthrough](http://localhost:8765/diagrams/gpio5-boot-check) shows two traces on a shared time axis. The [3V3 rail check](http://localhost:8765/diagrams/newdiag2) shows an illustrative DC reading on step 4. **Enlarge** opens the reference without changing canvas zoom. These idealized displays cannot verify a physical result. Inspect the actual instrument and the step’s stop conditions.
+
+Author optional `steps[].preview` objects in JSON using the [expected display reference](docs/JSON_AUTHORING_GUIDE.md#expected-instrument-displays) or [REST schema](http://localhost:8765/api/schema). A multi-action step defaults to showing a preview on its last action. Use `fromAction` to choose another starting action.
+
 ## GPIO5 example
 
 This is an intended layout. The board position, jumpers, resistor lead spacing and measurement points are proposed. Verify the actual BB830 orientation and contacts before use. The coordinates follow the [Espressif header guide](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html), [mechanical drawing, page 6](https://dl.espressif.com/dl/schematics/PCB_ESP32-C3-DEVKITM-1_V1_20200915AA.pdf#page=6) and [BB830 datasheet](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf).
@@ -76,7 +82,7 @@ All top-level fields above are required. The executable schema is [validate](too
 node --input-type=module -e 'import {catalog} from "./src/catalog.ts"; for(const [type,m] of Object.entries(catalog)) console.log(type,m.pins.map(p=>p.id).join(" "))'
 ```
 
-- Device and wire IDs are unique within each collection and use ASCII letters, numbers, underscores, dots or hyphens. Device x/y specify the unrotated catalog box origin in canvas units. Optional rotation is clockwise 0, 90, 180 or 270 degrees around its center. The ESP artwork scales about the center by 2/3 for 16 units per pitch. Optional settings include ohms, probe ratio (1 or 10), and meter mode (off, resistance, continuity, voltage or current).
+- Device and wire IDs are unique within each collection and use ASCII letters, numbers, underscores, dots or hyphens. Device x/y specify the unrotated catalog box origin in canvas units. Optional rotation is clockwise 0, 90, 180 or 270 degrees around its center. The ESP artwork scales about the center by 2/3 for 16 units per pitch. Optional settings include ohms, probe ratio (1 or 10), and meter mode (off, resistance, continuity, voltage, frequency or current).
 - Wires reference device:pin IDs. Use six-digit hex colors. Optional via is an ordered array of absolute [x,y] pairs. Solid circuit wires are permanent. Striped lead wires are temporary, including power applied only for a given step. Probe BNC denotes a cable connection. Ground clips are separate contacts. USB denotes a complete cable connection.
 - Each ordered step requires title, instruction, expected and stop strings, power (on/off), and leads (array of lead IDs). Optional fields include meter (device ID) paired with mode, numeric min/max inclusive bounds and string unit, and command (display only). Describe tolerances and pass criteria in expected. Edit verification and warnings explicitly when evidence changes.
 - BB830 has 63 independent groups on each side (a1–e1, f1–j1 and so on). Four independent rails T+, T-, B+, B- have contacts numbered 1–50. Verify continuity on the actual board. Set optional splitRails to true on a board to separate all rails after contact 25. Check continuity first.

@@ -200,3 +200,86 @@ test("Schema and catalog checks apply to nested and cross-device references", ()
     { status: 422 },
   );
 });
+
+import { activeOutput, readingText, samples, waves } from "./src/outputs.ts";
+test("Step readouts follow the action and meter settings", () => {
+  const example = checked(
+    JSON.parse(readFileSync("diagrams/peaktech-gpio5.json")),
+  );
+  const step = example.steps[2];
+  assert.equal(activeOutput(step, 1), undefined);
+  assert.equal(readingText(activeOutput(step, 2)), "9.60 kΩ");
+  assert.equal(readingText(example.steps[4].preview), "NO TONE");
+  for (const fields of [
+    { unit: "V" },
+    { precision: 7 },
+    { value: 20 },
+    { state: "OL" },
+    { fromAction: 4 },
+    { dial: "ac" },
+  ]) {
+    assert.throws(
+      () =>
+        checked({
+          ...example,
+          steps: [{ ...step, preview: { ...step.preview, ...fields } }],
+        }),
+      { status: 422 },
+    );
+  }
+  for (const [dial, mode, unit] of [
+    ["hz", "frequency", "Hz"],
+    ["mA", "current", "mA"],
+    ["ac", "voltage", "V"],
+  ]) {
+    const preview = { kind: "meter", value: 1, unit, dial };
+    checked({
+      ...example,
+      steps: [{ ...step, mode, actions: [], leads: [], preview }],
+    });
+  }
+});
+test("Scope geometry and timing use trigger-relative seconds and volts", () => {
+  const p = checked(
+    JSON.parse(readFileSync("diagrams/rigol-compensation.json")),
+  ).steps.at(-1).preview;
+  const square = p.channels[0];
+  const pts = samples(square, p);
+  assert(pts.some(([t, v]) => t === 0 && v === square.high));
+  assert(pts.some(([t, v]) => t === 0.0005 && v === square.low));
+  assert(pts.some(([t, v]) => t === 0.001 && v === square.high));
+  const boot = d.steps[6].preview;
+  const ramp = boot.channels.find((c) => c.channel === 2);
+  const [, [a], [b]] = samples(ramp, boot);
+  assert(Math.abs((-a / (b - a)) * ramp.high - boot.trigger.level) < 1e-8);
+  assert(
+    samples(
+      boot.channels.find((c) => c.channel === 1),
+      boot,
+    ).every(([, v]) => v === 0),
+  );
+  for (const wave of waves) {
+    const c = { channel: 1, vDiv: 1, wave, low: 0, high: 3.3 };
+    if (["pulse", "reset", "ramp"].includes(wave)) c.duration = 0.0005;
+    if (["train", "square", "uart"].includes(wave)) c.period = 0.001;
+    if (wave === "custom")
+      c.points = [
+        [0, 0],
+        [0.001, 3.3],
+      ];
+    const preview = {
+      kind: "scope",
+      device: "rigol",
+      timeDiv: 0.0002,
+      channels: [c],
+    };
+    checked({ ...d, steps: [{ ...d.steps[6], preview }] });
+    assert(samples(c, preview).flat().every(Number.isFinite));
+  }
+  assert.throws(() =>
+    checked({
+      ...d,
+      steps: [{ ...d.steps[6], preview: { ...boot, channels: [ramp, ramp] } }],
+    }),
+  );
+});

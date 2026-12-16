@@ -1,3 +1,4 @@
+import { units, waves, states } from "./src/outputs.ts";
 import Ajv from "ajv";
 import { catalog } from "./src/catalog.ts";
 import { panels } from "./src/controls.ts";
@@ -113,6 +114,99 @@ action.allOf = Object.values(panels).flatMap((p) =>
       then: { properties: { value: value(c) } },
     })),
 );
+const common = { note: text, fromAction: { type: "integer", minimum: 1 } };
+const positive = { type: "number", exclusiveMinimum: 0 };
+const ch = { type: "integer", minimum: 1, maximum: 4 };
+const trace = object(
+  {
+    channel: ch,
+    wave: { enum: waves },
+    vDiv: positive,
+    zeroDiv: number,
+    low: number,
+    high: number,
+    range: pair(number),
+    frequency: positive,
+    period: positive,
+    duty: { ...positive, exclusiveMaximum: 1 },
+    duration: positive,
+    start: number,
+    points: { ...array(pair(number)), minItems: 2 },
+    color: { type: "string", pattern: "^#[0-9a-fA-F]{6}$" },
+    label: text,
+  },
+  ["channel", "wave", "vDiv"],
+);
+trace.allOf = [
+  {
+    if: { properties: { wave: { const: "custom" } } },
+    then: { required: ["points"] },
+  },
+  {
+    if: { properties: { wave: { enum: ["pulse", "ramp", "reset"] } } },
+    then: { required: ["duration"] },
+  },
+  {
+    if: { properties: { wave: { enum: ["square", "train", "uart"] } } },
+    then: {
+      oneOf: [{ required: ["period"] }, { required: ["frequency"] }],
+      not: { required: ["duty", "duration"] },
+    },
+  },
+  ...["low", "high"].map((key, i) => ({
+    if: {
+      properties: { wave: { not: { enum: ["custom", i ? "low" : "high"] } } },
+    },
+    then: { required: [key] },
+  })),
+];
+const scope = object(
+  {
+    ...common,
+    kind: { const: "scope" },
+    device: id,
+    timeDiv: positive,
+    trigger: object(
+      {
+        source: ch,
+        level: number,
+        edge: { enum: ["rising", "falling"] },
+        position: { ...number, minimum: 0, maximum: 1 },
+      },
+      ["source", "level", "edge", "position"],
+    ),
+    channels: { ...array(trace), minItems: 1, maxItems: 4 },
+  },
+  ["kind", "device", "timeDiv", "channels"],
+);
+const reading = object(
+  {
+    ...common,
+    kind: { const: "meter" },
+    dial: { enum: Object.keys(units) },
+    value: number,
+    unit: { enum: [...new Set(Object.values(units).flat())] },
+    precision: { type: "integer", minimum: 0, maximum: 6 },
+    range: pair(number),
+    state: { enum: states },
+  },
+  ["kind", "dial"],
+);
+reading.oneOf = [
+  { required: ["value", "unit"], not: { required: ["state"] } },
+  {
+    required: ["state"],
+    not: {
+      anyOf: ["value", "unit", "precision", "range"].map((k) => ({
+        required: [k],
+      })),
+    },
+  },
+];
+reading.allOf = Object.entries(units).map(([dial, allowed]) => ({
+  if: { properties: { dial: { const: dial } } },
+  then: { properties: { unit: { enum: allowed } } },
+}));
 const step = object(
   {
     title: text,
@@ -127,6 +221,7 @@ const step = object(
     max: number,
     unit: text,
     command: text,
+    preview: { oneOf: [scope, reading] },
     actions: array({ $ref: "#/definitions/action" }),
   },
   ["title", "instruction", "expected", "stop", "power", "leads"],

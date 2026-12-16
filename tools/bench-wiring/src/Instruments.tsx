@@ -1,3 +1,11 @@
+import { ScopeScreen, MeterScreen } from "./Expected";
+import {
+  activeOutput,
+  outputDevice,
+  type Output,
+  type Scope,
+  type Reading,
+} from "./outputs.ts";
 import { useId, useState } from "react";
 import {
   colors,
@@ -49,7 +57,15 @@ function knob(x: number, y: number, r: number, paint: string) {
 }
 const number = (n: string, size: number) =>
   n.length > size ? n.slice(0, size - 1) + "…" : n;
-function Rigol({ s, paint }: { s: Settings; paint: string }) {
+function Rigol({
+  s,
+  paint,
+  output,
+}: {
+  s: Settings;
+  paint: string;
+  output?: Scope;
+}) {
   const k = panels.scope.controls;
   const key = (id: string, label: string, fill = paint) => {
     const { x, y, w, h } = k[id];
@@ -124,84 +140,103 @@ function Rigol({ s, paint }: { s: Settings; paint: string }) {
         stroke="#46535a"
         strokeWidth="5"
       />
-      <rect x="54" y="87" width="656" height="36" fill="#2b3844" />
-      {txt(106, 111, "PREVIEW", 16, "#7cebd6")}
-      {txt(226, 111, number(s.timebase || "Time / div", 14), 16, "white")}
-      {txt(
-        433,
-        111,
-        number(
-          [source, s.slope, s.level].filter(Boolean).join("  ") || "Trigger",
-          26,
-        ),
-        16,
-        "#fbdc87",
-      )}
-      {txt(632, 111, (s.runStop || "—").toUpperCase(), 17, "#9fefcb")}
-      {Array.from({ length: 11 }, (_, i) => (
-        <path
-          key={i}
-          d={`M${64 + i * 50} 139v240${i < 9 ? " M64 " + (139 + i * 30) + "h500" : ""}`}
-          stroke="#334454"
-          strokeWidth="1.4"
-          strokeDasharray="4 3"
-        />
-      ))}
-      <path d="M64 259h500M314 139v240" stroke="#5d6871" strokeWidth="1.5" />
-      {s.screen === "square" && (
-        <path
-          d="M64 329h42v-140h96v140h96v-140h96v140h96v-140h74"
-          stroke={colors[0]}
-          fill="none"
-          strokeWidth="4"
-        />
-      )}
-      <rect x="574" y="134" width="131" height="245" fill="#24313e" />
-      {txt(640, 163, "TARGET", 16, "#d1e0ee")}
-      {colors.map((color, i) => (
-        <g key={color}>
-          {txt(
-            639,
-            196 + i * 35,
-            "CH" + (i + 1) + "  " + (s["ratio" + (i + 1)] || "—"),
-            17,
-            color,
-          )}
-          <rect
-            x={114 + i * 74}
-            y="401"
-            width="71"
-            height="42"
-            stroke={color}
-            strokeWidth={enabled(i + 1) ? 3 : 1}
-            fill="#253441"
-          />
-          {txt(
-            149 + i * 74,
-            416,
-            i + 1 + "   " + (s["channel" + (i + 1)] || "—"),
-            12,
-            color,
-          )}
-          {txt(
-            149 + i * 74,
-            434,
-            number(s["scale" + (i + 1)] || "—", 10),
-            12,
-            color,
-          )}
+      {output ? (
+        <g transform="translate(50 83)">
+          <ScopeScreen p={output} s={s} />
         </g>
-      ))}
-      {txt(
-        555,
-        429,
-        s.measure
-          ? number("Target · " + s.measure, 26)
-          : s.screen === "square"
-            ? "Expected square wave"
-            : "Illustration • no data",
-        16,
-        "#bfd1dc",
+      ) : (
+        <>
+          <rect x="54" y="87" width="656" height="36" fill="#2b3844" />
+          {txt(
+            106,
+            111,
+            s.screen === "square" ? "EXPECTED" : "PREVIEW",
+            14,
+            "#7cebd6",
+          )}
+          {txt(226, 111, number(s.timebase || "Time / div", 14), 16, "white")}
+          {txt(
+            433,
+            111,
+            number(
+              [source, s.slope, s.level].filter(Boolean).join("  ") ||
+                "Trigger",
+              26,
+            ),
+            16,
+            "#fbdc87",
+          )}
+          {txt(632, 111, (s.runStop || "—").toUpperCase(), 17, "#9fefcb")}
+          {Array.from({ length: 11 }, (_, i) => (
+            <path
+              key={i}
+              d={`M${64 + i * 50} 139v240${i < 9 ? " M64 " + (139 + i * 30) + "h500" : ""}`}
+              stroke="#334454"
+              strokeWidth="1.4"
+              strokeDasharray="4 3"
+            />
+          ))}
+          <path
+            d="M64 259h500M314 139v240"
+            stroke="#5d6871"
+            strokeWidth="1.5"
+          />
+          {s.screen === "square" && (
+            <path
+              d="M64 329h42v-140h96v140h96v-140h96v140h96v-140h74"
+              stroke={colors[0]}
+              fill="none"
+              strokeWidth="4"
+            />
+          )}
+          <rect x="574" y="134" width="131" height="245" fill="#24313e" />
+          {txt(640, 163, "TARGET", 16, "#d1e0ee")}
+          {colors.map((color, i) => (
+            <g key={color}>
+              {txt(
+                639,
+                196 + i * 35,
+                "CH" + (i + 1) + "  " + (s["ratio" + (i + 1)] || "—"),
+                17,
+                color,
+              )}
+              <rect
+                x={114 + i * 74}
+                y="401"
+                width="71"
+                height="42"
+                stroke={color}
+                strokeWidth={enabled(i + 1) ? 3 : 1}
+                fill="#253441"
+              />
+              {txt(
+                149 + i * 74,
+                416,
+                i + 1 + "   " + (s["channel" + (i + 1)] || "—"),
+                12,
+                color,
+              )}
+              {txt(
+                149 + i * 74,
+                434,
+                number(s["scale" + (i + 1)] || "—", 10),
+                12,
+                color,
+              )}
+            </g>
+          ))}
+          {txt(
+            555,
+            429,
+            s.measure
+              ? number("Target · " + s.measure, 26)
+              : s.screen === "square"
+                ? "EXPECTED · NOT LIVE"
+                : "Illustration • no data",
+            16,
+            "#bfd1dc",
+          )}
+        </>
       )}
       <g stroke="#8895a0" strokeWidth="2" fill="#ecf0f3">
         <rect x="761" y="23" width="86" height="152" rx="6" />
@@ -359,8 +394,19 @@ const dialMode: Record<Mode, string> = {
   continuity: "continuity",
   voltage: "dc",
   current: "",
+  frequency: "hz",
 };
-function Meter({ d, s, paint }: { d: Device; s: Settings; paint: string }) {
+function Meter({
+  d,
+  s,
+  paint,
+  output,
+}: {
+  d: Device;
+  s: Settings;
+  paint: string;
+  output?: Reading;
+}) {
   const selected = s.dial ?? dialMode[d.mode || "off"];
   const angle = dial.find((a) => a[0] === selected)?.[2];
   const label =
@@ -406,34 +452,42 @@ function Meter({ d, s, paint }: { d: Device; s: Settings; paint: string }) {
         stroke="#8495bb"
         strokeWidth="4"
       />
-      {txt(
-        252,
-        103,
-        "PREVIEW  ·  " + (s.display ? "EXPECTED" : "SELECTOR"),
-        15,
-        "#263d6b",
-      )}
-      {txt(
-        252,
-        178,
-        number(value, 17),
-        Math.min(64, 405 / value.length),
-        "#192e55",
-      )}
-      {txt(252, 207, s.display ? label : "", 20, "#263d6b")}
-      {Array.from({ length: 61 }, (_, i) => (
-        <path
-          key={i}
-          d={`M${129 + i * 4} 230v-${i % 10 ? 5 : 12}`}
-          stroke="#203969"
-          strokeWidth="2"
-        />
-      ))}
-      {txt(
-        252,
-        245,
-        "0         10         20         30         40         50         60",
-        10,
+      {output ? (
+        <g transform="translate(117 78)">
+          <MeterScreen p={output} />
+        </g>
+      ) : (
+        <>
+          {txt(
+            252,
+            103,
+            s.display ? "EXPECTED · NOT LIVE" : "PREVIEW · SELECTOR",
+            15,
+            "#263d6b",
+          )}
+          {txt(
+            252,
+            178,
+            number(value, 17),
+            Math.min(64, 405 / value.length),
+            "#192e55",
+          )}
+          {txt(252, 207, s.display ? label : "", 20, "#263d6b")}
+          {Array.from({ length: 61 }, (_, i) => (
+            <path
+              key={i}
+              d={`M${129 + i * 4} 230v-${i % 10 ? 5 : 12}`}
+              stroke="#203969"
+              strokeWidth="2"
+            />
+          ))}
+          {txt(
+            252,
+            245,
+            "0         10         20         30         40         50         60",
+            10,
+          )}
+        </>
       )}
       <path stroke="#b8bec4" strokeWidth="4" d="M101 261H403" />
       {["Hz/Duty", "Rel/USB", "Max/Min", "Hold/Light"].map((t, i) => {
@@ -615,7 +669,7 @@ function Probe({ ratio }: { ratio: string }) {
 export function panelState(x: Device, d: Diagram, index: number, n: number) {
   const settings = { ...x.settings };
   const step = d.steps[index];
-  if (!step) return settings;
+  if (!step) return { s: settings };
   // Each guide step can be opened directly. Replay scope/probe targets and explicit meter plugs,
   // never the leads or a previous meter reading.
   for (let i = 0; i <= index; i++) {
@@ -627,7 +681,11 @@ export function panelState(x: Device, d: Diagram, index: number, n: number) {
           : dialMode[s.mode!];
     const actions = s.actions || [];
     for (const a of i === index ? actions.slice(0, n + 1) : actions) {
-      if (a.device !== x.id) continue;
+      if (
+        a.device !== x.id ||
+        (i < index && a.control === "screen" && s.preview)
+      )
+        continue;
       if (
         x.type === "meter" &&
         i < index &&
@@ -641,6 +699,18 @@ export function panelState(x: Device, d: Diagram, index: number, n: number) {
     }
   }
   if (x.type === "meter") {
+    if (step.meter === x.id && step.preview?.kind === "meter") {
+      settings.dial = step.preview.dial;
+      delete settings.display;
+      const red =
+        step.preview.dial === "10A"
+          ? "10A"
+          : step.mode === "current"
+            ? "mA"
+            : "VΩ";
+      for (const pin of ["10A", "mA", "VΩ"])
+        if (pin !== red) delete settings[pin];
+    }
     for (const wire of d.wires.filter(
       (w) => w.kind === "circuit" || step.leads.includes(w.id),
     )) {
@@ -648,15 +718,36 @@ export function panelState(x: Device, d: Diagram, index: number, n: number) {
         if (k.startsWith(x.id + ":")) settings[k.split(":")[1]] = "plugged";
     }
   }
-  return settings;
+  const output =
+    x.id === outputDevice(step) ? activeOutput(step, n) : undefined;
+  if (!output && step.preview?.kind === "scope" && step.preview.device === x.id)
+    delete settings.screen;
+
+  if (output?.kind === "scope") {
+    for (let i = 1; i <= 4; i++)
+      settings["channel" + i] = output.channels.some((c) => c.channel === i)
+        ? "on"
+        : "off";
+    for (const c of output.channels)
+      settings["scale" + c.channel] = c.vDiv + " V/div";
+    settings.timebase = output.timeDiv + " s/div";
+    if (output.trigger) {
+      settings.trigger = "CH" + output.trigger.source;
+      settings.slope = output.trigger.edge;
+      settings.level = output.trigger.level + " V";
+    }
+  }
+  return { s: settings, output };
 }
 export function Instrument({
   d,
   s,
+  output,
   active,
 }: {
   d: Device;
   s: Settings;
+  output?: Output;
   active?: string;
 }) {
   const panel = panels[d.type],
@@ -674,9 +765,18 @@ export function Instrument({
         </linearGradient>
       </defs>
       {d.type === "scope" ? (
-        <Rigol s={s} paint={paint} />
+        <Rigol
+          output={output?.kind === "scope" ? output : undefined}
+          s={s}
+          paint={paint}
+        />
       ) : d.type === "meter" ? (
-        <Meter d={d} s={s} paint={paint} />
+        <Meter
+          output={output?.kind === "meter" ? output : undefined}
+          d={d}
+          s={s}
+          paint={paint}
+        />
       ) : (
         <Probe ratio={s.ratio || (d.ratio || 10) + "X"} />
       )}
@@ -722,12 +822,14 @@ export function Instrument({
 export function Lens({
   d,
   s,
+  output,
   active,
   choose,
   full = false,
 }: {
   d: Device;
   s: Settings;
+  output?: Output;
   active?: string;
   choose?: (key: string) => void;
   full?: boolean;
@@ -768,7 +870,7 @@ export function Lens({
           if (key) choose?.(key);
         }}
       >
-        <Instrument d={d} s={s} active={active} />
+        <Instrument d={d} s={s} output={output} active={active} />
       </svg>
     </div>
   );
@@ -915,7 +1017,7 @@ export function GuidePanel({
       <Lens
         key={step.title + n}
         d={d}
-        s={s}
+        {...s}
         active={a.control}
         full={a.focus === "panel"}
       />

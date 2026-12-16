@@ -198,7 +198,31 @@
           "instruction": "Check acquisition is running. Use RUN/STOP only if stopped.",
           "value": "running"
         }
-      ]
+      ],
+      "preview": {
+        "kind": "scope",
+        "device": "DHO814",
+        "timeDiv": 0.0002,
+        "trigger": {
+          "source": 1,
+          "level": 1.49,
+          "position": 0.25,
+          "edge": "rising"
+        },
+        "channels": [
+          {
+            "channel": 1,
+            "wave": "square",
+            "low": -0.02,
+            "high": 3.002,
+            "vDiv": 0.5,
+            "zeroDiv": 1,
+            "frequency": 1000,
+            "duty": 0.5
+          }
+        ],
+        "note": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others."
+      }
     },
     {
       "title": "Set an edge trigger",
@@ -230,7 +254,31 @@
           "instruction": "Press LEVEL to place the threshold midway between the observed low and high levels.",
           "value": "50%"
         }
-      ]
+      ],
+      "preview": {
+        "kind": "scope",
+        "device": "DHO814",
+        "timeDiv": 0.0002,
+        "trigger": {
+          "source": 1,
+          "level": 1.49,
+          "position": 0.25,
+          "edge": "rising"
+        },
+        "channels": [
+          {
+            "channel": 1,
+            "wave": "square",
+            "low": -0.02,
+            "high": 3.002,
+            "vDiv": 0.5,
+            "zeroDiv": 1,
+            "frequency": 1000,
+            "duty": 0.5
+          }
+        ],
+        "note": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others."
+      }
     },
     {
       "title": "Capture one record",
@@ -258,10 +306,33 @@
         {
           "device": "DHO814",
           "control": "screen",
-          "instruction": "Compare the shape only. The sketch has no calibrated amplitude or frequency. Remove the tip first and the ground clip last.",
-          "value": "square"
+          "instruction": "Compare flat tops, clean edges and roughly equal high and low intervals. Disconnect the tip before the ground clip."
         }
-      ]
+      ],
+      "preview": {
+        "kind": "scope",
+        "device": "DHO814",
+        "timeDiv": 0.0002,
+        "trigger": {
+          "source": 1,
+          "level": 1.49,
+          "position": 0.25,
+          "edge": "rising"
+        },
+        "channels": [
+          {
+            "channel": 1,
+            "wave": "square",
+            "low": -0.02,
+            "high": 3.002,
+            "vDiv": 0.5,
+            "zeroDiv": 1,
+            "frequency": 1000,
+            "duty": 0.5
+          }
+        ],
+        "note": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others."
+      }
     }
   ],
   "requiredNets": []

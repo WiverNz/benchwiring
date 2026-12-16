@@ -33,7 +33,11 @@
       "id": "rigol",
       "type": "scope",
       "x": 166,
-      "y": 40
+      "y": 40,
+      "settings": {
+        "ratio1": "10X",
+        "ratio2": "10X"
+      }
     },
     {
       "id": "P1",
@@ -438,7 +442,19 @@
       "power": "off",
       "min": 9.2,
       "max": 10,
-      "unit": "kΩ"
+      "unit": "kΩ",
+      "preview": {
+        "kind": "meter",
+        "dial": "ohms",
+        "value": 9.6,
+        "unit": "kΩ",
+        "precision": 2,
+        "range": [
+          9.2,
+          10
+        ],
+        "note": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit."
+      }
     },
     {
       "title": "Check CH1 ground",
@@ -452,7 +468,13 @@
       ],
       "mode": "continuity",
       "meter": "DMM",
-      "power": "off"
+      "power": "off",
+      "preview": {
+        "kind": "meter",
+        "dial": "continuity",
+        "state": "continuity",
+        "note": "Listen for a steady tone. Compare with the resistance of the leads together."
+      }
     },
     {
       "title": "Check CH2 ground",
@@ -466,7 +488,13 @@
       ],
       "mode": "continuity",
       "meter": "DMM",
-      "power": "off"
+      "power": "off",
+      "preview": {
+        "kind": "meter",
+        "dial": "continuity",
+        "state": "continuity",
+        "note": "Listen for a steady tone. Compare with the resistance of the leads together."
+      }
     },
     {
       "title": "Rule out a rail short",
@@ -479,7 +507,13 @@
       ],
       "mode": "continuity",
       "meter": "DMM",
-      "power": "off"
+      "power": "off",
+      "preview": {
+        "kind": "meter",
+        "dial": "continuity",
+        "state": "noTone",
+        "note": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring."
+      }
     },
     {
       "title": "Attach both probes",
@@ -526,7 +560,37 @@
         "tip2",
         "usb"
       ],
-      "power": "on"
+      "power": "on",
+      "preview": {
+        "kind": "scope",
+        "device": "rigol",
+        "timeDiv": 0.1,
+        "trigger": {
+          "source": 2,
+          "level": 1.5,
+          "position": 0.1,
+          "edge": "rising"
+        },
+        "channels": [
+          {
+            "channel": 2,
+            "label": "3V3",
+            "wave": "ramp",
+            "low": 0,
+            "high": 3.3,
+            "vDiv": 1,
+            "duration": 0.024
+          },
+          {
+            "channel": 1,
+            "label": "GPIO5",
+            "wave": "low",
+            "vDiv": 1,
+            "low": 0
+          }
+        ],
+        "note": "Illustrative timing only. Investigate any GPIO5 HIGH pulse. Review the real capture and its coverage before proceeding. This sketch cannot establish a pass."
+      }
     },
     {
       "title": "Prepare the reset check",
@@ -558,7 +622,37 @@
         "tip1",
         "reset",
         "usb"
-      ]
+      ],
+      "preview": {
+        "kind": "scope",
+        "device": "rigol",
+        "timeDiv": 0.1,
+        "trigger": {
+          "source": 2,
+          "level": 1.5,
+          "position": 0.1,
+          "edge": "rising"
+        },
+        "channels": [
+          {
+            "channel": 2,
+            "label": "RST",
+            "wave": "reset",
+            "low": 0,
+            "high": 3.3,
+            "vDiv": 1,
+            "duration": 0.065
+          },
+          {
+            "channel": 1,
+            "label": "GPIO5",
+            "wave": "low",
+            "vDiv": 1,
+            "low": 0
+          }
+        ],
+        "note": "Illustrative timing only. Investigate any GPIO5 HIGH pulse. Review the real capture and its coverage before proceeding. This sketch cannot establish a pass."
+      }
     }
   ],
   "requiredNets": [

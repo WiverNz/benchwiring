@@ -1,3 +1,5 @@
+import { ExpectedResult } from "./Expected";
+import { activeOutput, outputDevice, checkOutput } from "./outputs.ts";
 import { PanelEditor, GuidePanel, Lens, panelState } from "./Instruments";
 import { control } from "./controls.ts";
 import { useEffect, useRef, useState } from "react";
@@ -274,6 +276,19 @@ function App() {
             }
           : s,
       );
+    // A disconnected meter or a removed action can invalidate the illustrated result.
+    if (p.wires || p.steps)
+      next.steps = next.steps.map((step) => {
+        if (!step.preview) return step;
+        try {
+          checkOutput(next, step);
+          return step;
+        } catch (e) {
+          alert(String(e) + ". Removed this result. Undo to restore it.");
+          const { preview, ...rest } = step;
+          return rest;
+        }
+      });
     if (d.steps.length && (p.wires || p.devices || p.steps || p.power))
       next.reviewRequired = true;
     back([...past.slice(-59), d]);
@@ -283,6 +298,9 @@ function App() {
     complete([]);
   }
   const step = guide ? d.steps[index] : undefined;
+  const output = activeOutput(step, actionIndex);
+  const instrument = step && d.devices.find((x) => x.id === outputDevice(step));
+  const currentAction = step?.actions?.[actionIndex];
   const lastAction = Math.max(0, (step?.actions?.length || 0) - 1);
   const wires = step
     ? visible(d, step)
@@ -370,6 +388,7 @@ function App() {
           : {}),
         leads: s.leads.filter((id) => wires.some((w) => w.id === id)),
       };
+      if (gone.has(outputDevice(s) || "")) delete next.preview;
       if (s.meter && gone.has(s.meter)) {
         delete next.meter;
         delete next.mode;
@@ -755,12 +774,25 @@ function App() {
                 ))}
               </div>
               <h1>{step.title}</h1>
+              {output && !step.actions?.length && <p>{step.instruction}</p>}
               <GuidePanel
                 diagram={d}
                 index={index}
                 n={actionIndex}
                 go={actionMove}
               />
+              {output && instrument && (
+                <ExpectedResult
+                  key={index}
+                  inLens={
+                    currentAction?.device === instrument.id &&
+                    ["display", "screen"].includes(currentAction.control)
+                  }
+                  p={output}
+                  s={panelState(instrument, d, index, actionIndex).s}
+                  step={step}
+                />
+              )}
               {!step.actions?.length &&
                 d.devices
                   .filter(
@@ -772,7 +804,7 @@ function App() {
                     <Lens
                       key={x.id}
                       d={x}
-                      s={panelState(x, d, index, 0)}
+                      {...panelState(x, d, index, 0)}
                       active={pin ? target.split(":")[1] : undefined}
                     />
                   ))}
@@ -789,7 +821,7 @@ function App() {
                   before use.
                 </div>
               )}
-              <p>{step.instruction}</p>
+              {(!output || !!step.actions?.length) && <p>{step.instruction}</p>}
               {d.devices.some((x) => x.type === "post") && (
                 <div className="legend">
                   Hole IDs locate inserted jumper legs. Touch the exposed ends.
@@ -828,12 +860,16 @@ function App() {
               {step.command && <code>{step.command}</code>}
               <small>CONNECTIONS</small>
               {rows(wires.filter((w) => w.kind === "lead"))}
-              <div className="expect">
-                <small>EXPECTED</small>
-                <br />
-                {step.expected}
-              </div>
-              <div className="stop">{step.stop}</div>
+              {!output && (
+                <>
+                  <div className="expect">
+                    <small>EXPECTED</small>
+                    <br />
+                    {step.expected}
+                  </div>
+                  <div className="stop">{step.stop}</div>
+                </>
+              )}
               <label>
                 <input
                   type="checkbox"

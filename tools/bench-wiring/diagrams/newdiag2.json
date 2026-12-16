@@ -281,7 +281,13 @@
         "red"
       ],
       "meter": "DMM",
-      "mode": "continuity"
+      "mode": "continuity",
+      "preview": {
+        "kind": "meter",
+        "dial": "continuity",
+        "state": "noTone",
+        "note": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring."
+      }
     },
     {
       "title": "Prepare the DC check",
@@ -308,7 +314,15 @@
         "usb"
       ],
       "meter": "DMM",
-      "mode": "voltage"
+      "mode": "voltage",
+      "preview": {
+        "kind": "meter",
+        "dial": "dc",
+        "value": 3.3,
+        "unit": "V",
+        "precision": 3,
+        "note": "Illustrative digits only. Look for a steady positive DC voltage after settling. Check the actual range and resolution on your meter."
+      }
     },
     {
       "title": "Remove USB and discharge",
@@ -346,7 +360,30 @@
         "clip",
         "tip",
         "usb"
-      ]
+      ],
+      "preview": {
+        "kind": "scope",
+        "device": "Rigol",
+        "timeDiv": 0.02,
+        "trigger": {
+          "source": 1,
+          "level": 1.5,
+          "position": 0.2,
+          "edge": "rising"
+        },
+        "channels": [
+          {
+            "channel": 1,
+            "wave": "ramp",
+            "low": 0,
+            "high": 3.3,
+            "duration": 0.01,
+            "vDiv": 1,
+            "label": "3V3"
+          }
+        ],
+        "note": "The rise time shown is illustrative. Compare the plateau to the actual DC reading."
+      }
     },
     {
       "title": "Leave the bench unpowered",

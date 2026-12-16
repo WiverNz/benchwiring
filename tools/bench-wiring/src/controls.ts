@@ -171,9 +171,10 @@ export function validSetting(type: string, key: string, v: unknown) {
 
 const dialModes: Record<
   string,
-  "resistance" | "continuity" | "voltage" | "current"
+  "resistance" | "continuity" | "voltage" | "current" | "frequency"
 > = {
   ohms: "resistance",
+  hz: "frequency",
   continuity: "continuity",
   dc: "voltage",
   ac: "voltage",

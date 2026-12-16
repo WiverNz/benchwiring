@@ -51,6 +51,8 @@ function info(base) {
       update:
         "PUT replaces, PATCH replaces supplied top-level fields including whole arrays. Send If-Match with revision or ETag. Expiration stays fixed.",
       delete: "DELETE apiUrl removes a preview. Optional If-Match.",
+      preview:
+        "Optional steps[].preview shows expected scope or meter output, never live data. See schema definitions.step.properties.preview.",
       permanent:
         "Use files on disk or Save permanently in the editor. /api/files writes require same-origin editor requests and If-Match.",
     },
