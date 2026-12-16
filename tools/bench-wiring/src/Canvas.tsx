@@ -230,6 +230,7 @@ export default function Canvas({
       canDetach,
     );
   }
+  const selectedWire = wire && shown.find((w) => w.id === wire.id);
   function pathPoints(w: Wire) {
     const side = drag.current?.t;
     if (
@@ -914,14 +915,10 @@ export default function Canvas({
               />
             </g>
           )}
-          {wire &&
+          {selectedWire &&
             !guide &&
             !snap &&
-            [
-              points.get(wire.from)!,
-              ...(wire.via || []),
-              points.get(wire.to)!,
-            ].map(([x, y], i, pts) => {
+            pathPoints(selectedWire).map(([x, y], i, pts) => {
               const kind =
                 i === 0 ? "from" : i === pts.length - 1 ? "to" : "bend";
               return (
@@ -952,8 +949,8 @@ export default function Canvas({
                       if (kind === "bend")
                         edit(
                           route(
-                            wire,
-                            wire.via!.filter((_, j) => j !== i - 1),
+                            selectedWire,
+                            selectedWire.via!.filter((_, j) => j !== i - 1),
                           ),
                         );
                     }}
