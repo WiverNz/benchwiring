@@ -58,6 +58,28 @@ import { place, footprint } from "./layout.ts";
 import { Undo2, Redo2, RotateCw } from "lucide-react";
 import Canvas from "./Canvas";
 import "./style.css";
+import { currentSlug, currentPath, snapshot } from "./current.ts";
+async function currentRequest(data?: Diagram, match = "") {
+  const r = await fetch(
+    "/api/state/current",
+    data
+      ? {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "If-Match": '"' + match + '"',
+          },
+          body: JSON.stringify(data),
+        }
+      : undefined,
+  );
+  const body = await r.json();
+  if (!r.ok) throw Error(body.error?.message || body);
+  return {
+    diagram: body as Diagram,
+    revision: r.headers.get("ETag")!.replaceAll('"', ""),
+  };
+}
 async function api(path: string, opts?: RequestInit) {
   const r = await fetch("/api" + path, opts);
   if (r.status === 204) return;
@@ -183,6 +205,38 @@ function App() {
   const active = guide || !shared ? base.steps[index] : undefined;
   const editing = !guide && active;
   const d = forStep(base, active);
+  const isCurrent = !temporary && id === currentSlug;
+  const stateView = base.kind === "current-state";
+  const promote = useRef<HTMLDialogElement>(null);
+  const [prior, setPrior] =
+    useState<Awaited<ReturnType<typeof currentRequest>>>();
+  const [leads, include] = useState(false);
+  const [published, setPublished] = useState(false);
+  async function confirmPromotion() {
+    try {
+      setPrior(await currentRequest());
+      include(!!active || !base.steps.length);
+      setPublished(false);
+      promote.current?.showModal();
+    } catch (e) {
+      alert(String(e));
+    }
+  }
+  async function publish() {
+    try {
+      const source = id
+        ? (temporary ? "/preview/" : "/diagrams/") + id
+        : undefined;
+      await currentRequest(
+        snapshot(base, active, leads, source),
+        prior!.revision,
+      );
+      setPublished(true);
+    } catch (e) {
+      promote.current?.close();
+      alert(String(e));
+    }
+  }
   const dirty = !!baseline && JSON.stringify(base) !== baseline;
   const [past, back] = useState<Diagram[]>([]),
     [future, forward] = useState<Diagram[]>([]);
@@ -218,6 +272,7 @@ function App() {
   useEffect(() => {
     let live = true;
     async function refresh() {
+      if (promote.current?.open) return;
       try {
         const f = await api("");
         if (!live) return;
@@ -249,12 +304,13 @@ function App() {
           }
           return;
         }
-        if (!id || rev === f[id]) return;
+        if (!id || rev === (id === currentSlug ? (f[id] ?? "new") : f[id]))
+          return;
         if (dirty) {
           alert("File changed on disk. Save a copy or reload.");
           return;
         }
-        if (!Object.hasOwn(f, id)) {
+        if (id !== currentSlug && !Object.hasOwn(f, id)) {
           alert("Diagram unavailable. Waiting for " + id + ".json");
           return;
         }
@@ -292,7 +348,26 @@ function App() {
     if (!/^[a-z0-9][a-z0-9_-]{0,80}$/.test(slug))
       return alert("Use lowercase letters, numbers, underscores and hyphens.");
     try {
+      if (isCurrent && !copy) {
+        const { diagram, revision } = await currentRequest(base, rev);
+        update(diagram);
+        stamp(revision);
+        baselineSet(JSON.stringify(diagram));
+        alert("");
+        return;
+      }
+      if (slug === currentSlug)
+        return alert("Reserved name. Use Set as current state.");
       const keepTemporary = temporary && !copy;
+      const saved =
+        !keepTemporary && base.kind && base.kind !== "walkthrough"
+          ? {
+              ...base,
+              kind: "walkthrough" as const,
+              updatedAt: undefined,
+              derivedFrom: undefined,
+            }
+          : base;
       if (
         temporary &&
         copy &&
@@ -310,12 +385,13 @@ function App() {
           "Content-Type": "application/json",
           "If-Match": copy || !id ? "new" : rev,
         },
-        body: JSON.stringify(base),
+        body: JSON.stringify(saved),
       });
       name(slug);
       stamp(keepTemporary ? r.revision : r);
       setTemporary(keepTemporary);
-      baselineSet(JSON.stringify(base));
+      update(saved);
+      baselineSet(JSON.stringify(saved));
       alert("");
       history.replaceState(
         null,
@@ -405,7 +481,9 @@ function App() {
   const lastAction = Math.max(0, (step?.actions?.length || 0) - 1);
   const wires = active
     ? visible(d, active)
-    : d.wires.filter((w) => kind === "lead" || w.kind === "circuit");
+    : stateView
+      ? d.wires
+      : d.wires.filter((w) => kind === "lead" || w.kind === "circuit");
   const analysis = active ? analyze(base, active) : analyze({ ...d, wires });
   if (!guide && !editing && kind === "lead" && d.steps.length) {
     // Separate tests may reuse the same meter sockets.
@@ -727,7 +805,10 @@ function App() {
           onChange={(e) => {
             if (e.target.value === "!") {
               if (discard()) {
-                install(empty({ en: "New diagram", ru: "Новая схема" }));
+                install({
+                  ...empty({ en: "New diagram", ru: "Новая схема" }),
+                  kind: "walkthrough",
+                });
                 fresh.current = true;
               }
             } else if (discard()) {
@@ -740,31 +821,36 @@ function App() {
           }}
         >
           {!id && <option value="">{ui("Unsaved")}</option>}
-          <optgroup label={ui("Permanent diagrams")}>
-            {Object.keys(files).map((k) => (
-              <option key={k}>{k}</option>
-            ))}
+          <optgroup label={ui("Current state")}>
+            <option value={currentSlug}>◉ {ui("Current bench state")}</option>
+          </optgroup>
+          <optgroup label={ui("Permanent walkthroughs")}>
+            {Object.keys(files)
+              .filter((k) => k !== currentSlug)
+              .map((k) => (
+                <option key={k}>{k}</option>
+              ))}
           </optgroup>
           <option value="!">{ui("＋ New diagram")}</option>
-          {(temporary || previews.length > 0) && (
-            <optgroup label={ui("Temporary diagrams")}>
-              {temporary && !previews.some((p) => p.id === id) && (
-                <option value={"@" + id}>
-                  {local(d.title)} · {ui("Temporary")}
+
+          <optgroup label={ui("Temporary diagrams")}>
+            {!temporary && !previews.length && (
+              <option disabled>{ui("No active previews.")}</option>
+            )}
+            {temporary && !previews.some((p) => p.id === id) && (
+              <option value={"@" + id}>
+                {local(d.title)} · {ui("Temporary")}
+              </option>
+            )}
+            {previews.map((p) => {
+              const title = local(temporary && p.id === id ? d.title : p.title);
+              return (
+                <option key={p.id} value={"@" + p.id} title={title}>
+                  {title} · {ui("Temporary")}
                 </option>
-              )}
-              {previews.map((p) => {
-                const title = local(
-                  temporary && p.id === id ? d.title : p.title,
-                );
-                return (
-                  <option key={p.id} value={"@" + p.id} title={title}>
-                    {title} · {ui("Temporary")}
-                  </option>
-                );
-              })}
-            </optgroup>
-          )}
+              );
+            })}
+          </optgroup>
         </select>
         <button onClick={manage}>
           <Clock />
@@ -773,7 +859,9 @@ function App() {
         <span className="space" />
         {(dirty || !temporary) && (
           <small className={dirty ? "dirty" : ""}>
-            {dirty ? ui("Unsaved changes") : ui("Permanent")}
+            {dirty
+              ? ui("Unsaved changes")
+              : ui(isCurrent ? "Current state" : "Permanent")}
           </small>
         )}
         <input
@@ -820,6 +908,79 @@ function App() {
           {ui("Save")}
         </button>
       </header>
+      <dialog
+        ref={promote}
+        className="previews promotion"
+        aria-label={ui("Set as current state")}
+      >
+        <h1>
+          {ui(published ? "Current state saved" : "Set as current state")}
+        </h1>
+        {published ? (
+          <p>
+            <a href={currentPath} target="_blank" rel="noopener noreferrer">
+              {ui("Open current state")} ↗
+            </a>
+          </p>
+        ) : (
+          <>
+            <p>
+              {ui(
+                "Replace the permanent wiring? Steps and expected readings will be omitted. Verify the wiring on the bench.",
+              )}
+            </p>
+            {prior && (
+              <p>
+                {ui("Current state")} · {local(prior.diagram.title)} ·{" "}
+                {prior.diagram.devices.length} {ui("devices")}
+                {prior.diagram.updatedAt &&
+                  " · " + date(prior.diagram.updatedAt)}
+              </p>
+            )}
+            <div className="scopeEdit">
+              <strong>{local(d.title)}</strong>
+              <span>
+                {active
+                  ? ui("Step") + " " + (index + 1) + " · " + local(active.title)
+                  : ui("Shared wiring")}
+              </span>
+              <span>
+                {d.devices.length} {ui("devices")} · {ui("Power")}{" "}
+                {ui(d.power.toUpperCase())}
+              </span>
+              {(!base.steps.length || active) &&
+                visible(d, active).some((w) => w.kind === "lead") && (
+                  <label>
+                    <span>
+                      <input
+                        type="checkbox"
+                        checked={leads}
+                        onChange={(e) => include(e.target.checked)}
+                      />{" "}
+                      {ui("Include test leads")}
+                      <small>
+                        {visible(d, active)
+                          .filter((w) => w.kind === "lead")
+                          .map((w) => w.id)
+                          .join(", ")}
+                      </small>
+                    </span>
+                  </label>
+                )}
+            </div>
+          </>
+        )}
+        <div className="line">
+          <button onClick={() => promote.current?.close()}>
+            {ui("Close")}
+          </button>
+          {!published && (
+            <button className="primary" onClick={publish}>
+              {ui("Replace current state")}
+            </button>
+          )}
+        </div>
+      </dialog>
       <dialog
         ref={manager}
         className="previews"
@@ -890,6 +1051,11 @@ function App() {
         <section>
           <nav>
             <h2>{local(d.title)}</h2>
+            {!isCurrent && !!base.devices.length && (
+              <button className="promote" onClick={confirmPromotion}>
+                ◉ {ui("Set as current state")}
+              </button>
+            )}
             <div className="tabs">
               <button
                 className={!guide ? "on" : ""}
@@ -1029,7 +1195,21 @@ function App() {
           }}
         />
         <aside>
-          {!guide && (
+          {stateView && (
+            <div className="scopeEdit">
+              <strong>◉ {ui("Current state")}</strong>
+              {!base.devices.length && (
+                <span>
+                  {ui(
+                    "No wiring recorded. Add devices or choose Set as current state on another diagram.",
+                  )}
+                </span>
+              )}
+              {base.updatedAt && <small>{date(base.updatedAt)}</small>}
+              {base.derivedFrom && <small>{base.derivedFrom}</small>}
+            </div>
+          )}
+          {!guide && !stateView && (
             <div className="scopeEdit">
               <label>
                 {ui("Edit scope")}
@@ -1368,10 +1548,10 @@ function App() {
                   }}
                 >
                   <option value="circuit">
-                    {ui(editing ? "Circuit" : "Circuit only")}
+                    {ui(editing || stateView ? "Circuit" : "Circuit only")}
                   </option>
                   <option value="lead">
-                    {ui(editing ? "Test leads" : "All test leads")}
+                    {ui(editing || stateView ? "Test leads" : "All test leads")}
                   </option>
                 </select>
                 <input
@@ -1390,9 +1570,11 @@ function App() {
               </div>
               <p>
                 {ui(
-                  editing
-                    ? "Choose the type of new wire. All connections for this step are shown. Add or remove devices in shared wiring."
-                    : "Click two exposed contacts to wire them. Drag the board to carry mounted parts, or Alt-drag to lift it away. Test leads from all steps appear together in the leads layer.",
+                  stateView
+                    ? "Choose the type of new wire and click two exposed contacts. All saved connections are visible."
+                    : editing
+                      ? "Choose the type of new wire. All connections for this step are shown. Add or remove devices in shared wiring."
+                      : "Click two exposed contacts to wire them. Drag the board to carry mounted parts, or Alt-drag to lift it away. Test leads from all steps appear together in the leads layer.",
                 )}
               </p>
               {device && (

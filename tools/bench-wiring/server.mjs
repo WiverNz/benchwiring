@@ -1,3 +1,4 @@
+import { currentSlug, currentPath, emptyState } from "./src/current.ts";
 import { technical } from "./src/i18n.ts";
 import { languages } from "./src/language.ts";
 import http from "node:http";
@@ -33,7 +34,22 @@ const store = previews(
 const version = JSON.parse(readFileSync("package.json")).version;
 const isSlug = /^[a-z0-9][a-z0-9_-]{0,80}$/;
 const guide = "../../docs/JSON_AUTHORING_GUIDE.md";
+const stateFile = "diagrams/" + currentSlug + ".json";
+function readState() {
+  let data;
+  try {
+    data = read(stateFile);
+  } catch (e) {
+    if (e.code === "ENOENT") return { diagram: emptyState(), revision: "new" };
+    throw e;
+  }
+  const diagram = checked(JSON.parse(data));
+  if (diagram.kind !== "current-state")
+    fail(422, "Expected current-state diagram");
+  return { diagram, revision: revision(data) };
+}
 const routes = {
+  "/api/state/current": ["GET", "PUT"],
   "/api/info": ["GET"],
   "/api/schema": ["GET"],
   "/api/catalog": ["GET"],
@@ -63,6 +79,14 @@ function info(base) {
     format: "Bench Wiring JSON",
     schemaVersion: schema.properties.version.const,
     endpoints: routes,
+    currentState: {
+      apiUrl: base + "/api/state/current",
+      browserUrl: base + currentPath,
+      slug: currentSlug,
+      permanent: true,
+      usage:
+        "GET first and use as the starting point. PUT a complete step-free replacement with If-Match from GET only after confirming the intended final wiring. Never infer physical verification.",
+    },
     schemaUrl: base + "/api/schema",
     catalogUrl: base + "/api/catalog",
     authoringGuideUrl: base + "/api/docs/json-authoring-guide",
@@ -113,6 +137,7 @@ function metadata(base, item) {
   const { id, created, diagram, revision } = item;
   return {
     id,
+    kind: "temporary",
     title: diagram.title,
     revision,
     createdAt: new Date(created),
@@ -147,7 +172,10 @@ http
       base = "http://" + host,
       method = req.method,
       get = method === "GET";
-    const match = req.headers["if-match"]?.replace(/^"([a-f0-9]{64})"$/, "$1");
+    const match = req.headers["if-match"]?.replace(
+      /^"([a-f0-9]{64}|new)"$/,
+      "$1",
+    );
     const html = () => send(200, readFileSync("dist/index.html"), "text/html");
     try {
       if (!["localhost:8765", "127.0.0.1:8765"].includes(host))
@@ -160,6 +188,31 @@ http
           ))
       )
         fail(403, "Cross-origin write denied");
+      if (path === "/api/state/current") {
+        if (!get && method !== "PUT") fail(405, "Use GET or PUT");
+        if (get) {
+          const state = readState();
+          res.setHeader("ETag", '"' + state.revision + '"');
+          return send(200, state.diagram);
+        }
+        if (!match) fail(428, "Supply If-Match with the current revision");
+        const data = checked(await body(req));
+        const diagram = checked({
+          ...data,
+          kind: "current-state",
+          updatedAt: new Date().toISOString(),
+        });
+        const output = JSON.stringify(diagram, null, 2) + "\n";
+        if (Buffer.byteLength(output) > limit) fail(413, "Diagram too large");
+        if (match !== readState().revision)
+          fail(
+            412,
+            "Current state changed. Reload and review before replacing.",
+          );
+        atomic(stateFile, output);
+        res.setHeader("ETag", '"' + revision(output) + '"');
+        return send(200, diagram);
+      }
       if (path === "/api/diagrams") {
         if (get)
           return send(
@@ -239,6 +292,10 @@ http
       // Keep legacy reads, with a separate namespace for files named info, schema, etc.
       const file = path.match(/^\/api\/(files\/)?([a-z0-9_-]+)$/);
       if (file && isSlug.test(file[2])) {
+        if (file[2] === currentSlug) {
+          if (get) return send(200, readState());
+          fail(405, "Use PUT /api/state/current");
+        }
         const target = "diagrams/" + file[2] + ".json";
         if (get) {
           const b = read(target);
@@ -250,6 +307,8 @@ http
         if (method !== "PUT" || !file[1] || origin !== base)
           fail(403, "Same-origin file editor only");
         const data = checked(await body(req));
+        if (data.kind && data.kind !== "walkthrough")
+          fail(422, "Use walkthrough for permanent copies");
         let current = "new";
         try {
           current = revision(read(target));

@@ -402,3 +402,29 @@ test("Offline help covers all panel controls, ESP buttons and headers", () => {
   assert.match(helpFor({ type: "scope" }, "cursor", "ru").text, /ΔX/);
   assert.match(helpFor({ type: "esp" }, "J1.7", "ru").text, /CHIP_PU/);
 });
+
+import { snapshot, emptyState } from "./src/current.ts";
+test("current state flattens one step and never inherits a procedure", () => {
+  const blank = checked(emptyState());
+  assert.equal(blank.kind, "current-state");
+  assert.throws(() => checked({ ...d, kind: "current-state" }));
+  assert.throws(() => checked({ ...blank, kind: "other" }));
+  const step = {
+    ...d.steps[6],
+    layout: { devices: [{ id: d.devices[0].id, x: 111 }] },
+  };
+  const result = checked(snapshot(d, step, true, "/diagrams/gpio5-boot-check"));
+  assert.equal(result.devices[0].x, 111);
+  assert.equal(result.power, step.power);
+  assert.deepEqual(result.steps, []);
+  assert.deepEqual(
+    result.wires
+      .filter((w) => w.kind === "lead")
+      .map((w) => w.id)
+      .sort(),
+    [...step.leads].sort(),
+  );
+  assert.equal(result.verification.en, blank.verification.en);
+  assert.deepEqual(importFile(JSON.parse(JSON.stringify(result))), result);
+  assert.ok(snapshot(d, step, false).wires.every((w) => w.kind === "circuit"));
+});

@@ -12,6 +12,16 @@ docker compose -f tools/bench-wiring/compose.yml up -d --build
 
 Open [Bench Wiring](http://localhost:8765/) or the [GPIO5 walkthrough](http://localhost:8765/diagrams/gpio5-boot-check). Stop with the same Compose file and `down`. No firmware, broker, network instruments or Rhizo Edge installation are required to view or edit diagrams. The optional capture command displayed in the walkthrough runs separately from the Rhizo Edge repo. Review it before running. The app never executes diagram content.
 
+## Current bench state
+
+Open [Current bench state](http://localhost:8765/diagrams/current-bench-state) from **Current state** in the selector. This single permanent diagram records the intended or last reported wiring without guide steps. It starts empty. The power setting and diagram alone cannot establish the real condition of the bench.
+
+- Edit the state directly and choose **Save**, or open a walkthrough or preview, select the step that matches the final layout, choose **Set as current state**, review the power and optional leads and confirm **Replace current state**. This replaces the entire state. Check for unrelated equipment you need to keep. Shared wiring in a walkthrough copies only circuit wires.
+- The source stays unchanged. Steps, actions and expected results are omitted. A promoted preview can expire normally after seven days without affecting the state.
+- To share the state, open it and choose **Export**. Give the downloaded JSON and [authoring guide](docs/JSON_AUTHORING_GUIDE.md) to ChatGPT, Claude or Codex. **Import** opens a separate copy. **Save as** creates a regular permanent diagram.
+
+Before writing wiring or measurement instructions, read [the current bench state](http://localhost:8765/api/state/current) or its local copy at `tools/bench-wiring/diagrams/current-bench-state.json`. Use the recorded layout as the default starting point. An empty state means the wiring is unknown. Author the procedure separately. Once the user confirms the final wiring, you may update the permanent state with a complete step-free PUT to `/api/state/current` using the GET ETag in `If-Match`. Preserve unrelated wiring, review conflicts and never infer verification from a completed guide.
+
 ## Local API for agents
 
 Choose English, Русский, Deutsch or Español in the header. The choice stays in this browser. In **Edit wiring → Translations**, select a field to edit or add a language. A missing translation falls back to English, then the original text. Legacy strings remain readable. Use `GET /api/catalog?lang=ru` for translated descriptions. PATCH merges supplied language entries. Use GET and the latest revision before replacing arrays or submitting a full PUT.

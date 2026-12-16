@@ -1026,3 +1026,23 @@ footer {
     grid-column: 2;
   }
 }
+nav .promote {
+  margin-left: auto;
+  background: #203943;
+  color: #a5f4dd;
+  border-color: #406068;
+}
+.promotion {
+  max-width: min(92vw, 480px);
+  overflow-wrap: anywhere;
+}
+.promotion .line {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.promotion label input {
+  width: auto;
+}
+.scopeEdit small {
+  overflow-wrap: anywhere;
+}

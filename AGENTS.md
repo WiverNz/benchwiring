@@ -1,5 +1,7 @@
 # Bench Wiring
 
+Before writing wiring or measurement instructions, read [the current bench state](http://localhost:8765/api/state/current) or its local copy at `tools/bench-wiring/diagrams/current-bench-state.json`. Use the recorded layout as the default starting point. An empty state means the wiring is unknown. Author the procedure separately. Once the user confirms the final wiring, you may update the permanent state with a complete step-free PUT to `/api/state/current` using the GET ETag in `If-Match`. Preserve unrelated wiring, review conflicts and never infer verification from a completed guide.
+
 Write every new diagram with English and Russian translations for all human-readable content, including instructions, actions, warnings, expected results and preview notes. Use language maps such as `{"en":"Power off","ru":"Отключите питание"}`. Keep IDs, settings, endpoints, units and numeric values unchanged. Preserve all translations when editing.
 
 For ad-hoc hardware connections or measurements, discover [the local API](http://localhost:8765/api/info), fetch its schema and catalog, then POST the complete native JSON to `/api/diagrams`. Return the response’s `browserUrl`. Update an existing preview via PUT or PATCH with its revision in If-Match. Previews expire after 168 hours from creation. For project documentation, reusable procedures or explicit permanent saves, update `tools/bench-wiring/diagrams/<slug>.json` and link to `http://localhost:8765/diagrams/<slug>`. Reuse existing diagrams.

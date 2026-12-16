@@ -4,7 +4,7 @@ import { units, waves, states } from "./src/outputs.ts";
 import Ajv from "ajv";
 import { catalog } from "./src/catalog.ts";
 import { panels } from "./src/controls.ts";
-import { modes, validate } from "./src/model.ts";
+import { kinds, modes, validate } from "./src/model.ts";
 import { footprint, scale } from "./src/layout.ts";
 
 const text = { type: "string", minLength: 1 },
@@ -264,6 +264,8 @@ step.dependencies = { meter: ["mode"], mode: ["meter"] };
 export const schema = {
   $schema: "http://json-schema.org/draft-07/schema#",
   title: "Bench Wiring v1",
+  if: { required: ["kind"], properties: { kind: { const: "current-state" } } },
+  then: { properties: { steps: { maxItems: 0 } } },
   description:
     "Native diagram. The server also checks unique IDs, references against the catalog and diagram, meter and probe consistency, active wires and actions. Instructions cannot verify physical wiring.",
   definitions: {
@@ -288,6 +290,16 @@ export const schema = {
   ...object(
     {
       version: { const: 1 },
+      kind: {
+        enum: kinds,
+        description:
+          "Optional in v1. The permanent current-bench-state slot is step-free. Other permanent diagrams default to walkthrough. Preview storage is temporary.",
+      },
+      derivedFrom: text,
+      updatedAt: {
+        ...text,
+        description: "UTC timestamp assigned on current-state PUT.",
+      },
       title: localized,
       verification: localized,
       description: localized,

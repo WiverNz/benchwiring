@@ -63,7 +63,11 @@ export type Step = {
   max?: number;
   unit?: string;
 };
+export const kinds = ["current-state", "walkthrough", "temporary"] as const;
 export type Diagram = {
+  kind?: (typeof kinds)[number];
+  derivedFrom?: string;
+  updatedAt?: string;
   version: 1;
   title: LocalText;
   verification: LocalText;
@@ -104,6 +108,10 @@ const power = (v: string) => v === "off" || v === "on";
 export function validate(d: Diagram) {
   check(
     d?.version === 1 &&
+      (d.kind === undefined || kinds.includes(d.kind)) &&
+      (d.derivedFrom === undefined || string(d.derivedFrom)) &&
+      (d.updatedAt === undefined ||
+        (string(d.updatedAt) && Number.isFinite(Date.parse(d.updatedAt)))) &&
       isText(d.title) &&
       (d.description === undefined || isText(d.description)) &&
       isText(d.verification) &&
@@ -117,6 +125,10 @@ export function validate(d: Diagram) {
       Array.isArray(d.wires) &&
       Array.isArray(d.steps),
     "Missing devices, wires or steps",
+  );
+  check(
+    d.kind !== "current-state" || !d.steps.length,
+    "Current state requires an empty steps array",
   );
   const ids = new Set(),
     pins = new Set(),

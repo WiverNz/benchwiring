@@ -141,6 +141,7 @@ export function previews(dir, now = Date.now) {
     if (patch && (!data || typeof data !== "object" || Array.isArray(data)))
       fail(422, "PATCH requires an object of diagram fields");
     const diagram = checked(patch ? patchDiagram(old.diagram, data) : data);
+    if (diagram.kind) diagram.kind = "temporary";
     const body = JSON.stringify(diagram);
     if (Buffer.byteLength(body) > limit) fail(413, "Diagram too large");
     const record = {

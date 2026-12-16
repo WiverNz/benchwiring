@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "title": {
+    "en": "Current bench state",
+    "ru": "Текущее состояние стенда",
+    "de": "Aktueller Prüfstand",
+    "es": "Estado actual del banco"
+  },
+  "verification": {
+    "en": "Unverified · check on the bench",
+    "ru": "Не проверено · сверьте на стенде",
+    "de": "Ungeprüft · am Prüfstand kontrollieren",
+    "es": "Sin verificar · comprueba en el banco"
+  },
+  "power": "off",
+  "devices": [],
+  "steps": [],
+  "wires": [],
+  "warnings": [],
+  "kind": "current-state"
+}

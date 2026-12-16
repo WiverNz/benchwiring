@@ -6,6 +6,8 @@ For the common GPIO5 boot task, start with **Example 4**. It combines pre-power 
 
 ## Instructions for ChatGPT and Other AI Assistants
 
+Before writing wiring or measurement instructions, read [the current bench state](http://localhost:8765/api/state/current) or its local copy at `tools/bench-wiring/diagrams/current-bench-state.json`. Use the recorded layout as the default starting point. An empty state means the wiring is unknown. Author the procedure separately. Once the user confirms the final wiring, you may update the permanent state with a complete step-free PUT to `/api/state/current` using the GET ETag in `If-Match`. Preserve unrelated wiring, review conflicts and never infer verification from a completed guide. If offline, use an attached state export when available. Without a recorded layout, label the proposed wiring as unverified.
+
 Write every new diagram with English and Russian translations for all human-readable content, including instructions, actions, warnings, expected results and preview notes. Use language maps such as `{"en":"Power off","ru":"Отключите питание"}`. Keep IDs, settings, endpoints, units and numeric values unchanged. Preserve all translations when editing.
 
 1. Identify the exact board variant, instrument, intended signal, return domain, supply, sequence and stop conditions. Separate the user's observations from proposed connections. Preserve existing identifiers and verified details when editing an uploaded diagram.
@@ -17,7 +19,7 @@ Write every new diagram with English and Russian translations for all human-read
 
 ### Reusable prompt
 
-> Using the attached Bench Wiring JSON authoring guide, create one complete version 1 JSON file for [hardware models and task]. Provide English (en) and Russian (ru) for every human-readable field, including every safety warning and instrument action. Preserve any extra translations. Use the documented physical mounting, exact terminals, permanent wiring and per-step leads. Include pre-power checks, instrument settings, expected results and stop conditions. Mark the layout proposed. Leave uncertain connections open and flag them. Return only the importable .json file.
+> Using the attached Bench Wiring JSON authoring guide and any supplied current-state export as the starting layout, create one complete version 1 JSON file for [hardware models and task]. Provide English (en) and Russian (ru) for every human-readable field, including every safety warning and instrument action. Preserve any extra translations. Use the documented physical mounting, exact terminals, permanent wiring and per-step leads. Include pre-power checks, instrument settings, expected results and stop conditions. Mark the layout proposed. Leave uncertain connections open and flag them. Return only the importable .json file.
 
 ## Language maps in version 1
 
@@ -42,6 +44,35 @@ The browser remembers its interface language independently of files. It starts i
 - **Intended wiring** is the drawing. **Physical verification** requires inspection and measurements on the actual equipment. A warning-free diagram, check mark or `verification` string cannot establish that the real assembly is safe.
 - This is a low-voltage instruction viewer and editor. It does not simulate components, measure voltages, execute commands, operate instruments, detect actual power, enforce step order or certify safety. Keep actuators disconnected for these examples. Do not route pump current through breadboard contacts. Never put 5 V or 12 V on ESP32 GPIO. Respect isolation and check polarity before powering.
 - If a check fails or is ambiguous, stop, disconnect power safely and investigate. Do not move physical connections under power. Never defeat protective earth. An unknown reference potential requires a separate measurement plan.
+
+## Current bench state
+
+The selector separates **Current state**, **Permanent walkthroughs** and **Temporary diagrams**. [Current bench state](http://localhost:8765/diagrams/current-bench-state) is the single permanent version 1 wiring snapshot. It has `kind: "current-state"` and `steps: []`. All saved wires, including retained leads, are visible. A blank diagram with default power off means nothing has been recorded. Ask for the actual status before relying on any power setting.
+
+For a new procedure, copy the starting devices, placements, settings, relevant warnings, nets and connections. Use `kind: "walkthrough"` for a regular file or `"temporary"` for an API preview. Remove the state's timestamp and choose the active leads for each step. Creating, editing or completing a walkthrough never updates the state automatically.
+
+To record the result, select the matching step and choose **Set as current state**. Check the power setting and whether to retain active leads, including any power cable modeled as a lead. **Shared wiring** in a walkthrough includes circuit wires only. A diagram without steps offers all its leads. Confirm **Replace current state** only if the entire layout matches the intended result. Promotion applies step layout overrides and meter mode, preserves warnings and required nets, drops the procedure and expected readings, and marks the result unverified. Physical actions are never replayed. A source preview can expire without removing the saved snapshot.
+
+Open the state and choose **Export** to give its JSON to an offline assistant along with this guide. **Import** opens a copy without writing anything. Use **Set as current state** to promote that copy or **Save as** to keep a separate permanent diagram.
+
+`GET /api/state/current` returns the native JSON and an `ETag`. If the file is absent, GET returns a blank state with ETag `"new"`. To replace it intentionally, send the complete step-free object as JSON with the original ETag in `If-Match`. The server sets the kind and UTC timestamp and returns the saved JSON with a new ETag. Missing conditions return 428, conflicts return 412. Read again and reconcile any changes before retrying. DELETE returns 405. To reset intentionally, PUT a blank state with empty devices, wires, warnings and steps, no required nets, power off and an unverified status.
+
+```python
+import json
+from urllib.request import Request, urlopen
+
+url = "http://localhost:8765/api/state/current"
+with urlopen(url) as response:
+    tag = response.headers["ETag"]
+    state = json.load(response)
+
+def replace_after_review(final_state):
+    assert final_state["steps"] == []
+    request = Request(url, method="PUT", data=json.dumps(final_state).encode(),
+                      headers={"Content-Type": "application/json", "If-Match": tag})
+    with urlopen(request) as response:
+        return json.load(response)
+```
 
 ## Publish through the local API
 
@@ -112,6 +143,9 @@ The root is a single object. All keys and IDs are case-sensitive. “Text” in 
 
 | Key | Required | Value and behavior |
 |---|---|---|
+| `kind` | No | Root category, one of `"current-state"`, `"walkthrough"`, `"temporary"`. Legacy diagrams may omit it. The storage route determines permanence. Preview writes normalize an explicit kind to temporary. Only the reserved slot is canonical. |
+| `derivedFrom` | No | Nonempty source reference such as `/diagrams/gpio5-boot-check`. This is informational and may point to an expired preview. |
+| `updatedAt` | No | Timestamp string, assigned in UTC by current-state PUT. Omit on new procedures. |
 | `version` | Yes | Integer value `1`. A quoted version fails. |
 | `title` | Yes | Text shown over the canvas. |
 | `verification` | Yes | Localized verification status. A prefix of `Edited` also triggers the guide review notice. |
@@ -194,7 +228,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 7f68529619da2ba1f0e011047de33e16f2c31057d27a59c8d6830b340432d377 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 285a85217f5e47d4d37d96a03f22b1bce4ac0762897488bac7cb1caf7ca643de -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
