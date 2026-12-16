@@ -1,0 +1,202 @@
+import { contacts, coords, footprint, position, center } from "./layout.ts";
+import { model, visible, type Device, type Diagram } from "./model.ts";
+import { forStep } from "./stepLayout.ts";
+
+type Point = number[];
+const distance = ([x, y]: Point, [u, v]: Point) => Math.hypot(u - x, v - y);
+function box(d: Device) {
+  const { w, h } = model(d);
+  const [x, y] = position(d, { x: 0, y: 0 }),
+    [u, v] = position(d, { x: w, y: h });
+  return {
+    l: Math.min(x, u),
+    r: Math.max(x, u),
+    t: Math.min(y, v),
+    b: Math.max(y, v),
+  };
+}
+function bounds(devices: Device[]) {
+  const area = box(devices[0]);
+  for (const d of devices.slice(1)) {
+    const a = box(d);
+    area.l = Math.min(area.l, a.l);
+    area.r = Math.max(area.r, a.r);
+    area.t = Math.min(area.t, a.t);
+    area.b = Math.max(area.b, a.b);
+  }
+  return area;
+}
+function outside([x, y]: Point, a: ReturnType<typeof box>) {
+  return Math.max(0, a.l - x, x - a.r, a.t - y, y - a.b);
+}
+
+// Review a validated native diagram. Distances are drawing units, not lead ratings.
+export function reviewLayout(base: Diagram) {
+  const warnings: {
+    code: string;
+    id: string;
+    step?: number;
+    message: string;
+  }[] = [];
+  const views = base.steps.length ? base.steps : [undefined];
+  views.forEach((s, i) => {
+    const d = forStep(base, s);
+    if (!d.devices.length) return;
+    const warn = (code: string, id: string, message: string) =>
+      warnings.push({ code, id, step: s ? i + 1 : undefined, message });
+    const byId = new Map(d.devices.map((x) => [x.id, x]));
+    const boards = d.devices.filter((x) => x.type === "bb830");
+    const points = coords(d.devices);
+    const area = bounds(d.devices);
+    const holes = new Map<string, string>();
+    const inserted = new Set<string>();
+    const wires = visible(d, s);
+    const used = new Set(wires.flatMap((w) => [w.from, w.to]));
+    function occupy(hole: string, owner: string) {
+      const other = holes.get(hole);
+      if (other)
+        warn("hole-conflict", owner, hole + " also occupied by " + other);
+      else holes.set(hole, owner);
+    }
+    for (const x of d.devices) {
+      if (x.mount) {
+        const links = contacts(x, byId.get(x.mount)!);
+        if (!links.size)
+          warn(
+            "misaligned",
+            x.id,
+            "Mount misses the board grid. Check orientation and all pins.",
+          );
+        if (!x.evidence && d.kind !== "current-state")
+          warn(
+            "evidence",
+            x.id,
+            "Untagged mount. Record photo evidence explicitly.",
+          );
+        for (const [pin, hole] of links) {
+          inserted.add(pin);
+          occupy(hole, pin);
+        }
+        if (
+          x.leadHoles &&
+          [...links.values()].some(
+            (h) => distance(points.get(h)!, center(x)) > 160,
+          )
+        )
+          warn(
+            "lead-reach",
+            x.id,
+            "A lead hole is over ten pitches from the body center.",
+          );
+      } else if (
+        footprint(x).length &&
+        boards.some((b) => !outside(center(x), box(b)))
+      )
+        warn(
+          "no-mount",
+          x.id,
+          "Body over a board without inserted contacts. Confirm whether it is loose.",
+        );
+      if (x.carrier) {
+        if (outside(center(x), box(byId.get(x.carrier)!)))
+          warn(
+            "carrier-offset",
+            x.id,
+            "Module center is outside its visual carrier.",
+          );
+        if (!model(x).pins.some((p) => used.has(x.id + ":" + p.id)))
+          warn(
+            "carrier-only",
+            x.id,
+            "Visual carrier only. Check for visible header wires.",
+          );
+      }
+      if (x.type === "loose" && !used.has(x.id + ":test"))
+        warn("orphan", x.id, "Loose end has no drawn wire.");
+    }
+    for (const w of wires) {
+      const ends = [w.from, w.to];
+      const from = points.get(w.from)!,
+        to = points.get(w.to)!;
+      const direct = distance(from, to);
+      for (const k of ends) {
+        const device = byId.get(k.split(":")[0])!;
+        if (inserted.has(k))
+          warn(
+            "inserted-pin",
+            w.id,
+            k + " is already inserted. Confirm the exposed contact.",
+          );
+        if (device.type === "bb830") occupy(k, w.id);
+        if (device.type === "loose" && direct > 400)
+          warn(
+            "distant-end",
+            k,
+            w.id + " spans more than 25 pitches. Check the visible endpoint.",
+          );
+      }
+      if (!w.evidence && d.kind !== "current-state")
+        warn(
+          "evidence",
+          w.id,
+          "Untagged procedure wire. Record photo evidence explicitly.",
+        );
+      const via = w.via || [],
+        path = [from, ...via, to];
+      let length = 0,
+        redundant = false;
+      for (let j = 1; j < path.length; j++) {
+        const segment = distance(path[j - 1], path[j]);
+        length += segment;
+        if (
+          j < path.length - 1 &&
+          segment +
+            distance(path[j], path[j + 1]) -
+            distance(path[j - 1], path[j + 1]) <
+            0.25
+        )
+          redundant = true;
+      }
+      if (redundant || via.length > 4)
+        warn("bends", w.id, "Review redundant or numerous bends.");
+      if (length > 2 * direct && length - direct > 64)
+        warn(
+          "detour",
+          w.id,
+          "Route " +
+            Math.round(length) +
+            " vs direct " +
+            Math.round(direct) +
+            " units.",
+        );
+    }
+    // Fit considers stored bends even on hidden leads. Compare with device bounds only.
+    const fit = { ...area };
+    for (const w of d.wires) {
+      let far = false;
+      for (const [x, y] of w.via || []) {
+        if (outside([x, y], area) > 96) far = true;
+        fit.l = Math.min(fit.l, x);
+        fit.r = Math.max(fit.r, x);
+        fit.t = Math.min(fit.t, y);
+        fit.b = Math.max(fit.b, y);
+      }
+      if (far)
+        warn(
+          "outside",
+          w.id,
+          "Bend more than six pitches outside equipment bounds.",
+        );
+    }
+    if (
+      fit.r - fit.l > 1.25 * (area.r - area.l) ||
+      fit.b - fit.t > 1.25 * (area.b - area.t)
+    )
+      warn(
+        "fit",
+        "diagram",
+        "Bends enlarge width or height by over 25%. Check Fit to View.",
+      );
+  });
+  return { warnings, screenshotReviewRequired: true };
+}

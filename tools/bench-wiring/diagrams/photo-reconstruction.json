@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "kind": "walkthrough",
+  "title": {"en": "Photo reconstruction · practice board", "ru": "Реконструкция по фото · учебный стенд"},
+  "verification": {"en": "Fictional layout · no electrical verification", "ru": "Учебный пример · электрические соединения не проверены"},
+  "description": {"en": "Illustrative only. The black wire disappears near the resistor. Both scope tips and ground clips are free.", "ru": "Учебный пример. Чёрный провод теряется возле резистора. Оба наконечника и оба зажима земли осциллографа свободны."},
+  "warnings": [{"en": "No electrical tests. Power is unknown in a photograph. Do not energize this layout.", "ru": "Электрических проверок не было. По фотографии нельзя определить наличие питания. Не подавайте питание на эту схему."}],
+  "power": "off",
+  "steps": [],
+  "devices": [
+    {"id": "board", "type": "bb830", "x": 0, "y": 340},
+    {"id": "esp", "type": "esp", "x": 181, "y": 296, "rotation": 90, "mount": "board", "evidence": "observed"},
+    {"id": "oled", "type": "sh1106", "x": 768, "y": 398, "carrier": "board"},
+    {"id": "R1", "type": "resistor", "x": 547, "y": 502, "mount": "board", "rotation": 270, "leadHoles": ["h31", "i38"], "evidence": "inferred", "ohms": 10000, "description": {"en": "Body centered above h34–h35. The second hole is an estimate.", "ru": "Корпус над h34–h35. Положение второго вывода приблизительное."}},
+    {"id": "rigol", "type": "scope", "x": 20, "y": 20},
+    {"id": "P1", "type": "probe", "x": 440, "y": 164, "ratio": 10},
+    {"id": "P2", "type": "probe", "x": 440, "y": 54, "ratio": 10},
+    {"id": "violet", "type": "loose", "x": 241, "y": 283, "connector": "pin", "rotation": 180},
+    {"id": "white", "type": "loose", "x": 437, "y": 242, "connector": "socket", "rotation": 180},
+    {"id": "hidden", "type": "loose", "x": 645, "y": 504, "connector": "unknown", "rotation": 0},
+    {"id": "black", "type": "loose", "x": 696, "y": 679, "connector": "bare", "rotation": 0},
+    {"id": "brown", "type": "loose", "x": 783, "y": 200, "connector": "socket", "rotation": 180},
+    {"id": "red", "type": "loose", "x": 843, "y": 175, "connector": "socket", "rotation": 180},
+    {"id": "orange", "type": "loose", "x": 905, "y": 186, "connector": "socket", "rotation": 180},
+    {"id": "yellow", "type": "loose", "x": 968, "y": 220, "connector": "socket", "rotation": 180}
+  ],
+  "wires": [
+    {"id": "green", "kind": "circuit", "from": "board:j16", "to": "board:j31", "color": "#18ad69", "via": [[310, 645], [458, 645]], "evidence": "observed"},
+    {"id": "blue", "kind": "circuit", "from": "board:j19", "to": "board:j38", "color": "#2865db", "via": [[374, 621], [579, 621]], "evidence": "observed"},
+    {"id": "violetLead", "kind": "circuit", "from": "board:a24", "to": "violet:test", "color": "#9e60ee", "via": [], "evidence": "observed"},
+    {"id": "whiteLead", "kind": "circuit", "from": "board:g31", "to": "white:test", "color": "#e4e9f4", "via": [[438, 370], [463, 463]], "evidence": "observed"},
+    {"id": "blackLead", "kind": "circuit", "from": "hidden:test", "to": "black:test", "color": "#161c27", "via": [[694, 593]], "evidence": "inferred", "label": {"en": "Last visible point near R1. Hole unknown.", "ru": "Последняя видимая точка рядом с R1. Отверстие неизвестно."}},
+    {"id": "oledBrown", "kind": "circuit", "from": "oled:VCC", "to": "brown:test", "color": "#af6948", "via": [[842, 345]], "evidence": "observed"},
+    {"id": "oledRed", "kind": "circuit", "from": "oled:GND", "to": "red:test", "color": "#e14e58", "via": [[875, 318]], "evidence": "observed"},
+    {"id": "oledOrange", "kind": "circuit", "from": "oled:SCL", "to": "orange:test", "color": "#ff9228", "via": [], "evidence": "observed"},
+    {"id": "oledYellow", "kind": "circuit", "from": "oled:SDA", "to": "yellow:test", "color": "#f6c630", "via": [], "evidence": "observed"},
+    {"id": "ch1", "kind": "lead", "from": "rigol:CH1", "to": "P1:BNC", "color": "#ffca36", "via": [[210, 268], [391, 268]], "evidence": "observed"},
+    {"id": "ch2", "kind": "lead", "from": "rigol:CH2", "to": "P2:BNC", "color": "#35cdf0", "via": [[251, 233], [367, 233]], "evidence": "observed"}
+  ]
+}

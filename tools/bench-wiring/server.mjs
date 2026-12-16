@@ -1,3 +1,4 @@
+import { reviewLayout } from "./src/photo.ts";
 import { currentSlug, currentPath, emptyState } from "./src/current.ts";
 import { technical } from "./src/i18n.ts";
 import { languages } from "./src/language.ts";
@@ -51,6 +52,7 @@ function readState() {
 const routes = {
   "/api/state/current": ["GET", "PUT"],
   "/api/info": ["GET"],
+  "/api/diagnostics/layout": ["POST"],
   "/api/schema": ["GET"],
   "/api/catalog": ["GET"],
   "/api/docs/json-authoring-guide": ["GET"],
@@ -95,6 +97,8 @@ function info(base) {
     temporaryTtlHours: ttl / 3600000,
     maxBytes: limit,
     operations: {
+      layout:
+        "POST native JSON to /api/diagnostics/layout for non-mutating geometry warnings. Review a screenshot before publishing.",
       create:
         "POST a native diagram as application/json to /api/diagrams. Use browserUrl and apiUrl from the response.",
       read: "GET apiUrl returns native JSON with ETag. GET /api/diagrams lists metadata.",
@@ -189,6 +193,10 @@ http
           ))
       )
         fail(403, "Cross-origin write denied");
+      if (path === "/api/diagnostics/layout") {
+        if (method !== "POST") fail(405, "Use POST");
+        return send(200, reviewLayout(checked(await body(req))));
+      }
       if (path === "/api/state/current") {
         if (!get && method !== "PUT") fail(405, "Use GET or PUT");
         if (get) {

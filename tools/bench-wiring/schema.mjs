@@ -66,6 +66,13 @@ export const devices = Object.fromEntries(
           equipment[type].level === "physical" ? "reference" : "schematic",
         breadboardMount: !!footprint({ type }).length,
       },
+      placement: {
+        origin: "unrotated box top left",
+        pivot: "center",
+        pinCoordinates: "local before scale and rotation",
+        ...(type === "bb830" ? { pitch: 16 } : {}),
+        ...(type === "loose" ? { wirePin: "test", electrical: false } : {}),
+      },
       scale: scale({ type }),
       ...(type === "loose" ? { connectors, conductive: false } : {}),
       ...(type === "sh1106" ? { visualCarrier: "bb830" } : {}),
@@ -91,15 +98,25 @@ const device = object(
     type: { enum: [...Object.keys(catalog), "unknown"] },
     label: localized,
     description: localized,
-    x: number,
-    y: number,
+    x: {
+      ...number,
+      description: "Absolute unrotated left edge in canvas units.",
+    },
+    y: {
+      ...number,
+      description: "Absolute unrotated top edge in canvas units.",
+    },
     rotation: { enum: [0, 90, 180, 270] },
     mount: id,
     carrier: {
       ...id,
       description: "Visual BB830 parent only, no electrical contacts.",
     },
-    connector: { enum: connectors },
+    connector: {
+      enum: connectors,
+      description:
+        "Loose ends only. Use unknown at the last visible point when the destination is obscured.",
+    },
     evidence,
     leadHoles: {
       ...pair({ enum: catalog.bb830.pins.map((p) => p.id) }),
@@ -169,7 +186,11 @@ const wire = object(
     to: pin,
     color: { ...text, pattern: "^#[0-9a-fA-F]{6}$" },
     kind: { enum: ["lead", "circuit"] },
-    via: array(pair(number)),
+    via: {
+      ...array(pair(number)),
+      description:
+        "Absolute canvas bends in path order, excluding endpoints. Each bend affects Fit to View.",
+    },
   },
   ["id", "from", "to", "color", "kind"],
 );
@@ -339,7 +360,7 @@ export const schema = {
   if: { required: ["kind"], properties: { kind: { const: "current-state" } } },
   then: { properties: { steps: { maxItems: 0 } } },
   description:
-    "Native diagram. The server also checks unique IDs, references against the catalog and diagram, meter and probe consistency, active wires and actions. Instructions cannot verify physical wiring.",
+    "Native diagram. The server also checks unique IDs, references against the catalog and diagram, meter and probe consistency, active wires and actions. For photographs, POST to /api/diagnostics/layout and inspect the rendered screenshot. Instructions cannot verify physical wiring.",
   definitions: {
     localized: {
       description:

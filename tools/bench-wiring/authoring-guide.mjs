@@ -189,7 +189,30 @@ else
     "Authoring guide out of date. Review schema, mounting and catalog, then run node authoring-guide.mjs --write",
   );
 const examples = [...doc.matchAll(/^```json\n([\s\S]*?)\n```$/gm)];
-assert(examples.length >= 10, "Expected ten standalone diagrams");
+assert(examples.length >= 11, "Expected eleven standalone diagrams");
+const photo = JSON.parse(
+  readFileSync(
+    new URL("./diagrams/photo-reconstruction.json", import.meta.url),
+  ),
+);
+assert.deepEqual(
+  JSON.parse(examples[10][1]),
+  photo,
+  "Update Example 11 to match the reviewed diagram",
+);
+assert.ok(
+  doc.includes("## Photo-to-JSON Reconstruction") &&
+    doc.includes("### Rules for AI-generated diagrams") &&
+    doc.includes("(photo-reconstruction.png)"),
+);
+assert.equal(
+  readFileSync(new URL("./photo-reconstruction.png", guide)).toString(
+    "ascii",
+    1,
+    4,
+  ),
+  "PNG",
+);
 for (const [, body] of examples) {
   const raw = JSON.parse(body);
   const d = checked(importFile(raw));

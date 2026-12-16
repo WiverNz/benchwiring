@@ -22,6 +22,10 @@ Open [Current bench state](http://localhost:8765/diagrams/current-bench-state) f
 
 Before writing wiring or measurement instructions, read [the current bench state](http://localhost:8765/api/state/current) or its local copy at `tools/bench-wiring/diagrams/current-bench-state.json`. Use the recorded layout as the default starting point. An empty state means the wiring is unknown. Author the procedure separately. Once the user confirms the final wiring, you may update the permanent state with a complete step-free PUT to `/api/state/current` using the GET ETag in `If-Match`. Preserve unrelated wiring, review conflicts and never infer verification from a completed guide.
 
+## Reconstructing a photographed bench
+
+Follow the [photo checklist and routing examples](docs/JSON_AUTHORING_GUIDE.md#photo-to-json-reconstruction). From `tools/bench-wiring`, run `node review-photo.mjs draft.json` or send the JSON to `POST /api/diagnostics/layout` for advisory checks without saving. With Playwright and local Chromium available, run `node review-photo.mjs draft.json review-01.png`. Compare the screenshot with each photo before publishing. See the [fictional practice diagram](http://localhost:8765/diagrams/photo-reconstruction) and its [review screenshot](docs/photo-reconstruction.png).
+
 ## Local API for agents
 
 See [hardware coverage](docs/HARDWARE_COVERAGE.md) for inventoried models, support levels and exclusions. Discover types and limitations through `GET /api/info` → `equipment` and `GET /api/catalog` → `devices`. Run `node authoring-guide.mjs --write` in `tools/bench-wiring` after reviewing catalog or inventory changes.

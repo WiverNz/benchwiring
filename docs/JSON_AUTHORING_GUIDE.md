@@ -21,6 +21,84 @@ Write every new diagram with English and Russian translations for all human-read
 
 > Using the attached Bench Wiring JSON authoring guide and any supplied current-state export as the starting layout, create one complete version 1 JSON file for [hardware models and task]. Provide English (en) and Russian (ru) for every human-readable field, including every safety warning and instrument action. Preserve any extra translations. Use the documented physical mounting, exact terminals, permanent wiring and per-step leads. Include pre-power checks, instrument settings, expected results and stop conditions. Mark the layout proposed. Leave uncertain connections open and flag them. Return only the importable .json file.
 
+## Photo-to-JSON Reconstruction
+
+### Rules for AI-generated diagrams
+
+- Valid JSON can still give a visually misleading diagram. Screenshot review is mandatory before accepting a reconstruction.
+- Represent **every visible wire**, including short stubs, cables leaving the frame and disconnected leads.
+- Keep unknown endpoints unknown. Never turn a crossing, color match or nearby hole into a contact.
+- Derive coordinates from observed positions. Prefer faithful placement over decorative routing.
+- Never mark a connection electrically verified from a photo alone.
+
+### Reusable photo prompt
+
+> Use the attached guide and photos to reconstruct one step-free Bench Wiring v1 diagram. Match views using printed board references, inventory all devices and both ends of each wire, and preserve the observed layout. Use loose ends for obscured destinations and explicit evidence on every mount and wire. Include English and Russian text. Do not copy the practice coordinates unless the pictures support them. Return the complete importable JSON. If you have frontend access, inspect a Fit screenshot against every view and correct it before publishing. Otherwise return a draft for screenshot review and do not claim it was tested.
+
+### Inventory before drawing
+
+Make a working checklist outside the JSON. These are review notes, not additional schema fields.
+
+- [ ] Group photos by assembly state. Compare plug positions, jumper colors and component orientations before combining angles. Keep before/after setups separate. Use the sharpest top view for positions, side views for insertion and close-ups for labels. Do not assume a prior snapshot matches a newer picture.
+- [ ] Record every device, model confidence, reference corner, rotation, approximate outline, header direction and visible port. Record the board ID, numbers at both ends, row letters, gap, rail markings and which way the USB socket faces.
+- [ ] Give each wire a unique ID even for repeated colors. Record actual insulation color, two ends, connector shape, source view, occupied hole or last visible point, and only the turns needed to trace it. Trace from both ends. At a crossing follow the insulation through the other views. Do not pair two stubs solely by color.
+- [ ] Record the resistor body center and axis separately from each leg's entry point. Record both leads even if one is hidden. Record each OLED header label and the location of each distal housing separately.
+- [ ] Trace every instrument channel to its own BNC, tip and ground clip. Record meter sockets, USB and power cables including missing far ends. A visible plug or lit display alone does not establish the voltage, continuity or safe power state.
+- [ ] List conflicts, uncertain rows, hidden joins and cropped edges. Count the drawn wires against the inventory by color and ID. Label unresolved items in both languages. Request another view if the missing detail matters for use.
+
+### Register the photographs to the grid
+
+1. Orient a BB830 with the numbers increasing left to right, row a above the gap and row j below. Use visible letters and numbers on opposite edges to detect mirrored images. Rotate the view mentally or transform it before assigning holes. A 180° photo is not evidence that column 1 became column 63.
+2. Use at least two distant numbered columns and two row bands. For a perspective view identify four non-collinear known hole centers on the board plane, for example a1, a63, j1 and j63. Rectify that quadrilateral to their canvas coordinates or interpolate locally between nearby numbered holes. Check several unused holes in the center and at both ends. If they disagree, re-register. Elevated connector housings shift with viewing angle. Estimate these from the top view and confirm with a side view.
+3. For an unrotated board at (X,Y), column n is at X + 32 + 16(n − 1). The y offsets for a through j are 78,94,110,126,142,190,206,222,238,254. The e–f gap is three pitches. Rail numbering skips physical spaces every five holes. Use the BB830 formulas later in this guide. Interpolate a free point in the same grid, retaining fractional offsets. Only call a hole exact if the entry point is distinguishable from its neighbors.
+4. Work in canvas units throughout. For a device with catalog dimensions W,H, the center is C = (x + W/2, y + H/2). For a local pin (u,v), subtract (W/2,H/2), multiply by its catalog scale (ESP 2/3, others 1), rotate clockwise about zero, then add C. In screen coordinates a 90° turn maps (a,b) to (−b,a). To place a known pin, subtract that transformed offset from the observed world point to find C, then subtract the half dimensions to find x,y. Device x,y remain absolute even with a parent. Wire `via` points are absolute world positions and never local device offsets.
+5. For the fictional board at (0,340) in Example 11, the visible ESP rows occupy b11–b25 and i11–i25. USB points left. With rotation 90°, J1.k occupies b(26−k) and J3.k occupies i(26−k). Therefore J3.10 is i16 at (272,578) and j16 is a **different**, exposed hole at (272,594). The center is (304,506), giving x=181, y=296 for the 246×420 catalog box. Verify all 30 pins and the USB end. Never shift a pin one column to satisfy validation. If the alignment cannot be established, omit `mount`, explain the approximate body placement and keep the affected wire ends open.
+
+### Place contacts and preserve uncertainty
+
+- Use `steps: []`. Set `power: "off"` as the intended safe drawing state and add a warning if actual power is unknown. Use `verification` for the overall status. Put per-item context in device `description` or wire `label`. The app has no separate per-end evidence field.
+- For a clearly seen attachment set `"evidence":"observed"`. Use `"inferred"` when an approximate position follows from identifiable clues and explain the estimate. Use `"unverified"` when the evidence is insufficient. Assign the least certain status to the whole wire or mount. Reserve `"verified"` for independently confirmed electrical contacts. Never infer it from an image, a schema pass, an empty warning list or a previous drawing. An omitted status on a procedure can conduct as a planned connection.
+- A wire needs two valid references even when only one end is known. Put a `loose` device at the last visible point and address `ID:test`. Choose `pin`, `socket`, `bare`, `tip` or `clip` for an identifiable free connector. Use `unknown` for an obscured boundary. This boundary does not assert that a real connector exists there. If neither destination is known, use two distinct loose devices. Keep separate visible stubs separate until their common path is established. For a disconnected probe, leaving tip and clip unwired is sufficient. Show a loose tip or clip separately if its position is visible away from the probe body.
+- Example 11 places the black wire's occluded end at (654,509), close to R1. A loose device is 18×46 and `test` is locally (9,5), so x=645,y=504 at 0°. At 180° the world offset becomes (9,41). For the brown OLED socket at (792,241), use x=783,y=200,rotation=180. Locate the wire entry into the housing, not its far metal tip. Do not distribute unknown ends in a neat row without photo evidence.
+- The example OLED at (768,398) has header centers (856,408), (872,408), (888,408), (904,408) for this VCC-first drawing. Read the actual silkscreen before assigning identities. The clock marking SCK uses `oled:SCL`. A `carrier` moves the drawing with the board and creates zero electrical contacts. If the order differs or is unreadable, use the known-port placeholder or loose ends and describe the conflict. Do not swap identities to make the drawing look right.
+- For R1 at (547,502), the 42×120 box centers the body at (568,562). Rotation 270° points lead 1 left. The two holes `["h31","i38"]` anchor leads at (512,562) and (624,578). The slight diagonal is intentional. Use a candidate pair only when both seats are supported by the views, flagging an estimate as inferred. If either is indeterminate, omit `mount` and `leadHoles`, position the body visually and describe the known and unknown seats. Version 1 cannot anchor only one resistor leg. Do not force seven-pitch spacing onto bent legs.
+
+### Trace the shortest faithful route
+
+Keep the visible arc, color and side of each obstacle. Start with no bends, then add a point only where the trace meaningfully turns. Do not include the endpoints in `via`. Avoid running through text, unrelated sockets, LEDs or the resistor body. Do not invent intermediate posts or electrical joins to steer a line. If a genuine loop is visible, preserve it and explain why it is there. Check the bounds of all routes and loose devices, including inactive leads. One remote bend can shrink the entire bench.
+
+Here are two alternative **wire objects** for the same exposed j16 → j31 contacts. These fragments belong inside `wires`. The direct distance is 240 units from (272,594) to (512,594).
+
+Good for a shallow green arc visible below the two contacts, with two bends and about 286 units of wire in projection.
+
+    {"id":"green","kind":"circuit","from":"board:j16","to":"board:j31","color":"#18ad69","via":[[310,645],[458,645]],"evidence":"observed"}
+
+Bad unless the photos actually show a loop past both ends of the board.
+
+    {"id":"green","kind":"circuit","from":"board:j16","to":"board:j31","color":"#18ad69","via":[[-240,594],[-240,1150],[1296,1150],[1296,594]],"evidence":"observed"}
+
+The second object is structurally valid but draws 3,944 units and expands both axes. Preserve endpoints and evidence while correcting the route. If a bend or endpoint is off the photo, do not extrapolate to an arbitrary distant point.
+
+### Validate, render, compare, repeat
+
+Run these commands from `tools/bench-wiring` with the project dependencies installed and Node 24. The first command works without a browser. The optional screenshot mode uses the running localhost editor, Playwright and its Chromium installation. In a separate tools directory you can run `npm install --prefix /tmp/bw-review playwright` and `/tmp/bw-review/node_modules/.bin/playwright install chromium`, then prefix the screenshot command with `NODE_PATH=/tmp/bw-review/node_modules`.
+
+```sh
+node review-photo.mjs draft.json
+node review-photo.mjs draft.json review-01.png
+curl -fsS -H 'Content-Type: application/json' --data-binary @draft.json http://localhost:8765/api/diagnostics/layout
+```
+
+The CLI and diagnostic POST validate the complete native object and return advisory `warnings` and `screenshotReviewRequired`. Only the CLI screenshot command renders, exports and reimports. It uses a fresh browser, captures Fit to View at 1600×1000 and refuses to replace an existing PNG. Neither check saves diagrams. Invalid JSON or references fail validation. Geometry findings do not modify data or block saving.
+
+- Inspect `detour` when length exceeds twice the direct distance and the excess exceeds 64 units. `bends` flags more than four bends or a nearly redundant point. `outside` flags bends over 96 units outside the equipment box. `fit` flags over 25% growth on either axis. `distant-end` flags spans over 400 units to a loose end.
+- Inspect `hole-conflict`, `inserted-pin`, `misaligned`, `no-mount`, `lead-reach`, `carrier-offset`, `carrier-only`, `orphan` and `evidence` against the photos. Hole occupancy includes uncertain contacts. Alternate guide steps are checked separately. Thresholds are review prompts, not physical length or clearance limits.
+- Open the actual PNG. Compare overall extent first, then zoom into each row, plug and resistor leg. Trace every colored wire with your eyes to both ends. Check for obscured labels, false-looking contacts, missing cables, loose ends too close to sockets, coincident lines and misplaced instruments. Geometry checks cannot see the photos or decide whether a path matches them.
+- Correct only supported details and repeat with a fresh filename such as `review-02.png`. Keep unresolved observations labeled. When satisfied, POST the reviewed JSON to `/api/diagrams` and return its `browserUrl`, or publish a requested permanent example under a separate slug. Never replace the canonical state during review.
+- Without local access, supply the JSON as a draft. Ask the user to import it, use Fit and return a screenshot. Compare it with the original photos and revise. Do not claim completion of visual review without seeing the rendering.
+
+See Example 11 for the full importable reference. Its [Chromium screenshot](photo-reconstruction.png) shows the RIGOL above the left end, two separate BNC cables, free tips and clips, four OLED wires fanning upward on the right, two short lower jumpers, and three other colored leads. The example is hypothetical. The JSON and calculations here remain usable without the PNG.
+
 ## Language maps in version 1
 
 Use one diagram with shared wiring and measurement data. For new work, supply both `en` and `ru` in each field below that you include. Add `de`, `es` or further language tags such as `fr` and `pt-BR` when translations are available. For example, `"title":{"en":"Check GPIO5","ru":"Проверьте GPIO5","es":"Compruebe GPIO5"}`. Use nonblank strings, one per tag. Tags follow the application's language pattern and must pass JavaScript Intl.getCanonicalLocales. Do not duplicate a tag with different capitalization. Never fill gaps by labelling copied English text as Russian.
@@ -243,7 +321,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 2aaeb0cb9b99c39b54f7b1a32e91b189c8e0059dbb039512c3abba4101129e6f -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 1a4d62c4ce81131cb1da153419b7b837f4bf8e1d8a88c1a5ab4ff58c08a3c9a0 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -622,6 +700,8 @@ For the common placement in the examples, follow the path across the strip befor
 The names IO5, COM, GND1, GND2, 3V3 and RST here are **post instance IDs**. The suffix for each instrument destination is `:test`. The example `DMM:COM` → `COM:test` connects two different devices.
 
 ### Layout for readable diagrams
+
+These are defaults for planned procedures. For photographs preserve the observed arrangement and use the Photo-to-JSON Reconstruction section above.
 
 1. Start with the shared board geometry. Reserve roughly 1056 × 332 units for the BB830. Keep 40–80 units of clearance for labels and cable turns. Place the scope above the board, meter below or beside it, and probes near their destinations. The view auto-fits all device boxes and all stored bends, even those for other steps. A distant unused bend can make everything tiny.
 2. Use short IDs. Route leads around equipment and through distinct lanes. A vertical-then-horizontal path from (x₁,y₁) to (x₂,y₂) needs a single bend at (x₁,y₂). Long wires going around an edge can use two bends with a shared outside x or y. Keep bends away from hole centers and labels. Keep actual scope ground leads short regardless of the schematic path.
@@ -1961,5 +2041,53 @@ J1.5 GPIO3 is SDA and J1.4 GPIO2 is SCL. Leave GPIO5 for the pump. The module ma
   ],
   "requiredNets": [["esp:J1.5", "oled:SDA"], ["esp:J1.4", "oled:SCL"], ["esp:J1.2", "oled:VCC"], ["esp:J1.1", "oled:GND"]],
   "steps": []
+}
+```
+
+
+### Example 11 · Fictional photo reconstruction
+
+Use the full drawing below as a coordinate example only. It does not represent the owner’s bench. In the [review screenshot](photo-reconstruction.png), check the gap above the violet pin, the clearance below CH4 and the black lead ending near R1. The nine colored jumper wires and two striped probe cables are all visible in a single view.
+
+```json
+{
+  "version": 1,
+  "kind": "walkthrough",
+  "title": {"en": "Photo reconstruction · practice board", "ru": "Реконструкция по фото · учебный стенд"},
+  "verification": {"en": "Fictional layout · no electrical verification", "ru": "Учебный пример · электрические соединения не проверены"},
+  "description": {"en": "Illustrative only. The black wire disappears near the resistor. Both scope tips and ground clips are free.", "ru": "Учебный пример. Чёрный провод теряется возле резистора. Оба наконечника и оба зажима земли осциллографа свободны."},
+  "warnings": [{"en": "No electrical tests. Power is unknown in a photograph. Do not energize this layout.", "ru": "Электрических проверок не было. По фотографии нельзя определить наличие питания. Не подавайте питание на эту схему."}],
+  "power": "off",
+  "steps": [],
+  "devices": [
+    {"id": "board", "type": "bb830", "x": 0, "y": 340},
+    {"id": "esp", "type": "esp", "x": 181, "y": 296, "rotation": 90, "mount": "board", "evidence": "observed"},
+    {"id": "oled", "type": "sh1106", "x": 768, "y": 398, "carrier": "board"},
+    {"id": "R1", "type": "resistor", "x": 547, "y": 502, "mount": "board", "rotation": 270, "leadHoles": ["h31", "i38"], "evidence": "inferred", "ohms": 10000, "description": {"en": "Body centered above h34–h35. The second hole is an estimate.", "ru": "Корпус над h34–h35. Положение второго вывода приблизительное."}},
+    {"id": "rigol", "type": "scope", "x": 20, "y": 20},
+    {"id": "P1", "type": "probe", "x": 440, "y": 164, "ratio": 10},
+    {"id": "P2", "type": "probe", "x": 440, "y": 54, "ratio": 10},
+    {"id": "violet", "type": "loose", "x": 241, "y": 283, "connector": "pin", "rotation": 180},
+    {"id": "white", "type": "loose", "x": 437, "y": 242, "connector": "socket", "rotation": 180},
+    {"id": "hidden", "type": "loose", "x": 645, "y": 504, "connector": "unknown", "rotation": 0},
+    {"id": "black", "type": "loose", "x": 696, "y": 679, "connector": "bare", "rotation": 0},
+    {"id": "brown", "type": "loose", "x": 783, "y": 200, "connector": "socket", "rotation": 180},
+    {"id": "red", "type": "loose", "x": 843, "y": 175, "connector": "socket", "rotation": 180},
+    {"id": "orange", "type": "loose", "x": 905, "y": 186, "connector": "socket", "rotation": 180},
+    {"id": "yellow", "type": "loose", "x": 968, "y": 220, "connector": "socket", "rotation": 180}
+  ],
+  "wires": [
+    {"id": "green", "kind": "circuit", "from": "board:j16", "to": "board:j31", "color": "#18ad69", "via": [[310, 645], [458, 645]], "evidence": "observed"},
+    {"id": "blue", "kind": "circuit", "from": "board:j19", "to": "board:j38", "color": "#2865db", "via": [[374, 621], [579, 621]], "evidence": "observed"},
+    {"id": "violetLead", "kind": "circuit", "from": "board:a24", "to": "violet:test", "color": "#9e60ee", "via": [], "evidence": "observed"},
+    {"id": "whiteLead", "kind": "circuit", "from": "board:g31", "to": "white:test", "color": "#e4e9f4", "via": [[438, 370], [463, 463]], "evidence": "observed"},
+    {"id": "blackLead", "kind": "circuit", "from": "hidden:test", "to": "black:test", "color": "#161c27", "via": [[694, 593]], "evidence": "inferred", "label": {"en": "Last visible point near R1. Hole unknown.", "ru": "Последняя видимая точка рядом с R1. Отверстие неизвестно."}},
+    {"id": "oledBrown", "kind": "circuit", "from": "oled:VCC", "to": "brown:test", "color": "#af6948", "via": [[842, 345]], "evidence": "observed"},
+    {"id": "oledRed", "kind": "circuit", "from": "oled:GND", "to": "red:test", "color": "#e14e58", "via": [[875, 318]], "evidence": "observed"},
+    {"id": "oledOrange", "kind": "circuit", "from": "oled:SCL", "to": "orange:test", "color": "#ff9228", "via": [], "evidence": "observed"},
+    {"id": "oledYellow", "kind": "circuit", "from": "oled:SDA", "to": "yellow:test", "color": "#f6c630", "via": [], "evidence": "observed"},
+    {"id": "ch1", "kind": "lead", "from": "rigol:CH1", "to": "P1:BNC", "color": "#ffca36", "via": [[210, 268], [391, 268]], "evidence": "observed"},
+    {"id": "ch2", "kind": "lead", "from": "rigol:CH2", "to": "P2:BNC", "color": "#35cdf0", "via": [[251, 233], [367, 233]], "evidence": "observed"}
+  ]
 }
 ```

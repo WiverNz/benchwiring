@@ -586,3 +586,85 @@ test("Supply compatibility, isolated bus, connector mismatch and repeated sensor
   assert.match(warnings, /does not fit/);
   assert.match(warnings, /bypasses RS485/);
 });
+
+import { reviewLayout } from "./src/photo.ts";
+const photoFixture = () =>
+  checked(JSON.parse(readFileSync("diagrams/photo-reconstruction.json")));
+test("Photo reference retains exact contact locations and visual evidence", () => {
+  const data = photoFixture();
+  assert.deepEqual(reviewLayout(data), {
+    warnings: [],
+    screenshotReviewRequired: true,
+  });
+  assert.equal(data.wires.filter((w) => w.kind === "circuit").length, 9);
+  assert.ok(data.wires.every((w) => w.evidence && w.evidence !== "verified"));
+  const points = coords(data.devices);
+  for (const [k, v] of Object.entries({
+    "esp:J3.10": [272, 578],
+    "R1:1": [512, 562],
+    "R1:2": [624, 578],
+    "brown:test": [792, 241],
+    "hidden:test": [654, 509],
+    "oled:SCL": [888, 408],
+  }))
+    assert.deepEqual(points.get(k), v);
+  const { net } = analyze(data);
+  assert.notEqual(net("board:j16"), net("board:j31"));
+  assert.notEqual(net("esp:J3.10"), net("board:i16"));
+});
+test("Layout review flags valid but implausible drawings without editing them", () => {
+  const data = photoFixture();
+  data.wires[0].via = [
+    [-240, 594],
+    [-240, 1150],
+    [1296, 1150],
+    [1296, 594],
+  ];
+  data.wires[1].via = [
+    [380, 594],
+    [450, 594],
+  ];
+  data.wires[1].to = "board:h31";
+  data.devices.find((x) => x.id === "esp").x++;
+  data.devices.find((x) => x.id === "brown").x -= 500;
+  const before = structuredClone(data);
+  const codes = reviewLayout(checked(data)).warnings.map((w) => w.code);
+  for (const code of [
+    "detour",
+    "outside",
+    "fit",
+    "bends",
+    "hole-conflict",
+    "misaligned",
+    "distant-end",
+  ])
+    assert.ok(codes.includes(code), code);
+  assert.deepEqual(data, before);
+});
+test("Unattached devices are reported and separate guide steps do not double-book a hole", () => {
+  const data = photoFixture();
+  delete data.devices.find((x) => x.id === "esp").mount;
+  data.wires = [0, 1].map((n) => ({
+    id: "test" + n,
+    from: "P" + (n + 1) + ":tip",
+    to: "board:j16",
+    kind: "lead",
+    color: "#ffaacc",
+    evidence: "observed",
+  }));
+  data.steps = data.wires.map((w) => ({
+    power: "off",
+    leads: [w.id],
+    title: "Review",
+    instruction: "Check",
+    expected: "Open",
+    stop: "Stop",
+  }));
+  const warnings = reviewLayout(checked(data)).warnings;
+  for (const code of ["no-mount", "carrier-only", "orphan"])
+    assert.ok(
+      warnings.some((w) => w.code === code),
+      code,
+    );
+  assert.ok(!warnings.some((w) => w.code === "hole-conflict"));
+});
