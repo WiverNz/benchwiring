@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "title": "P4390 · GPIO5 pull-down",
-  "verification": "Proposed · illustrated settings only",
+  "title": {"en": "P4390 · GPIO5 pull-down", "ru": "P4390 · подтяжка GPIO5 к земле"},
+  "verification": {"en": "Proposed · illustrated settings only", "ru": "Предлагаемая схема · настройки показаны для примера"},
   "warnings": [],
   "power": "off",
   "devices": [
@@ -173,23 +173,23 @@
   ],
   "steps": [
     {
-      "title": "Prepare the meter",
-      "instruction": "Unplug USB and every other supply. Keep actuators disconnected. Confirm zero voltage and discharge safely before Ω. Keep tips clear.",
-      "expected": "Both plugs seated with leads clear of current jacks.",
-      "stop": "Stop if power is present, leads are damaged or the jacks differ.",
+      "title": {"en": "Prepare the meter", "ru": "Подготовьте мультиметр"},
+      "instruction": {"en": "Unplug USB and every other supply. Keep actuators disconnected. Confirm zero voltage and discharge safely before Ω. Keep tips clear.", "ru": "Отключите USB и все остальные источники питания. Не подключайте исполнительные устройства. Перед измерением сопротивления убедитесь в отсутствии напряжения и безопасно разрядите цепь. Не касайтесь щупами контактов."},
+      "expected": {"en": "Both plugs seated with leads clear of current jacks.", "ru": "Оба штекера вставлены до упора, токовые входы свободны."},
+      "stop": {"en": "Stop if power is present, leads are damaged or the jacks differ.", "ru": "Остановитесь, если есть напряжение, провода повреждены или гнёзда отличаются."},
       "leads": [],
       "power": "off",
       "actions": [
         {
           "device": "DMM",
           "control": "COM",
-          "instruction": "Disconnect all supplies and verify zero volts. With the selector OFF, insert black into COM, third jack from the left.",
+          "instruction": {"en": "Disconnect all supplies and verify zero volts. With the selector OFF, insert black into COM, third jack from the left.", "ru": "Отключите все источники питания и проверьте отсутствие напряжения. Установите переключатель в OFF и вставьте чёрный провод в COM, третье гнездо слева."},
           "value": "plugged"
         },
         {
           "device": "DMM",
           "control": "VΩ",
-          "instruction": "Insert red into the rightmost VΩHz jack. Leave both current inputs empty.",
+          "instruction": {"en": "Insert red into the rightmost VΩHz jack. Leave both current inputs empty.", "ru": "Вставьте красный провод в крайнее правое гнездо VΩHz. Оставьте оба токовых входа свободными."},
           "value": "plugged"
         }
       ],
@@ -197,27 +197,27 @@
       "mode": "off"
     },
     {
-      "title": "Select resistance",
-      "instruction": "With tips free, check that the board is still unpowered.",
-      "expected": "Resistance units on the real LCD. An open circuit indication is normal with free tips.",
-      "stop": "Stop if diode, continuity or current is selected.",
+      "title": {"en": "Select resistance", "ru": "Выберите измерение сопротивления"},
+      "instruction": {"en": "With tips free, check that the board is still unpowered.", "ru": "Отведите щупы и убедитесь, что плата по-прежнему обесточена."},
+      "expected": {"en": "Resistance units on the real LCD. An open circuit indication is normal with free tips.", "ru": "На дисплее прибора видны единицы сопротивления. При разомкнутых щупах индикация обрыва нормальна."},
+      "stop": {"en": "Stop if diode, continuity or current is selected.", "ru": "Не продолжайте, если выбран режим проверки диодов, прозвонки или измерения тока."},
       "leads": [],
       "power": "off",
       "actions": [
         {
           "device": "DMM",
           "control": "dial.ohms",
-          "instruction": "Turn the pointer to Ω between TEMP and capacitance. Check the Ω annunciator."
+          "instruction": {"en": "Turn the pointer to Ω between TEMP and capacitance. Check the Ω annunciator.", "ru": "Поверните указатель к Ω между TEMP и символом ёмкости. Убедитесь, что на дисплее виден символ Ω."}
         }
       ],
       "meter": "DMM",
       "mode": "resistance"
     },
     {
-      "title": "Measure the pull-down",
-      "instruction": "Verify R1 at h44–h51. IO5 reaches h44 through j30–g44. GND reaches h51 through j28–g51.",
-      "expected": "9.2–10 kΩ after settling for this bench check.",
-      "stop": "Stop on OL, near zero or outside the proposed range. Lift both tips before moving the dial.",
+      "title": {"en": "Measure the pull-down", "ru": "Измерьте сопротивление подтяжки"},
+      "instruction": {"en": "Verify R1 at h44–h51. IO5 reaches h44 through j30–g44. GND reaches h51 through j28–g51.", "ru": "Проверьте R1 в h44–h51. IO5 соединён с h44 через j30–g44, GND с h51 через j28–g51."},
+      "expected": {"en": "9.2–10 kΩ after settling for this bench check.", "ru": "Для этого стенда после стабилизации ожидается 9,2–10 kΩ."},
+      "stop": {"en": "Stop on OL, near zero or outside the proposed range. Lift both tips before moving the dial.", "ru": "При OL, показании вблизи нуля или за пределами указанного диапазона остановитесь. Перед поворотом переключателя отведите оба щупа."},
       "leads": [
         "black",
         "red"
@@ -227,19 +227,19 @@
         {
           "device": "DMM",
           "control": "COM",
-          "instruction": "Touch the black tip to the exposed GND jumper at j25 (J3.15).",
+          "instruction": {"en": "Touch the black tip to the exposed GND jumper at j25 (J3.15).", "ru": "Коснитесь чёрным щупом открытого контакта перемычки GND на j25 (J3.15)."},
           "wire": "black"
         },
         {
           "device": "DMM",
           "control": "VΩ",
-          "instruction": "Touch red to the exposed IO5 jumper at j44 (J3.10). Keep the conductors apart.",
+          "instruction": {"en": "Touch red to the exposed IO5 jumper at j44 (J3.10). Keep the conductors apart.", "ru": "Коснитесь красным щупом открытого контакта перемычки IO5 на j44 (J3.10). Не допускайте соприкосновения проводников."},
           "wire": "red"
         },
         {
           "device": "DMM",
           "control": "display",
-          "instruction": "Compare the settled reading with the target. An installed resistor can read differently from an isolated part."
+          "instruction": {"en": "Compare the settled reading with the target. An installed resistor can read differently from an isolated part.", "ru": "Сравните установившееся показание с ожидаемым. Сопротивление в схеме может отличаться от сопротивления отдельного резистора."}
         }
       ],
       "meter": "DMM",
@@ -257,36 +257,36 @@
           9.2,
           10
         ],
-        "note": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit."
+        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ — пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
       }
     },
     {
-      "title": "Select continuity",
-      "instruction": "Lift both tips before changing modes. Keep all power disconnected.",
-      "expected": "The continuity sound symbol appears.",
-      "stop": "Do not proceed in diode mode or with voltage present.",
+      "title": {"en": "Select continuity", "ru": "Выберите прозвонку"},
+      "instruction": {"en": "Lift both tips before changing modes. Keep all power disconnected.", "ru": "Перед сменой режима отведите оба щупа. Все источники питания должны оставаться отключёнными."},
+      "expected": {"en": "The continuity sound symbol appears.", "ru": "Появится значок звукового сигнала прозвонки."},
+      "stop": {"en": "Do not proceed in diode mode or with voltage present.", "ru": "Не продолжайте в режиме проверки диодов или при наличии напряжения."},
       "leads": [],
       "power": "off",
       "actions": [
         {
           "device": "DMM",
           "control": "dial.continuity",
-          "instruction": "Lift both tips with power still disconnected. Turn to the shared sound / diode mark above Hz / Duty."
+          "instruction": {"en": "Lift both tips with power still disconnected. Turn to the shared sound / diode mark above Hz / Duty.", "ru": "Не подавая питание, отведите оба щупа. Поверните переключатель к общему значку звука и диода над Hz / Duty."}
         },
         {
           "device": "DMM",
           "control": "select",
-          "instruction": "Press orange Select until the sound symbol appears. Do not rely on the number of presses."
+          "instruction": {"en": "Press orange Select until the sound symbol appears. Do not rely on the number of presses.", "ru": "Нажимайте оранжевую кнопку Select, пока не появится значок звука. Ориентируйтесь на значок, а не на число нажатий."}
         }
       ],
       "meter": "DMM",
       "mode": "continuity"
     },
     {
-      "title": "Check 3V3 to GND",
-      "instruction": "Check only with USB removed and voltage absent. Allow capacitors to settle. Lift the tips and turn OFF afterward.",
-      "expected": "No sustained beep or persistent near-zero reading.",
-      "stop": "Stop on sustained continuity. Leave the board unpowered.",
+      "title": {"en": "Check 3V3 to GND", "ru": "Проверьте цепь между 3V3 и GND"},
+      "instruction": {"en": "Check only with USB removed and voltage absent. Allow capacitors to settle. Lift the tips and turn OFF afterward.", "ru": "Проверяйте только при отключённом USB и отсутствии напряжения. Дождитесь стабилизации показаний. Затем отведите щупы и установите OFF."},
+      "expected": {"en": "No sustained beep or persistent near-zero reading.", "ru": "Нет непрерывного сигнала или устойчивого показания около нуля."},
+      "stop": {"en": "Stop on sustained continuity. Leave the board unpowered.", "ru": "При непрерывном сигнале остановитесь. Не подавайте питание на плату."},
       "leads": [
         "black",
         "supply"
@@ -296,13 +296,13 @@
         {
           "device": "DMM",
           "control": "COM",
-          "instruction": "Black to the GND jumper at j25.",
+          "instruction": {"en": "Black to the GND jumper at j25.", "ru": "Чёрным щупом коснитесь перемычки GND на j25."},
           "wire": "black"
         },
         {
           "device": "DMM",
           "control": "VΩ",
-          "instruction": "Red to the 3V3 jumper at a38. Listen for sustained continuity.",
+          "instruction": {"en": "Red to the 3V3 jumper at a38. Listen for sustained continuity.", "ru": "Красным щупом коснитесь перемычки 3V3 на a38. Проверьте, нет ли непрерывного сигнала."},
           "wire": "supply"
         }
       ],
@@ -312,7 +312,7 @@
         "kind": "meter",
         "dial": "continuity",
         "state": "noTone",
-        "note": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring."
+        "note": {"en": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring.", "ru": "При заряде конденсаторов возможен краткий сигнал. Установившееся сопротивление неизвестно. Отсутствие звука само по себе не подтверждает безопасность подключения."}
       }
     }
   ],

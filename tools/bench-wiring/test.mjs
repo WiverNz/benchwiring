@@ -167,7 +167,10 @@ test("Preview survives reopen and expires exactly 168 hours from creation", (t) 
     true,
   );
   assert.equal(changed.created, original.created);
-  assert.equal(reopened.get(original.id).diagram.title, "Edited");
+  assert.deepEqual(reopened.get(original.id).diagram.title, {
+    ...d.title,
+    en: "Edited",
+  });
   assert.throws(() => reopened.save(d, original.id, original.revision), {
     status: 412,
   });
@@ -282,4 +285,42 @@ test("Scope geometry and timing use trigger-relative seconds and volts", () => {
       steps: [{ ...d.steps[6], preview: { ...boot, channels: [ramp, ramp] } }],
     }),
   );
+});
+
+import { resolveText } from "./src/language.ts";
+test("Localized display fallback and validation retain legacy strings", () => {
+  const title = { en: "Test", ru: "Тест", es: "Prueba", "pt-BR": "Teste" };
+  assert.equal(resolveText(title, "de"), title.en);
+  assert.equal(resolveText(title, "es"), title.es);
+  assert.equal(resolveText({ fr: "Essai" }, "ru"), "Essai");
+  assert.equal(resolveText("original", "ru"), "original");
+  assert.deepEqual(checked({ ...d, title }).title, title);
+  for (const bad of [
+    {},
+    { en: " " },
+    { en: 34 },
+    { bad_tag: "Test" },
+    { ru: "A", RU: "B" },
+  ]) {
+    assert.throws(() => checked({ ...d, title: bad }), { status: 422 });
+  }
+});
+test("PATCH preserves language entries, including nested preview notes", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "bw-lang-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const store = previews(dir);
+  const item = store.save(d);
+  const steps = structuredClone(d.steps);
+  steps[0].preview.note = { fr: "Exemple" };
+  const changed = store.save(
+    { steps, title: { de: "Prüfung" } },
+    item.id,
+    item.revision,
+    true,
+  ).diagram;
+  assert.deepEqual(changed.steps[0].preview.note, {
+    ...d.steps[0].preview.note,
+    fr: "Exemple",
+  });
+  assert.deepEqual(changed.title, { ...d.title, de: "Prüfung" });
 });

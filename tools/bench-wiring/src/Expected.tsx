@@ -1,3 +1,4 @@
+import { local, ui, technical, num } from "./i18n.ts";
 import { useId, useState } from "react";
 import { colors, type Settings } from "./controls.ts";
 import {
@@ -11,7 +12,7 @@ import {
 } from "./outputs.ts";
 import type { Step } from "./model.ts";
 
-const fmt = (n: number) => String(Number(n.toPrecision(4)));
+const fmt = (n: number) => num(Number(n.toPrecision(4)));
 const time = (s: number) =>
   Math.abs(s) < 0.001 - 1e-12
     ? fmt(s * 1e6) + " µs"
@@ -21,7 +22,7 @@ const time = (s: number) =>
 const voltage = (v: number) => fmt(v) + " V";
 const color = (c: Trace) => c.color || colors[c.channel - 1];
 const y = (c: Trace, v: number) => 304 - 30 * ((c.zeroDiv ?? 2) + v / c.vDiv);
-const title = "EXPECTED · NOT LIVE";
+
 export function ScopeScreen({ p, s }: { p: Scope; s: Settings }) {
   const clip = useId(),
     t = p.trigger,
@@ -39,7 +40,7 @@ export function ScopeScreen({ p, s }: { p: Scope; s: Settings }) {
       <rect width="664" height="369" fill="#0b131e" />
       <rect width="664" height="41" fill="#223446" />
       <text x="12" y="27" fill="#90f3d9">
-        {title}
+        {ui("EXPECTED · NOT LIVE")}
       </text>
       <text x="253" y="27">
         {time(p.timeDiv)}/div
@@ -133,7 +134,7 @@ export function ScopeScreen({ p, s }: { p: Scope; s: Settings }) {
             CH{c.channel}
           </text>
           <text x="561" y={108 + i * 59} fontSize="16">
-            {c.label?.slice(0, 10) || s["ratio" + c.channel] || ""}
+            {local(c.label).slice(0, 10) || s["ratio" + c.channel] || ""}
           </text>
           <text x={12 + i * 162} y="354">
             {c.channel} · {voltage(c.vDiv)}/div
@@ -153,7 +154,7 @@ export function ScopeScreen({ p, s }: { p: Scope; s: Settings }) {
       )}
       {p.channels.length < 4 && (
         <text x="650" y="354" textAnchor="end" fill="#a0b7cd" fontSize="15">
-          {s.runStop?.toUpperCase() || "REFERENCE"}
+          {s.runStop ? ui(s.runStop).toUpperCase() : ui("REFERENCE")}
         </text>
       )}
     </g>
@@ -170,7 +171,9 @@ const modes = {
   "10A": "10A",
 };
 export function MeterScreen({ p }: { p: Reading }) {
-  const text = readingText(p);
+  const text = p.state
+    ? ui(readingText(p))
+    : num(p.value!, p.precision ?? 2) + " " + p.unit;
   return (
     <g
       data-output="meter"
@@ -180,7 +183,7 @@ export function MeterScreen({ p }: { p: Reading }) {
     >
       <rect width="270" height="169" rx="10" fill="#bed4ee" />
       <text x="135" y="24" fontWeight="bold" fontSize="15">
-        {title}
+        {ui("EXPECTED · NOT LIVE")}
       </text>
       <text
         x="135"
@@ -191,7 +194,7 @@ export function MeterScreen({ p }: { p: Reading }) {
         {text}
       </text>
       <text x="135" y="129" fontSize="17">
-        {modes[p.dial]}
+        {ui(modes[p.dial])}
       </text>
       <path
         d="M13 147h244"
@@ -205,22 +208,22 @@ export function MeterScreen({ p }: { p: Reading }) {
 function summary(c: Trace) {
   const parts = [
     "CH" + c.channel,
-    c.label,
+    local(c.label),
     c.low !== undefined && c.high !== undefined
-      ? fmt(c.low) + " to " + voltage(c.high)
+      ? fmt(c.low) + " → " + voltage(c.high)
       : c.low !== undefined || c.high !== undefined
         ? voltage(c.low ?? c.high!)
-        : "Custom",
+        : ui("Custom"),
   ];
-  if (c.range) parts.push(c.range.join("–") + " V band");
+  if (c.range) parts.push(c.range.map(fmt).join("–") + " V · " + ui("band"));
   if (["square", "train"].includes(c.wave)) {
     const period = periodOf(c),
       width = c.duration ?? period * (c.duty ?? 0.5);
     parts.push(
       period <= 0.001 ? fmt(0.001 / period) + " kHz" : fmt(1 / period) + " Hz",
       fmt((width / period) * 100) + "%",
-      time(width) + " high",
-      time(period - width) + " low",
+      time(width) + " " + ui("high"),
+      time(period - width) + " " + ui("low"),
     );
   }
   return parts.filter(Boolean).join(" · ");
@@ -241,7 +244,7 @@ export function ExpectedResult({
   const screen = (
     <svg
       role="img"
-      aria-label="Expected instrument display"
+      aria-label={ui("Expected instrument display")}
       viewBox={scope ? "0 0 664 369" : "0 0 270 169"}
     >
       {scope ? <ScopeScreen p={p} s={s} /> : <MeterScreen p={p} />}
@@ -250,9 +253,9 @@ export function ExpectedResult({
   return (
     <div className="result">
       <div className="line">
-        <strong>Expected result</strong>
+        <strong>{ui("Expected result")}</strong>
         <button onClick={() => expand(!large)} aria-expanded={large}>
-          {large ? "Collapse" : "Enlarge"}
+          {large ? ui("Collapse") : ui("Enlarge")}
         </button>
       </div>
       {!inLens && <div className={"readout " + p.kind}>{screen}</div>}
@@ -260,7 +263,7 @@ export function ExpectedResult({
         <div className={"bigOutput " + p.kind}>
           <div className="line">
             <strong>{scope ? "RIGOL DHO814" : "PeakTech P4390"}</strong>
-            <button onClick={() => expand(false)}>Close preview</button>
+            <button onClick={() => expand(false)}>{ui("Close preview")}</button>
           </div>
           {screen}
         </div>
@@ -274,13 +277,12 @@ export function ExpectedResult({
           ))
         : p.range && (
             <b>
-              {p.range.map((v) => v.toFixed(p.precision ?? 2)).join("–")}{" "}
-              {p.unit}
+              {p.range.map((v) => num(v, p.precision ?? 2)).join("–")} {p.unit}
             </b>
           )}
-      <p>{step.expected}</p>
-      {p.note && <p>{p.note}</p>}
-      <div className="stop">{step.stop}</div>
+      <p>{local(step.expected)}</p>
+      {p.note && <p>{local(p.note)}</p>}
+      <div className="stop">{local(step.stop)}</div>
     </div>
   );
 }

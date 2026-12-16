@@ -1,3 +1,4 @@
+import { type LocalText, isText, resolveText } from "./language.ts";
 import type { Diagram, Step } from "./model.ts";
 import { modeForDial } from "./controls.ts";
 
@@ -32,7 +33,7 @@ export const units = {
   "10A": ["A"],
 };
 type Pair = [number, number];
-type Common = { note?: string; fromAction?: number };
+type Common = { note?: LocalText; fromAction?: number };
 export type Reading = Common & {
   kind: "meter";
   dial: keyof typeof units;
@@ -57,7 +58,7 @@ export type Trace = {
   start?: number;
   points?: Pair[];
   color?: string;
-  label?: string;
+  label?: LocalText;
 };
 export type Scope = Common & {
   kind: "scope";
@@ -104,13 +105,13 @@ export function checkOutput(d: Diagram, s: Step) {
   const p = s.preview;
   if (p === undefined) return;
   function ensure(ok: unknown, reason: string) {
-    if (!ok) throw Error(s.title + " · invalid preview: " + reason);
+    if (!ok)
+      throw Error(resolveText(s.title) + " · invalid preview: " + reason);
   }
   ensure(
     p &&
       (p.kind === "meter" || p.kind === "scope") &&
-      (p.note === undefined ||
-        (typeof p.note === "string" && p.note.length > 0)),
+      (p.note === undefined || isText(p.note)),
     "kind or note",
   );
   ensure(
@@ -202,8 +203,7 @@ export function checkOutput(d: Diagram, s: Step) {
         positive(c.vDiv) &&
         range(c.range) &&
         (c.color === undefined || /^#[a-f0-9]{6}$/i.test(c.color)) &&
-        (c.label === undefined ||
-          (typeof c.label === "string" && c.label.length > 0)),
+        (c.label === undefined || isText(c.label)),
       "channel",
     );
     ensure(

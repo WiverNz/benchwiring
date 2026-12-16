@@ -738,3 +738,143 @@ header {
     max-height: 43vh;
   }
 }
+.translations {
+  font-size: 13px;
+}
+.translations label {
+  display: grid;
+  gap: 4px;
+  margin: 9px 0;
+}
+.translations label span {
+  display: flex;
+  justify-content: space-between;
+}
+.translations .missing {
+  color: #ae3a28;
+}
+.translations textarea,
+.translations input,
+.translations select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 7px;
+  font: inherit;
+  color: #223a51;
+  border: 1px solid #c7d7e2;
+  border-radius: 6px;
+  resize: vertical;
+}
+.translations button {
+  flex-shrink: 0;
+}
+header .lang {
+  background: #eef6f5;
+  color: #056557;
+}
+header .diagrams {
+  max-width: min(100%, 240px);
+}
+header {
+  gap: 7px;
+  padding: 10px 14px;
+}
+header strong {
+  margin-right: 5px;
+}
+header button,
+header select {
+  padding: 8px 10px;
+}
+header small {
+  letter-spacing: 0;
+}
+nav h2 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.tools,
+.guidePanel > .line,
+.lens > .line,
+.config .pair,
+.result > .line,
+aside > .line {
+  flex-wrap: wrap;
+}
+.tools span {
+  overflow-wrap: anywhere;
+}
+.tabs {
+  flex-shrink: 0;
+}
+aside .line select {
+  min-width: 0;
+}
+aside .line .power {
+  text-align: center;
+}
+aside .line button {
+  padding-inline: 7px;
+}
+.guidePanel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.guidePanel .pair button {
+  white-space: normal;
+}
+footer {
+  line-height: 1.2;
+}
+@media (max-width: 1180px) {
+  header .space,
+  header small:not(.dirty) {
+    display: none;
+  }
+  header strong {
+    font-size: 16px;
+  }
+  header button,
+  header select {
+    font-size: 12px;
+    padding: 7px;
+  }
+  header .diagrams {
+    max-width: 180px;
+  }
+  nav {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+}
+@media (max-width: 900px) {
+  header {
+    padding: 6px;
+    gap: 5px;
+  }
+  header small.dirty {
+    display: inline;
+  }
+}
+@media (max-width: 550px) {
+  header strong {
+    font-size: 14px;
+  }
+  header button,
+  header select {
+    font-size: 11px;
+    padding: 5px;
+  }
+  header .diagrams {
+    max-width: 150px;
+  }
+  nav h2 {
+    font-size: 14px;
+  }
+  .tabs button {
+    padding: 4px 8px;
+  }
+  .tabs {
+    padding: 2px;
+  }
+}

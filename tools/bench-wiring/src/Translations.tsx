@@ -1,0 +1,211 @@
+import { useState } from "react";
+import { languages, isText, validCode, type LocalText } from "./language.ts";
+import type { Diagram } from "./model.ts";
+import { ui } from "./i18n.ts";
+
+type Field = {
+  name: string;
+  value?: LocalText;
+  optional: boolean;
+  set: (d: Diagram, v?: LocalText) => void;
+};
+function fields(d: Diagram) {
+  const list: Field[] = [];
+  function field<T>(
+    get: (d: Diagram) => T,
+    key: keyof T,
+    name: string,
+    optional = false,
+  ) {
+    list.push({
+      name,
+      optional,
+      value: get(d)[key] as LocalText | undefined,
+      set: (copy, value) => {
+        const parent = get(copy);
+        if (value === undefined) delete parent[key];
+        else parent[key] = value as T[keyof T];
+      },
+    });
+  }
+  field((x) => x, "title", ui("Title"));
+  field((x) => x, "description", ui("Description"), true);
+  field((x) => x, "verification", ui("Verification"));
+  d.warnings.forEach((_, i) =>
+    field<LocalText[]>((x) => x.warnings, i, ui("Warning") + " " + (i + 1)),
+  );
+  d.steps.forEach((s, i) => {
+    const step = (x: Diagram) => x.steps[i];
+    const prefix = ui("Step") + " " + (i + 1) + " · ";
+    field(step, "title", prefix + ui("Title"));
+    field(step, "instruction", prefix + ui("Instruction"));
+    s.actions?.forEach((a, j) =>
+      field(
+        (x) => step(x).actions![j],
+        "instruction",
+        prefix + ui("Action") + " " + (j + 1) + " · " + a.device,
+      ),
+    );
+    field(step, "expected", prefix + ui("Expected result"));
+    field(step, "stop", prefix + ui("Stop condition"));
+    field(step, "hint", prefix + ui("Hint"), true);
+    if (s.preview)
+      field((x) => step(x).preview!, "note", prefix + ui("Note"), true);
+    if (s.preview?.kind === "scope")
+      s.preview.channels.forEach((c, j) =>
+        field(
+          (x) => {
+            const p = step(x).preview;
+            if (p?.kind !== "scope") throw Error("Invalid preview");
+            return p.channels[j];
+          },
+          "label",
+          prefix + "CH" + c.channel + " · " + ui("Label"),
+          true,
+        ),
+      );
+  });
+  d.devices.forEach((a, i) => {
+    field((x) => x.devices[i], "label", a.id + " · " + ui("Label"), true);
+    field(
+      (x) => x.devices[i],
+      "description",
+      a.id + " · " + ui("Description"),
+      true,
+    );
+  });
+  d.wires.forEach((w, i) =>
+    field((x) => x.wires[i], "label", w.id + " · " + ui("Label"), true),
+  );
+  return list;
+}
+export function translationError(d: Diagram, fresh: boolean) {
+  for (const { value, optional } of fields(d)) {
+    if (value === undefined && optional) continue;
+    if (!isText(value))
+      return "A required field has no text. Check Translations.";
+    if (!fresh) continue;
+    const codes = Object.keys(value).map((k) => k.toLowerCase());
+    if (!codes.includes("en") || !codes.includes("ru"))
+      return "Please complete English and Russian translations.";
+  }
+}
+export function Translations({
+  d,
+  edit,
+}: {
+  d: Diagram;
+  edit: (patch: Partial<Diagram>) => void;
+}) {
+  const options = fields(d);
+  const [index, select] = useState(0),
+    [code, setCode] = useState(""),
+    [added, add] = useState<string[]>([]),
+    [original, setOriginal] = useState("en");
+  const f = options[index] || options[0],
+    value = f.value;
+  const legacy = typeof value === "string";
+  const map = legacy ? { [original]: value } : value || {};
+  const codes = [
+    ...new Set(
+      ["en", "ru", "de", "es", ...added, ...Object.keys(map)].map((k) =>
+        k.toLowerCase(),
+      ),
+    ),
+  ];
+  function change(key: string, text: string) {
+    const copy = structuredClone(d);
+    const updated = { ...map };
+    if (text.trim()) updated[key] = text;
+    else delete updated[key];
+    f.set(
+      copy,
+      !Object.keys(updated).length && f.optional ? undefined : updated,
+    );
+    edit(copy);
+  }
+  return (
+    <details className="translations">
+      <summary>{ui("Translations")} · EN / RU</summary>
+      <select
+        aria-label={ui("Text field")}
+        value={index}
+        onChange={(e) => {
+          select(Number(e.target.value));
+          setOriginal("en");
+        }}
+      >
+        {options.map((item, i) => (
+          <option value={i} key={i}>
+            {item.name}
+            {(!item.optional || item.value) && !isText(item.value)
+              ? " · " + ui("Missing")
+              : ""}
+          </option>
+        ))}
+      </select>
+      {legacy && (
+        <label>
+          {ui("Choose original language")}
+          <select
+            value={original}
+            onChange={(e) => setOriginal(e.target.value)}
+          >
+            {codes.map((c) => (
+              <option key={c} value={c}>
+                {languages[c as keyof typeof languages] || c}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {codes.map((c) => {
+        const key =
+          Object.keys(map).find((k) => k.toLowerCase() === c) ||
+          added.find((k) => k.toLowerCase() === c) ||
+          c;
+        const required = (c === "en" || c === "ru") && (!f.optional || !!value);
+        return (
+          <label key={c}>
+            <span>
+              {languages[c as keyof typeof languages] || key}{" "}
+              {!map[key] && (
+                <small className={required ? "missing" : ""}>
+                  {ui(required ? "Missing" : "Optional")}
+                </small>
+              )}
+            </span>
+            <textarea
+              data-lang={c}
+              lang={key}
+              aria-label={f.name + " · " + key}
+              rows={map[key]?.length > 90 ? 5 : 2}
+              value={map[key] || ""}
+              onChange={(e) => change(key, e.target.value)}
+            />
+          </label>
+        );
+      })}
+      <div className="line">
+        <input
+          aria-label={ui("Language code")}
+          placeholder="fr, pt-BR, …"
+          value={code}
+          onChange={(e) => setCode(e.target.value.trim())}
+        />
+        <button
+          disabled={!validCode(code) || codes.includes(code.toLowerCase())}
+          onClick={() => {
+            add([...added, code]);
+            setCode("");
+          }}
+        >
+          {ui("Add language")}
+        </button>
+      </div>
+      {code && !validCode(code) && (
+        <div className="warn">{ui("Invalid language code")}</div>
+      )}
+    </details>
+  );
+}

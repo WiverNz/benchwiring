@@ -1,3 +1,4 @@
+import { resolveText } from "./src/language.ts";
 import { schema, checked } from "./schema.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -42,7 +43,7 @@ for (const [type, m] of Object.entries(catalog)) {
 }
 // Explicit review gate for changes that cannot be inferred from catalog tables.
 const hash = createHash("sha256").update(JSON.stringify([catalog, schema]));
-for (const file of ["model", "layout", "controls", "outputs"])
+for (const file of ["model", "layout", "controls", "outputs", "language"])
   hash.update(
     readFileSync(
       new URL("./src/" + file + ".ts", import.meta.url),
@@ -80,13 +81,38 @@ assert(examples.length >= 6, "Expected all six standalone diagrams");
 for (const [, body] of examples) {
   const raw = JSON.parse(body);
   const d = checked(importFile(raw));
+  // Examples must model bilingual authoring even though the API accepts legacy strings.
+  for (const field of [
+    d.title,
+    d.verification,
+    d.description,
+    ...d.warnings,
+    ...d.devices.flatMap((x) => [x.label, x.description]),
+    ...d.wires.map((x) => x.label),
+    ...d.steps.flatMap((s) => [
+      s.title,
+      s.instruction,
+      s.expected,
+      s.stop,
+      s.hint,
+      s.preview?.note,
+      ...(s.actions || []).map((a) => a.instruction),
+      ...(s.preview?.channels || []).map((c) => c.label),
+    ]),
+  ]) {
+    if (field !== undefined)
+      assert(
+        field.en && field.ru,
+        "Missing English or Russian example translation",
+      );
+  }
   assert.deepEqual(d, raw, "Native examples must import unchanged");
   for (const step of d.steps.length ? d.steps : [undefined]) {
     const { warnings, net } = analyze(d, step);
     assert.deepEqual(
       warnings,
       d.warnings,
-      d.title + " / " + (step?.title || "circuit"),
+      resolveText(d.title) + " / " + resolveText(step?.title || "circuit"),
     );
     if (d.devices.some((x) => x.type === "esp" && x.id === "esp"))
       assert.notEqual(

@@ -1,3 +1,5 @@
+import { technical } from "./src/i18n.ts";
+import { languages } from "./src/language.ts";
 import http from "node:http";
 import { readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -12,6 +14,19 @@ import {
   fail,
   revision,
 } from "./previews.mjs";
+function localizedCatalog(url) {
+  const lang = new URLSearchParams(url.split("?")[1]).get("lang");
+  if (!lang || lang === "en" || !Object.hasOwn(languages, lang)) return devices;
+  const copy = structuredClone(devices);
+  for (const model of Object.values(copy)) {
+    model.name = technical(model.name, lang);
+    if (model.note) model.note = technical(model.note, lang);
+    for (const pin of model.pins) pin.signal = technical(pin.signal, lang);
+    for (const control of Object.values(model.panel?.controls || {}))
+      control.label = technical(control.label, lang);
+  }
+  return copy;
+}
 const store = previews(
   process.env.PREVIEW_DIR || homedir() + "/.local/share/bench-wiring/previews",
 );
@@ -35,6 +50,16 @@ function info(base) {
     name: "Bench Wiring",
     version,
     apiVersion: 1,
+    localization: {
+      catalogUrl: base + "/api/catalog?lang={language}",
+      interfaceLanguages: Object.keys(languages),
+      authoringLanguages: ["en", "ru"],
+      optional: "Additional BCP 47 language tags",
+      fallback: ["selected", "en", "original"],
+      legacyStrings: true,
+      patch:
+        "Language maps merge by language. Supply full arrays in original order for nested updates.",
+    },
     format: "Bench Wiring JSON",
     schemaVersion: schema.properties.version.const,
     endpoints: routes,
@@ -178,7 +203,7 @@ http
       if (path === "/api/schema") return send(200, schema);
       if (path === "/api/catalog")
         return send(200, {
-          devices,
+          devices: localizedCatalog(req.url),
           endpoint: "deviceId:pinId",
           connectors:
             "Connector IDs are pins[].id. Physical controls use panel.controls keys.",

@@ -1,3 +1,4 @@
+import { local, ui, technical, num } from "./i18n.ts";
 import { Instrument, panelState } from "./Instruments";
 import type { Step } from "./model.ts";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -151,7 +152,7 @@ export default function Canvas({
           " · " +
           p.label +
           " · " +
-          p.signal +
+          technical(p.signal) +
           (mounts.has(k) ? " → " + mounts.get(k) : "")
       : k;
   }
@@ -296,17 +297,18 @@ export default function Canvas({
                   (a) => a.type === "post" && a.x === x.x - 16 && a.y === x.y,
                 );
               const name =
-                x.type === "resistor"
+                local(x.label) ||
+                (x.type === "resistor"
                   ? x.id +
                     " · " +
                     (x.ohms === 10000
                       ? "10 kΩ"
                       : x.ohms == null
-                        ? "verify Ω"
-                        : x.ohms + " Ω")
+                        ? ui("verify Ω")
+                        : num(x.ohms) + " Ω")
                   : post
                     ? x.id
-                    : m.name;
+                    : ui(m.name));
               return (
                 <g key={x.id} data-t="device" data-id={x.id}>
                   <g
@@ -463,7 +465,7 @@ export default function Canvas({
                 }
               >
                 <title>
-                  {w.from} → {w.to}
+                  {w.from} → {w.to} {local(w.label)}
                 </title>
                 <path d={path} stroke="transparent" strokeWidth="11" />
                 <path
@@ -586,7 +588,7 @@ export default function Canvas({
                       fill="#21dad1"
                       stroke="#124352"
                     >
-                      <title>Drag to insert bend</title>
+                      <title>{ui("Drag to insert bend")}</title>
                     </circle>
                   )}
                   <circle
@@ -608,7 +610,9 @@ export default function Canvas({
                         );
                     }}
                   >
-                    <title>Drag {kind} · double-click a bend to remove</title>
+                    <title>
+                      {ui("Drag {0} · double-click a bend to remove", ui(kind))}
+                    </title>
                   </circle>
                 </g>
               );
@@ -616,22 +620,23 @@ export default function Canvas({
         </g>
       </svg>
       <div className="zoom">
-        <button title="Zoom out" onClick={() => zoom(1 / 1.15)}>
+        <button title={ui("Zoom out")} onClick={() => zoom(1 / 1.15)}>
           <Minus />
         </button>
         {Math.round(view.z * 100)}%
-        <button title="Zoom in" onClick={() => zoom(1.15)}>
+        <button title={ui("Zoom in")} onClick={() => zoom(1.15)}>
           <Plus />
         </button>
-        <button title="Fit to view" onClick={() => fit()}>
-          <Scan /> Fit
+        <button title={ui("Fit to view")} onClick={() => fit()}>
+          <Scan />
+          {ui("Fit")}
         </button>
         {d.devices.some((a) => a.type === "bb830") && (
-          <button title="Fit breadboard" onClick={() => fit(false, true)}>
-            Board
+          <button title={ui("Fit breadboard")} onClick={() => fit(false, true)}>
+            {ui("Board")}
           </button>
         )}
-        <button title="Reset zoom" onClick={() => fit(true)}>
+        <button title={ui("Reset zoom")} onClick={() => fit(true)}>
           <RotateCcw /> 100%
         </button>
       </div>

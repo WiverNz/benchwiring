@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "title": "ESP32-C3 · 3V3 rail check",
-  "verification": "Proposed layout · no physical measurements",
+  "title": {"en": "ESP32-C3 · 3V3 rail check", "ru": "ESP32-C3 · проверка шины 3V3"},
+  "verification": {"en": "Proposed layout · no physical measurements", "ru": "Предлагаемая схема · физических измерений не проводилось"},
   "warnings": [
-    "Keep actuators and external supplies disconnected. Scope ground is earth-referenced."
+    {"en": "Keep actuators and external supplies disconnected. Scope ground is earth-referenced.", "ru": "Не подключайте исполнительные устройства и внешние источники питания. Земля осциллографа соединена с защитным заземлением."}
   ],
   "power": "off",
   "devices": [
@@ -258,11 +258,11 @@
   ],
   "steps": [
     {
-      "title": "Confirm zero voltage",
+      "title": {"en": "Confirm zero voltage", "ru": "Убедитесь в отсутствии напряжения"},
       "power": "off",
-      "instruction": "Unplug USB and all supplies. Check Micro-B faces left, J1 spans b39–b25 and J3 spans i39–i25. Verify a28 to d16 and a38 to d48. Select DC V, autorange. Black COM to REF at a16, red VΩ to DC at a48. Touch exposed jumper ends only.",
-      "expected": "After discharge, approximately 0 V between 3V3 and GND.",
-      "stop": "Stop if any residual voltage persists or the board markings differ.",
+      "instruction": {"en": "Unplug USB and all supplies. Check Micro-B faces left, J1 spans b39–b25 and J3 spans i39–i25. Verify a28 to d16 and a38 to d48. Select DC V, autorange. Black COM to REF at a16, red VΩ to DC at a48. Touch exposed jumper ends only.", "ru": "Отключите USB и все источники питания. Проверьте, что Micro-B слева, J1 занимает b39–b25, а J3 — i39–i25. Проверьте перемычки a28–d16 и a38–d48. Выберите DC V и автоматический диапазон. Чёрный щуп COM подключите к REF на a16, красный VΩ — к DC на a48. Касайтесь только открытых концов перемычек."},
+      "expected": {"en": "After discharge, approximately 0 V between 3V3 and GND.", "ru": "После разряда между 3V3 и GND примерно 0 V."},
+      "stop": {"en": "Stop if any residual voltage persists or the board markings differ.", "ru": "Если сохраняется остаточное напряжение или маркировка платы отличается, остановитесь."},
       "leads": [
         "black",
         "red"
@@ -271,11 +271,11 @@
       "mode": "voltage"
     },
     {
-      "title": "Check for a rail short",
+      "title": {"en": "Check for a rail short", "ru": "Проверьте шину на короткое замыкание"},
       "power": "off",
-      "instruction": "Lift both leads. With power absent, select continuity on the P4390. Recheck the same posts. Allow input capacitors to settle.",
-      "expected": "No sustained beep or persistent near-zero resistance.",
-      "stop": "Stop on a steady beep, near-zero resistance or uncertainty. Inspect for bridged rows.",
+      "instruction": {"en": "Lift both leads. With power absent, select continuity on the P4390. Recheck the same posts. Allow input capacitors to settle.", "ru": "Отведите оба щупа. При отсутствии напряжения выберите прозвонку на P4390. Повторно проверьте те же точки. Дождитесь стабилизации показаний после заряда входных конденсаторов."},
+      "expected": {"en": "No sustained beep or persistent near-zero resistance.", "ru": "Нет непрерывного сигнала или устойчивого сопротивления, близкого к нулю."},
+      "stop": {"en": "Stop on a steady beep, near-zero resistance or uncertainty. Inspect for bridged rows.", "ru": "При непрерывном сигнале, сопротивлении около нуля или неясном результате остановитесь. Проверьте, не замкнуты ли соседние ряды."},
       "leads": [
         "black",
         "red"
@@ -286,15 +286,15 @@
         "kind": "meter",
         "dial": "continuity",
         "state": "noTone",
-        "note": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring."
+        "note": {"en": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring.", "ru": "При заряде конденсаторов возможен краткий сигнал. Установившееся сопротивление неизвестно. Отсутствие звука само по себе не подтверждает безопасность подключения."}
       }
     },
     {
-      "title": "Prepare the DC check",
+      "title": {"en": "Prepare the DC check", "ru": "Подготовьтесь к измерению постоянного напряжения"},
       "power": "off",
-      "instruction": "Lift both leads and return to DC V, autorange. Verify the red lead is in VΩ and black in COM. Secure the contacts at DC and REF without bridging neighboring pins.",
-      "expected": "Approximately 0 V. USB still disconnected.",
-      "stop": "Do not power up if either contact is unstable or a current socket is in use.",
+      "instruction": {"en": "Lift both leads and return to DC V, autorange. Verify the red lead is in VΩ and black in COM. Secure the contacts at DC and REF without bridging neighboring pins.", "ru": "Отведите оба щупа и снова выберите DC V с автоматическим диапазоном. Убедитесь, что красный провод вставлен в VΩ, а чёрный в COM. Закрепите щупы на DC и REF, не замыкая соседние выводы."},
+      "expected": {"en": "Approximately 0 V. USB still disconnected.", "ru": "Примерно 0 V. USB по-прежнему отключён."},
+      "stop": {"en": "Do not power up if either contact is unstable or a current socket is in use.", "ru": "Не подавайте питание при ненадёжном контакте любого щупа или подключении к токовому входу."},
       "leads": [
         "black",
         "red"
@@ -303,11 +303,11 @@
       "mode": "voltage"
     },
     {
-      "title": "Read the USB-powered rail",
+      "title": {"en": "Read the USB-powered rail", "ru": "Измерьте напряжение при питании от USB"},
       "power": "on",
-      "instruction": "Only after the previous checks pass, apply Micro-B USB as the sole supply. Read the steady DC voltage without moving either lead.",
-      "expected": "Stable positive reading near 3.3 V. Record the actual reading for comparison.",
-      "stop": "Disconnect USB immediately on negative, missing, unstable or unexpectedly high voltage, heat or odor.",
+      "instruction": {"en": "Only after the previous checks pass, apply Micro-B USB as the sole supply. Read the steady DC voltage without moving either lead.", "ru": "Только после успешных предыдущих проверок подключите Micro-B USB как единственный источник питания. Не перемещая щупы, считайте установившееся постоянное напряжение."},
+      "expected": {"en": "Stable positive reading near 3.3 V. Record the actual reading for comparison.", "ru": "Стабильное положительное напряжение около 3,3 V. Запишите фактическое показание для сравнения."},
+      "stop": {"en": "Disconnect USB immediately on negative, missing, unstable or unexpectedly high voltage, heat or odor.", "ru": "Немедленно отключите USB, если напряжение отрицательное, отсутствует, нестабильно или неожиданно высокое, а также при нагреве или появлении запаха."},
       "leads": [
         "black",
         "red",
@@ -321,15 +321,15 @@
         "value": 3.3,
         "unit": "V",
         "precision": 3,
-        "note": "Illustrative digits only. Look for a steady positive DC voltage after settling. Check the actual range and resolution on your meter."
+        "note": {"en": "Illustrative digits only. Look for a steady positive DC voltage after settling. Check the actual range and resolution on your meter.", "ru": "Цифры приведены для примера. После стабилизации ожидается положительное постоянное напряжение. Проверьте фактический диапазон и разрешение мультиметра."}
       }
     },
     {
-      "title": "Remove USB and discharge",
+      "title": {"en": "Remove USB and discharge", "ru": "Отключите USB и дождитесь разряда"},
       "power": "off",
-      "instruction": "Disconnect USB first. Keep the P4390 in DC V until the rail discharges. Remove the meter leads before connecting the scope.",
-      "expected": "Reading returns to approximately 0 V.",
-      "stop": "If voltage persists, stop and investigate backfeeding before changing leads.",
+      "instruction": {"en": "Disconnect USB first. Keep the P4390 in DC V until the rail discharges. Remove the meter leads before connecting the scope.", "ru": "Сначала отключите USB. Оставьте P4390 в режиме DC V до разряда шины. Перед подключением осциллографа снимите щупы мультиметра."},
+      "expected": {"en": "Reading returns to approximately 0 V.", "ru": "Показание возвращается примерно к 0 V."},
+      "stop": {"en": "If voltage persists, stop and investigate backfeeding before changing leads.", "ru": "Если напряжение сохраняется, остановитесь и найдите источник обратной подпитки, прежде чем переставлять щупы."},
       "leads": [
         "black",
         "red"
@@ -338,11 +338,11 @@
       "mode": "voltage"
     },
     {
-      "title": "Connect and arm CH1",
+      "title": {"en": "Connect and arm CH1", "ru": "Подключите CH1 и подготовьте захват"},
       "power": "off",
-      "instruction": "Verify board GND can share protective earth. Connect a compensated 10× probe to CH1, short clip to GND at a34, then tip to VCC at a37. Set CH1 to 10×, DC, 1 V/div, 20 ms/div. Arm Single on a rising edge at 1.5 V with pre-trigger history.",
-      "expected": "Scope waiting for trigger. USB absent and trace near 0 V.",
-      "stop": "Leave USB disconnected if earth compatibility, attenuation or trigger state is uncertain.",
+      "instruction": {"en": "Verify board GND can share protective earth. Connect a compensated 10× probe to CH1, short clip to GND at a34, then tip to VCC at a37. Set CH1 to 10×, DC, 1 V/div, 20 ms/div. Arm Single on a rising edge at 1.5 V with pre-trigger history.", "ru": "Убедитесь, что GND платы допустимо соединить с защитным заземлением. Подключите компенсированный щуп 10× к CH1, короткий зажим — к GND на a34, затем наконечник — к VCC на a37. Установите CH1 на 10×, DC, 1 V/дел., развёртку 20 ms/дел. Включите одиночный захват с предысторией и запуском по нарастающему фронту на уровне 1,5 V."},
+      "expected": {"en": "Scope waiting for trigger. USB absent and trace near 0 V.", "ru": "Осциллограф ожидает запуска. USB отключён, сигнал около 0 V."},
+      "stop": {"en": "Leave USB disconnected if earth compatibility, attenuation or trigger state is uncertain.", "ru": "Не подключайте USB, если не уверены в совместимости заземлений, коэффициенте ослабления или состоянии запуска."},
       "leads": [
         "bnc",
         "clip",
@@ -350,11 +350,11 @@
       ]
     },
     {
-      "title": "Capture the 3V3 rise",
+      "title": {"en": "Capture the 3V3 rise", "ru": "Запишите нарастание 3V3"},
       "power": "on",
-      "instruction": "Once armed, connect only USB. Compare the CH1 plateau with the DC reading. Inspect the captured rise for dropouts, repeated starts or overshoot.",
-      "expected": "One rise from near 0 V to a plateau near 3.3 V. The trigger level is not a pass threshold.",
-      "stop": "Disconnect USB on abnormal behavior. Stop on missing trigger, inconsistent voltage or incomplete coverage.",
+      "instruction": {"en": "Once armed, connect only USB. Compare the CH1 plateau with the DC reading. Inspect the captured rise for dropouts, repeated starts or overshoot.", "ru": "Когда прибор готов к захвату, подключите только USB. Сравните установившийся уровень CH1 с показанием мультиметра. Проверьте осциллограмму на провалы, повторные запуски и выбросы."},
+      "expected": {"en": "One rise from near 0 V to a plateau near 3.3 V. The trigger level is not a pass threshold.", "ru": "Однократный подъём от уровня около 0 V до примерно 3,3 V. Уровень запуска не является критерием успешной проверки."},
+      "stop": {"en": "Disconnect USB on abnormal behavior. Stop on missing trigger, inconsistent voltage or incomplete coverage.", "ru": "При отклонениях отключите USB. Остановитесь, если запуск не произошёл, напряжение не согласуется с измерением или записан не весь интервал."},
       "leads": [
         "bnc",
         "clip",
@@ -379,18 +379,18 @@
             "high": 3.3,
             "duration": 0.01,
             "vDiv": 1,
-            "label": "3V3"
+            "label": {"en": "3V3", "ru": "3V3"}
           }
         ],
-        "note": "The rise time shown is illustrative. Compare the plateau to the actual DC reading."
+        "note": {"en": "The rise time shown is illustrative. Compare the plateau to the actual DC reading.", "ru": "Время нарастания условное. Сравните установившийся уровень с фактически измеренным постоянным напряжением."}
       }
     },
     {
-      "title": "Leave the bench unpowered",
+      "title": {"en": "Leave the bench unpowered", "ru": "Оставьте стенд без питания"},
       "power": "off",
-      "instruction": "Unplug USB. Use live DC acquisition to confirm the rail has discharged, not the saved capture. Remove the tip first, then the clip.",
-      "expected": "Live CH1 near 0 V before removing the probe. Keep the capture and meter reading for review.",
-      "stop": "Stop if a live voltage remains or the reference is uncertain.",
+      "instruction": {"en": "Unplug USB. Use live DC acquisition to confirm the rail has discharged, not the saved capture. Remove the tip first, then the clip.", "ru": "Отключите USB. Убедитесь в разряде шины по текущему сигналу в режиме DC, а не по сохранённой записи. Сначала снимите наконечник, затем зажим."},
+      "expected": {"en": "Live CH1 near 0 V before removing the probe. Keep the capture and meter reading for review.", "ru": "Текущий сигнал CH1 около 0 V до снятия щупа. Сохраните осциллограмму и показание мультиметра для анализа."},
+      "stop": {"en": "Stop if a live voltage remains or the reference is uncertain.", "ru": "Остановитесь, если напряжение сохраняется или вы не уверены в выборе опорной точки."},
       "leads": [
         "bnc",
         "clip",

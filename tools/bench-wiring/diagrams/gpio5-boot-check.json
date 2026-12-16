@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "title": "GPIO5 boot / reset check",
-  "verification": "Proposed layout · verify every contact",
+  "title": {"en": "GPIO5 boot / reset check", "ru": "Проверка GPIO5 при запуске и сбросе"},
+  "verification": {"en": "Proposed layout · verify every contact", "ru": "Предлагаемая схема · проверьте каждый контакт"},
   "warnings": [],
   "power": "off",
   "devices": [
@@ -429,10 +429,10 @@
   ],
   "steps": [
     {
-      "title": "Check the pull-down",
-      "instruction": "Unplug USB and all supplies. Keep actuators disconnected. Verify zero voltage before Ω. Check R1 via the exposed IO5 and COM jumper ends.",
-      "expected": "9.2–10 kΩ after settling",
-      "stop": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.",
+      "title": {"en": "Check the pull-down", "ru": "Проверьте подтяжку к земле"},
+      "instruction": {"en": "Unplug USB and all supplies. Keep actuators disconnected. Verify zero voltage before Ω. Check R1 via the exposed IO5 and COM jumper ends.", "ru": "Отключите USB и все источники питания. Не подключайте исполнительные устройства. Перед измерением сопротивления убедитесь, что напряжение равно нулю. Проверьте R1 на открытых концах перемычек IO5 и COM."},
+      "expected": {"en": "9.2–10 kΩ after settling", "ru": "9,2–10 kΩ после стабилизации показаний"},
+      "stop": {"en": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.", "ru": "Если отображается OL, значение близко к нулю или выходит за пределы диапазона для этого стенда, остановитесь. Проверьте R1 и его контакты."},
       "leads": [
         "black",
         "red"
@@ -453,14 +453,14 @@
           9.2,
           10
         ],
-        "note": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit."
+        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ — пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
       }
     },
     {
-      "title": "Check CH1 ground",
-      "instruction": "With tips free and BNCs unplugged, attach only the CH1 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.",
-      "expected": "Steady beep and near lead resistance",
-      "stop": "Stop if intermittent or open. Remove the clip after checking.",
+      "title": {"en": "Check CH1 ground", "ru": "Проверьте заземление щупа CH1"},
+      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH1 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH1. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным — GND платы."},
+      "expected": {"en": "Steady beep and near lead resistance", "ru": "Непрерывный звуковой сигнал и сопротивление, близкое к сопротивлению измерительных проводов"},
+      "stop": {"en": "Stop if intermittent or open. Remove the clip after checking.", "ru": "Если контакт пропадает или цепь разомкнута, остановитесь. После проверки снимите зажим."},
       "leads": [
         "black",
         "clip1",
@@ -473,14 +473,14 @@
         "kind": "meter",
         "dial": "continuity",
         "state": "continuity",
-        "note": "Listen for a steady tone. Compare with the resistance of the leads together."
+        "note": {"en": "Listen for a steady tone. Compare with the resistance of the leads together.", "ru": "Сигнал должен быть непрерывным. Сравните показание с сопротивлением замкнутых между собой щупов."}
       }
     },
     {
-      "title": "Check CH2 ground",
-      "instruction": "With tips free and BNCs unplugged, attach only the CH2 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.",
-      "expected": "Steady beep and near lead resistance",
-      "stop": "Stop if intermittent or open. Remove the clip after checking.",
+      "title": {"en": "Check CH2 ground", "ru": "Проверьте заземление щупа CH2"},
+      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH2 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH2. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным — GND платы."},
+      "expected": {"en": "Steady beep and near lead resistance", "ru": "Непрерывный звуковой сигнал и сопротивление, близкое к сопротивлению измерительных проводов"},
+      "stop": {"en": "Stop if intermittent or open. Remove the clip after checking.", "ru": "Если контакт пропадает или цепь разомкнута, остановитесь. После проверки снимите зажим."},
       "leads": [
         "black",
         "clip2",
@@ -493,14 +493,14 @@
         "kind": "meter",
         "dial": "continuity",
         "state": "continuity",
-        "note": "Listen for a steady tone. Compare with the resistance of the leads together."
+        "note": {"en": "Listen for a steady tone. Compare with the resistance of the leads together.", "ru": "Сигнал должен быть непрерывным. Сравните показание с сопротивлением замкнутых между собой щупов."}
       }
     },
     {
-      "title": "Rule out a rail short",
-      "instruction": "Keep USB and probes disconnected. With voltage absent, check 3V3 against GND. Allow capacitors to settle.",
-      "expected": "No sustained beep or persistent near-zero resistance",
-      "stop": "Stop on sustained continuity or an uncertain result. Inspect the rails.",
+      "title": {"en": "Rule out a rail short", "ru": "Исключите короткое замыкание шины"},
+      "instruction": {"en": "Keep USB and probes disconnected. With voltage absent, check 3V3 against GND. Allow capacitors to settle.", "ru": "USB и щупы осциллографа должны быть отключены. Убедитесь в отсутствии напряжения и прозвоните цепь между 3V3 и GND. Дождитесь окончания переходного процесса в конденсаторах."},
+      "expected": {"en": "No sustained beep or persistent near-zero resistance", "ru": "Нет непрерывного сигнала или устойчивого сопротивления, близкого к нулю"},
+      "stop": {"en": "Stop on sustained continuity or an uncertain result. Inspect the rails.", "ru": "При непрерывном сигнале или сомнительном результате остановитесь. Проверьте шины."},
       "leads": [
         "black",
         "supply"
@@ -512,14 +512,14 @@
         "kind": "meter",
         "dial": "continuity",
         "state": "noTone",
-        "note": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring."
+        "note": {"en": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring.", "ru": "При заряде конденсаторов возможен краткий сигнал. Установившееся сопротивление неизвестно. Отсутствие звука само по себе не подтверждает безопасность подключения."}
       }
     },
     {
-      "title": "Attach both probes",
-      "instruction": "Remove the meter. Verify two compensated probes and both channel ratios at 10×. Confirm board GND can share protective earth. Connect BNCs, both clips to GND, then tips.",
-      "expected": "CH1 on IO5 and CH2 on 3V3. Both clips secure on logic GND.",
-      "stop": "Stop if ground compatibility is uncertain or a grabber bridges pins.",
+      "title": {"en": "Attach both probes", "ru": "Подключите оба щупа"},
+      "instruction": {"en": "Remove the meter. Verify two compensated probes and both channel ratios at 10×. Confirm board GND can share protective earth. Connect BNCs, both clips to GND, then tips.", "ru": "Отсоедините мультиметр. Проверьте компенсацию обоих щупов и установку 10× на обоих щупах и каналах. Убедитесь, что GND платы можно соединить с защитным заземлением. Подключите BNC, затем оба зажима к GND и только потом наконечники."},
+      "expected": {"en": "CH1 on IO5 and CH2 on 3V3. Both clips secure on logic GND.", "ru": "CH1 на IO5, CH2 на 3V3. Оба зажима надёжно подключены к GND логической части."},
+      "stop": {"en": "Stop if ground compatibility is uncertain or a grabber bridges pins.", "ru": "Остановитесь, если не уверены в совместимости заземлений или захват замыкает соседние выводы."},
       "leads": [
         "bnc1",
         "bnc2",
@@ -531,10 +531,10 @@
       "power": "off"
     },
     {
-      "title": "Arm the capture",
-      "instruction": "Leave USB unplugged. From the Rhizo Edge repo run the capture command below. Check DC coupling, 10× and CH2 rising trigger at 1.5 V.",
-      "expected": "Wait for ARMED before proceeding",
-      "stop": "If the command fails or times out, leave power off and re-arm.",
+      "title": {"en": "Arm the capture", "ru": "Подготовьте осциллограф к захвату"},
+      "instruction": {"en": "Leave USB unplugged. From the Rhizo Edge repo run the capture command below. Check DC coupling, 10× and CH2 rising trigger at 1.5 V.", "ru": "Оставьте USB отключённым. Выполните приведённую ниже команду захвата из репозитория Rhizo Edge. Проверьте связь по постоянному току (DC), коэффициент 10× и запуск по нарастающему фронту CH2 на уровне 1,5 V."},
+      "expected": {"en": "Wait for ARMED before proceeding", "ru": "Прежде чем продолжить, дождитесь ARMED"},
+      "stop": {"en": "If the command fails or times out, leave power off and re-arm.", "ru": "При ошибке или превышении времени ожидания не подавайте питание. Повторно переведите прибор в режим ожидания запуска."},
       "leads": [
         "bnc1",
         "bnc2",
@@ -547,10 +547,10 @@
       "command": "./scripts/dho814.sh capture --profile gpio5-boot --json"
     },
     {
-      "title": "Apply USB power",
-      "instruction": "Only after all checks pass and ARMED appears, connect Micro-B USB as the sole supply. Review saved traces and timing. Unplug USB before moving any lead. Disconnect USB after capture.",
-      "expected": "CH2 rises toward 3.3 V. Inspect CH1 for unexpected HIGH pulses throughout the record.",
-      "stop": "Disconnect USB on abnormal behavior. Stop on any excursion or incomplete capture. One trace cannot prove startup safety.",
+      "title": {"en": "Apply USB power", "ru": "Подайте питание по USB"},
+      "instruction": {"en": "Only after all checks pass and ARMED appears, connect Micro-B USB as the sole supply. Review saved traces and timing. Unplug USB before moving any lead. Disconnect USB after capture.", "ru": "Только после успешного завершения всех проверок и появления ARMED подключите Micro-B USB как единственный источник питания. Изучите сохранённые осциллограммы и временные параметры. Отключите USB после захвата и перед перемещением любого провода."},
+      "expected": {"en": "CH2 rises toward 3.3 V. Inspect CH1 for unexpected HIGH pulses throughout the record.", "ru": "CH2 поднимается примерно до 3,3 V. Просмотрите всю запись CH1 на наличие неожиданных импульсов высокого уровня."},
+      "stop": {"en": "Disconnect USB on abnormal behavior. Stop on any excursion or incomplete capture. One trace cannot prove startup safety.", "ru": "При отклонениях отключите USB. Остановитесь при любом выбросе или неполной записи. Одна осциллограмма не доказывает безопасность запуска."},
       "leads": [
         "bnc1",
         "bnc2",
@@ -574,7 +574,7 @@
         "channels": [
           {
             "channel": 2,
-            "label": "3V3",
+            "label": {"en": "3V3", "ru": "3V3"},
             "wave": "ramp",
             "low": 0,
             "high": 3.3,
@@ -583,21 +583,21 @@
           },
           {
             "channel": 1,
-            "label": "GPIO5",
+            "label": {"en": "GPIO5", "ru": "GPIO5"},
             "wave": "low",
             "vDiv": 1,
             "low": 0
           }
         ],
-        "note": "Illustrative timing only. Investigate any GPIO5 HIGH pulse. Review the real capture and its coverage before proceeding. This sketch cannot establish a pass."
+        "note": {"en": "Illustrative timing only. Investigate any GPIO5 HIGH pulse. Review the real capture and its coverage before proceeding. This sketch cannot establish a pass.", "ru": "Временные интервалы условны. Выясните причину любого импульса высокого уровня на GPIO5. Перед продолжением проверьте реальную запись и охваченный ею интервал. По рисунку нельзя засчитать проверку."}
       }
     },
     {
-      "title": "Prepare the reset check",
+      "title": {"en": "Prepare the reset check", "ru": "Подготовьтесь к проверке сброса"},
       "power": "off",
-      "instruction": "Only after a clean boot capture, unplug USB and confirm zero voltage. Move CH2 from 3V3 to J1.7 RST (EN). Leave CH1 on IO5 and both clips on logic GND. Keep both channels at 10×.",
-      "expected": "CH2 on RST, no contact with adjacent pins.",
-      "stop": "Stop if RST cannot be positively identified or a clip could slip.",
+      "instruction": {"en": "Only after a clean boot capture, unplug USB and confirm zero voltage. Move CH2 from 3V3 to J1.7 RST (EN). Leave CH1 on IO5 and both clips on logic GND. Keep both channels at 10×.", "ru": "Только если при запуске не было отклонений, отключите USB и убедитесь в отсутствии напряжения. Перенесите CH2 с 3V3 на J1.7 RST (EN). Оставьте CH1 на IO5, а оба зажима на GND логической части. Сохраните 10× на обоих каналах."},
+      "expected": {"en": "CH2 on RST, no contact with adjacent pins.", "ru": "CH2 на RST, соседние выводы не задеты."},
+      "stop": {"en": "Stop if RST cannot be positively identified or a clip could slip.", "ru": "Остановитесь, если не можете однозначно определить RST или зажим может соскользнуть."},
       "leads": [
         "bnc1",
         "bnc2",
@@ -608,12 +608,12 @@
       ]
     },
     {
-      "title": "Capture reset release",
+      "title": {"en": "Capture reset release", "ru": "Запишите выход из сброса"},
       "power": "on",
-      "instruction": "Reconnect USB only. After startup, run the command below from Rhizo Edge. Wait for ARMED, then press and release the board RST button. Review the saved interval and disconnect USB.",
+      "instruction": {"en": "Reconnect USB only. After startup, run the command below from Rhizo Edge. Wait for ARMED, then press and release the board RST button. Review the saved interval and disconnect USB.", "ru": "Подключите только USB. После запуска выполните приведённую ниже команду из репозитория Rhizo Edge. Дождитесь ARMED, нажмите и отпустите кнопку RST на плате. Проверьте записанный интервал и отключите USB."},
       "command": "./scripts/dho814.sh capture --profile gpio5-boot --json",
-      "expected": "CH2 triggers as RST rises through 1.5 V. Inspect CH1 before and after release for HIGH pulses.",
-      "stop": "Stop on any unexpected pulse, timeout or missing coverage. Keep all actuators disconnected.",
+      "expected": {"en": "CH2 triggers as RST rises through 1.5 V. Inspect CH1 before and after release for HIGH pulses.", "ru": "Запуск по CH2 при росте напряжения RST через 1,5 V. Проверьте CH1 на импульсы высокого уровня до и после выхода из сброса."},
+      "stop": {"en": "Stop on any unexpected pulse, timeout or missing coverage. Keep all actuators disconnected.", "ru": "Остановитесь при неожиданном импульсе, превышении времени ожидания или неполной записи. Не подключайте исполнительные устройства."},
       "leads": [
         "bnc1",
         "bnc2",
@@ -636,7 +636,7 @@
         "channels": [
           {
             "channel": 2,
-            "label": "RST",
+            "label": {"en": "RST", "ru": "RST"},
             "wave": "reset",
             "low": 0,
             "high": 3.3,
@@ -645,13 +645,13 @@
           },
           {
             "channel": 1,
-            "label": "GPIO5",
+            "label": {"en": "GPIO5", "ru": "GPIO5"},
             "wave": "low",
             "vDiv": 1,
             "low": 0
           }
         ],
-        "note": "Illustrative timing only. Investigate any GPIO5 HIGH pulse. Review the real capture and its coverage before proceeding. This sketch cannot establish a pass."
+        "note": {"en": "Illustrative timing only. Investigate any GPIO5 HIGH pulse. Review the real capture and its coverage before proceeding. This sketch cannot establish a pass.", "ru": "Временные интервалы условны. Выясните причину любого импульса высокого уровня на GPIO5. Перед продолжением проверьте реальную запись и охваченный ею интервал. По рисунку нельзя засчитать проверку."}
       }
     }
   ],

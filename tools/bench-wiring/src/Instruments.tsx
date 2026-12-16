@@ -1,3 +1,4 @@
+import { local, ui, technical, num } from "./i18n.ts";
 import { ScopeScreen, MeterScreen } from "./Expected";
 import {
   activeOutput,
@@ -150,23 +151,29 @@ function Rigol({
           {txt(
             106,
             111,
-            s.screen === "square" ? "EXPECTED" : "PREVIEW",
+            s.screen === "square" ? ui("EXPECTED") : ui("PREVIEW"),
             14,
             "#7cebd6",
           )}
-          {txt(226, 111, number(s.timebase || "Time / div", 14), 16, "white")}
+          {txt(
+            226,
+            111,
+            number(s.timebase || ui("Time / div"), 14),
+            16,
+            "white",
+          )}
           {txt(
             433,
             111,
             number(
               [source, s.slope, s.level].filter(Boolean).join("  ") ||
-                "Trigger",
+                ui("Trigger"),
               26,
             ),
             16,
             "#fbdc87",
           )}
-          {txt(632, 111, (s.runStop || "—").toUpperCase(), 17, "#9fefcb")}
+          {txt(632, 111, ui(s.runStop || "—").toUpperCase(), 17, "#9fefcb")}
           {Array.from({ length: 11 }, (_, i) => (
             <path
               key={i}
@@ -190,7 +197,7 @@ function Rigol({
             />
           )}
           <rect x="574" y="134" width="131" height="245" fill="#24313e" />
-          {txt(640, 163, "TARGET", 16, "#d1e0ee")}
+          {txt(640, 163, ui("TARGET"), 16, "#d1e0ee")}
           {colors.map((color, i) => (
             <g key={color}>
               {txt(
@@ -212,7 +219,7 @@ function Rigol({
               {txt(
                 149 + i * 74,
                 416,
-                i + 1 + "   " + (s["channel" + (i + 1)] || "—"),
+                i + 1 + "   " + ui(s["channel" + (i + 1)] || "—"),
                 12,
                 color,
               )}
@@ -229,10 +236,10 @@ function Rigol({
             555,
             429,
             s.measure
-              ? number("Target · " + s.measure, 26)
+              ? number(ui("Target") + " · " + s.measure, 26)
               : s.screen === "square"
-                ? "EXPECTED · NOT LIVE"
-                : "Illustration • no data",
+                ? ui("EXPECTED · NOT LIVE")
+                : ui("Illustration • no data"),
             16,
             "#bfd1dc",
           )}
@@ -424,7 +431,7 @@ function Meter({
       } as Settings
     )[selected] ||
     selected ||
-    "CHECK A";
+    ui("CHECK A");
   const value = s.display || label;
   return (
     <>
@@ -461,7 +468,7 @@ function Meter({
           {txt(
             252,
             103,
-            s.display ? "EXPECTED · NOT LIVE" : "PREVIEW · SELECTOR",
+            s.display ? ui("EXPECTED · NOT LIVE") : ui("PREVIEW · SELECTOR"),
             15,
             "#263d6b",
           )}
@@ -662,7 +669,7 @@ function Probe({ ratio }: { ratio: string }) {
         rx="2"
         fill="#f5bc40"
       />
-      {txt(110, 62, "clip", 9, "#8dacc2")}
+      {txt(110, 62, ui("clip"), 9, "#8dacc2")}
     </>
   );
 }
@@ -794,8 +801,8 @@ export function Instrument({
             fill="transparent"
           >
             <title>
-              {t.label}
-              {s[key] ? " · " + s[key] : ""}
+              {technical(t.label)}
+              {s[key] ? " · " + ui(s[key]) : ""}
             </title>
           </rect>
         ),
@@ -854,10 +861,10 @@ export function Lens({
   return (
     <div className="lens">
       <div className="line">
-        <small>ILLUSTRATION · NOT LIVE</small>
+        <small>{ui("ILLUSTRATION · NOT LIVE")}</small>
         {t && (
           <button onClick={() => set(!toggle)}>
-            {detail ? "Full panel" : "Magnify"}
+            {detail ? ui("Full panel") : ui("Magnify")}
           </button>
         )}
       </div>
@@ -907,7 +914,9 @@ export function PanelEditor({
   }
   return (
     <div className="config">
-      <strong>{d.id} · Intended controls</strong>
+      <strong>
+        {d.id} · {ui("Intended controls")}
+      </strong>
       <Lens
         key={id}
         d={d}
@@ -926,44 +935,48 @@ export function PanelEditor({
         </div>
       )}
       <select
-        aria-label="Panel control"
+        aria-label={ui("Panel control")}
         value={id}
         onChange={(e) => choose(e.target.value)}
       >
-        <option value="">Click a control or choose one</option>
+        <option value="">{ui("Click a control or choose one")}</option>
         {Object.entries(panel.controls).map(([k, a]) => (
           <option key={k} value={k}>
-            {a.label}
+            {technical(a.label)}
           </option>
         ))}
       </select>
       {t && spec && (
         <>
           <label>
-            {spec.options ? "Intended value" : "Setting or instruction"}
+            {spec.options ? ui("Intended value") : ui("Setting or instruction")}
           </label>
           {spec.options ? (
             <select
-              aria-label="Intended value"
+              aria-label={ui("Intended value")}
               value={field === "ratio" ? (d.ratio || 10) + "X" : val}
               onChange={(e) => update(e.target.value)}
             >
-              {field !== "ratio" && <option value="">Unspecified</option>}
+              {field !== "ratio" && (
+                <option value="">{ui("Unspecified")}</option>
+              )}
               {spec.options.map((v) => (
-                <option key={v}>{v}</option>
+                <option key={v} value={v}>
+                  {ui(v)}
+                </option>
               ))}
             </select>
           ) : (
             <input
-              aria-label="Setting or instruction"
-              placeholder={t.label}
+              aria-label={ui("Setting or instruction")}
+              placeholder={technical(t.label)}
               value={val}
               onChange={(e) => update(e.target.value)}
             />
           )}
           {id.startsWith("dial.") && (
             <button onClick={() => update(id.slice(5))}>
-              Set selector to {t.label.split(" · ")[1]}
+              {ui("Set selector to")} {t.label.split(" · ")[1]}
             </button>
           )}
         </>
@@ -994,28 +1007,28 @@ export function GuidePanel({
     <div className="guidePanel">
       <div className="line">
         <small>
-          ACTION {n + 1} OF {actions.length}
+          {ui("ACTION")} {n + 1} {ui("OF")} {actions.length}
         </small>
         <div className="pair">
           <button disabled={!n} onClick={() => go(n - 1)}>
-            Back
+            {ui("Back")}
           </button>
           <button
             className="primary"
             disabled={n === actions.length - 1}
             onClick={() => go(n + 1)}
           >
-            Next action
+            {ui("Next action")}
           </button>
         </div>
       </div>
       <strong>
-        {d.id} · {spec.label}
-        {a.value ? " · " + a.value : ""}
+        {d.id} · {technical(spec.label)}
+        {a.value ? " · " + ui(a.value) : ""}
       </strong>
-      <p>{a.instruction}</p>
+      <p>{local(a.instruction)}</p>
       <Lens
-        key={step.title + n}
+        key={index + "-" + n}
         d={d}
         {...s}
         active={a.control}

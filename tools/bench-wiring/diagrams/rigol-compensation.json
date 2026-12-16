@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "title": "DHO814 · probe check",
-  "verification": "Proposed · illustrated settings only",
+  "title": {"en": "DHO814 · probe check", "ru": "DHO814 · проверка щупа"},
+  "verification": {"en": "Proposed · illustrated settings only", "ru": "Предлагаемая схема · настройки показаны для примера"},
   "warnings": [],
   "power": "off",
   "devices": [
@@ -96,10 +96,10 @@
   ],
   "steps": [
     {
-      "title": "Connect CH1",
-      "instruction": "DUT power refers to the external circuit. Use the powered scope’s built-in compensation contacts. Disconnect all external circuits. Inspect the probe insulation and confirm protective grounding.",
-      "expected": "Probe locked to the yellow CH1 BNC.",
-      "stop": "Stop if grounding or probe condition is uncertain.",
+      "title": {"en": "Connect CH1", "ru": "Подключите CH1"},
+      "instruction": {"en": "DUT power refers to the external circuit. Use the powered scope’s built-in compensation contacts. Disconnect all external circuits. Inspect the probe insulation and confirm protective grounding.", "ru": "Индикатор питания относится к внешней проверяемой цепи. Используйте встроенные контакты компенсации включённого осциллографа. Отключите все внешние цепи. Осмотрите изоляцию щупа и проверьте защитное заземление."},
+      "expected": {"en": "Probe locked to the yellow CH1 BNC.", "ru": "Щуп зафиксирован в жёлтом разъёме BNC канала CH1."},
+      "stop": {"en": "Stop if grounding or probe condition is uncertain.", "ru": "Если есть сомнения в заземлении или исправности щупа, остановитесь."},
       "leads": [
         "cable"
       ],
@@ -108,23 +108,23 @@
         {
           "device": "DHO814",
           "control": "CH1",
-          "instruction": "With the external circuit disconnected and scope correctly grounded and on, align the BNC slots, push on and twist to lock at input 1.",
+          "instruction": {"en": "With the external circuit disconnected and scope correctly grounded and on, align the BNC slots, push on and twist to lock at input 1.", "ru": "При отключённой внешней цепи и включённом заземлённом осциллографе совместите пазы BNC, наденьте разъём на вход 1 и поверните до фиксации."},
           "wire": "cable",
           "focus": "panel"
         },
         {
           "device": "P1",
           "control": "ratio",
-          "instruction": "Set the physical probe switch to 10×. Verify its markings. The switch drawing is representative.",
+          "instruction": {"en": "Set the physical probe switch to 10×. Verify its markings. The switch drawing is representative.", "ru": "Установите переключатель на самом щупе в положение 10×. Сверьтесь с его маркировкой. Переключатель изображён условно."},
           "value": "10X"
         }
       ]
     },
     {
-      "title": "Match attenuation",
-      "instruction": "Use the bottom channel status label on the touchscreen.",
-      "expected": "CH1 enabled and the scope and probe both set to 10×.",
-      "stop": "Stop on a ratio mismatch or incompatible probe.",
+      "title": {"en": "Match attenuation", "ru": "Согласуйте коэффициенты ослабления"},
+      "instruction": {"en": "Use the bottom channel status label on the touchscreen.", "ru": "Используйте поле состояния канала внизу сенсорного экрана."},
+      "expected": {"en": "CH1 enabled and the scope and probe both set to 10×.", "ru": "CH1 включён. На осциллографе и на щупе выбрано 10×."},
+      "stop": {"en": "Stop on a ratio mismatch or incompatible probe.", "ru": "При несовпадении коэффициентов или несовместимости щупа остановитесь."},
       "leads": [
         "cable"
       ],
@@ -133,22 +133,22 @@
         {
           "device": "DHO814",
           "control": "channel1",
-          "instruction": "Verify channel 1 is active. Press 1 only if it is disabled.",
+          "instruction": {"en": "Verify channel 1 is active. Press 1 only if it is disabled.", "ru": "Убедитесь, что канал 1 активен. Нажмите 1, только если он выключен."},
           "value": "on"
         },
         {
           "device": "DHO814",
           "control": "ratio1",
-          "instruction": "Tap CH1 at the bottom of the display. Open Probe and choose Attenuation → 10X.",
+          "instruction": {"en": "Tap CH1 at the bottom of the display. Open Probe and choose Attenuation → 10X.", "ru": "Коснитесь CH1 внизу экрана. Откройте Probe и выберите Attenuation → 10X."},
           "value": "10X"
         }
       ]
     },
     {
-      "title": "Connect the reference",
-      "instruction": "Keep the probe off every external circuit. Use the two front contacts at the far right.",
-      "expected": "Clip on lower ground, tip on upper square-wave output.",
-      "stop": "Stop if the tip bridges both contacts.",
+      "title": {"en": "Connect the reference", "ru": "Подключите опорный сигнал"},
+      "instruction": {"en": "Keep the probe off every external circuit. Use the two front contacts at the far right.", "ru": "Не подключайте щуп к внешним цепям. Используйте два контакта справа на передней панели."},
+      "expected": {"en": "Clip on lower ground, tip on upper square-wave output.", "ru": "Зажим на нижнем контакте земли, наконечник на верхнем выходе прямоугольного сигнала."},
+      "stop": {"en": "Stop if the tip bridges both contacts.", "ru": "Если наконечник замыкает оба контакта, остановитесь."},
       "leads": [
         "cable",
         "ground"
@@ -158,22 +158,22 @@
         {
           "device": "P1",
           "control": "clip",
-          "instruction": "Locate the probe ground clip. Keep the tip clear.",
+          "instruction": {"en": "Locate the probe ground clip. Keep the tip clear.", "ru": "Найдите зажим заземления щупа. Не допускайте касания наконечником контактов."},
           "wire": "ground"
         },
         {
           "device": "DHO814",
           "control": "GND",
-          "instruction": "Attach the clip to the lower ground tab beside CH4.",
+          "instruction": {"en": "Attach the clip to the lower ground tab beside CH4.", "ru": "Подключите зажим к нижнему контакту земли рядом с CH4."},
           "wire": "ground"
         }
       ]
     },
     {
-      "title": "Find the square wave",
-      "instruction": "The upper contact is the compensation signal. AUTO can replace scale, timebase and trigger settings.",
-      "expected": "A repetitive square wave is visible.",
-      "stop": "If absent, check the contacts, CH1 and both attenuation settings.",
+      "title": {"en": "Find the square wave", "ru": "Найдите прямоугольный сигнал"},
+      "instruction": {"en": "The upper contact is the compensation signal. AUTO can replace scale, timebase and trigger settings.", "ru": "Верхний контакт выдаёт сигнал компенсации. AUTO может изменить масштаб, развёртку и настройки запуска."},
+      "expected": {"en": "A repetitive square wave is visible.", "ru": "Виден периодический прямоугольный сигнал."},
+      "stop": {"en": "If absent, check the contacts, CH1 and both attenuation settings.", "ru": "Если сигнала нет, проверьте контакты, CH1 и оба коэффициента ослабления."},
       "leads": [
         "cable",
         "ground",
@@ -184,18 +184,18 @@
         {
           "device": "DHO814",
           "control": "COMP",
-          "instruction": "Attach the probe tip to the upper tab marked with a square wave.",
+          "instruction": {"en": "Attach the probe tip to the upper tab marked with a square wave.", "ru": "Подключите наконечник щупа к верхнему контакту с символом прямоугольного сигнала."},
           "wire": "signal"
         },
         {
           "device": "DHO814",
           "control": "auto",
-          "instruction": "Press AUTO once. Let the scope find a stable display."
+          "instruction": {"en": "Press AUTO once. Let the scope find a stable display.", "ru": "Один раз нажмите AUTO. Дождитесь устойчивого изображения."}
         },
         {
           "device": "DHO814",
           "control": "runStop",
-          "instruction": "Check acquisition is running. Use RUN/STOP only if stopped.",
+          "instruction": {"en": "Check acquisition is running. Use RUN/STOP only if stopped.", "ru": "Убедитесь, что идёт сбор данных. Нажимайте RUN/STOP, только если сбор остановлен."},
           "value": "running"
         }
       ],
@@ -221,14 +221,14 @@
             "duty": 0.5
           }
         ],
-        "note": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others."
+        "note": {"en": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0–3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
       }
     },
     {
-      "title": "Set an edge trigger",
-      "instruction": "Use the observed waveform to choose the level. Retain the scales found by AUTO if they show several complete cycles.",
-      "expected": "A steady rising-edge trigger on CH1.",
-      "stop": "Stop if the chosen source has no waveform.",
+      "title": {"en": "Set an edge trigger", "ru": "Настройте запуск по фронту"},
+      "instruction": {"en": "Use the observed waveform to choose the level. Retain the scales found by AUTO if they show several complete cycles.", "ru": "Выберите уровень по наблюдаемой осциллограмме. Сохраните масштабы AUTO, если видно несколько полных периодов."},
+      "expected": {"en": "A steady rising-edge trigger on CH1.", "ru": "Устойчивый запуск по нарастающему фронту CH1."},
+      "stop": {"en": "Stop if the chosen source has no waveform.", "ru": "Остановитесь, если на выбранном источнике нет сигнала."},
       "leads": [
         "cable",
         "ground",
@@ -239,19 +239,19 @@
         {
           "device": "DHO814",
           "control": "trigger",
-          "instruction": "Press Trigger. In the touchscreen menu set Type → Edge, then Source → CH1.",
+          "instruction": {"en": "Press Trigger. In the touchscreen menu set Type → Edge, then Source → CH1.", "ru": "Нажмите Trigger. В меню на экране выберите Type → Edge, затем Source → CH1."},
           "value": "CH1"
         },
         {
           "device": "DHO814",
           "control": "slope",
-          "instruction": "Choose rising under Slope. Alternatively press Slope until the rising symbol appears.",
+          "instruction": {"en": "Choose rising under Slope. Alternatively press Slope until the rising symbol appears.", "ru": "В разделе Slope выберите нарастающий фронт или нажимайте Slope, пока не появится его символ."},
           "value": "rising"
         },
         {
           "device": "DHO814",
           "control": "level",
-          "instruction": "Press LEVEL to place the threshold midway between the observed low and high levels.",
+          "instruction": {"en": "Press LEVEL to place the threshold midway between the observed low and high levels.", "ru": "Нажмите LEVEL, чтобы установить порог посередине между наблюдаемыми нижним и верхним уровнями."},
           "value": "50%"
         }
       ],
@@ -277,14 +277,14 @@
             "duty": 0.5
           }
         ],
-        "note": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others."
+        "note": {"en": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0–3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
       }
     },
     {
-      "title": "Capture one record",
-      "instruction": "SINGLE can complete immediately on this repetitive signal. Check the actual acquisition status.",
-      "expected": "A stopped record showing a square wave with flat tops and clean edges.",
-      "stop": "If there is no trigger, stop and check the setup. Rounded or peaked edges require a probe compensation check.",
+      "title": {"en": "Capture one record", "ru": "Выполните одиночный захват"},
+      "instruction": {"en": "SINGLE can complete immediately on this repetitive signal. Check the actual acquisition status.", "ru": "На периодическом сигнале SINGLE может завершиться сразу. Проверьте фактическое состояние сбора данных."},
+      "expected": {"en": "A stopped record showing a square wave with flat tops and clean edges.", "ru": "Сбор остановлен, на записи виден прямоугольный сигнал с плоскими вершинами и чёткими фронтами."},
+      "stop": {"en": "If there is no trigger, stop and check the setup. Rounded or peaked edges require a probe compensation check.", "ru": "Если запуска нет, остановитесь и проверьте настройки. При скруглениях или выбросах на фронтах проверьте компенсацию щупа."},
       "leads": [
         "cable",
         "ground",
@@ -295,18 +295,18 @@
         {
           "device": "DHO814",
           "control": "single",
-          "instruction": "Press SINGLE once for one triggered acquisition."
+          "instruction": {"en": "Press SINGLE once for one triggered acquisition.", "ru": "Один раз нажмите SINGLE для одиночного захвата по условию запуска."}
         },
         {
           "device": "DHO814",
           "control": "runStop",
-          "instruction": "Confirm acquisition stopped after the trigger. Do not press RUN/STOP to restart it.",
+          "instruction": {"en": "Confirm acquisition stopped after the trigger. Do not press RUN/STOP to restart it.", "ru": "Убедитесь, что после запуска сбор данных остановился. Не нажимайте RUN/STOP для возобновления сбора."},
           "value": "stopped"
         },
         {
           "device": "DHO814",
           "control": "screen",
-          "instruction": "Compare flat tops, clean edges and roughly equal high and low intervals. Disconnect the tip before the ground clip."
+          "instruction": {"en": "Compare flat tops, clean edges and roughly equal high and low intervals. Disconnect the tip before the ground clip.", "ru": "Сравните форму вершин и фронтов. Длительности высокого и низкого уровней должны быть примерно равны. Сначала снимите наконечник, затем зажим земли."}
         }
       ],
       "preview": {
@@ -331,7 +331,7 @@
             "duty": 0.5
           }
         ],
-        "note": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others."
+        "note": {"en": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0–3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
       }
     }
   ],

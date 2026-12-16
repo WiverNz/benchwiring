@@ -1,3 +1,4 @@
+import { languagePattern } from "./src/language.ts";
 import { units, waves, states } from "./src/outputs.ts";
 import Ajv from "ajv";
 import { catalog } from "./src/catalog.ts";
@@ -7,6 +8,7 @@ import { footprint, scale } from "./src/layout.ts";
 
 const text = { type: "string", minLength: 1 },
   id = { ...text, pattern: "^[A-Za-z0-9_.-]+$" };
+const localized = { $ref: "#/definitions/localized" };
 const pin = { ...text, pattern: "^[A-Za-z0-9_.-]+:[^:]+$" };
 const number = { type: "number" },
   bool = { type: "boolean" },
@@ -43,6 +45,8 @@ const device = object(
   {
     id,
     type: { enum: [...Object.keys(catalog), "unknown"] },
+    label: localized,
+    description: localized,
     x: number,
     y: number,
     rotation: { enum: [0, 90, 180, 270] },
@@ -87,6 +91,7 @@ device.allOf = [
 const wire = object(
   {
     id,
+    label: localized,
     from: pin,
     to: pin,
     color: { ...text, pattern: "^#[0-9a-fA-F]{6}$" },
@@ -99,7 +104,7 @@ const action = object(
   {
     device: id,
     control: { enum: [...new Set(controls)] },
-    instruction: text,
+    instruction: localized,
     value: { ...text, pattern: "\\S" },
     wire: id,
     focus: { enum: ["panel", "detail"] },
@@ -114,7 +119,7 @@ action.allOf = Object.values(panels).flatMap((p) =>
       then: { properties: { value: value(c) } },
     })),
 );
-const common = { note: text, fromAction: { type: "integer", minimum: 1 } };
+const common = { note: localized, fromAction: { type: "integer", minimum: 1 } };
 const positive = { type: "number", exclusiveMinimum: 0 };
 const ch = { type: "integer", minimum: 1, maximum: 4 };
 const trace = object(
@@ -133,7 +138,7 @@ const trace = object(
     start: number,
     points: { ...array(pair(number)), minItems: 2 },
     color: { type: "string", pattern: "^#[0-9a-fA-F]{6}$" },
-    label: text,
+    label: localized,
   },
   ["channel", "wave", "vDiv"],
 );
@@ -209,10 +214,11 @@ reading.allOf = Object.entries(units).map(([dial, allowed]) => ({
 }));
 const step = object(
   {
-    title: text,
-    instruction: text,
-    expected: text,
-    stop: text,
+    title: localized,
+    instruction: localized,
+    expected: localized,
+    hint: localized,
+    stop: localized,
     power,
     leads: array(id),
     meter: id,
@@ -232,13 +238,32 @@ export const schema = {
   title: "Bench Wiring v1",
   description:
     "Native diagram. The server also checks unique IDs, references against the catalog and diagram, meter and probe consistency, active wires and actions. Instructions cannot verify physical wiring.",
-  definitions: { device, wire, step, action },
+  definitions: {
+    localized: {
+      description:
+        "New diagrams include en and ru. Optional BCP 47 tags. Resolve selected language, English, then original text or first available translation. Plain strings remain valid for legacy data.",
+      oneOf: [
+        text,
+        {
+          type: "object",
+          minProperties: 1,
+          propertyNames: { pattern: languagePattern },
+          additionalProperties: { ...text, pattern: "\\S" },
+        },
+      ],
+    },
+    device,
+    wire,
+    step,
+    action,
+  },
   ...object(
     {
       version: { const: 1 },
-      title: text,
-      verification: text,
-      warnings: array(text),
+      title: localized,
+      verification: localized,
+      description: localized,
+      warnings: array(localized),
       power,
       devices: array({ $ref: "#/definitions/device" }),
       wires: array({ $ref: "#/definitions/wire" }),

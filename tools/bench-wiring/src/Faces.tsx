@@ -1,3 +1,4 @@
+import { local, ui, technical, num } from "./i18n.ts";
 import { model, type Device } from "./model.ts";
 export function Face({ d }: { d: Device }) {
   const { w, h, name, pins } = model(d);
@@ -186,11 +187,11 @@ export function Face({ d }: { d: Device }) {
         <>
           {box("#30475d")}
           <text x="14" y="25" fill="#ffca78" fontSize="13">
-            ⚠ VERIFY LABELS
+            ⚠ {ui("VERIFY LABELS")}
           </text>
           {pins.map((p) => (
             <text key={p.id} x="28" y={p.y + 5} fontSize="14">
-              {p.label} · {p.signal}
+              {p.label} · {technical(p.signal)}
             </text>
           ))}
         </>

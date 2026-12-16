@@ -1,5 +1,7 @@
 # Bench Wiring
 
+Write every new diagram with English and Russian translations for all human-readable content, including instructions, actions, warnings, expected results and preview notes. Use language maps such as `{"en":"Power off","ru":"Отключите питание"}`. Keep IDs, settings, endpoints, units and numeric values unchanged. Preserve all translations when editing.
+
 Upload the [standalone JSON authoring guide](docs/JSON_AUTHORING_GUIDE.md) to ChatGPT or another assistant to generate importable diagrams. It includes the catalog, mounting formulas, examples and a reusable prompt.
 
 Run from the root of this repo with Docker Compose on WSL2 or Docker Desktop.
@@ -11,6 +13,8 @@ docker compose -f tools/bench-wiring/compose.yml up -d --build
 Open [Bench Wiring](http://localhost:8765/) or the [GPIO5 walkthrough](http://localhost:8765/diagrams/gpio5-boot-check). Stop with the same Compose file and `down`. No firmware, broker, network instruments or Rhizo Edge installation are required to view or edit diagrams. The optional capture command displayed in the walkthrough runs separately from the Rhizo Edge repo. Review it before running. The app never executes diagram content.
 
 ## Local API for agents
+
+Choose English, Русский, Deutsch or Español in the header. The choice stays in this browser. In **Edit wiring → Translations**, select a field to edit or add a language. A missing translation falls back to English, then the original text. Legacy strings remain readable. Use `GET /api/catalog?lang=ru` for translated descriptions. PATCH merges supplied language entries. Use GET and the latest revision before replacing arrays or submitting a full PUT.
 
 For ad-hoc hardware connections or measurements, discover [the local API](http://localhost:8765/api/info), fetch its schema and catalog, then POST the complete native JSON to `/api/diagrams`. Return the response’s `browserUrl`. Update an existing preview via PUT or PATCH with its revision in If-Match. Previews expire after 168 hours from creation. For project documentation, reusable procedures or explicit permanent saves, update `tools/bench-wiring/diagrams/<slug>.json` and link to `http://localhost:8765/diagrams/<slug>`. Reuse existing diagrams.
 
@@ -60,9 +64,9 @@ Write UTF-8 JSON with LF to `tools/bench-wiring/diagrams/<slug>.json`. Use lower
 ```json
 {
   "version": 1,
-  "title": "GPIO5 pull-down",
-  "verification": "Proposed",
-  "warnings": ["Verify R1 before use."],
+  "title": {"en":"GPIO5 pull-down","ru":"Подтяжка GPIO5 к земле"},
+  "verification": {"en":"Proposed","ru":"Предлагаемая схема"},
+  "warnings": [{"en":"Verify R1 before use.","ru":"Перед использованием проверьте R1."}],
   "power": "off",
   "devices": [
     {"id":"esp","type":"esp","x":450,"y":70},

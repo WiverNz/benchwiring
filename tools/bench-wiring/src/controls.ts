@@ -1,3 +1,4 @@
+import type { LocalText } from "./language.ts";
 // SVG coordinates are in the instrument's local artwork, before canvas scaling.
 export type Control = {
   label: string;
@@ -12,7 +13,7 @@ export type Settings = Record<string, string>;
 export type Action = {
   device: string;
   control: string;
-  instruction: string;
+  instruction: LocalText;
   value?: string;
   wire?: string;
   focus?: "panel" | "detail";

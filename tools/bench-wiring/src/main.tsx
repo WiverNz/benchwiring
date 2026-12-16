@@ -1,3 +1,17 @@
+import { Translations, translationError } from "./Translations";
+import {
+  local,
+  ui,
+  technical,
+  num,
+  type Language,
+  translate,
+  locale,
+  setLanguage,
+  message,
+  errorText,
+} from "./i18n.ts";
+import { languages, resolveText, type LocalText } from "./language.ts";
 import { ExpectedResult } from "./Expected";
 import { activeOutput, outputDevice, checkOutput } from "./outputs.ts";
 import { PanelEditor, GuidePanel, Lens, panelState } from "./Instruments";
@@ -47,7 +61,7 @@ const initial = location.pathname.split("/")[2] || "gpio5-boot-check";
 const uid = () => "w" + crypto.randomUUID().slice(0, 8);
 type Preview = {
   id: string;
-  title: string;
+  title: LocalText;
   revision: string;
   createdAt: string;
   expiresAt: string;
@@ -55,11 +69,13 @@ type Preview = {
   apiUrl: string;
 };
 const date = (v: string) =>
-  new Date(v).toLocaleString(undefined, {
+  new Date(v).toLocaleString(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   });
+setLanguage(localStorage.getItem("bw-language") || "en");
 function App() {
+  const [lang, changeLang] = useState(locale);
   const [temporary, setTemporary] = useState(
     location.pathname.startsWith("/preview/"),
   );
@@ -78,11 +94,12 @@ function App() {
     const current = temporary && p.id === id;
     if (
       !confirm(
-        "Delete temporary diagram “" +
-          p.title +
-          "”?" +
-          (current && dirty ? " Unsaved changes will also be lost." : "") +
-          " This cannot be undone.",
+        ui("Delete temporary diagram “{0}”?", local(p.title)) +
+          " " +
+          (current && dirty
+            ? ui("Unsaved changes will also be lost.") + " "
+            : "") +
+          ui("This cannot be undone."),
       )
     )
       return;
@@ -109,7 +126,16 @@ function App() {
     [id, name] = useState(initial),
     [rev, stamp] = useState(""),
     [baseline, baselineSet] = useState(""),
-    [d, update] = useState<Diagram>(empty("Opening diagram…"));
+    [d, update] = useState<Diagram>(
+      empty(
+        Object.fromEntries(
+          Object.keys(languages).map((k) => [
+            k,
+            translate("Opening diagram…", k as Language),
+          ]),
+        ),
+      ),
+    );
   const [guide, show] = useState(true),
     [index, jump] = useState(0),
     [done, complete] = useState<number[]>([]),
@@ -125,8 +151,10 @@ function App() {
   );
   const [reconnect, end] = useState<"from" | "to" | null>(null);
   const skip = useRef(false);
+  const fresh = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   function install(data: Diagram, r = "new", slug = "", preview = false) {
+    fresh.current = false;
     setTemporary(preview);
     if (!slug) history.replaceState(null, "", "/");
     update(data);
@@ -208,11 +236,15 @@ function App() {
     };
   }, [id, rev, dirty, temporary]);
   async function save(copy = false) {
+    const missing = translationError(d, fresh.current);
+    if (missing) return alert(missing);
     const slug =
       copy || !id
         ? prompt(
-            "Filename without .json",
-            d.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+            ui("Filename without .json"),
+            resolveText(d.title)
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-"),
           )
         : id;
     if (!slug) return;
@@ -224,9 +256,10 @@ function App() {
         temporary &&
         copy &&
         !confirm(
-          "Create permanent file " +
-            slug +
-            ".json? The temporary preview will remain until expiry or deletion.",
+          ui(
+            "Create permanent file {0}.json? The temporary preview will remain until expiry or deletion.",
+            slug,
+          ),
         )
       )
         return;
@@ -252,10 +285,10 @@ function App() {
       alert(String(e));
     }
   }
-  function edit(p: Partial<Diagram>) {
+  function edit(p: Partial<Diagram>, textOnly = false) {
     const next = { ...d, ...p };
     if (JSON.stringify(next) === JSON.stringify(d)) return;
-    if (p.wires)
+    if (!textOnly && p.wires)
       next.steps = next.steps.map((s) =>
         s.actions
           ? {
@@ -277,7 +310,7 @@ function App() {
           : s,
       );
     // A disconnected meter or a removed action can invalidate the illustrated result.
-    if (p.wires || p.steps)
+    if (!textOnly && (p.wires || p.steps))
       next.steps = next.steps.map((step) => {
         if (!step.preview) return step;
         try {
@@ -289,7 +322,11 @@ function App() {
           return rest;
         }
       });
-    if (d.steps.length && (p.wires || p.devices || p.steps || p.power))
+    if (
+      !textOnly &&
+      d.steps.length &&
+      (p.wires || p.devices || p.steps || p.power)
+    )
       next.reviewRequired = true;
     back([...past.slice(-59), d]);
     forward([]);
@@ -398,7 +435,9 @@ function App() {
     if (
       JSON.stringify(steps) !== JSON.stringify(d.steps) &&
       !confirm(
-        "Remove guide references too? Review step text before using this diagram.",
+        ui(
+          "Remove guide references too? Review step text before using this diagram.",
+        ),
       )
     )
       return;
@@ -469,7 +508,7 @@ function App() {
     select(["", ""]);
     document.querySelector("aside")?.scrollTo(0, 0);
   }
-  const discard = () => !dirty || confirm("Discard unsaved edits?");
+  const discard = () => !dirty || confirm(ui("Discard unsaved edits?"));
   const rows = (items: Wire[]) =>
     items.map((w) => (
       <button
@@ -480,7 +519,7 @@ function App() {
         <i style={{ background: w.color }} />
         {label(w.from)}
         <ArrowRight />
-        {label(w.to)}
+        {label(w.to)} {w.label && local(w.label)}
       </button>
     ));
   return (
@@ -490,33 +529,60 @@ function App() {
           <Activity /> Bench Wiring
         </strong>
         <select
-          aria-label="Diagram"
+          className="lang"
+          aria-label={ui("Language")}
+          value={lang}
+          onChange={(e) => {
+            setLanguage(e.target.value);
+            changeLang(locale);
+          }}
+        >
+          {Object.entries(languages).map(([code, label]) => (
+            <option key={code} value={code}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <select
+          className="diagrams"
+          aria-label={ui("Diagram")}
           value={temporary ? "@" : id}
           onChange={(e) => {
             if (e.target.value === "!") {
-              if (discard()) install(empty("New diagram"));
+              if (discard()) {
+                install(empty({ en: "New diagram", ru: "Новая схема" }));
+                fresh.current = true;
+              }
             } else if (discard()) {
               skip.current = true;
               location.href = "/diagrams/" + e.target.value;
             }
           }}
         >
-          {temporary && <option value="@">Temporary · {d.title}</option>}
-          {!id && <option value="">Unsaved</option>}
-          <optgroup label="Permanent diagrams">
+          {temporary && (
+            <option value="@">
+              {ui("Temporary")} · {local(d.title)}
+            </option>
+          )}
+          {!id && <option value="">{ui("Unsaved")}</option>}
+          <optgroup label={ui("Permanent diagrams")}>
             {Object.keys(files).map((k) => (
               <option key={k}>{k}</option>
             ))}
           </optgroup>
-          <option value="!">＋ New diagram</option>
+          <option value="!">{ui("＋ New diagram")}</option>
         </select>
         <button onClick={manage}>
           <Clock />
-          Previews
+          {ui("Previews")}
         </button>
         <span className="space" />
-        <small>
-          {dirty ? "Unsaved changes" : temporary ? "Temporary" : "Permanent"}
+        <small className={dirty ? "dirty" : ""}>
+          {dirty
+            ? ui("Unsaved changes")
+            : temporary
+              ? ui("Temporary")
+              : ui("Permanent")}
         </small>
         <input
           hidden
@@ -536,10 +602,12 @@ function App() {
         />
         <button onClick={() => input.current?.click()}>
           <Upload />
-          Import
+          {ui("Import")}
         </button>
         <button
           onClick={() => {
+            const missing = translationError(d, fresh.current);
+            if (missing) return alert(missing);
             const a = document.createElement("a");
             a.download = (id || "diagram") + ".json";
             a.href = URL.createObjectURL(
@@ -550,40 +618,47 @@ function App() {
           }}
         >
           <Download />
-          Export
+          {ui("Export")}
         </button>
         <button onClick={() => save(true)}>
-          {temporary ? "Save permanently" : "Save as"}
+          {temporary ? ui("Save permanently") : ui("Save as")}
         </button>
         <button className="primary" onClick={() => save()}>
           <Save />
-          Save
+          {ui("Save")}
         </button>
       </header>
       <dialog
         ref={manager}
         className="previews"
-        aria-label="Temporary diagrams"
+        aria-label={ui("Temporary diagrams")}
       >
         <div className="line">
-          <h1>Temporary diagrams</h1>
-          <button onClick={() => manager.current?.close()}>Close</button>
+          <h1>{ui("Temporary diagrams")}</h1>
+          <button onClick={() => manager.current?.close()}>
+            {ui("Close")}
+          </button>
         </div>
         <p>
-          Previews expire seven days after creation. Open one to edit, export or
-          save permanently.
+          {ui(
+            "Previews expire seven days after creation. Open one to edit, export or save permanently.",
+          )}
         </p>
-        {!previews.length && <p>No active previews.</p>}
+        {!previews.length && <p>{ui("No active previews.")}</p>}
         {previews.map((p) => (
           <article key={p.id}>
             <div>
-              <strong>{p.title}</strong>
+              <strong>{local(p.title)}</strong>
               <small>
                 {p.id.slice(0, 8)}
-                {temporary && id === p.id ? " · Open" : ""}
+                {temporary && id === p.id ? " · " + ui("Current") : ""}
               </small>
-              <div>Created {date(p.createdAt)}</div>
-              <div>Expires {date(p.expiresAt)}</div>
+              <div>
+                {ui("Created")} {date(p.createdAt)}
+              </div>
+              <div>
+                {ui("Expires")} {date(p.expiresAt)}
+              </div>
             </div>
             <button
               onClick={() => {
@@ -597,31 +672,32 @@ function App() {
                 }
               }}
             >
-              Open
+              {ui("Open")}
             </button>
             <button className="remove" onClick={() => removePreview(p)}>
               <Trash2 />
-              Delete
+              {ui("Delete")}
             </button>
           </article>
         ))}
       </dialog>
       {temporary && (
         <div className="expiry">
-          <Clock /> Temporary preview {expires && " · Expires " + date(expires)}
+          <Clock /> {ui("Temporary preview")}{" "}
+          {expires && " · " + ui("Expires") + " " + date(expires)}
           <span className="space" />
-          <button onClick={manage}>Manage</button>
+          <button onClick={manage}>{ui("Manage")}</button>
         </div>
       )}
       {error && (
         <div className="error" onClick={() => alert("")}>
-          {error} ×
+          {errorText(error)} ×
         </div>
       )}
       <main style={{ "--panel": panel + "px" } as React.CSSProperties}>
         <section>
           <nav>
-            <h2>{d.title}</h2>
+            <h2>{local(d.title)}</h2>
             <div className="tabs">
               <button
                 className={!guide ? "on" : ""}
@@ -631,7 +707,7 @@ function App() {
                 }}
               >
                 <Cable />
-                Edit wiring
+                {ui("Edit wiring")}
               </button>
               <button
                 className={guide ? "on" : ""}
@@ -642,21 +718,21 @@ function App() {
                 }}
               >
                 <BookOpen />
-                Guide
+                {ui("Guide")}
               </button>
             </div>
           </nav>
           {!guide && (
             <div className="tools">
               <button
-                title="Undo"
+                title={ui("Undo")}
                 disabled={!past.length}
                 onClick={() => historyStep(false)}
               >
                 <Undo2 />
               </button>
               <button
-                title="Redo"
+                title={ui("Redo")}
                 disabled={!future.length}
                 onClick={() => historyStep(true)}
               >
@@ -680,10 +756,10 @@ function App() {
                 }}
               >
                 <RotateCw />
-                Rotate
+                {ui("Rotate")}
               </button>
               <button
-                title="Delete"
+                title={ui("Delete")}
                 disabled={!device && !wire}
                 onClick={remove}
               >
@@ -691,10 +767,14 @@ function App() {
               </button>
               <span>
                 {reconnect
-                  ? "Select new " + reconnect + " pin"
+                  ? ui(
+                      reconnect === "from"
+                        ? "Select new from pin"
+                        : "Select new to pin",
+                    )
                   : pin
                     ? label(target)
-                    : target || "Select a component or two pins"}
+                    : target || ui("Select a component or two pins")}
               </span>
             </div>
           )}
@@ -718,18 +798,22 @@ function App() {
           />
           <footer>
             <b />
-            Circuit <b className="dash" />
-            Test leads <span className="space" />
+            {ui("Circuit")}
+            <b className="dash" />
+            {ui("Test leads")}
+            <span className="space" />
             {pin
-              ? label(target) + " · " + pin.signal
+              ? label(target) + " · " + technical(pin.signal)
               : wire
                 ? label(wire.from) + " → " + label(wire.to)
-                : "Drag background to pan · Scroll to zoom · Select a pin to trace"}
+                : ui(
+                    "Drag background to pan · Scroll to zoom · Select a pin to trace",
+                  )}
           </footer>
         </section>
         <div
           className="divider"
-          title="Resize panel"
+          title={ui("Resize panel")}
           onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={(e) => {
             if (e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -743,27 +827,31 @@ function App() {
           }}
         />
         <aside>
-          {analysis.warnings.map((w) => (
-            <div key={w} className="warn">
-              <TriangleAlert /> {w}
+          {d.description && <p>{local(d.description)}</p>}
+          {analysis.warnings.map((w, i) => (
+            <div key={i} className="warn">
+              <TriangleAlert />{" "}
+              {typeof w === "string" && !d.warnings.includes(w)
+                ? message(w)
+                : local(w)}
             </div>
           ))}
           {step ? (
             <>
               <div className="line">
                 <small>
-                  STEP {index + 1} OF {d.steps.length}
+                  {ui("STEP")} {index + 1} {ui("OF")} {d.steps.length}
                 </small>
                 <span className={"power " + step.power}>
-                  <Power /> {step.actions ? "DUT power" : "Power"}{" "}
-                  {step.power.toUpperCase()}
+                  <Power /> {step.actions ? ui("DUT power") : ui("Power")}{" "}
+                  {ui(step.power.toUpperCase())}
                 </span>
               </div>
               <div className="steps">
                 {d.steps.map((s, i) => (
                   <button
                     key={i}
-                    title={s.title}
+                    title={local(s.title)}
                     className={
                       index === i ? "primary" : done.includes(i) ? "passed" : ""
                     }
@@ -773,8 +861,11 @@ function App() {
                   </button>
                 ))}
               </div>
-              <h1>{step.title}</h1>
-              {output && !step.actions?.length && <p>{step.instruction}</p>}
+              <h1>{local(step.title)}</h1>
+              {step.hint && <p>{local(step.hint)}</p>}
+              {output && !step.actions?.length && (
+                <p>{local(step.instruction)}</p>
+              )}
               <GuidePanel
                 diagram={d}
                 index={index}
@@ -812,25 +903,30 @@ function App() {
                 {step.meter
                   ? model(d.devices.find((x) => x.id === step.meter)!).name +
                     " · " +
-                    step.mode
+                    ui(step.mode!)
                   : ""}
               </strong>
-              {(d.reviewRequired || d.verification.startsWith("Edited")) && (
+              {(d.reviewRequired ||
+                resolveText(d.verification).startsWith("Edited")) && (
                 <div className="warn">
-                  Check that the edited diagram still matches these instructions
-                  before use.
+                  {ui(
+                    "Check that the edited diagram still matches these instructions before use.",
+                  )}
                 </div>
               )}
-              {(!output || !!step.actions?.length) && <p>{step.instruction}</p>}
+              {(!output || !!step.actions?.length) && (
+                <p>{local(step.instruction)}</p>
+              )}
               {d.devices.some((x) => x.type === "post") && (
                 <div className="legend">
-                  Hole IDs locate inserted jumper legs. Touch the exposed ends.
-                  Verify the proposed placement before power.
+                  {ui(
+                    "Hole IDs locate inserted jumper legs. Touch the exposed ends. Verify the proposed placement before power.",
+                  )}
                 </div>
               )}
               {d.devices.some((x) => x.mount) && (
                 <details>
-                  <summary>Physical placement</summary>
+                  <summary>{ui("Physical placement")}</summary>
                   {d.devices
                     .filter((a) => a.mount)
                     .map((a) => {
@@ -848,7 +944,7 @@ function App() {
                                 p.id +
                                 " → " +
                                 (analysis.mounts.get(a.id + ":" + p.id) ||
-                                  "open"),
+                                  ui("open")),
                             )
                             .join(", ")}
                         </p>
@@ -858,16 +954,16 @@ function App() {
                 </details>
               )}
               {step.command && <code>{step.command}</code>}
-              <small>CONNECTIONS</small>
+              <small>{ui("CONNECTIONS")}</small>
               {rows(wires.filter((w) => w.kind === "lead"))}
               {!output && (
                 <>
                   <div className="expect">
-                    <small>EXPECTED</small>
+                    <small>{ui("EXPECTED")}</small>
                     <br />
-                    {step.expected}
+                    {local(step.expected)}
                   </div>
-                  <div className="stop">{step.stop}</div>
+                  <div className="stop">{local(step.stop)}</div>
                 </>
               )}
               <label>
@@ -882,7 +978,7 @@ function App() {
                     )
                   }
                 />{" "}
-                Check completed
+                {ui("Check completed")}
               </label>
               <div className="actions">
                 <button
@@ -892,7 +988,7 @@ function App() {
                   }
                 >
                   <ChevronLeft />
-                  Previous
+                  {ui("Previous")}
                 </button>
                 <button
                   className="primary"
@@ -905,14 +1001,14 @@ function App() {
                       : go(index + 1)
                   }
                 >
-                  Next
+                  {ui("Next")}
                   <ChevronRight />
                 </button>
               </div>
             </>
           ) : (
             <>
-              <h1>Wiring editor</h1>
+              <h1>{ui("Wiring editor")}</h1>
               {d.devices
                 .filter(
                   (a) => a === device || (pin && a.id === target.split(":")[0]),
@@ -930,13 +1026,13 @@ function App() {
                     change={(p) => changeDevice(a, p)}
                   />
                 ))}
-              <input
-                aria-label="Title"
-                value={d.title}
-                onChange={(e) => edit({ title: e.target.value })}
+              <Translations
+                key={key}
+                d={d}
+                edit={(patch) => edit(patch, true)}
               />
               <select
-                aria-label="Add device"
+                aria-label={ui("Add device")}
                 value=""
                 onChange={(e) => {
                   const t = e.target.value,
@@ -953,11 +1049,11 @@ function App() {
                 }}
               >
                 <option value="" disabled>
-                  ＋ Add device
+                  {ui("＋ Add device")}
                 </option>
                 {Object.entries(catalog).map(([k, m]) => (
                   <option key={k} value={k}>
-                    {m.name}
+                    {ui(m.name)}
                   </option>
                 ))}
               </select>
@@ -969,8 +1065,8 @@ function App() {
                     select(["", ""]);
                   }}
                 >
-                  <option value="circuit">Circuit only</option>
-                  <option value="lead">All test leads</option>
+                  <option value="circuit">{ui("Circuit only")}</option>
+                  <option value="lead">{ui("All test leads")}</option>
                 </select>
                 <input
                   type="color"
@@ -983,13 +1079,13 @@ function App() {
                   }
                 >
                   <Power />
-                  {d.power}
+                  {ui(d.power.toUpperCase())}
                 </button>
               </div>
               <p>
-                Click two exposed contacts to wire them. Drag the board to carry
-                mounted parts, or Alt-drag to lift it away. Test leads from all
-                steps appear together in the leads layer.
+                {ui(
+                  "Click two exposed contacts to wire them. Drag the board to carry mounted parts, or Alt-drag to lift it away. Test leads from all steps appear together in the leads layer.",
+                )}
               </p>
               {device && (
                 <>
@@ -1002,32 +1098,34 @@ function App() {
                           changeDevice(device, { splitRails: e.target.checked })
                         }
                       />
-                      Split rails after contact 25
+                      {ui("Split rails after contact 25")}
                     </label>
                   )}
                   {footprint(device).length > 0 && (
                     <p>
                       {device.mount
-                        ? "Mounted on " +
+                        ? ui("Mounted on") +
+                          " " +
                           device.mount +
                           " · " +
-                          analysis.mounts.get(
+                          (analysis.mounts.get(
                             device.id + ":" + footprint(device)[0].id,
-                          )
-                        : "Unseated · drag onto a compatible hole"}
+                          ) ?? ui("open"))
+                        : ui("Unseated · drag onto a compatible hole")}
                     </p>
                   )}
                   <strong>
-                    {model(device).name} · {device.id}
+                    {ui(model(device).name)} · {device.id}
                   </strong>
                   <p>
+                    {device.description && local(device.description)}{" "}
                     {model(device).url && (
                       <a
                         href={model(device).url}
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Manufacturer reference ↗
+                        {ui("Manufacturer reference ↗")}
                       </a>
                     )}
                   </p>
@@ -1064,7 +1162,9 @@ function App() {
                       }
                     >
                       {modes.map((m) => (
-                        <option key={m}>{m}</option>
+                        <option key={m} value={m}>
+                          {ui(m)}
+                        </option>
                       ))}
                     </select>
                   )}
@@ -1087,7 +1187,7 @@ function App() {
                 <div className="wireEdit">
                   {wire.kind === "lead" && d.steps.length > 0 && (
                     <details>
-                      <summary>Include in guide steps</summary>
+                      <summary>{ui("Include in guide steps")}</summary>
                       {d.steps.map((s, i) => (
                         <label key={i}>
                           <input
@@ -1116,16 +1216,16 @@ function App() {
                               })
                             }
                           />
-                          {i + 1} · {s.title}
+                          {i + 1} · {local(s.title)}
                         </label>
                       ))}
                     </details>
                   )}
                   <button onClick={() => end("from")}>
-                    From · {label(wire.from)}
+                    {ui("From")} · {label(wire.from)}
                   </button>
                   <button onClick={() => end("to")}>
-                    To · {label(wire.to)}
+                    {ui("To")} · {label(wire.to)}
                   </button>
                   <button
                     onClick={() =>
@@ -1136,10 +1236,11 @@ function App() {
                       })
                     }
                   >
-                    Straighten
+                    {ui("Straighten")}
                   </button>
-                  Drag white handles to move ends or bends. Drag teal dots to
-                  insert bends. Double-click a bend to remove it.
+                  {ui(
+                    "Drag white handles to move ends or bends. Drag teal dots to insert bends. Double-click a bend to remove it.",
+                  )}
                   <input
                     type="color"
                     value={wire.color}
@@ -1156,33 +1257,37 @@ function App() {
               {(device || wire) && (
                 <button onClick={remove}>
                   <Trash2 />
-                  Remove {type}
+                  {ui(type === "device" ? "Remove device" : "Remove wire")}
                 </button>
               )}
               {pin && (
                 <p>
-                  {label(target)} · {pin.signal} {pin.domain}
+                  {label(target)} · {technical(pin.signal)}{" "}
+                  {ui(pin.domain || "")}
                 </p>
               )}
-              <h3>Connections ({wires.length})</h3>
+              <h3>
+                {ui("Connections")} ({wires.length})
+              </h3>
               {rows(wires)}
             </>
           )}
           <hr />
           {guide && device && (
             <p>
-              {device.id} · {model(device).name}
+              {device.id} · {ui(model(device).name)}
             </p>
           )}
           {!guide && d.reviewRequired && (
             <button onClick={() => edit({ reviewRequired: false })}>
-              I reviewed the edited guide
+              {ui("I reviewed the edited guide")}
             </button>
           )}
-          <small>{d.verification}</small>
+          <small>{local(d.verification)}</small>
           <p className="note">
-            Instructions only. Verify physical wiring, power and pin labels
-            before proceeding.
+            {ui(
+              "Instructions only. Verify physical wiring, power and pin labels before proceeding.",
+            )}
           </p>
         </aside>
       </main>

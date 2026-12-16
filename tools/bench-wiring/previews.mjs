@@ -1,3 +1,4 @@
+import { isText } from "./src/language.ts";
 import {
   mkdirSync,
   readFileSync,
@@ -33,6 +34,70 @@ export function atomic(file, body) {
   const tmp = file.slice(0, file.lastIndexOf("/") + 1) + "." + randomUUID();
   writeFileSync(tmp, body, { flag: "wx", mode: 0o600 });
   renameSync(tmp, file);
+}
+// Arrays still replace the collection. Preserve language variants in corresponding
+// fields of supplied items. Opaque imports, IDs and settings are never merged.
+function patchDiagram(previous, patch) {
+  const result = { ...previous, ...patch };
+  function merge(old, next, key) {
+    const base = old?.[key],
+      update = next?.[key];
+    if (!base || !update || !isText(base) || !isText(update)) return;
+    if (typeof base === "string" && typeof update === "string") return;
+    const values = typeof base === "string" ? { en: base } : { ...base };
+    for (const [code, text] of Object.entries(
+      typeof update === "string" ? { en: update } : update,
+    )) {
+      const k = Object.keys(values).find(
+        (k) => k.toLowerCase() === code.toLowerCase(),
+      );
+      values[k || code] = text;
+    }
+    next[key] = values;
+  }
+  for (const key of ["title", "verification", "description"])
+    if (Object.hasOwn(patch, key)) merge(previous, result, key);
+  if (Array.isArray(patch.warnings))
+    patch.warnings.forEach((_, i) =>
+      merge(previous.warnings, result.warnings, i),
+    );
+  for (const key of ["devices", "wires"])
+    if (Array.isArray(patch[key])) {
+      const originals = new Map(previous[key].map((item) => [item.id, item]));
+      for (const item of patch[key]) {
+        const old = originals.get(item?.id);
+        merge(old, item, "label");
+        merge(old, item, "description");
+      }
+    }
+  if (Array.isArray(patch.steps))
+    patch.steps.forEach((step, i) => {
+      const old = previous.steps[i];
+      if (!old || !step) return;
+      for (const key of ["title", "instruction", "expected", "stop", "hint"])
+        merge(old, step, key);
+      if (Array.isArray(step.actions))
+        step.actions.forEach((a, j) => {
+          const prior = old.actions?.[j];
+          if (
+            prior &&
+            prior.device === a?.device &&
+            prior.control === a.control
+          )
+            merge(prior, a, "instruction");
+        });
+      if (step.preview?.kind === old.preview?.kind) {
+        merge(old.preview, step.preview, "note");
+        if (Array.isArray(step.preview?.channels))
+          for (const c of step.preview.channels)
+            merge(
+              old.preview?.channels?.find((v) => v.channel === c?.channel),
+              c,
+              "label",
+            );
+      }
+    });
+  return result;
 }
 export function previews(dir, now = Date.now) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -75,7 +140,7 @@ export function previews(dir, now = Date.now) {
       fail(412, "Preview changed. Reload or save a permanent copy.");
     if (patch && (!data || typeof data !== "object" || Array.isArray(data)))
       fail(422, "PATCH requires an object of diagram fields");
-    const diagram = checked(patch ? { ...old.diagram, ...data } : data);
+    const diagram = checked(patch ? patchDiagram(old.diagram, data) : data);
     const body = JSON.stringify(diagram);
     if (Buffer.byteLength(body) > limit) fail(413, "Diagram too large");
     const record = {

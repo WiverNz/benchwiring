@@ -1,3 +1,4 @@
+import { type LocalText, isText, resolveText } from "./language.ts";
 import { checkOutput, type Output } from "./outputs.ts";
 import {
   control,
@@ -18,6 +19,8 @@ export const modes = [
 ] as const;
 export type Mode = (typeof modes)[number];
 export type Device = {
+  label?: LocalText;
+  description?: LocalText;
   settings?: Settings;
   id: string;
   type: string;
@@ -34,6 +37,7 @@ export type Device = {
 };
 export type Wire = {
   id: string;
+  label?: LocalText;
   from: string;
   to: string;
   color: string;
@@ -42,13 +46,14 @@ export type Wire = {
 };
 export type Step = {
   preview?: Output;
+  hint?: LocalText;
   actions?: Action[];
   command?: string;
-  title: string;
+  title: LocalText;
   power: "on" | "off";
-  instruction: string;
-  expected: string;
-  stop: string;
+  instruction: LocalText;
+  expected: LocalText;
+  stop: LocalText;
   leads: string[];
   meter?: string;
   mode?: Mode;
@@ -58,9 +63,10 @@ export type Step = {
 };
 export type Diagram = {
   version: 1;
-  title: string;
-  verification: string;
-  warnings: string[];
+  title: LocalText;
+  verification: LocalText;
+  description?: LocalText;
+  warnings: LocalText[];
   devices: Device[];
   wires: Wire[];
   steps: Step[];
@@ -96,11 +102,12 @@ const power = (v: string) => v === "off" || v === "on";
 export function validate(d: Diagram) {
   check(
     d?.version === 1 &&
-      string(d.title) &&
-      string(d.verification) &&
+      isText(d.title) &&
+      (d.description === undefined || isText(d.description)) &&
+      isText(d.verification) &&
       power(d.power) &&
       Array.isArray(d.warnings) &&
-      d.warnings.every(string),
+      d.warnings.every(isText),
     "Invalid version or metadata",
   );
   check(
@@ -116,6 +123,8 @@ export function validate(d: Diagram) {
   for (const x of d.devices) {
     check(
       id(x.id) &&
+        (x.label === undefined || isText(x.label)) &&
+        (x.description === undefined || isText(x.description)) &&
         !ids.has(x.id) &&
         id(x.type) &&
         Number.isFinite(x.x) &&
@@ -178,6 +187,7 @@ export function validate(d: Diagram) {
   for (const w of d.wires) {
     check(
       id(w.id) &&
+        (w.label === undefined || isText(w.label)) &&
         !wires.has(w.id) &&
         pins.has(w.from) &&
         pins.has(w.to) &&
@@ -211,7 +221,7 @@ export function validate(d: Diagram) {
           x &&
             string(a.control) &&
             control(x.type, a.control) &&
-            string(a.instruction) &&
+            isText(a.instruction) &&
             (a.value === undefined ||
               validSetting(x.type, a.control, a.value)) &&
             (a.focus === undefined || ["panel", "detail"].includes(a.focus)) &&
@@ -222,7 +232,7 @@ export function validate(d: Diagram) {
                   (w.kind === "circuit" || s.leads?.includes(w.id)) &&
                   [w.from, w.to].some((k) => k.startsWith(x.id + ":")),
               )),
-          "Invalid instrument action in " + s.title,
+          "Invalid instrument action in " + resolveText(s.title),
         );
         if (
           x.type === "meter" &&
@@ -240,7 +250,8 @@ export function validate(d: Diagram) {
     }
     check(
       (s.command === undefined || string(s.command)) &&
-        [s.title, s.instruction, s.expected, s.stop].every(string) &&
+        [s.title, s.instruction, s.expected, s.stop].every(isText) &&
+        (s.hint === undefined || isText(s.hint)) &&
         power(s.power) &&
         Array.isArray(s.leads) &&
         s.leads.every((l) => leads.has(l)),
@@ -261,11 +272,11 @@ export function validate(d: Diagram) {
   }
   return d;
 }
-export function empty(title: string): Diagram {
+export function empty(title: LocalText): Diagram {
   return {
     version: 1,
     title,
-    verification: "Proposed",
+    verification: { en: "Proposed", ru: "Предлагаемая схема" },
     power: "off",
     devices: [],
     steps: [],
@@ -275,7 +286,7 @@ export function empty(title: string): Diagram {
 }
 export function importFile(raw: any) {
   if (raw?.devices || !Array.isArray(raw?.parts)) return validate(raw);
-  const d = empty("Wokwi import");
+  const d = empty({ en: "Wokwi import", ru: "Импорт из Wokwi" });
   const virtual = new Map<string, Device>();
   d.original = raw;
   check(Array.isArray(raw.connections), "Missing Wokwi connections");
@@ -325,12 +336,18 @@ export function importFile(raw: any) {
       );
       if (pin) {
         if (["GND", "3V3", "5V"].includes(label))
-          d.warnings.push(
-            ref +
+          d.warnings.push({
+            en:
+              ref +
               " mapped to equivalent " +
               pin.id +
               " rail contact. Verify location.",
-          );
+            ru:
+              ref +
+              " сопоставлен с равноценным контактом шины " +
+              pin.id +
+              ". Проверьте расположение.",
+          });
         return endpoint(x, pin);
       }
     }
@@ -341,6 +358,7 @@ export function importFile(raw: any) {
         x = {
           id: "unmapped" + d.devices.length,
           part: "Unmapped " + key,
+          label: { en: "Unmapped " + key, ru: "Без привязки " + key },
           type: "unknown",
           x: original.x + 270,
           y: original.y,
