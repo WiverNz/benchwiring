@@ -1,3 +1,4 @@
+import { LiveInput } from "./LiveInput";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { catalog } from "./catalog";
@@ -176,35 +177,25 @@ export function PartProperties({
   const pins = model(device).pins;
   return (
     <>
-      <form
-        className="position"
-        key={[device.id, device.x, device.y, device.rotation].join()}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const form = new FormData(e.currentTarget);
-          move({
-            x: Number(form.get("x")),
-            y: Number(form.get("y")),
-            rotation: Number(form.get("rotation")),
-          });
-        }}
-      >
+      <div className="position">
         {(["x", "y"] as const).map((k) => (
           <label key={k}>
             {k.toUpperCase()}
-            <input
+            <LiveInput
               name={k}
               type="number"
               step="any"
               required
-              defaultValue={device[k]}
+              value={device[k]}
+              change={(value) => move({ [k]: Number(value) })}
             />
           </label>
         ))}
         <select
           name="rotation"
           aria-label={ui("Rotate")}
-          defaultValue={device.rotation || 0}
+          value={device.rotation || 0}
+          onChange={(e) => move({ rotation: Number(e.target.value) })}
         >
           {[0, 90, 180, 270].map((n) => (
             <option key={n} value={n}>
@@ -212,8 +203,7 @@ export function PartProperties({
             </option>
           ))}
         </select>
-        <button>{ui("Apply")}</button>
-      </form>
+      </div>
       <details>
         <summary>
           {ui("Pins and connectors")} · {pins.length}

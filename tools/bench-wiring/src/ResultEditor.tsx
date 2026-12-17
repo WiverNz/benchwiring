@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Diagram, Step } from "./model.ts";
 import {
   checkOutput,
@@ -235,6 +235,22 @@ export function ResultEditor({
   const [source, choose] = useState("");
   const [error, setError] = useState("");
   const p = step.preview;
+  const form = useRef<HTMLFormElement>(null);
+  const [revision, edited] = useState(0);
+  // Read after mode changes have mounted the appropriate controls.
+  useLayoutEffect(() => {
+    if (!revision || !form.current || !dialog.current?.open) return;
+    try {
+      const preview = source
+        ? readResult(new FormData(form.current), step, source)
+        : undefined;
+      checkOutput(d, { ...step, preview });
+      setError("");
+      if (form.current.checkValidity()) apply(preview);
+    } catch (err) {
+      setError(errorText(String(err)));
+    }
+  }, [revision]);
   return (
     <>
       <button
@@ -249,19 +265,9 @@ export function ResultEditor({
       </button>
       <dialog ref={dialog} className="resultForm" onClose={() => choose("")}>
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            try {
-              const preview = source
-                ? readResult(new FormData(e.currentTarget), step, source)
-                : undefined;
-              checkOutput(d, { ...step, preview });
-              apply(preview);
-              dialog.current?.close();
-            } catch (err) {
-              setError(errorText(String(err)));
-            }
-          }}
+          ref={form}
+          onSubmit={(e) => e.preventDefault()}
+          onChange={() => edited((n) => n + 1)}
         >
           <h2>{ui("Expected result")}</h2>
           <p>{ui("Review instructions and limits separately.")}</p>
@@ -300,9 +306,6 @@ export function ResultEditor({
           <div className="pair">
             <button type="button" onClick={() => dialog.current?.close()}>
               {ui("Close")}
-            </button>
-            <button type="submit" className="primary">
-              {ui("Apply")}
             </button>
           </div>
         </form>

@@ -1,3 +1,4 @@
+import { LiveInput } from "./LiveInput";
 import { movedRoute, type Drop, type Side } from "./wireMove";
 import { reviewLayout } from "./photo.ts";
 import { Library, PartProperties } from "./Library";
@@ -323,6 +324,8 @@ function App() {
     select(["device", part.id]);
     if (!d.devices.length) fitNow((n) => n + 1);
   }
+  const fieldHistory = useRef<HTMLInputElement | null>(null);
+  const positionStart = useRef<Diagram | null>(null);
   const skip = useRef(false);
   const fresh = useRef(false);
   const input = useRef<HTMLInputElement>(null);
@@ -552,7 +555,17 @@ function App() {
       (p.wires || p.devices || p.steps || p.power)
     )
       next.reviewRequired = true;
-    back([...past.slice(-59), base]);
+    // A continuous typing session in one inspector field is one undo operation.
+    const activeField = document.activeElement;
+    const field =
+      activeField instanceof HTMLInputElement &&
+      ["text", "number"].includes(activeField.type) &&
+      activeField.closest("#inspector")
+        ? activeField
+        : null;
+    if (!field || fieldHistory.current !== field)
+      back([...past.slice(-59), base]);
+    fieldHistory.current = field;
     forward([]);
     update(next);
     actionGo(0);
@@ -1803,7 +1816,16 @@ function App() {
             }
           }}
         />
-        <aside id="inspector">
+        <aside
+          id="inspector"
+          onFocusCapture={(e) => {
+            if (e.target.closest(".position input")) positionStart.current = d;
+          }}
+          onBlurCapture={() => {
+            fieldHistory.current = null;
+            positionStart.current = null;
+          }}
+        >
           {!guide && (
             <h1 className="inspectorHeading">
               <SlidersHorizontal />
@@ -2247,11 +2269,21 @@ function App() {
                     )}
                   </p>
                   <PartProperties
+                    key={"position-" + device.id}
                     device={device}
                     mounts={analysis.mounts}
-                    move={(props) =>
-                      edit(place(d, { ...device, ...props }, false, true))
-                    }
+                    move={(props) => {
+                      const start =
+                        (props.rotation === undefined &&
+                          positionStart.current) ||
+                        d;
+                      const original = start.devices.find(
+                        (x) => x.id === device.id,
+                      )!;
+                      edit(
+                        place(start, { ...original, ...props }, false, true),
+                      );
+                    }}
                   />
                   {longLead && (
                     <div className="warn">
@@ -2259,6 +2291,7 @@ function App() {
                     </div>
                   )}
                   <PhysicalPlacement
+                    key={"mount-" + device.id}
                     moveToJ={
                       device.type === "sh1106" &&
                       analysis.mounts.get(device.id + ":VCC")?.includes(":i") &&
@@ -2321,12 +2354,14 @@ function App() {
                   {device.type === "resistor" && (
                     <label>
                       Ω
-                      <input
+                      <LiveInput
                         type="number"
                         min="0"
+                        required
+                        step="any"
                         value={device.ohms ?? ""}
-                        onChange={(e) =>
-                          changeDevice(device, { ohms: Number(e.target.value) })
+                        change={(v) =>
+                          changeDevice(device, { ohms: Number(v) })
                         }
                       />
                     </label>

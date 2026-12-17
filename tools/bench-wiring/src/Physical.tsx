@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { LiveInput } from "./LiveInput";
 import { ui, evidenceText } from "./i18n.ts";
 import {
   connectors,
@@ -76,6 +78,9 @@ export function PhysicalPlacement({
   change: (p: Partial<Device>) => void;
 }) {
   const boards = d.devices.filter((b) => b.type === "bb830");
+  const [boardId, chooseBoard] = useState("");
+  const board =
+    boards.find((b) => b.id === (x.mount || boardId || x.carrier)) || boards[0];
   const options = boards.map((b) => (
     <option key={b.id} value={b.id}>
       {b.id} · BB830
@@ -130,6 +135,23 @@ export function PhysicalPlacement({
       </label>
     );
   if (!footprint(x).length) return null;
+  function seatHeader(selected: Device, id: string) {
+    const hole = catalog.bb830.pins.find((h) => h.id === id);
+    if (!hole) return;
+    const rotation =
+      x.type === "esp"
+        ? ((selected.rotation || 0) + (hole.id[0] === "b" ? 90 : 270)) % 360
+        : x.rotation;
+    const [u, v] = position({ ...x, rotation }, footprint(x)[0]);
+    const [a, b] = position(selected, hole);
+    change({
+      mount: selected.id,
+      x: x.x + a - u,
+      y: x.y + b - v,
+      rotation,
+      evidence: "unverified",
+    });
+  }
   const mounted = boards.find((b) => b.id === x.mount);
   const tips = x.type === "resistor" ? leadTips(x, d.devices) : undefined;
   const seated = mounted
@@ -155,33 +177,36 @@ export function PhysicalPlacement({
             </label>
           )}
           {!!boards.length && (
-            <form
-              className="physical"
-              key={[x.id, x.mount, ...seated].join()}
-              onSubmit={(e) => {
-                e.preventDefault();
-                const form = new FormData(e.currentTarget);
-                const board = boards.find((b) => b.id === form.get("board"))!;
-                change(oledSeat(x, board, String(form.get("hole"))));
-              }}
-            >
+            <div className="physical">
               <select
                 name="board"
                 aria-label="BB830"
-                defaultValue={x.mount || x.carrier}
+                value={board.id}
+                onChange={(e) => {
+                  chooseBoard(e.target.value);
+                  if (seated[0])
+                    change(
+                      oledSeat(
+                        x,
+                        boards.find((b) => b.id === e.target.value)!,
+                        seated[0],
+                      ),
+                    );
+                }}
               >
                 {options}
               </select>
               <label>
                 VCC →{" "}
-                <input
+                <LiveInput
                   name="hole"
                   list="oledHoles"
                   required
                   placeholder="i…"
                   pattern="(?:[a-e](?:[1-9]|[1-5][0-9]|60)|[f-j](?:[4-9]|[1-5][0-9]|6[0-3]))"
                   size={7}
-                  defaultValue={seated[0] || ""}
+                  value={seated[0] || ""}
+                  change={(hole) => change(oledSeat(x, board, hole))}
                 />
                 <datalist id="oledHoles">
                   {" "}
@@ -196,7 +221,6 @@ export function PhysicalPlacement({
                     ))}
                 </datalist>
               </label>
-              <button>{ui("Mount on board")}</button>
               {mounted && (
                 <>
                   <small>
@@ -220,47 +244,38 @@ export function PhysicalPlacement({
                   </button>
                 </>
               )}
-            </form>
+            </div>
           )}
           <small>{ui(catalog.sh1106.note!)}</small>
         </>
       )}
       {(x.type === "esp" || x.type === "post") && boards.length > 0 && (
-        <form
-          key={[x.id, x.mount, x.rotation, ...seated].join()}
-          className="physical"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            const board = boards.find((b) => b.id === data.get("board"))!;
-            const hole = catalog.bb830.pins.find(
-              (h) => h.id === data.get("hole"),
-            )!;
-            const rotation =
-              x.type === "esp"
-                ? ((board.rotation || 0) + (hole.id[0] === "b" ? 90 : 270)) %
-                  360
-                : x.rotation;
-            const [u, v] = position({ ...x, rotation }, footprint(x)[0]);
-            const [a, b] = position(board, hole);
-            change({
-              mount: board.id,
-              x: x.x + a - u,
-              y: x.y + b - v,
-              rotation,
-              evidence: "unverified",
-            });
-          }}
-        >
-          <select aria-label="BB830" name="board" defaultValue={x.mount}>
+        <div className="physical">
+          <select
+            aria-label="BB830"
+            name="board"
+            value={board.id}
+            onChange={(e) => {
+              chooseBoard(e.target.value);
+              if (seated[0])
+                seatHeader(
+                  boards.find((b) => b.id === e.target.value)!,
+                  seated[0],
+                );
+            }}
+          >
             {options}
           </select>
           <label>
             {footprint(x)[0].id} →{" "}
             <select
               name="hole"
-              defaultValue={seated[0] || (x.type === "esp" ? "b25" : "a1")}
+              value={seated[0] || ""}
+              onChange={(e) => seatHeader(board, e.target.value)}
             >
+              <option value="" disabled>
+                {ui("Mount on board")}
+              </option>
               {catalog.bb830.pins
                 .filter(
                   (h) =>
@@ -273,7 +288,6 @@ export function PhysicalPlacement({
                 ))}
             </select>
           </label>
-          <button>{ui("Mount on board")}</button>
           {x.mount && (
             <button
               type="button"
@@ -282,7 +296,7 @@ export function PhysicalPlacement({
               {ui("Detach leads")}
             </button>
           )}
-        </form>
+        </div>
       )}
       {x.mount && (
         <EvidenceField
@@ -292,19 +306,16 @@ export function PhysicalPlacement({
         />
       )}
       {tips && !!boards.length && (
-        <form
-          className="physical"
-          key={[x.id, x.mount, ...tips].join()}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = new FormData(e.currentTarget);
-            const pins = physicalPins(x, d.devices);
-            const tip = (i: number) =>
-              String(form.get(String(i + 1))).trim() || position(x, pins[i]);
-            change(setTips(x, [tip(0), tip(1)], String(form.get("board"))));
-          }}
-        >
-          <select name="board" aria-label="BB830" defaultValue={x.mount}>
+        <div className="physical">
+          <select
+            name="board"
+            aria-label="BB830"
+            value={board.id}
+            onChange={(e) => {
+              chooseBoard(e.target.value);
+              if (x.mount) change(setTips(x, tips, e.target.value));
+            }}
+          >
             {options}
           </select>
           <datalist id="holes">
@@ -316,12 +327,23 @@ export function PhysicalPlacement({
             {[1, 2].map((n) => (
               <label key={n}>
                 {x.id}:{n}{" "}
-                <input
+                <LiveInput
                   list="holes"
                   placeholder={ui("Loose end")}
                   name={String(n)}
                   size={9}
-                  defaultValue={
+                  allowed={(v) =>
+                    !v ||
+                    (v !== tips[2 - n] &&
+                      catalog.bb830.pins.some((p) => p.id === v))
+                  }
+                  change={(v) => {
+                    const next: typeof tips = [...tips];
+                    next[n - 1] =
+                      v || position(x, physicalPins(x, d.devices)[n - 1]);
+                    change(setTips(x, next, board.id));
+                  }}
+                  value={
                     typeof tips[n - 1] === "string"
                       ? (tips[n - 1] as string)
                       : ""
@@ -330,7 +352,6 @@ export function PhysicalPlacement({
               </label>
             ))}
           </div>
-          <button>{ui("Set lead holes")}</button>
           {x.mount && (
             <button
               type="button"
@@ -348,7 +369,7 @@ export function PhysicalPlacement({
               {ui("Detach leads")}
             </button>
           )}
-        </form>
+        </div>
       )}
     </>
   );

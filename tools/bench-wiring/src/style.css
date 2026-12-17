@@ -1889,3 +1889,6 @@ main.folded:has(.tools) {
     flex-basis: 55%;
   }
 }
+#inspector input:is(:invalid, [aria-invalid="true"]):focus {
+  outline: 2px solid #d97706;
+}
