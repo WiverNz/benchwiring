@@ -786,3 +786,37 @@ test("Independent axial tips keep terminal identity, bends and floating coordina
   const legacy={id:"R",type:"resistor",mount:"board",x:755,y:522,rotation:270};
   assert.deepEqual(place({...data,devices:[board,legacy]},{...legacy,x:500}).devices[1].leadHoles,["h44","h51"]);
 });
+
+import { oledSeat } from "./src/layout.ts";
+test("OLED occupies row i, jumpers use j, standalone sockets retain terminal identity",()=>{
+ const board={id:"board",type:"bb830",x:0,y:360};
+ const screen={id:"oled",type:"sh1106",x:0,y:0};
+ const oled=oledSeat(screen,board,"i54");
+ assert.deepEqual([oled.x,oled.y,oled.rotation],[744,396,180]);
+ const source={...emptyState(),devices:[board,oled]};
+ const {mounts,net}=analyze(checked(source));
+ for(const [i,p] of catalog.sh1106.pins.entries()){
+  const pin="oled:"+p.id;
+  assert.equal(mounts.get(pin),"board:i"+(54-i));
+  assert.notEqual(net(pin),net("board:j"+(54-i)));
+ }
+ const verified=analyze(checked({...source,devices:[board,{...oled,evidence:"verified"}]}));
+ assert.equal(verified.net("oled:SCL"),verified.net("board:j52"));
+ assert.notEqual(verified.net("oled:SCL"),verified.net("board:j53"));
+ assert.equal(analyze({...source,devices:[board,{...oled,x:745}]}).mounts.size,0);
+ const wire={id:"w",kind:"circuit",from:"oled:VCC",to:"board:j54",fromConnector:"socket",toConnector:"pin",color:"#16a34a",evidence:"verified"};
+ for(const style of [{},{fromConnector:"pin"},{toConnector:"socket"}]){
+  const analysis=analyze(checked({...source,devices:[board,screen],wires:[{...wire,...style}]}));
+  assert.equal(analysis.net("oled:VCC")===analysis.net("board:i54"),!Object.keys(style).length);
+ }
+});
+test("Recorded USB state and movable probe clip survive a native round trip",()=>{
+ const usb={type:"usb",id:"u",x:10,y:30,usbPower:"on"};
+ const probe={type:"probe",id:"P",x:300,y:400,clipPosition:[108,92]};
+ const data=checked(importFile(JSON.parse(JSON.stringify({...emptyState(),devices:[usb,probe]}))));
+ assert.ok(analyze(data).warnings.some(w=>String(w).includes("USB marked ON")));
+ assert.deepEqual(coords(data.devices).get("P:clip"),[408,492]);
+ assert.deepEqual(coords(data.devices).get("P:tip"),[488,424]);
+ assert.equal(analyze({...data,devices:[{...usb,usbPower:"off"}]}).pins.get("u:USB").source,false);
+ assert.throws(()=>checked({...data,devices:[{...usb,clipPosition:[0,1]}]}));
+});

@@ -37,6 +37,8 @@ export type Evidence = (typeof evidenceLevels)[number];
 export type Device = {
   evidence?: Evidence;
   carrier?: string;
+  usbPower?: "on" | "off" | "unknown";
+  clipPosition?: number[];
   connector?: (typeof connectors)[number];
   leadHoles?: [string | number[], string | number[]];
   leadVia?: [number[][], number[][]];
@@ -58,6 +60,8 @@ export type Device = {
 };
 export type Wire = {
   placementConfirmed?: boolean;
+  fromConnector?: "pin" | "socket";
+  toConnector?: "pin" | "socket";
   evidence?: Evidence;
   id: string;
   label?: LocalText;
@@ -217,8 +221,14 @@ export function validate(d: Diagram) {
       (x.rotation === undefined || [0, 90, 180, 270].includes(x.rotation)) &&
         (x.evidence === undefined ||
           (footprint(x).length && evidenceLevels.includes(x.evidence))) &&
+        (x.usbPower === undefined ||
+          (x.type === "usb" &&
+            (x.usbPower === "unknown" || power(x.usbPower)))) &&
+        (x.clipPosition === undefined ||
+          (x.type === "probe" && point(x.clipPosition))) &&
         (x.carrier === undefined ||
           (x.type === "sh1106" &&
+            !x.mount &&
             d.devices.some((b) => b.type === "bb830" && b.id === x.carrier))) &&
         (x.connector === undefined ||
           (x.type === "loose" && connectors.includes(x.connector))) &&
@@ -284,6 +294,9 @@ export function validate(d: Diagram) {
     check(
       id(w.id) &&
         (w.label === undefined || isText(w.label)) &&
+        [w.fromConnector, w.toConnector].every(
+          (v) => v === undefined || v === "pin" || v === "socket",
+        ) &&
         (w.placementConfirmed === undefined ||
           typeof w.placementConfirmed === "boolean") &&
         (w.evidence === undefined || evidenceLevels.includes(w.evidence)) &&
@@ -525,7 +538,12 @@ export function analyze(base: Diagram, s?: Step) {
     if (m.note) warnings.add(x.id + " · " + m.note);
     for (const p of m.pins) {
       const key = endpoint(x, p);
-      pins.set(key, p);
+      pins.set(
+        key,
+        x.type === "usb" && x.usbPower === "off"
+          ? { ...p, source: false, volts: undefined }
+          : p,
+      );
       if (p.group)
         join(
           key,
@@ -570,6 +588,7 @@ export function analyze(base: Diagram, s?: Step) {
     for (const x of d.devices) {
       if (
         !x.mount &&
+        x.type !== "sh1106" &&
         footprint(x).length &&
         d.requiredNets?.some((pair) =>
           pair.some((k) => k.startsWith(x.id + ":")),
@@ -578,7 +597,31 @@ export function analyze(base: Diagram, s?: Step) {
         warnings.add(x.id + " disconnected from breadboard.");
     }
   for (const x of d.devices) if (x.type === "scope") join(x.id + ":GND", "#PE");
-  const wires = visible(d, s).filter((w) => conducts(d, w) && !looseEnd(d, w));
+  const wires = visible(d, s).filter((w) => {
+    let compatible = true;
+    for (const side of ["from", "to"] as const) {
+      const k = w[side],
+        plug = side === "from" ? w.fromConnector : w.toConnector;
+      const type = d.devices.find((x) => x.id === k.split(":")[0])?.type;
+      if (
+        (type === "bb830" && plug === "socket") ||
+        (type === "sh1106" && plug === "pin")
+      ) {
+        warnings.add(
+          k +
+            " · " +
+            (plug === "pin"
+              ? "A bare OLED header needs a female socket."
+              : "A breadboard hole needs a male pin."),
+        );
+        compatible = false;
+      }
+    }
+    return compatible && conducts(d, w) && !looseEnd(d, w);
+  });
+  const usbOn = d.devices.some((x) => x.type === "usb" && x.usbPower === "on");
+  if (usbOn && (s?.power ?? d.power) === "off")
+    warnings.add("USB marked ON while the diagram requires power OFF.");
   const usedHoles = new Set(occupied);
   // Physical occupancy also applies when continuity is unknown.
   for (const w of visible(d, s)) {
@@ -729,7 +772,7 @@ export function analyze(base: Diagram, s?: Step) {
             (x.settings?.dial ? modeForDial(x.settings.dial) : "off"));
       const current = used("10A") || used("mA");
       if (
-        (s?.power ?? d.power) === "on" &&
+        (usbOn || (s?.power ?? d.power) === "on") &&
         ["resistance", "continuity"].includes(mode || "")
       )
         warnings.add("Disconnect power before Ω or continuity tests.");

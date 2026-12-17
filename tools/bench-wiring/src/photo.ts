@@ -103,7 +103,7 @@ export function reviewLayout(base: Diagram) {
           occupy(hole, pin);
         }
       } else if (
-        footprint(x).length &&
+        !x.carrier && footprint(x).length &&
         boards.some((b) => !outside(center(x), box(b)))
       )
         warn(

@@ -9,6 +9,7 @@ import {
 import { catalog } from "./catalog.ts";
 import {
   physicalPins,
+  oledSeat,
   leadTips,
   setTips,
   contacts,
@@ -67,7 +68,9 @@ export function PhysicalPlacement({
   d,
   x,
   change,
+  moveToJ,
 }: {
+  moveToJ?: () => void;
   d: Diagram;
   x: Device;
   change: (p: Partial<Device>) => void;
@@ -78,19 +81,35 @@ export function PhysicalPlacement({
       {b.id} · BB830
     </option>
   ));
-  if (x.type === "sh1106")
+  if (x.type === "usb")
     return (
       <label className="physical">
-        {ui("Visual placement only")}
+        {ui("USB power · manual")}
         <select
-          value={x.carrier || ""}
-          onChange={(e) => change({ carrier: e.target.value || undefined })}
+          aria-label={ui("USB power · manual")}
+          value={x.usbPower || "unknown"}
+          onChange={(e) =>
+            change({ usbPower: e.target.value as Device["usbPower"] })
+          }
         >
-          <option value="">{ui("Independent")}</option>
-          {options}
+          <option value="unknown">{ui("Unknown")}</option>
+          <option value="on">{ui("ON")}</option>
+          <option value="off">{ui("OFF")}</option>
         </select>
-        <small>{ui(catalog.sh1106.note!)}</small>
+        <small>{ui("ILLUSTRATION · NOT LIVE")}</small>
       </label>
+    );
+  if (x.type === "probe")
+    return (
+      <div className="physical">
+        <small>{ui("Drag the ground clip to reposition it.")}</small>
+        <button
+          disabled={!x.clipPosition}
+          onClick={() => change({ clipPosition: undefined })}
+        >
+          {ui("Reset clip position")}
+        </button>
+      </div>
     );
   if (x.type === "loose")
     return (
@@ -119,6 +138,93 @@ export function PhysicalPlacement({
 
   return (
     <>
+      {x.type === "sh1106" && (
+        <>
+          {!x.mount && (
+            <label className="physical">
+              {ui("Visual placement only")}
+              <select
+                value={x.carrier || ""}
+                onChange={(e) =>
+                  change({ carrier: e.target.value || undefined })
+                }
+              >
+                <option value="">{ui("Independent")}</option>
+                {options}
+              </select>
+            </label>
+          )}
+          {!!boards.length && (
+            <form
+              className="physical"
+              key={[x.id, x.mount, ...seated].join()}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = new FormData(e.currentTarget);
+                const board = boards.find((b) => b.id === form.get("board"))!;
+                change(oledSeat(x, board, String(form.get("hole"))));
+              }}
+            >
+              <select
+                name="board"
+                aria-label="BB830"
+                defaultValue={x.mount || x.carrier}
+              >
+                {options}
+              </select>
+              <label>
+                VCC →{" "}
+                <input
+                  name="hole"
+                  list="oledHoles"
+                  required
+                  placeholder="i…"
+                  pattern="(?:[a-e](?:[1-9]|[1-5][0-9]|60)|[f-j](?:[4-9]|[1-5][0-9]|6[0-3]))"
+                  size={7}
+                  defaultValue={seated[0] || ""}
+                />
+                <datalist id="oledHoles">
+                  {" "}
+                  {catalog.bb830.pins
+                    .filter((h) =>
+                      /^[a-e]/.test(h.id)
+                        ? Number(h.id.slice(1)) <= 60
+                        : /^[f-j]/.test(h.id) && Number(h.id.slice(1)) >= 4,
+                    )
+                    .map((h) => (
+                      <option key={h.id}>{h.id}</option>
+                    ))}
+                </datalist>
+              </label>
+              <button>{ui("Mount on board")}</button>
+              {mounted && (
+                <>
+                  <small>
+                    {seated.length === 4 &&
+                      catalog.sh1106.pins
+                        .map((p, i) => p.label + " → " + seated[i])
+                        .join(" · ")}
+                  </small>
+                  {moveToJ && (
+                    <button type="button" onClick={moveToJ}>
+                      {ui("Move OLED wires to row J")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      change({ mount: undefined, evidence: undefined })
+                    }
+                  >
+                    {ui("Detach leads")}
+                  </button>
+                </>
+              )}
+            </form>
+          )}
+          <small>{ui(catalog.sh1106.note!)}</small>
+        </>
+      )}
       {(x.type === "esp" || x.type === "post") && boards.length > 0 && (
         <form
           key={[x.id, x.mount, x.rotation, ...seated].join()}

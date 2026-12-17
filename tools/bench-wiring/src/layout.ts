@@ -22,6 +22,10 @@ export function position(d: Device, p: { x: number; y: number }) {
 // hole assignments use the same coordinates even with a rotated carrier.
 export function physicalPins(x: Device, devices: Device[]) {
   const pins = model(x).pins;
+  if (x.type === "probe" && x.clipPosition) {
+    const [u, v] = x.clipPosition;
+    return pins.map((p) => (p.id === "clip" ? { ...p, x: u, y: v } : p));
+  }
   const holes = x.leadHoles;
   if (!holes) return pins;
   const board = devices.find((b) => b.id === x.mount)!;
@@ -88,13 +92,18 @@ export function footprint(x: Device) {
     ? model(x).pins.slice(0, 1)
     : x.type === "esp"
       ? model(x).pins.slice(0, 30)
-      : x.type === "resistor"
+      : x.type === "resistor" || x.type === "sh1106"
         ? model(x).pins
         : [];
 }
 const key = ([x, y]: number[]) =>
   Math.round(x * 100) + "," + Math.round(y * 100);
 export function contacts(x: Device, b: Device) {
+  if (
+    x.type === "sh1106" &&
+    ((x.rotation || 0) - (b.rotation || 0)) % 180 !== 0
+  )
+    return new Map<string, string>();
   if (x.leadHoles && x.mount === b.id)
     return new Map(
       x.leadHoles.flatMap((h, i) =>
@@ -109,7 +118,8 @@ export function contacts(x: Device, b: Device) {
   const pairs = new Map<string, string>();
   for (const p of footprint(x)) {
     const hole = holes.get(key(position(x, p)));
-    if (!hole) return new Map<string, string>();
+    if (!hole || (x.type === "sh1106" && !/^[a-j]/.test(hole.split(":")[1])))
+      return new Map<string, string>();
     pairs.set(endpoint(x, p), hole);
   }
   return pairs;
@@ -130,7 +140,25 @@ export function covered(
     );
   });
 }
+// Mount only on request. For rows f–j the PCB extends toward the center,
+// leaving row j accessible when the header occupies i.
+export function oledSeat(x: Device, b: Device, hole: string): Device {
+  const part = {
+    ...x,
+    rotation: ((b.rotation || 0) + (/^[f-j]/.test(hole) ? 180 : 0)) % 360,
+    carrier: undefined,
+    mount: b.id,
+    evidence: "unverified" as const,
+  };
+  const [a, c] = position(part, model(part).pins[0]);
+  const [u, v] = position(
+    b,
+    model(b).pins.find((p) => p.id === hole)!,
+  );
+  return { ...part, x: x.x + u - a, y: x.y + v - c };
+}
 export function snap(x: Device, devices: Device[]) {
+  if (x.type === "sh1106" && !x.mount) return x;
   const pins = footprint(x);
   if (!pins.length) return x;
   const [px, py] = position(x, pins[0]);
@@ -240,4 +268,24 @@ export function place(
       )
     : d.wires;
   return { ...d, devices, wires };
+}
+
+// Route the moved end around the PCB in display-local space. The adjacent
+// exposed row lies just beyond the top edge, including on a rotated board.
+export function oledRoute(display: Device, hole: number[], far: number[]) {
+  const [x, y] = localPoint(display, hole);
+  const [u, v] = localPoint(display, far);
+  const { w, h } = model(display);
+  if (v <= 0 || y >= 0) return;
+  const left = u < w / 2;
+  const lane = left ? (x - 88) / 16 : (136 - x) / 16;
+  const margin = 14 + lane * 11;
+  const edge = left ? -margin : w + margin;
+  const pts = [
+    [x, -margin],
+    [edge, -margin],
+    [edge, Math.min(v, h + margin)],
+  ];
+  if (u >= 0 && u <= w && v > h) pts.push([u, h + margin]);
+  return pts.map(([x, y]) => position(display, { x, y }));
 }

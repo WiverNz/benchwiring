@@ -22,6 +22,7 @@ import {
 } from "./model.ts";
 import {
   coords,
+  turn,
   leadPath,
   leadTips,
   setTips,
@@ -137,7 +138,13 @@ export default function Canvas({
       .filter((x) => !boardOnly || x.type === "bb830")
       .flatMap((x) => {
         const { w, h } = model(x);
-        return [position(x, { x: 0, y: 0 }), position(x, { x: w, y: h })];
+        return [
+          position(x, { x: 0, y: 0 }),
+          position(x, { x: w, y: h }),
+          ...(x.clipPosition
+            ? [position(x, { x: x.clipPosition[0], y: x.clipPosition[1] })]
+            : []),
+        ];
       })
       .concat(
         boardOnly
@@ -399,6 +406,29 @@ export default function Canvas({
             return;
           }
           let a = target(e.target as Element);
+          if (
+            !guide &&
+            tool === "select" &&
+            (e.target as Element).closest("[data-usb-power]")
+          ) {
+            const usb = d.devices.find(
+              (x) => x.type === "usb" && x.id === a.id,
+            );
+            if (usb) {
+              pick("device", usb.id);
+              edit(
+                replacePart({
+                  ...usb,
+                  usbPower: usb.usbPower === "on" ? "off" : "on",
+                }),
+              );
+              return;
+            }
+          }
+          if (!guide && a.t === "clip") {
+            pick("device", a.id);
+            onControl(a.id, "clip");
+          }
           if (!guide) {
             const handle = a.t === "from" || a.t === "to";
             const loose =
@@ -497,6 +527,25 @@ export default function Canvas({
               if (wire?.id !== w.id) pick("endpoint", w.id);
               setSnap(destination(w, a.t, e.clientX, e.clientY));
             }
+          } else if (a.t === "clip") {
+            const probe = d.devices.find((x) => x.id === a.id)!;
+            const [u, v] = probe.clipPosition || [152, 58];
+            const [x, y] = turn(
+              dx / view.z,
+              dy / view.z,
+              -(probe.rotation || 0),
+            );
+            const offset = [u + x - 152, v + y - 58];
+            const factor = Math.min(1, 100 / Math.hypot(...offset));
+            draw(
+              replacePart({
+                ...probe,
+                clipPosition: [
+                  Math.round(152 + offset[0] * factor),
+                  Math.round(58 + offset[1] * factor),
+                ],
+              }),
+            );
           } else if (a.t === "device") {
             const x = d.devices.find((x) => x.id === a.id)!;
             draw(
@@ -594,6 +643,9 @@ export default function Canvas({
                   (a) => a.type === "post" && a.x === x.x - 16 && a.y === x.y,
                 );
               const name =
+                (x.type === "usb" && x.usbPower && x.usbPower !== "unknown"
+                  ? ui("USB power · manual")
+                  : "") ||
                 (local(x.label).length <= 32 ? local(x.label) : "") ||
                 (x.type === "resistor"
                   ? x.id +
@@ -643,7 +695,19 @@ export default function Canvas({
                       </g>
                     ) : (
                       <Face
-                        d={x}
+                        d={
+                          x.type === "loose"
+                            ? {
+                                ...x,
+                                connector:
+                                  shown.find((w) => w.from === x.id + ":test")
+                                    ?.fromConnector ??
+                                  shown.find((w) => w.to === x.id + ":test")
+                                    ?.toConnector ??
+                                  x.connector,
+                              }
+                            : x
+                        }
                         contacts={contacts}
                         active={sel ? selectedControl : undefined}
                       />
@@ -824,6 +888,49 @@ export default function Canvas({
                   strokeWidth={hit(w.from) || action?.wire === w.id ? 10 : 7}
                 />
                 <path d={path} stroke={w.color} strokeWidth="5" />
+                {([w.fromConnector, w.toConnector] as const).map((plug, i) => {
+                  if (
+                    !plug ||
+                    scene.devices.some(
+                      (x) =>
+                        x.type === "loose" &&
+                        x.id + ":test" === (i ? w.to : w.from),
+                    )
+                  )
+                    return null;
+                  const [x, y] = pts[i ? pts.length - 1 : 0],
+                    [a, b] = pts[i ? pts.length - 2 : 1];
+                  return (
+                    <g
+                      key={i}
+                      data-plug={plug}
+                      pointerEvents="none"
+                      transform={`translate(${x} ${y}) rotate(${(Math.atan2(b - y, a - x) * 180) / Math.PI}) scale(${Math.min(1, Math.hypot(b - y, a - x) / 52)})`}
+                    >
+                      <path d="M0 0 H10" stroke="#ded7bc" strokeWidth="3" />
+                      <rect
+                        x={plug === "socket" ? 0 : 8}
+                        y="-5"
+                        width={plug === "socket" ? 22 : 14}
+                        height="10"
+                        rx="2"
+                        fill="#202c39"
+                        stroke="#90a3b4"
+                      />
+                      {plug === "socket" && (
+                        <rect
+                          x="1"
+                          y="-3"
+                          width="5"
+                          height="6"
+                          stroke="#ebb64d"
+                          fill="#080a0c"
+                        />
+                      )}
+                      <path d="M18 0 H22" stroke={w.color} strokeWidth="5" />
+                    </g>
+                  );
+                })}
                 {w.placementConfirmed && (
                   <g
                     data-confirmed="true"
@@ -990,6 +1097,40 @@ export default function Canvas({
               strokeDasharray="7 4"
             />
           )}
+          {!guide &&
+            tool === "select" &&
+            !reconnect &&
+            scene.devices
+              .filter((x) => x.type === "probe")
+              .map((probe) => {
+                const [x, y] = points.get(probe.id + ":clip")!;
+                return (
+                  <g
+                    key={probe.id}
+                    data-t="clip"
+                    data-id={probe.id}
+                    transform={`translate(${x} ${y}) rotate(${probe.rotation || 0})`}
+                    style={{ cursor: "grab" }}
+                  >
+                    <title>
+                      {ui("Drag the ground clip to reposition it.")}
+                    </title>
+                    <rect
+                      x="-32"
+                      y="-10"
+                      width="42"
+                      height="20"
+                      fill="transparent"
+                    />
+                    <circle
+                      r={Math.max(9, 10 / view.z)}
+                      fill="transparent"
+                      stroke={selected === probe.id ? "#45ddba" : "none"}
+                      strokeWidth={1.5 / view.z}
+                    />
+                  </g>
+                );
+              })}
           {resistor &&
             [0, 1].map((i) => {
               const pin = resistor.id + ":" + (i + 1);

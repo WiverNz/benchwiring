@@ -76,7 +76,9 @@ export const devices = Object.fromEntries(
       },
       scale: scale({ type }),
       ...(type === "loose" ? { connectors, conductive: false } : {}),
-      ...(type === "sh1106" ? { visualCarrier: "bb830" } : {}),
+      ...(type === "sh1106" ? { visualCarrier: "bb830", headerOrder:["VCC","GND","SCL","SDA"], mountRows:"a-j" } : {}),
+      ...(type==="usb"?{usbPower:["unknown","on","off"]}:{}),
+      ...(type==="probe"?{movableClip:true}:{}),
       ...(type === "resistor" ? { leadHoles: true, floatingLeads: true, leadVia: true } : {}),
       mountPins: footprint({ type }).map((p) => p.id),
       ...(type === "meter" ? { modes } : {}),
@@ -109,6 +111,8 @@ const device = object(
     },
     rotation: { enum: [0, 90, 180, 270] },
     mount: id,
+    usbPower:{enum:["unknown","on","off"], description:"Recorded USB source state only. Unknown when absent. Never live."},
+    clipPosition:{...pair(number),description:"Probe clip contact in unrotated probe-local coordinates. Default [152,58]."},
     carrier: {
       ...id,
       description: "Visual BB830 parent only, no electrical contacts.",
@@ -140,7 +144,13 @@ const device = object(
 device.allOf = [
   {
     if: { required: ["carrier"] },
-    then: { properties: { type: { const: "sh1106" } } },
+    then: { not:{required:["mount"]}, properties: { type: { const: "sh1106" } } },
+  },
+  {
+    if:{required:["usbPower"]}, then:{properties:{type:{const:"usb"}}},
+  },
+  {
+    if:{required:["clipPosition"]}, then:{properties:{type:{const:"probe"}}},
   },
   {
     if: { required: ["evidence"] },
@@ -200,6 +210,8 @@ const wire = object(
     },
     from: pin,
     to: pin,
+    fromConnector:{enum:["pin","socket"],description:"Male pin or female socket on the from end."},
+    toConnector:{enum:["pin","socket"],description:"Male pin or female socket on the to end."},
     color: { ...text, pattern: "^#[0-9a-fA-F]{6}$" },
     kind: { enum: ["lead", "circuit"] },
     via: {

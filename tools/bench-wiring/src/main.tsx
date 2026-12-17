@@ -80,7 +80,7 @@ import {
   type Diagram,
   type Wire,
 } from "./model.ts";
-import { coords, place, footprint, position } from "./layout.ts";
+import { coords, place, footprint, position, oledRoute } from "./layout.ts";
 import { Undo2, Redo2, RotateCw } from "lucide-react";
 import Canvas from "./Canvas";
 import "./style.css";
@@ -656,6 +656,39 @@ function App() {
         44
       : 0;
   }, [guide, folded, wire?.id, device?.id, index, key]);
+  function moveToJ() {
+    if (device?.type !== "sh1106") return;
+    const occupied = new Set([
+      ...analysis.mounts.values(),
+      ...d.wires.flatMap((w) => [w.from, w.to]),
+    ]);
+    const points = coords(d.devices);
+    const updated: Wire[] = [];
+    for (const wire of d.wires) {
+      let next = wire;
+      for (const side of ["from", "to"] as const) {
+        if (!wire[side].startsWith(device.id + ":")) continue;
+        const dest = analysis.mounts.get(wire[side])!.replace(":i", ":j");
+        if (occupied.has(dest))
+          return alert(dest + " · " + ui("Occupied contact"));
+        occupied.add(dest);
+        const far = wire[side === "from" ? "to" : "from"];
+        const via = oledRoute(device, points.get(dest)!, points.get(far)!);
+        next = {
+          ...rewire(next, side, dest),
+          [side + "Connector"]: "pin",
+          via: side === "from" ? via : via?.reverse(),
+        };
+      }
+      updated.push(next);
+    }
+    if (
+      confirm(
+        ui("Move direct OLED ends to J and reset their routes and checks?"),
+      )
+    )
+      edit({ wires: updated });
+  }
   function moveEndpoint(w: Wire, side: Side, { key, point, problem }: Drop) {
     if (problem || key === w.from || key === w.to || (!key && editing)) return;
     const points = coords(d.devices);
@@ -683,11 +716,19 @@ function App() {
         loose.id = previous.id;
         loose.connector = previous.connector;
       }
+      loose.connector =
+        (side === "from" ? w.fromConnector : w.toConnector) ||
+        previous?.connector ||
+        (w.kind === "lead" ? "unknown" : "pin");
       devices = [...devices, { ...(disposable ? previous : {}), ...loose }];
       key = loose.id + ":test";
     }
     const changed = {
       ...rewire(w, side, key),
+      ...(previous &&
+        (previous.connector === "pin" || previous.connector === "socket") && {
+          [side + "Connector"]: previous.connector,
+        }),
       via: movedRoute(w, side, point, points),
     };
     const updated = d.wires.map((a) => (a.id === w.id ? changed : a));
@@ -725,6 +766,15 @@ function App() {
   }
   function connect(to: string, free?: Device) {
     const w: Wire = {
+      ...(kind === "circuit" &&
+        [target, to].every(
+          (k) =>
+            !d.devices.some(
+              (x) =>
+                x.id === k.split(":")[0] &&
+                ["usb", "probe", "meter", "scope"].includes(x.type),
+            ),
+        ) && { fromConnector: "pin", toConnector: "pin" }),
       id: uid(),
       from: target,
       to,
@@ -753,7 +803,7 @@ function App() {
       rotation,
       id: nextId("end"),
       type: "loose",
-      connector: "socket",
+      connector: kind === "lead" ? "unknown" : "pin",
       x: Math.round(x - u),
       y: Math.round(y - v),
     };
@@ -809,7 +859,25 @@ function App() {
         });
     }
     edit(
-      { devices: d.devices.map((x) => (x === a ? { ...x, ...props } : x)) },
+      {
+        devices: d.devices.map((x) => (x === a ? { ...x, ...props } : x)),
+        ...(a.type === "loose" &&
+          props.connector && {
+            wires: d.wires.map((w) => {
+              const tip = a.id + ":test";
+              if (w.from !== tip && w.to !== tip) return w;
+              const plug =
+                props.connector === "pin" || props.connector === "socket"
+                  ? props.connector
+                  : undefined;
+              return {
+                ...w,
+                [w.from === tip ? "fromConnector" : "toConnector"]: plug,
+                placementConfirmed: undefined,
+              };
+            }),
+          }),
+      },
       changes,
     );
   }
@@ -1035,6 +1103,8 @@ function App() {
       if (tool === "endpoint") return ui("Drag a wire end to a contact");
       if (tool !== "select")
         return ui("Click to place {0}", ui(catalog[tool].name));
+      if (device?.type === "probe" && !help)
+        return ui("Drag the ground clip to reposition it.");
       if (device?.type === "resistor")
         return ui(
           "Drag numbered tips to holes or empty space. Drag teal dots to bend leads. Double-click a bend to remove it.",
@@ -2189,6 +2259,17 @@ function App() {
                     </div>
                   )}
                   <PhysicalPlacement
+                    moveToJ={
+                      device.type === "sh1106" &&
+                      analysis.mounts.get(device.id + ":VCC")?.includes(":i") &&
+                      d.wires.some((w) =>
+                        [w.from, w.to].some((k) =>
+                          k.startsWith(device.id + ":"),
+                        ),
+                      )
+                        ? moveToJ
+                        : undefined
+                    }
                     d={d}
                     x={device}
                     change={(p) => changeDevice(device, p)}
@@ -2255,6 +2336,68 @@ function App() {
               {wire && (
                 <div className="wireEdit">
                   {wire.label && <strong>{local(wire.label)}</strong>}
+                  {wire.kind === "circuit" &&
+                    ![wire.from, wire.to].some((k) =>
+                      d.devices.some(
+                        (x) =>
+                          x.id === k.split(":")[0] &&
+                          ["usb", "probe", "scope", "meter"].includes(x.type),
+                      ),
+                    ) &&
+                    (["from", "to"] as const).map((side) => {
+                      const field =
+                        side === "from" ? "fromConnector" : "toConnector";
+                      const loose = d.devices.find(
+                        (x) =>
+                          x.type === "loose" && x.id + ":test" === wire[side],
+                      );
+                      return (
+                        <label key={side}>
+                          {ui(side === "from" ? "From" : "To")} ·{" "}
+                          {label(wire[side])}
+                          <select
+                            data-connector={side}
+                            value={
+                              wire[field] ||
+                              (loose?.connector === "pin" ||
+                              loose?.connector === "socket"
+                                ? loose.connector
+                                : "")
+                            }
+                            onChange={(e) => {
+                              const plug = (e.target.value ||
+                                undefined) as Wire["fromConnector"];
+                              edit({
+                                wires: d.wires.map((a) =>
+                                  a === wire
+                                    ? {
+                                        ...a,
+                                        [field]: plug,
+                                        placementConfirmed: undefined,
+                                        evidence: "unverified",
+                                      }
+                                    : a,
+                                ),
+                                ...(loose &&
+                                  !editing && {
+                                    devices: d.devices.map((x) =>
+                                      x === loose
+                                        ? { ...x, connector: plug || "unknown" }
+                                        : x,
+                                    ),
+                                  }),
+                              });
+                            }}
+                          >
+                            <option value="">{ui("Unknown")}</option>
+                            <option value="pin">{ui("Dupont pin")}</option>
+                            <option value="socket">
+                              {ui("Dupont socket")}
+                            </option>
+                          </select>
+                        </label>
+                      );
+                    })}
                   <div className="line">
                     <strong>{wire.id}</strong>
                     <label>

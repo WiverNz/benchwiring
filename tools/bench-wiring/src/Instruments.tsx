@@ -643,28 +643,35 @@ function Meter({
     </>
   );
 }
-function Probe({ ratio }: { ratio: string }) {
+function Probe({
+  ratio,
+  clip = [152, 58],
+}: {
+  ratio: string;
+  clip?: number[];
+}) {
+  const [x, y] = clip;
   return (
     <>
       <path
-        d="M4 24H181M112 24Q112 58 147 58"
+        d={`M4 24H181M112 24Q112 ${y} ${x - 26} ${y}`}
         stroke="#97adbb"
         strokeWidth="5"
         fill="none"
       />
-      <path
-        d="M8 16h18v16H8ZM140 21h34l14 3-14 3h-34ZM132 52H154L159 55L145 58L159 61L154 64H132Z"
-        fill="#bac5cc"
-      />
-      <rect
-        x="121"
-        y="51"
-        width="18"
-        height="14"
-        rx="3"
-        fill="#374a5a"
-        stroke="#899eae"
-      />
+      <path d="M8 16h18v16H8ZM140 21h34l14 3-14 3h-34Z" fill="#bac5cc" />
+      <g transform={`translate(${x - 152} ${y - 58})`}>
+        <path d="M132 52H154L159 55L145 58L159 61L154 64H132Z" fill="#bac5cc" />
+        <rect
+          x="121"
+          y="51"
+          width="18"
+          height="14"
+          rx="3"
+          fill="#374a5a"
+          stroke="#899eae"
+        />
+      </g>
       <path d="M34 12H145L166 24 145 36H34Z" fill="#455564" />
       <rect x="140" y="6" width="6" height="37" rx="2" fill="#a5b4bc" />
       <rect x="53" y="15" width="68" height="17" fill="#192534" rx="3" />
@@ -678,7 +685,7 @@ function Probe({ ratio }: { ratio: string }) {
         rx="2"
         fill="#f5bc40"
       />
-      {txt(110, 62, ui("clip"), 9, "#8dacc2")}
+      {txt(x - 42, y + 4, ui("clip"), 9, "#8dacc2")}
     </>
   );
 }
@@ -774,6 +781,9 @@ export function Instrument({
     id = useId(),
     paint = `url(#${id})`;
   const current = control(d.type, active || "");
+  const moveClip = d.clipPosition
+    ? `translate(${d.clipPosition[0] - 152} ${d.clipPosition[1] - 58})`
+    : undefined;
   return (
     <g fontFamily="Arial,sans-serif">
       <defs>
@@ -798,13 +808,14 @@ export function Instrument({
           paint={paint}
         />
       ) : (
-        <Probe ratio={s.ratio || (d.ratio || 10) + "X"} />
+        <Probe clip={d.clipPosition} ratio={s.ratio || (d.ratio || 10) + "X"} />
       )}
       {Object.entries(panel.controls).map(([key, t]) =>
         /^scale\d$/.test(key) ? null : (
           <rect
             key={key}
             data-control={key}
+            transform={key === "clip" ? moveClip : undefined}
             data-device={d.id}
             x={t.x - t.w / 2}
             y={t.y - t.h / 2}
@@ -825,6 +836,7 @@ export function Instrument({
           <rect
             key={i}
             data-focus={active}
+            transform={active === "clip" ? moveClip : undefined}
             pointerEvents="none"
             x={current.x - current.w / 2 - 4}
             y={current.y - current.h / 2 - 4}
@@ -890,7 +902,12 @@ export function Lens({
           if (key) choose?.(key);
         }}
       >
-        <Instrument d={d} s={s} output={output} active={active} />
+        <Instrument
+          d={d.clipPosition ? { ...d, clipPosition: undefined } : d}
+          s={s}
+          output={output}
+          active={active}
+        />
       </svg>
     </div>
   );

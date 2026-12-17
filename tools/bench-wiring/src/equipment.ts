@@ -121,7 +121,7 @@ export const equipment: Record<string, ReturnType<typeof item>> = {
     "display",
     "partial",
     "Check PCB and pull-ups",
-    "Reported VCC-first variant. Visual carrier only. Confirm each header and address.",
+    "Reported VCC-first variant. Optional four-hole BB830 mount or visual carrier. Verify PCB order and pitch.",
   ),
   xvf3800: item(
     "Seeed Studio",

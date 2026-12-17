@@ -7,6 +7,8 @@ export const deviceKeys = [
   "rotation",
   "mount",
   "carrier",
+  "clipPosition",
+  "usbPower",
   "evidence",
   "connector",
   "leadHoles",
@@ -18,6 +20,8 @@ export const deviceKeys = [
 ] as const;
 export const wireKeys = [
   "from",
+  "fromConnector",
+  "toConnector",
   "to",
   "color",
   "via",
@@ -77,7 +81,10 @@ export function forStep(base: Diagram, s?: Step): Diagram {
       const original = base.wires[i];
       if (
         w.placementConfirmed &&
-        (original.from !== w.from || original.to !== w.to) &&
+        (original.from !== w.from ||
+          original.to !== w.to ||
+          original.fromConnector !== w.fromConnector ||
+          original.toConnector !== w.toConnector) &&
         !layout?.wires?.find((c) => c.id === w.id)?.placementConfirmed
       )
         return { ...w, placementConfirmed: undefined };

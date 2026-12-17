@@ -301,9 +301,49 @@ export function Face({
         <>
           {box("#374456")}
           <rect x="116" y="9" width="29" height="26" fill="url(#metal)" />
-          <text x="12" y="28">
+          <text x="10" y="17" fontSize="13">
             USB · 5 V
           </text>
+          <g
+            data-usb-power={d.usbPower || "unknown"}
+            style={{ cursor: "pointer" }}
+          >
+            <title>{ui("USB power · manual")}</title>
+            <rect
+              x="5"
+              y="21"
+              width="103"
+              height="21"
+              rx="6"
+              fill={
+                d.usbPower === "on"
+                  ? "#047b59"
+                  : d.usbPower === "off"
+                    ? "#192433"
+                    : "#814413"
+              }
+            />
+            <circle
+              cx={d.usbPower === "on" ? 97 : 16}
+              cy="31"
+              r="7"
+              fill={d.usbPower === "on" ? "#65ffbd" : "#eee"}
+            />
+            <text
+              x="56"
+              y="36"
+              textAnchor="middle"
+              fill="white"
+              fontWeight="bold"
+              fontSize="14"
+            >
+              {d.usbPower === "on"
+                ? ui("ON")
+                : d.usbPower === "off"
+                  ? ui("OFF")
+                  : "?"}
+            </text>
+          </g>
         </>
       );
     case "post":
