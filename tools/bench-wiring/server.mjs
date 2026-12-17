@@ -173,7 +173,7 @@ http
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy":
-          "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+          "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
       });
       res.end(mime === "application/json" ? JSON.stringify(value) : value);
     };

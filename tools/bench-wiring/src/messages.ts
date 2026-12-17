@@ -1,5 +1,17 @@
 // English keys followed by Russian, German and Spanish. Physical panel markings stay verbatim.
 export const messages:Record<string,[string,string,string]>={
+  "Background":["Фон","Hintergrund","Fondo"],
+  "Dark":["Тёмный","Dunkel","Oscuro"],
+  "Light":["Светлый","Hell","Claro"],
+  "Transparent":["Прозрачный","Transparent","Transparente"],
+  "Copy diagram as image":["Копировать схему как изображение","Schaltbild als Bild kopieren","Copiar diagrama como imagen"],
+  "AI review":["Для анализа ИИ","KI-Analyse","Revisión con IA"],
+  "Image copied":["Изображение скопировано","Bild kopiert","Imagen copiada"],
+  "Image shows this step. JSON includes all steps.":["На изображении выбранный шаг. В JSON все шаги.","Das Bild zeigt diesen Schritt. JSON enthält alle Schritte.","La imagen muestra este paso. El JSON contiene todos los pasos."],
+  "Photos and placement confirmations do not verify electrical continuity.":["Фото и подтверждение монтажа не заменяют проверку электрической цепи.","Fotos und bestätigte Platzierungen sind kein Durchgangsnachweis.","Las fotos y la confirmación del montaje no garantizan la continuidad eléctrica."],
+  "Could not copy. Download PNG instead.":["Не удалось скопировать. Скачайте PNG.","Kopieren fehlgeschlagen. Bitte PNG herunterladen.","No se pudo copiar. Descarga el PNG."],
+  "Export failed. Try a smaller scale or SVG.":["Не удалось экспортировать. Уменьшите масштаб или выберите SVG.","Export fehlgeschlagen. Kleineren Maßstab oder SVG wählen.","Error al exportar. Reduce la escala o elige SVG."],
+  "Image too large. Reduce scale or use SVG.":["Изображение слишком большое. Уменьшите масштаб или выберите SVG.","Bild zu groß. Maßstab reduzieren oder SVG wählen.","Imagen demasiado grande. Reduce la escala o usa SVG."],
   "Move OLED wires to row J":["Перенести провода OLED в ряд J","OLED-Kabel in Reihe J einsetzen","Mover cables OLED a la fila J"],
   "Move direct OLED ends to J and reset their routes and checks?":["Перенести подключённые к OLED концы в ряд J тех же столбцов? Изгибы и подтверждения этих проводов будут сброшены.","Direkte OLED-Anschlüsse in Reihe J derselben Spalten versetzen und Verläufe und Bestätigungen zurücksetzen?","¿Mover los extremos directos del OLED a la fila J en las mismas columnas y restablecer trazados y confirmaciones?"],
   "USB power · manual":["Питание USB · вручную","USB-Strom · manuell","Alimentación USB · manual"],

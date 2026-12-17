@@ -1,3 +1,4 @@
+import { ExportDialog } from "./Export";
 import { LiveInput } from "./LiveInput";
 import { movedRoute, type Drop, type Side } from "./wireMove";
 import { reviewLayout } from "./photo.ts";
@@ -139,6 +140,7 @@ function App() {
   );
   const [expires, expire] = useState("");
   const [previews, setPreviews] = useState<Preview[]>([]);
+  const [exporting, setExporting] = useState(false);
   const manager = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     let live = true;
@@ -1314,17 +1316,8 @@ function App() {
         <button
           title={ui("Export")}
           aria-label={ui("Export")}
-          onClick={() => {
-            const missing = translationError(base, fresh.current);
-            if (missing) return alert(missing);
-            const a = document.createElement("a");
-            a.download = (id || "diagram") + ".json";
-            a.href = URL.createObjectURL(
-              new Blob([JSON.stringify(base, null, 2)]),
-            );
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-          }}
+          aria-haspopup="dialog"
+          onClick={() => setExporting(true)}
         >
           <Download />
           {ui("Export")}
@@ -1357,6 +1350,22 @@ function App() {
           {folded ? <PanelRightOpen /> : <PanelRightClose />}
         </button>
       </header>
+      {exporting && (
+        <ExportDialog
+          base={base}
+          step={active}
+          actionIndex={
+            editing
+              ? Math.max(0, (editing.actions?.length || 1) - 1)
+              : actionIndex
+          }
+          revision={rev}
+          dirty={dirty}
+          name={id || "diagram"}
+          missing={translationError(base, fresh.current)}
+          close={() => setExporting(false)}
+        />
+      )}
       <dialog
         ref={promote}
         className="previews promotion"

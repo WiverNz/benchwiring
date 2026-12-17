@@ -40,6 +40,7 @@ type Props = {
   tool: string;
   color: string;
   fitId: number;
+  snapshot?: boolean;
   add: (type: string, point: number[]) => void;
   floating?: (point: number[]) => void;
   d: Diagram;
@@ -72,6 +73,7 @@ export default function Canvas({
   tool,
   color,
   fitId,
+  snapshot,
   add,
   floating,
   d,
@@ -190,6 +192,8 @@ export default function Canvas({
     });
   }
   useLayoutEffect(() => {
+    // Export measures text at unit scale. Fitting the hidden SVG changes font metrics.
+    if (snapshot) return;
     const el = svg.current!,
       observer = new ResizeObserver(() => {
         if (!manual.current) fit();
@@ -213,7 +217,7 @@ export default function Canvas({
       observer.disconnect();
       el.removeEventListener("wheel", wheel);
     };
-  }, []);
+  }, [snapshot]);
   function world(x: number, y: number) {
     const r = svg.current!.getBoundingClientRect();
     return [(x - r.left - view.x) / view.z, (y - r.top - view.y) / view.z];
@@ -1099,6 +1103,7 @@ export default function Canvas({
           )}
           {!guide &&
             tool === "select" &&
+            !snapshot &&
             !reconnect &&
             scene.devices
               .filter((x) => x.type === "probe")

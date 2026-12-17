@@ -19,9 +19,15 @@ Open [Current bench state](http://localhost:8765/diagrams/current-bench-state) f
 - Edit the state directly and choose **Save**, or open a walkthrough or preview, select the step that matches the final layout, choose **Set as current state**, review the power and optional leads and confirm **Replace current state**. This replaces the entire state. Check for unrelated equipment you need to keep. Shared wiring in a walkthrough copies only circuit wires.
 - Before replacing an existing state the server keeps one rolling backup in `tools/bench-wiring/diagrams/.current-bench-state.previous.json`. Import it, review and promote it to restore.
 - The source stays unchanged. Steps, actions and expected results are omitted. A promoted preview can expire normally after seven days without affecting the state.
-- To share the state, open it and choose **Export**. Give the downloaded JSON and [authoring guide](docs/JSON_AUTHORING_GUIDE.md) to ChatGPT, Claude or Codex. **Import** opens a separate copy. **Save as** creates a regular permanent diagram.
+- To share the state, open it and choose **Export → JSON**. Give the downloaded JSON and [authoring guide](docs/JSON_AUTHORING_GUIDE.md) to ChatGPT, Claude or Codex. **Import** opens a separate copy. **Save as** creates a regular permanent diagram.
 
 Before writing wiring or measurement instructions, read [the current bench state](http://localhost:8765/api/state/current) or its local copy at `tools/bench-wiring/diagrams/current-bench-state.json`. Use the recorded layout as the default starting point. An empty state means the wiring is unknown. Author the procedure separately. Once the user confirms the final wiring, you may update the permanent state with a complete step-free PUT to `/api/state/current` using the GET ETag in `If-Match`. Preserve unrelated wiring, review conflicts and never infer verification from a completed guide.
+
+## Exporting a diagram
+
+**Export** opens a preview of the entire layout independent of zoom, panning and selection. In a walkthrough the image shows the selected step and its leads. Outside a step it includes all wires. Choose a dark, white or transparent background and download standalone **SVG**, **PNG** (1×, 2× or 3×), or copy the PNG to the clipboard. Clipboard access requires browser permission on localhost or HTTPS. For images above 64 megapixels or 32,767 pixels per side, reduce the scale or use SVG.
+
+**AI review** downloads a ZIP with `diagram.png`, the complete editable `diagram.json` including unsaved edits, and `metadata.json` with the source revision, unsaved flag, title, verification text, step and export timestamp. Review the full contents before sharing. Neither visual evidence nor personal confirmation establishes electrical continuity. Exporting never saves a diagram.
 
 ## Reconstructing a photographed bench
 

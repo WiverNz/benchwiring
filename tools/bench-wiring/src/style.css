@@ -1892,3 +1892,58 @@ main.folded:has(.tools) {
 #inspector input:is(:invalid, [aria-invalid="true"]):focus {
   outline: 2px solid #d97706;
 }
+.exportDialog .exportScene {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  font: 14px "Segoe UI", Arial, sans-serif;
+}
+.exportDialog img {
+  display:block;
+  width:100%;
+  height:clamp(100px,25vh,220px);
+  object-fit:contain;
+  margin:10px 0;
+  border-radius:6px;
+  border:1px solid #d6dee6;
+}
+.exportDialog small {
+  display:block;
+  line-height:1.45;
+  color:#526478;
+}
+.exportDialog label {
+  display:grid;
+}
+.exportActions {
+  display:grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap:6px;
+  margin:12px 0;
+}
+.exportActions button {
+  white-space:normal;
+  min-height:34px;
+}
+.exportActions button:nth-child(n+4) {
+  grid-column:1/-1;
+}
+.exportDialog [role=status]:not(:empty) {
+  margin-top:10px;
+  font-weight:600;
+}
+@media (max-height: 700px) {
+  .exportDialog {
+    max-height: 95dvh;
+    padding: 12px 16px;
+  }
+  .exportDialog img {
+    height: 19dvh;
+    margin: 6px 0;
+  }
+  .exportDialog label {
+    margin: 5px 0;
+  }
+}
