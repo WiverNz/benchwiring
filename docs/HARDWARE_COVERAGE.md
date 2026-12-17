@@ -36,7 +36,7 @@ All sizes are illustrative canvas units. Reference means documented contact orde
 | TEST-01 | [Pico Technology PicoScope 2205A](https://www.picotech.com/oscilloscope/2000/picoscope-2205a) | 1 | `pico` | functional | schematic | Functional labels | Yes | Backup. Two inputs and AWG. Treat shells as common PC ground. No MSO, instrument controls or live capture. |
 | TEST-02 | [PeakTech P 4390](https://media.pt-cdn.de/production/public/media/2d/35/cc/1631104109/PeakTech_4390_09-2021_DE-EN.pdf) | 1 | `meter` | physical | reference | Documented layout | Yes | Use COM and the mode-specific socket. No powered resistance tests. |
 | TEST-03 | AUTOUTLET P6100 / minigrabber | 1 kit | `probe` | partial | schematic | Partial, check unit | Yes | Generic tip, BNC and clip. Check markings, rating and ratio. Kit count and RIGOL probe model unknown. |
-| PROTO-02 | SparkFun 10969 assortment | 1 kit of 500 | `resistor` | functional | schematic / BB830 | Functional labels | Yes | Check resistance. Fixed or separately anchored leads, no mechanical reach check. |
+| PROTO-02 | SparkFun COM-10969 assortment | 1 kit of 500 | `resistor` | functional | schematic / BB830 | Functional labels | Yes | Check resistance. Independent axial leads. Reach warning is illustrative. |
 | WIRE-01 | SparkFun 12794 M/F | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Check gender and continuity. |
 | WIRE-02 | SparkFun 12795 M/M | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Check gender and continuity. |
 | WIRE-03 | SparkFun 12796 F/F | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Check gender and continuity. |

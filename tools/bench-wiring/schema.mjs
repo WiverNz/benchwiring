@@ -77,7 +77,7 @@ export const devices = Object.fromEntries(
       scale: scale({ type }),
       ...(type === "loose" ? { connectors, conductive: false } : {}),
       ...(type === "sh1106" ? { visualCarrier: "bb830" } : {}),
-      ...(type === "resistor" ? { leadHoles: true } : {}),
+      ...(type === "resistor" ? { leadHoles: true, floatingLeads: true, leadVia: true } : {}),
       mountPins: footprint({ type }).map((p) => p.id),
       ...(type === "meter" ? { modes } : {}),
     },
@@ -120,10 +120,12 @@ const device = object(
     },
     evidence,
     leadHoles: {
-      ...pair({ enum: catalog.bb830.pins.map((p) => p.id) }),
-      uniqueItems: true,
-      description:
-        "Exact BB830 hole IDs for leads 1 and 2, independent of body coordinates.",
+      ...pair({anyOf:[{enum:catalog.bb830.pins.map(p=>p.id)},pair(number)]}),
+      description: "Resistor tips 1 and 2. Distinct BB830 hole IDs on mount, or floating [x,y] canvas positions. Set mount only when at least one tip is inserted.",
+    },
+    leadVia: {
+      ...pair(array(pair(number))),
+      description: "Resistor bends per terminal, from body to tip, absolute canvas [x,y] coordinates.",
     },
     splitRails: bool,
     ratio: { enum: [1, 10] },
@@ -150,7 +152,16 @@ device.allOf = [
   },
   {
     if: { required: ["leadHoles"] },
-    then: { required: ["mount"], properties: { type: { const: "resistor" } } },
+    then: {
+      properties: { type: { const: "resistor" } },
+      if: {properties:{leadHoles:{contains:{type:"string"}}}},
+      then: {required:["mount"],properties:{leadHoles:{uniqueItems:true}}},
+      else: {not:{required:["mount"]}}
+    },
+  },
+  {
+    if:{required:["leadVia"]},
+    then:{properties:{type:{const:"resistor"}}},
   },
   {
     if: { properties: { type: { const: "unknown" } } },

@@ -1,4 +1,11 @@
-import { contacts, coords, footprint, position, center } from "./layout.ts";
+import {
+  leadPath,
+  contacts,
+  coords,
+  footprint,
+  position,
+  center,
+} from "./layout.ts";
 import { model, visible, type Device, type Diagram } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
 
@@ -59,6 +66,24 @@ export function reviewLayout(base: Diagram) {
       else holes.set(hole, owner);
     }
     for (const x of d.devices) {
+      if (
+        x.type === "resistor" &&
+        [0, 1].some((i) => {
+          const path = leadPath(x, i, points.get(x.id + ":" + (i + 1))!);
+          return (
+            6 +
+              path
+                .slice(1)
+                .reduce((sum, p, j) => sum + distance(path[j], p), 0) >
+            160
+          );
+        })
+      )
+        warn(
+          "lead-reach",
+          x.id,
+          "Long resistor lead. Check actual reach including bends.",
+        );
       if (x.mount) {
         const links = contacts(x, byId.get(x.mount)!);
         if (!links.size)
@@ -77,17 +102,6 @@ export function reviewLayout(base: Diagram) {
           inserted.add(pin);
           occupy(hole, pin);
         }
-        if (
-          x.leadHoles &&
-          [...links.values()].some(
-            (h) => distance(points.get(h)!, center(x)) > 160,
-          )
-        )
-          warn(
-            "lead-reach",
-            x.id,
-            "A lead hole is over ten pitches from the body center.",
-          );
       } else if (
         footprint(x).length &&
         boards.some((b) => !outside(center(x), box(b)))

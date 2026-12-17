@@ -10,6 +10,7 @@ export const deviceKeys = [
   "evidence",
   "connector",
   "leadHoles",
+  "leadVia",
   "splitRails",
   "ratio",
   "ohms",

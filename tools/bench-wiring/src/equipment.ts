@@ -197,11 +197,11 @@ export const equipment: Record<string, ReturnType<typeof item>> = {
   ),
   resistor: item(
     "SparkFun",
-    "10969 assortment",
+    "COM-10969 assortment",
     "prototyping",
     "functional",
     "Passive, ¼ W",
-    "Check resistance. Fixed or separately anchored leads, no mechanical reach check.",
+    "Check resistance. Independent axial leads. Reach warning is illustrative.",
   ),
   jumper: item(
     "SparkFun / generic",

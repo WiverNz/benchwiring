@@ -1,3 +1,4 @@
+import { catalog } from "./catalog.ts";
 import { covered } from "./layout.ts";
 import type { Diagram, Wire, analyze } from "./model.ts";
 
@@ -88,4 +89,51 @@ export function movedRoute(
     via.pop();
   }
   return via.length ? (side === "from" ? via.reverse() : via) : undefined;
+}
+
+// A resistor can share the space above other holes. Only its tips occupy them.
+export function leadDrop(
+  point: number[],
+  points: Points,
+  d: Diagram,
+  wires: Wire[],
+  pin: string,
+  { mounts, pins }: Pick<ReturnType<typeof analyze>, "mounts" | "pins">,
+): Drop {
+  const boards = d.devices.filter((b) => b.type === "bb830");
+  let key: string | undefined,
+    best = 9;
+  for (const b of boards)
+    for (const h of catalog.bb830.pins) {
+      const k = b.id + ":" + h.id,
+        dist = distance(point, points.get(k)!);
+      if (dist < best) {
+        key = k;
+        best = dist;
+      }
+    }
+  if (!key) return { point };
+  const result = { key, point: points.get(key)! };
+  if (mounts.get(pin) === key) return result;
+  const board = boards.find((b) => key!.startsWith(b.id + ":"))!;
+  const [id, n] = pin.split(":");
+  const other = mounts.get(id + ":" + (n === "1" ? 2 : 1));
+  if (other && !other.startsWith(board.id + ":"))
+    return { ...result, problem: "Both leads must use the same board" };
+  if (
+    [...mounts.values()].includes(key) ||
+    wires.some((w) => w.from === key || w.to === key)
+  )
+    return { ...result, problem: "Occupied contact" };
+  if (
+    covered(
+      board,
+      pins.get(key)!,
+      d.devices
+        .filter((x) => x.mount === board.id || x.carrier === board.id)
+        .map((x) => ({ ...x, mount: board.id })),
+    )
+  )
+    return { ...result, problem: "Covered hole" };
+  return result;
 }

@@ -25,13 +25,56 @@ export function physicalPins(x: Device, devices: Device[]) {
   const holes = x.leadHoles;
   if (!holes) return pins;
   const board = devices.find((b) => b.id === x.mount)!;
-  const [cx, cy] = center(x);
   return pins.map((p, i) => {
-    const hole = model(board).pins.find((h) => h.id === holes[i])!;
-    const [a, b] = position(board, hole);
-    const [dx, dy] = turn(a - cx, b - cy, -(x.rotation || 0));
-    return { ...p, x: dx + model(x).w / 2, y: dy + model(x).h / 2 };
+    const tip = holes[i];
+    const pos =
+      typeof tip === "string"
+        ? position(
+            board,
+            model(board).pins.find((h) => h.id === tip)!,
+          )
+        : tip;
+    const [xLocal, yLocal] = localPoint(x, pos);
+    return { ...p, x: xLocal, y: yLocal };
   });
+}
+export function localPoint(x: Device, [a, b]: number[]) {
+  const [cx, cy] = center(x);
+  const [dx, dy] = turn(a - cx, b - cy, -(x.rotation || 0));
+  return [dx + model(x).w / 2, dy + model(x).h / 2];
+}
+// Axial exit stubs rotate with the body. Hand-shaped bends stay in board space.
+export function leadPath(x: Device, i: number, tip: number[]) {
+  return [
+    position(x, { x: 21, y: i ? 86 : 34 }),
+    ...(x.leadVia?.[i] || []),
+    tip,
+  ];
+}
+export function leadTips(
+  x: Device,
+  devices: Device[],
+): NonNullable<Device["leadHoles"]> {
+  if (x.leadHoles) return [...x.leadHoles];
+  const board = devices.find((b) => b.id === x.mount);
+  const links = board && contacts(x, board);
+  const tip = (i: number) =>
+    links?.get(x.id + ":" + (i + 1))?.split(":")[1] ??
+    position(x, model(x).pins[i]);
+  return [tip(0), tip(1)];
+}
+export function setTips(
+  x: Device,
+  tips: NonNullable<Device["leadHoles"]>,
+  board?: string,
+): Device {
+  const inserted = tips.some((h) => typeof h === "string");
+  return {
+    ...x,
+    leadHoles: tips,
+    mount: inserted ? board : undefined,
+    evidence: inserted ? "unverified" : undefined,
+  };
 }
 export function coords(devices: Device[]) {
   const points = new Map<string, number[]>();
@@ -54,7 +97,11 @@ const key = ([x, y]: number[]) =>
 export function contacts(x: Device, b: Device) {
   if (x.leadHoles && x.mount === b.id)
     return new Map(
-      x.leadHoles.map((h, i) => [x.id + ":" + (i + 1), b.id + ":" + h]),
+      x.leadHoles.flatMap((h, i) =>
+        typeof h === "string"
+          ? [[x.id + ":" + (i + 1), b.id + ":" + h] as const]
+          : [],
+      ),
     );
   const holes = new Map(
     model(b).pins.map((p) => [key(position(b, p)), endpoint(b, p)]),
@@ -74,7 +121,7 @@ export function covered(
 ) {
   const [x, y] = position(board, p);
   return covers.some((a) => {
-    if (a.mount !== board.id) return false;
+    if (a.mount !== board.id || a.type === "resistor") return false;
     const [cx, cy] = center(a);
     const [u, v] = turn(x - cx, y - cy, -(a.rotation || 0));
     return (
@@ -128,15 +175,15 @@ export function place(
   }
   const devices = d.devices.map((x): Device => {
     if (x.id === old.id) {
-      if (x.leadHoles)
-        return independent
-          ? {
-              ...next,
-              mount: undefined,
-              leadHoles: undefined,
-              evidence: undefined,
-            }
-          : next;
+      if (x.type === "resistor") {
+        if (x.mount && !x.leadHoles) {
+          const tips = leadTips(x, d.devices);
+          if (tips.some((t) => typeof t === "string"))
+            return { ...next, leadHoles: tips };
+          return setTips(next, tips);
+        }
+        return next;
+      }
       if (exact) {
         if (!x.mount) return next;
         const b = d.devices.find((b) => b.id === x.mount)!;
@@ -153,6 +200,10 @@ export function place(
       return moved;
     }
     if (!board || (x.mount !== old.id && x.carrier !== old.id)) return x;
+    if (independent && x.type === "resistor") {
+      const [a, b] = physicalPins(x, d.devices);
+      return setTips(x, [position(x, a), position(x, b)]);
+    }
     if (independent)
       return {
         ...x,
@@ -165,6 +216,16 @@ export function place(
       [u, v] = shift([a, b]);
     return {
       ...x,
+      ...(x.leadHoles && {
+        leadHoles: x.leadHoles.map((t) =>
+          typeof t === "string" ? t : shift(t),
+        ) as Device["leadHoles"],
+      }),
+      ...(x.leadVia && {
+        leadVia: x.leadVia.map((route) =>
+          route.map(shift),
+        ) as Device["leadVia"],
+      }),
       x: x.x + u - a,
       y: x.y + v - b,
       rotation: ((x.rotation || 0) + r + 360) % 360,

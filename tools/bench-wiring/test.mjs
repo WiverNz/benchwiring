@@ -761,3 +761,28 @@ test("Exact endpoint snaps respect occupancy and keep physical confirmation out 
   };
   assert.equal(forStep(data, s).wires[0].placementConfirmed, undefined);
 });
+
+test("Independent axial tips keep terminal identity, bends and floating coordinates", () => {
+  const board = { id:"board", type:"bb830", x:0,y:360 };
+  const r={id:"R1",type:"resistor",x:363,y:490,rotation:270,mount:"board",leadHoles:["h21",[416,582]],leadVia:[[[352,550]],[[416,550]]],evidence:"verified"};
+  const data = checked({...emptyState(),devices:[board,r]});
+  const moved=place(data,{...r,x:410,y:462,rotation:90});
+  for(const view of [data,moved,checked(importFile(JSON.parse(JSON.stringify(moved))))]){
+    const {net,mounts}=analyze(view);
+    assert.equal(net("R1:1"),net("board:j21"));
+    assert.notEqual(net("R1:2"),net("board:h25"));
+    assert.equal(mounts.size,1);
+    assert.deepEqual(coords(view.devices).get("R1:2"),[416,582]);
+    assert.deepEqual(view.devices[1].leadVia,r.leadVia);
+  }
+  const both={...r,leadHoles:["h21","h25"]};
+  const {net}=analyze(checked({...data,devices:[board,both]}));
+  assert.equal(net("R1:2"),net("board:f25"));
+  assert.notEqual(net("R1:1"),net("R1:2"));
+  const far={...r,leadVia:[[[800,550]],[]]};
+  assert.ok(reviewLayout({...data,devices:[board,far]}).warnings.some(w=>w.code==="lead-reach"));
+  for (const props of [{leadHoles:["h21","h21"]},{leadHoles:[[1,2],[3,4]]},{leadVia:[[[1]],[]]}])
+    assert.throws(()=>checked({...data,devices:[board,{...r,...props}]}));
+  const legacy={id:"R",type:"resistor",mount:"board",x:755,y:522,rotation:270};
+  assert.deepEqual(place({...data,devices:[board,legacy]},{...legacy,x:500}).devices[1].leadHoles,["h44","h51"]);
+});

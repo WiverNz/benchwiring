@@ -1,3 +1,4 @@
+import { localPoint } from "./layout.ts";
 import { EquipmentArt } from "./EquipmentArt";
 import { equipment } from "./equipment.ts";
 import { local, ui, technical, num } from "./i18n.ts";
@@ -258,16 +259,21 @@ export function Face({
     case "resistor":
       return (
         <>
-          {(contacts || pins).map((p, i) => (
-            <path
-              key={p.id}
-              d={`M21 ${i ? 79 : 41} V${i ? 86 : 34} L${p.x} ${p.y}`}
-              fill="none"
-              stroke="#687884"
-              strokeWidth="4"
-              strokeLinejoin="round"
-            />
-          ))}
+          {(contacts || pins).map((p, i) => {
+            const route = (d.leadVia?.[i] || []).map((pt) => localPoint(d, pt));
+            const path = `M21 ${i ? 79 : 41} V${i ? 86 : 34} L${[...route, [p.x, p.y]].join(" L")}`;
+            return (
+              <g
+                key={p.id}
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d={path} stroke="#526372" strokeWidth="4" />
+                <path d={path} stroke="#c3cdd5" strokeWidth="2" />
+              </g>
+            );
+          })}
           <rect
             x="13"
             y="40"

@@ -38,7 +38,8 @@ export type Device = {
   evidence?: Evidence;
   carrier?: string;
   connector?: (typeof connectors)[number];
-  leadHoles?: [string, string];
+  leadHoles?: [string | number[], string | number[]];
+  leadVia?: [number[][], number[][]];
   label?: LocalText;
   description?: LocalText;
   settings?: Settings;
@@ -160,6 +161,8 @@ export function rewire(w: Wire, side: string, key: string) {
     evidence: w.evidence ? ("inferred" as const) : ("unverified" as const),
   };
 }
+const point = (p: unknown) =>
+  Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
 export function validate(d: Diagram) {
   check(
     d?.version === 1 &&
@@ -221,12 +224,20 @@ export function validate(d: Diagram) {
           (x.type === "loose" && connectors.includes(x.connector))) &&
         (x.leadHoles === undefined ||
           (x.type === "resistor" &&
-            x.mount &&
             Array.isArray(x.leadHoles) &&
             x.leadHoles.length === 2 &&
-            x.leadHoles[0] !== x.leadHoles[1] &&
-            x.leadHoles.every((h) =>
-              catalog.bb830.pins.some((p) => p.id === h),
+            (typeof x.leadHoles[0] !== "string" ||
+              x.leadHoles[0] !== x.leadHoles[1]) &&
+            x.leadHoles.some((h) => typeof h === "string") === !!x.mount &&
+            x.leadHoles.every(
+              (h) => point(h) || catalog.bb830.pins.some((p) => p.id === h),
+            ))) &&
+        (x.leadVia === undefined ||
+          (x.type === "resistor" &&
+            Array.isArray(x.leadVia) &&
+            x.leadVia.length === 2 &&
+            x.leadVia.every(
+              (route) => Array.isArray(route) && route.every(point),
             ))) &&
         (x.splitRails === undefined || typeof x.splitRails === "boolean") &&
         (x.mount === undefined ||

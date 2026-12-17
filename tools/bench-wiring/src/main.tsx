@@ -315,6 +315,7 @@ function App() {
       mount: undefined,
       carrier: undefined,
       leadHoles: undefined,
+      leadVia: undefined,
       evidence: undefined,
     };
     if (!commit({ devices: [...d.devices, part] })) return;
@@ -596,11 +597,21 @@ function App() {
     const note = model(part).note;
     if (note) advisory.add(part.id + " · " + note);
   }
+  let longLead = "";
   if (!guide) {
     const checks = reviewLayout({ ...d, steps: [], wires }).warnings;
     for (const check of checks) {
       if (["no-mount", "lead-reach", "carrier-offset"].includes(check.code)) {
         const text = check.id + " · " + check.message;
+        if (
+          check.code === "lead-reach" &&
+          selection[0] === "device" &&
+          selection[1] === check.id &&
+          !folded
+        ) {
+          longLead = check.message;
+          continue;
+        }
         advisory.add(text);
         analysis.warnings.push(text);
       }
@@ -846,7 +857,13 @@ function App() {
               x.carrier && gone.has(x.carrier)
                 ? { ...x, carrier: null }
                 : x.mount && gone.has(x.mount)
-                  ? { ...x, mount: null, leadHoles: null, evidence: null }
+                  ? {
+                      ...x,
+                      mount: null,
+                      leadHoles: null,
+                      leadVia: null,
+                      evidence: null,
+                    }
                   : x,
             );
         s = { ...s, layout };
@@ -892,6 +909,7 @@ function App() {
                   ...x,
                   mount: undefined,
                   leadHoles: undefined,
+                  leadVia: undefined,
                   evidence: undefined,
                 }
               : x,
@@ -1017,6 +1035,10 @@ function App() {
       if (tool === "endpoint") return ui("Drag a wire end to a contact");
       if (tool !== "select")
         return ui("Click to place {0}", ui(catalog[tool].name));
+      if (device?.type === "resistor")
+        return ui(
+          "Drag numbered tips to holes or empty space. Drag teal dots to bend leads. Double-click a bend to remove it.",
+        );
       if (wire)
         return ui(
           "Drag white handles to move ends or bends. Drag teal dots to insert bends. Double-click a bend to remove it.",
@@ -2124,19 +2146,20 @@ function App() {
                       {ui("Split rails after contact 25")}
                     </label>
                   )}
-                  {footprint(device).length > 0 && (
-                    <p>
-                      {device.mount
-                        ? ui("Mounted on") +
-                          " " +
-                          device.mount +
-                          " · " +
-                          (analysis.mounts.get(
-                            device.id + ":" + footprint(device)[0].id,
-                          ) ?? ui("open"))
-                        : ui("Unseated · drag onto a compatible hole")}
-                    </p>
-                  )}
+                  {device.type !== "resistor" &&
+                    footprint(device).length > 0 && (
+                      <p>
+                        {device.mount
+                          ? ui("Mounted on") +
+                            " " +
+                            device.mount +
+                            " · " +
+                            (analysis.mounts.get(
+                              device.id + ":" + footprint(device)[0].id,
+                            ) ?? ui("open"))
+                          : ui("Unseated · drag onto a compatible hole")}
+                      </p>
+                    )}
                   <strong>
                     {ui(model(device).name)} · {device.id}
                   </strong>
@@ -2160,6 +2183,11 @@ function App() {
                       edit(place(d, { ...device, ...props }, false, true))
                     }
                   />
+                  {longLead && (
+                    <div className="warn">
+                      <TriangleAlert /> {ui(longLead)}
+                    </div>
+                  )}
                   <PhysicalPlacement
                     d={d}
                     x={device}

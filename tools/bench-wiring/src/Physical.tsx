@@ -7,7 +7,14 @@ import {
   type Evidence,
 } from "./model.ts";
 import { catalog } from "./catalog.ts";
-import { contacts, position, footprint } from "./layout.ts";
+import {
+  physicalPins,
+  leadTips,
+  setTips,
+  contacts,
+  position,
+  footprint,
+} from "./layout.ts";
 
 export function EvidenceField({
   state,
@@ -105,6 +112,7 @@ export function PhysicalPlacement({
     );
   if (!footprint(x).length) return null;
   const mounted = boards.find((b) => b.id === x.mount);
+  const tips = x.type === "resistor" ? leadTips(x, d.devices) : undefined;
   const seated = mounted
     ? [...contacts(x, mounted).values()].map((k) => k.split(":")[1])
     : [];
@@ -177,18 +185,17 @@ export function PhysicalPlacement({
           change={(evidence) => change({ evidence })}
         />
       )}
-      {x.type === "resistor" && !!boards.length && (
+      {tips && !!boards.length && (
         <form
           className="physical"
-          key={[x.id, x.mount, ...seated].join()}
+          key={[x.id, x.mount, ...tips].join()}
           onSubmit={(e) => {
             e.preventDefault();
             const form = new FormData(e.currentTarget);
-            change({
-              mount: String(form.get("board")),
-              leadHoles: [String(form.get("1")), String(form.get("2"))],
-              evidence: "unverified",
-            });
+            const pins = physicalPins(x, d.devices);
+            const tip = (i: number) =>
+              String(form.get(String(i + 1))).trim() || position(x, pins[i]);
+            change(setTips(x, [tip(0), tip(1)], String(form.get("board"))));
           }}
         >
           <select name="board" aria-label="BB830" defaultValue={x.mount}>
@@ -205,24 +212,31 @@ export function PhysicalPlacement({
                 {x.id}:{n}{" "}
                 <input
                   list="holes"
-                  required
+                  placeholder={ui("Loose end")}
                   name={String(n)}
-                  size={5}
-                  defaultValue={seated[n - 1]}
+                  size={9}
+                  defaultValue={
+                    typeof tips[n - 1] === "string"
+                      ? (tips[n - 1] as string)
+                      : ""
+                  }
                 />
               </label>
             ))}
           </div>
           <button>{ui("Set lead holes")}</button>
-          {x.leadHoles && (
+          {x.mount && (
             <button
               type="button"
               onClick={() =>
-                change({
-                  mount: undefined,
-                  leadHoles: undefined,
-                  evidence: undefined,
-                })
+                change(
+                  setTips(
+                    x,
+                    physicalPins(x, d.devices).map((p) =>
+                      position(x, p),
+                    ) as NonNullable<Device["leadHoles"]>,
+                  ),
+                )
               }
             >
               {ui("Detach leads")}

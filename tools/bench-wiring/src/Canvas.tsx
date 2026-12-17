@@ -1,4 +1,10 @@
-import { dropTarget, movedRoute, type Drop, type Side } from "./wireMove";
+import {
+  leadDrop,
+  dropTarget,
+  movedRoute,
+  type Drop,
+  type Side,
+} from "./wireMove";
 import { catalog } from "./catalog";
 import { local, ui, technical, num, evidenceText } from "./i18n.ts";
 import { Instrument, panelState } from "./Instruments";
@@ -11,10 +17,14 @@ import {
   analyze,
   looseEnd,
   type Diagram,
+  type Device,
   type Wire,
 } from "./model.ts";
 import {
   coords,
+  leadPath,
+  leadTips,
+  setTips,
   physicalPins,
   place,
   position,
@@ -51,6 +61,7 @@ type Drag = {
   start: number[];
   pan: number[];
   index: number;
+  lead?: number;
   independent: boolean;
 };
 export default function Canvas({
@@ -128,6 +139,16 @@ export default function Canvas({
         const { w, h } = model(x);
         return [position(x, { x: 0, y: 0 }), position(x, { x: w, y: h })];
       })
+      .concat(
+        boardOnly
+          ? []
+          : data.devices.flatMap((x) => [
+              ...(x.leadVia?.flat() || []),
+              ...(x.leadHoles || []).flatMap((t) =>
+                typeof t === "string" ? [] : [t],
+              ),
+            ]),
+      )
       .concat(boardOnly ? [] : data.wires.flatMap((w) => w.via || []));
     if (!vertices.length) vertices.push([0, 0], [900, 600]);
     const xs = vertices.map((p) => p[0]),
@@ -196,6 +217,7 @@ export default function Canvas({
       id: a?.dataset.id || "",
       t: a?.dataset.t || "",
       index: Number(a?.dataset.index),
+      lead: a?.dataset.lead === undefined ? undefined : Number(a.dataset.lead),
     };
   }
   const attached =
@@ -230,6 +252,69 @@ export default function Canvas({
       canDetach,
     );
   }
+  const resistor =
+    !guide && tool === "select"
+      ? scene.devices.find((x) => x.id === selected && x.type === "resistor")
+      : undefined;
+  function replacePart(part: Device) {
+    return {
+      ...d,
+      devices: d.devices.map((x) => (x.id === part.id ? part : x)),
+    };
+  }
+  function bend(
+    part: Device,
+    i: number,
+    j: number,
+    point?: number[],
+    insert = false,
+  ) {
+    const leadVia: NonNullable<Device["leadVia"]> = [
+      [...(part.leadVia?.[0] || [])],
+      [...(part.leadVia?.[1] || [])],
+    ];
+    leadVia[i].splice(j, insert ? 0 : 1, ...(point ? [point] : []));
+    return replacePart({ ...part, leadVia });
+  }
+  function dragLead(a: Drag, i: number, clientX: number, clientY: number) {
+    const part = d.devices.find((x) => x.id === a.id)!;
+    const point = world(clientX, clientY);
+    if (a.t !== "leadTip")
+      return bend(part, i, a.index, point, a.t === "leadInsert");
+    const pin = part.id + ":" + (i + 1);
+    const dest = leadDrop(point, points, d, wires, pin, { mounts, pins });
+    const rect = svg.current!.getBoundingClientRect();
+    if (
+      clientX < rect.left ||
+      clientX > rect.right ||
+      clientY < rect.top ||
+      clientY > rect.bottom
+    )
+      dest.problem = "Drop on a contact";
+    setSnap(dest);
+    if (dest.problem || (dest.key && mounts.get(pin) === dest.key)) return;
+    const tips = leadTips(part, d.devices);
+    tips[i] = dest.key?.split(":")[1] ?? dest.point;
+    return replacePart(
+      setTips(part, tips, dest.key?.split(":")[0] ?? part.mount),
+    );
+  }
+  // Keep the grab areas disjoint even for neighboring holes at reduced zoom.
+  const tipRadius = resistor
+    ? Math.min(
+        11,
+        Math.max(
+          3,
+          (view.z *
+            Math.hypot(
+              ...points
+                .get(resistor.id + ":1")!
+                .map((n, i) => n - points.get(resistor.id + ":2")![i]),
+            )) /
+            2,
+        ),
+      )
+    : 11;
   const selectedWire = wire && shown.find((w) => w.id === wire.id);
   function pathPoints(w: Wire) {
     const side = drag.current?.t;
@@ -369,7 +454,10 @@ export default function Canvas({
             pan: [view.x, view.y],
             independent: e.altKey,
           };
-          e.currentTarget.setPointerCapture(e.pointerId);
+          // Keep the click target on the bend for native double-click removal.
+          const capture =
+            a.t === "leadBend" ? (e.target as SVGElement) : e.currentTarget;
+          capture.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
           const a = drag.current;
@@ -401,7 +489,9 @@ export default function Canvas({
             return;
           }
           const p = world(e.clientX, e.clientY);
-          if (a.t === "from" || a.t === "to") {
+          if (a.lead !== undefined) {
+            draw(dragLead(a, a.lead, e.clientX, e.clientY));
+          } else if (a.t === "from" || a.t === "to") {
             const w = wires.find((w) => w.id === a.id);
             if (w) {
               if (wire?.id !== w.id) pick("endpoint", w.id);
@@ -433,7 +523,14 @@ export default function Canvas({
         }}
         onPointerUp={(e) => {
           const a = drag.current;
-          if (a && (a.t === "from" || a.t === "to")) {
+          if (a?.lead !== undefined) {
+            if (
+              Math.hypot(e.clientX - a.start[0], e.clientY - a.start[1]) >= 3
+            ) {
+              const next = dragLead(a, a.lead, e.clientX, e.clientY);
+              if (next) edit(next);
+            }
+          } else if (a && (a.t === "from" || a.t === "to")) {
             const w = wires.find((w) => w.id === a.id);
             if (
               w &&
@@ -553,10 +650,10 @@ export default function Canvas({
                     )}
                     {sel && (
                       <rect
-                        x="-4"
-                        y="-4"
-                        width={m.w + 8}
-                        height={m.h + 8}
+                        x={x.type === "resistor" ? 9 : -4}
+                        y={x.type === "resistor" ? 36 : -4}
+                        width={x.type === "resistor" ? 24 : m.w + 8}
+                        height={x.type === "resistor" ? 48 : m.h + 8}
                         stroke="#40e1c0"
                         vectorEffect="non-scaling-stroke"
                         pointerEvents="none"
@@ -893,6 +990,89 @@ export default function Canvas({
               strokeDasharray="7 4"
             />
           )}
+          {resistor &&
+            [0, 1].map((i) => {
+              const pin = resistor.id + ":" + (i + 1);
+              const pts = leadPath(resistor, i, points.get(pin)!);
+              return (
+                <g key={pin} style={{ cursor: "grab" }}>
+                  {pts.slice(1).map(([x, y], j) => {
+                    const [u, v] = pts[j];
+                    const tip = j === pts.length - 2;
+                    // Keep the two insertion handles apart when the leads cross.
+                    const fraction =
+                      Math.hypot(x - u, y - v) * view.z > 40 ? 0.33 : 0.5;
+                    const attrs = {
+                      "data-id": resistor.id,
+                      "data-lead": i,
+                      "data-index": j,
+                    };
+                    return (
+                      <g key={j}>
+                        <circle
+                          {...attrs}
+                          data-t="leadInsert"
+                          cx={u + (x - u) * fraction}
+                          cy={v + (y - v) * fraction}
+                          r={Math.min(6 / view.z, Math.hypot(x - u, y - v) / 5)}
+                          fill="#21dad1"
+                          stroke="#104858"
+                        >
+                          <title>{ui("Drag to insert bend")}</title>
+                        </circle>
+                        {tip ? (
+                          <g
+                            {...attrs}
+                            data-t="leadTip"
+                            transform={`translate(${x} ${y}) scale(${1 / view.z})`}
+                          >
+                            <title>
+                              {pin} · {mounts.get(pin) || ui("Loose end")}
+                            </title>
+                            <circle r={tipRadius} fill="transparent" />
+                            <circle
+                              r={Math.min(8, tipRadius)}
+                              fill="#132d39"
+                              stroke={mounts.has(pin) ? "#41edce" : "#ffc657"}
+                              strokeWidth="2"
+                            />
+                            <text
+                              y="3.5"
+                              textAnchor="middle"
+                              fill="white"
+                              fontSize={Math.min(10, tipRadius * 1.6)}
+                              fontWeight="bold"
+                            >
+                              {i + 1}
+                            </text>
+                          </g>
+                        ) : (
+                          <circle
+                            {...attrs}
+                            data-t="leadBend"
+                            cx={x}
+                            cy={y}
+                            r={6 / view.z}
+                            fill="white"
+                            stroke="#008671"
+                            strokeWidth="2"
+                            vectorEffect="non-scaling-stroke"
+                            onDoubleClick={() => edit(bend(resistor, i, j))}
+                          >
+                            <title>
+                              {ui(
+                                "Drag {0} · double-click a bend to remove",
+                                ui("bend"),
+                              )}
+                            </title>
+                          </circle>
+                        )}
+                      </g>
+                    );
+                  })}
+                </g>
+              );
+            })}
           {snap && (
             <g
               pointerEvents="none"
