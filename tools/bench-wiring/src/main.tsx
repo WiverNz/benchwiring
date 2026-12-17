@@ -82,7 +82,14 @@ import {
   type Diagram,
   type Wire,
 } from "./model.ts";
-import { coords, place, footprint, position, oledRoute } from "./layout.ts";
+import {
+  coords,
+  place,
+  footprint,
+  position,
+  oledRoute,
+  flipMarkings,
+} from "./layout.ts";
 import { Undo2, Redo2, RotateCw } from "lucide-react";
 import Canvas from "./Canvas";
 import "./style.css";
@@ -2235,6 +2242,27 @@ function App() {
               )}
               {device && (
                 <>
+                  {device.type === "bb830" && !editing && (
+                    <label className="physical">
+                      {ui("BB830 markings · top to bottom")}
+                      <select
+                        aria-label={ui("BB830 markings · top to bottom")}
+                        value={device.reversedMarkings ? "JA" : "AJ"}
+                        onChange={() => {
+                          commit(flipMarkings(base, device.id));
+                          end(null);
+                        }}
+                      >
+                        <option value="AJ">A → J · + −</option>
+                        <option value="JA">J → A · − +</option>
+                      </select>
+                      <small>
+                        {ui(
+                          "Keeps hole positions. Review labels, instructions and rail polarity.",
+                        )}
+                      </small>
+                    </label>
+                  )}
                   {device.type === "bb830" && (
                     <label>
                       <input

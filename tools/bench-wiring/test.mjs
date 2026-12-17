@@ -820,3 +820,40 @@ test("Recorded USB state and movable probe clip survive a native round trip",()=
  assert.equal(analyze({...data,devices:[{...usb,usbPower:"off"}]}).pins.get("u:USB").source,false);
  assert.throws(()=>checked({...data,devices:[{...usb,clipPosition:[0,1]}]}));
 });
+
+import { flipMarkings } from "./src/layout.ts";
+import { oppositeMarking } from "./src/catalog.ts";
+test("BB830 alternate markings preserve all coordinates, step wiring and strip membership", () => {
+  const example = structuredClone(d);
+  const board = example.devices.find(x => x.id === "board");
+  const esp = example.devices.find(x => x.id === "esp");
+  const r = example.devices.find(x => x.id === "R1");
+  Object.assign(esp, { x:board.x+21, y:board.y-44, rotation:90 });
+  r.leadHoles = ["h44","h51"];
+  example.requiredNets = [["board:j6","board:i6"]];
+  example.steps[0].layout = {
+    devices: [{id:"R1",leadHoles:["g43","h51"]}],
+    added:[{id:"rail",kind:"circuit",from:"board:T+3",to:"board:B-4",color:"#123456",evidence:"observed"}],
+    wires:[{id:example.wires[0].id,from:"board:j6"}],
+  };
+  const reversed = checked(flipMarkings(checked(example),"board"));
+  const old = coords(example.devices), next = coords(reversed.devices);
+  for(const p of catalog.bb830.pins)
+    assert.deepEqual(next.get("board:"+oppositeMarking(p.id)),old.get("board:"+p.id));
+  const view = forStep(reversed,reversed.steps[0]);
+  const {mounts,net} = analyze(reversed,reversed.steps[0]);
+  assert.equal(mounts.get("esp:J3.10"),"board:b6");
+  assert.equal(mounts.get("esp:J1.15"),"board:i1");
+  assert.equal(net("board:a6"),net("board:b6"));
+  assert.notEqual(net("board:a6"),net("board:j6"));
+  assert.equal(mounts.get("R1:1"),"board:d43");
+  assert.equal(view.wires[0].from,"board:a6");
+  assert.equal(view.wires.at(-1).from,"board:T-3");
+  assert.equal(view.wires.at(-1).to,"board:B+4");
+  assert.deepEqual(reversed.requiredNets,[["board:a6","board:b6"]]);
+  assert.deepEqual(flipMarkings(reversed,"board"),example);
+  const b=reversed.devices.find(x=>x.id==="board");
+  const oled=oledSeat({id:"display",type:"sh1106",x:0,y:0},b,"i1");
+  assert.equal(contacts(oled,b).get("display:SDA"),"board:i4");
+  assert.throws(()=>checked({...example, devices:[{...esp,reversedMarkings:true},board]}));
+});

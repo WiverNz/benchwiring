@@ -357,19 +357,35 @@ export function Face({
       return (
         <>
           {box("#e7e8e7")}
-          {[12, 45, 287, 321].map((y, i) => (
-            <path
-              key={y}
-              d={"M32 " + y + (d.splitRails ? "h480m32 0h480" : "h992")}
-              stroke={i % 2 ? "#27394f" : "#d24545"}
-              strokeWidth="3"
-            />
-          ))}
-          {[20, 36, 296, 312].map((y, i) => (
-            <text key={y} x="35" y={y + 5} fill={i % 2 ? "#27394f" : "#d24545"}>
-              {i % 2 ? "−" : "+"}
-            </text>
-          ))}
+          {[20, 36, 296, 312].map((y, i) => {
+            const plus = !!(i % 2) === !!d.reversedMarkings;
+            const color = plus ? "#c13638" : "#26394e";
+            return (
+              <g key={y} fill={color}>
+                <path
+                  d={
+                    "M32 " +
+                    [12, 45, 287, 321][i] +
+                    (d.splitRails ? "h480m32 0h480" : "h992")
+                  }
+                  stroke={color}
+                  strokeWidth="3"
+                />
+                {[36, w - 36].map((x) => (
+                  <text
+                    key={x}
+                    textAnchor="middle"
+                    x={x}
+                    y={y + 5}
+                    fontSize={16}
+                    fontWeight="bold"
+                  >
+                    {plus ? "+" : "−"}
+                  </text>
+                ))}
+              </g>
+            );
+          })}
           {pins
             .filter((p) => p.id.startsWith("a"))
             .map((p) => (
@@ -382,27 +398,59 @@ export function Face({
               />
             ))}
           <path d="M10 166h1036" stroke="#bbc1c6" strokeWidth="18" />
-          {pins
-            .filter((p) => p.id.startsWith("a"))
-            .map((p, i) => (
-              <text
-                key={p.id}
-                textAnchor="middle"
-                fill="#233344"
-                x={p.x}
-                y="63"
-                fontSize="11"
-              >
-                {i + 1}
-              </text>
-            ))}
-          {pins
-            .filter((p) => p.x === 32)
-            .map((p) => (
-              <text key={p.id} fill="#333" x="9" y={p.y + 4}>
-                {p.id[0]}
-              </text>
-            ))}
+          <g
+            textAnchor="middle"
+            fill="#24394d"
+            fontSize="11"
+            pointerEvents="none"
+          >
+            {pins
+              .filter((p) => p.id.startsWith("a"))
+              .map((p, i) => (
+                <g
+                  key={p.id}
+                  fontWeight={i === 0 || (i + 1) % 5 === 0 ? 700 : 400}
+                >
+                  <text x={p.x} y={64}>
+                    {i + 1}
+                  </text>
+                  <text x={p.x} y={276}>
+                    {i + 1}
+                  </text>
+                </g>
+              ))}
+          </g>
+          {/* Keep the row index outside the footprint even with the ESP at column 1. */}
+          {[-10, w + 10].map((x) => (
+            <g
+              key={x}
+              transform={`translate(${x} 0)`}
+              pointerEvents="none"
+              textAnchor="middle"
+              fontSize={13}
+              fontWeight={700}
+            >
+              {[68, 180].map((y) => (
+                <rect
+                  key={y}
+                  x={-9}
+                  y={y}
+                  width={18}
+                  height={84}
+                  rx={4}
+                  fill="#dbe4ea"
+                  stroke="#718494"
+                />
+              ))}
+              {pins
+                .filter((p) => p.x === 32)
+                .map((p) => (
+                  <text key={p.id} x={0} y={p.y + 4.5} fill="#182d40">
+                    {p.id[0].toUpperCase()}
+                  </text>
+                ))}
+            </g>
+          ))}
         </>
       );
     default:

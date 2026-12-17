@@ -2,6 +2,7 @@ import { useState } from "react";
 import { LiveInput } from "./LiveInput";
 import { ui, evidenceText } from "./i18n.ts";
 import {
+  model,
   connectors,
   evidenceLevels,
   type Device,
@@ -136,11 +137,13 @@ export function PhysicalPlacement({
     );
   if (!footprint(x).length) return null;
   function seatHeader(selected: Device, id: string) {
-    const hole = catalog.bb830.pins.find((h) => h.id === id);
+    const hole = model(selected).pins.find((h) => h.id === id);
     if (!hole) return;
     const rotation =
       x.type === "esp"
-        ? ((selected.rotation || 0) + (hole.id[0] === "b" ? 90 : 270)) % 360
+        ? ((selected.rotation || 0) +
+            (hole.y < model(selected).h / 2 ? 90 : 270)) %
+          360
         : x.rotation;
     const [u, v] = position({ ...x, rotation }, footprint(x)[0]);
     const [a, b] = position(selected, hole);
@@ -152,6 +155,16 @@ export function PhysicalPlacement({
       evidence: "unverified",
     });
   }
+  const oledHoles =
+    x.type === "sh1106" && board
+      ? model(board).pins.filter(
+          (p) =>
+            /^[a-j]/.test(p.id) &&
+            (p.y < model(board).h / 2
+              ? Number(p.id.slice(1)) <= 60
+              : Number(p.id.slice(1)) >= 4),
+        )
+      : [];
   const mounted = boards.find((b) => b.id === x.mount);
   const tips = x.type === "resistor" ? leadTips(x, d.devices) : undefined;
   const seated = mounted
@@ -203,22 +216,16 @@ export function PhysicalPlacement({
                   list="oledHoles"
                   required
                   placeholder="i…"
-                  pattern="(?:[a-e](?:[1-9]|[1-5][0-9]|60)|[f-j](?:[4-9]|[1-5][0-9]|6[0-3]))"
+                  allowed={(v) => oledHoles.some((p) => p.id === v)}
                   size={7}
                   value={seated[0] || ""}
                   change={(hole) => change(oledSeat(x, board, hole))}
                 />
                 <datalist id="oledHoles">
                   {" "}
-                  {catalog.bb830.pins
-                    .filter((h) =>
-                      /^[a-e]/.test(h.id)
-                        ? Number(h.id.slice(1)) <= 60
-                        : /^[f-j]/.test(h.id) && Number(h.id.slice(1)) >= 4,
-                    )
-                    .map((h) => (
-                      <option key={h.id}>{h.id}</option>
-                    ))}
+                  {oledHoles.map((h) => (
+                    <option key={h.id}>{h.id}</option>
+                  ))}
                 </datalist>
               </label>
               {mounted && (
@@ -280,8 +287,10 @@ export function PhysicalPlacement({
                 .filter(
                   (h) =>
                     x.type !== "esp" ||
-                    (h.id[0] === "b" && Number(h.id.slice(1)) >= 15) ||
-                    (h.id[0] === "i" && Number(h.id.slice(1)) <= 49),
+                    (h.id[0] === (board.reversedMarkings ? "i" : "b") &&
+                      Number(h.id.slice(1)) >= 15) ||
+                    (h.id[0] === (board.reversedMarkings ? "b" : "i") &&
+                      Number(h.id.slice(1)) <= 49),
                 )
                 .map((h) => (
                   <option key={h.id}>{h.id}</option>

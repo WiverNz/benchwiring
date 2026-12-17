@@ -1,3 +1,4 @@
+import { oppositeMarking } from "./catalog.ts";
 import { model, endpoint, type Device, type Diagram } from "./model.ts";
 export const scale = (x: Device) => (x.type === "esp" ? 2 / 3 : 1);
 export const center = (x: Device) => [
@@ -140,21 +141,19 @@ export function covered(
     );
   });
 }
-// Mount only on request. For rows f–j the PCB extends toward the center,
+// Mount only on request. On either side the PCB extends toward the center,
 // leaving row j accessible when the header occupies i.
 export function oledSeat(x: Device, b: Device, hole: string): Device {
+  const target = model(b).pins.find((p) => p.id === hole)!;
   const part = {
     ...x,
-    rotation: ((b.rotation || 0) + (/^[f-j]/.test(hole) ? 180 : 0)) % 360,
+    rotation: ((b.rotation || 0) + (target.y > model(b).h / 2 ? 180 : 0)) % 360,
     carrier: undefined,
     mount: b.id,
     evidence: "unverified" as const,
   };
   const [a, c] = position(part, model(part).pins[0]);
-  const [u, v] = position(
-    b,
-    model(b).pins.find((p) => p.id === hole)!,
-  );
+  const [u, v] = position(b, target);
   return { ...part, x: x.x + u - a, y: x.y + v - c };
 }
 export function snap(x: Device, devices: Device[]) {
@@ -288,4 +287,48 @@ export function oledRoute(display: Device, hole: number[], far: number[]) {
   ];
   if (u >= 0 && u <= w && v > h) pts.push([u, h + margin]);
   return pts.map(([x, y]) => position(display, { x, y }));
+}
+
+// Relabel a board in place. No automatic import conversion or prose rewriting.
+export function flipMarkings(base: Diagram, boardId: string): Diagram {
+  const d = structuredClone(base);
+  const board = d.devices.find((x) => x.type === "bb830" && x.id === boardId)!;
+  if (board.reversedMarkings) delete board.reversedMarkings;
+  else board.reversedMarkings = true;
+  const ref = (k: string) =>
+    k.startsWith(boardId + ":")
+      ? boardId + ":" + oppositeMarking(k.slice(boardId.length + 1))
+      : k;
+  const wire = (w: { from?: string | null; to?: string | null }) => {
+    if (w.from) w.from = ref(w.from);
+    if (w.to) w.to = ref(w.to);
+  };
+  const tips = (pair: NonNullable<Device["leadHoles"]>) =>
+    pair.map((t) =>
+      typeof t === "string" ? oppositeMarking(t) : t,
+    ) as typeof pair;
+  d.wires.forEach(wire);
+  if (d.requiredNets)
+    d.requiredNets = d.requiredNets.map((pair) => pair.map(ref));
+  for (const s of d.steps) {
+    s.layout?.added?.forEach(wire);
+    s.layout?.wires?.forEach(wire);
+    for (const override of s.layout?.devices || []) {
+      const part = d.devices.find((x) => x.id === override.id)!;
+      const mount = override.mount === undefined ? part.mount : override.mount;
+      if (override.leadHoles && mount === boardId)
+        override.leadHoles = tips(override.leadHoles);
+      // A step can move a resistor to another board while inheriting its tip IDs.
+      if (
+        override.leadHoles === undefined &&
+        part.leadHoles &&
+        (mount === boardId) !== (part.mount === boardId)
+      )
+        override.leadHoles =
+          mount === boardId ? tips(part.leadHoles) : part.leadHoles;
+    }
+  }
+  for (const x of d.devices)
+    if (x.mount === boardId && x.leadHoles) x.leadHoles = tips(x.leadHoles);
+  return d;
 }

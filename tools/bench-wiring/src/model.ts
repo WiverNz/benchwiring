@@ -9,7 +9,7 @@ import {
   type Settings,
 } from "./controls.ts";
 import { contacts, footprint, covered } from "./layout.ts";
-import { catalog, type Model, type Pin } from "./catalog.ts";
+import { catalog, reversedBoard, type Model, type Pin } from "./catalog.ts";
 export const modes = [
   "off",
   "resistance",
@@ -52,6 +52,7 @@ export type Device = {
   rotation?: number;
   mount?: string;
   splitRails?: boolean;
+  reversedMarkings?: boolean;
   ratio?: 1 | 10;
   ohms?: number;
   mode?: Mode;
@@ -122,6 +123,7 @@ export function model(d: Device): Model {
         y: 56 + i * 26,
       })),
     };
+  if (d.type === "bb830" && d.reversedMarkings) return reversedBoard;
   return catalog[d.type];
 }
 export const endpoint = (d: Device, p: Pin) => d.id + ":" + p.id;
@@ -249,6 +251,8 @@ export function validate(d: Diagram) {
             x.leadVia.every(
               (route) => Array.isArray(route) && route.every(point),
             ))) &&
+        (x.reversedMarkings === undefined ||
+          (x.type === "bb830" && typeof x.reversedMarkings === "boolean")) &&
         (x.splitRails === undefined || typeof x.splitRails === "boolean") &&
         (x.mount === undefined ||
           (footprint(x).length &&

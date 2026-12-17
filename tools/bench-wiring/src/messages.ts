@@ -1,5 +1,7 @@
 // English keys followed by Russian, German and Spanish. Physical panel markings stay verbatim.
 export const messages:Record<string,[string,string,string]>={
+  "BB830 markings · top to bottom":["Маркировка BB830 сверху вниз","BB830-Beschriftung von oben nach unten","Marcas BB830 de arriba abajo"],
+  "Keeps hole positions. Review labels, instructions and rail polarity.":["Положение контактов сохранится. Сверьте подписи, инструкции и полярность шин.","Kontaktpositionen bleiben erhalten. Beschriftung, Anleitung und Polarität prüfen.","Se conservan las posiciones. Revisa las etiquetas, las instrucciones y la polaridad."],
   "Background":["Фон","Hintergrund","Fondo"],
   "Dark":["Тёмный","Dunkel","Oscuro"],
   "Light":["Светлый","Hell","Claro"],

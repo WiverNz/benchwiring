@@ -71,7 +71,7 @@ export const devices = Object.fromEntries(
         origin: "unrotated box top left",
         pivot: "center",
         pinCoordinates: "local before scale and rotation",
-        ...(type === "bb830" ? { pitch: 16 } : {}),
+        ...(type === "bb830" ? { pitch: 16, reversedMarkings: "Optional. Reverse local row letters and rail signs without reversing column numbers." } : {}),
         ...(type === "loose" ? { wirePin: "test", electrical: false } : {}),
       },
       scale: scale({ type }),
@@ -132,6 +132,7 @@ const device = object(
       description: "Resistor bends per terminal, from body to tip, absolute canvas [x,y] coordinates.",
     },
     splitRails: bool,
+    reversedMarkings: { type:"boolean", description:"BB830. Local top to bottom J to A, both rail pairs minus then plus. Columns still increase left to right. Default false." },
     ratio: { enum: [1, 10] },
     ohms: { ...number, minimum: 0 },
     mode,
@@ -142,6 +143,7 @@ const device = object(
   ["id", "type", "x", "y"],
 );
 device.allOf = [
+  { if:{required:["reversedMarkings"]}, then:{properties:{type:{const:"bb830"}}} },
   {
     if: { required: ["carrier"] },
     then: { not:{required:["mount"]}, properties: { type: { const: "sh1106" } } },

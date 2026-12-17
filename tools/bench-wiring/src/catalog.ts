@@ -470,3 +470,15 @@ for (const id of ["COMP", "GND"]) {
     ),
   );
 }
+
+// Same column and physical socket, opposite BB830 printing convention.
+export function oppositeMarking(id: string) {
+  if (/^[TB]/.test(id))
+    return id[0] + (id[1] === "+" ? "-" : "+") + id.slice(2);
+  return "jihgfedcba"["abcdefghij".indexOf(id[0])] + id.slice(1);
+}
+const byHole = new Map(holes.map((p) => [p.id, p]));
+export const reversedBoard: Model = {
+  ...catalog.bb830,
+  pins: holes.map((p) => ({ ...p, y: byHole.get(oppositeMarking(p.id))!.y })),
+};
