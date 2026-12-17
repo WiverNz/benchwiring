@@ -1,0 +1,103 @@
+// Run the existing generator in check mode, including all standalone examples.
+import "./authoring-guide.mjs";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { messages } from "./src/messages.ts";
+import { schema, devices, checked } from "./schema.mjs";
+import { ttl, limit } from "./previews.mjs";
+
+const app = new URL("./", import.meta.url);
+const root = new URL("../../", app);
+const read = (url) => readFileSync(url, "utf8");
+const docs = [
+  "README.md",
+  "AGENTS.md",
+  "CLAUDE.md",
+  ...readdirSync(new URL("docs/", root))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => "docs/" + name),
+];
+for (const name of docs) {
+  const file = new URL(name, root);
+  const text = read(file);
+  for (const [, path] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+    if (/^[a-z]+:/i.test(path)) continue;
+    const target = new URL(path, file);
+    assert(existsSync(target), name + " missing link " + path);
+    if (target.hash && target.pathname.endsWith(".md")) {
+      const headings = [...read(target).matchAll(/^#+ (.+)$/gm)].map(([, h]) =>
+        h
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N} _-]/gu, "")
+          .replaceAll(" ", "-"),
+      );
+      assert(
+        headings.includes(target.hash.slice(1)),
+        name + " missing heading " + path,
+      );
+    }
+  }
+  for (const [, path] of text.matchAll(
+    /`((?:src\/[\w.-]+\.(?:tsx?|css)|[\w-]+\.mjs|index\.html|Dockerfile|compose\.yml))`/g,
+  ))
+    assert(existsSync(new URL(path, app)), name + " missing module " + path);
+}
+assert(read(new URL("CLAUDE.md", root)).includes("@AGENTS.md"));
+for (const [, json] of read(new URL("README.md", root)).matchAll(
+  /^```json\n([\s\S]*?)\n```$/gm,
+))
+  checked(JSON.parse(json));
+
+for (const [key, values] of Object.entries(messages))
+  assert(
+    values.length === 3 && values.every((value) => value.trim()),
+    "Incomplete UI translations for " + key,
+  );
+const src = new URL("src/", app);
+for (const file of readdirSync(src).filter((f) => f.endsWith(".tsx"))) {
+  const code = read(new URL(file, src));
+  for (const [, key] of code.matchAll(/\bui\(\s*"([^"\\]+)"\s*[,)]/g))
+    assert(Object.hasOwn(messages, key), file + " missing UI key " + key);
+}
+console.log(
+  "Checked local links, module paths, README JSON and literal UI keys.",
+);
+
+if (process.argv.includes("--live")) {
+  async function get(path) {
+    const res = await fetch("http://localhost:8765/api/" + path, {
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(res.status, 200, path);
+    return res;
+  }
+  const info = await (await get("info")).json();
+  const architecture = read(new URL("docs/ARCHITECTURE.md", root));
+  const routes = Object.fromEntries(
+    [...architecture.matchAll(/^\| `(\/[^\s`]+)` \| ([A-Z, ]+) \|/gm)].map(
+      ([, path, methods]) => [path, methods.split(", ")],
+    ),
+  );
+  assert.deepEqual(
+    info.endpoints,
+    routes,
+    "Review advertised routes and architecture table",
+  );
+  assert.equal(info.temporaryTtlHours, ttl / 3600000);
+  assert.equal(info.maxBytes, limit);
+  assert.equal(info.schemaVersion, schema.properties.version.const);
+  assert.deepEqual(
+    await (await get("schema")).json(),
+    JSON.parse(JSON.stringify(schema)),
+  );
+  assert.deepEqual(
+    (await (await get("catalog")).json()).devices,
+    JSON.parse(JSON.stringify(devices)),
+  );
+  assert.equal(
+    await (await get("docs/json-authoring-guide")).text(),
+    read(new URL("docs/JSON_AUTHORING_GUIDE.md", root)),
+  );
+  console.log("Live discovery, schema, devices and guide match.");
+}

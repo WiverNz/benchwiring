@@ -22,15 +22,16 @@ if (png) {
     async function load(json) {
       await page.goto("http://localhost:8765/");
       await page.waitForSelector(".steps,aside .scopeEdit");
-      await page
-        .locator("input[type=file]")
-        .setInputFiles({
-          name: "photo.json",
-          mimeType: "application/json",
-          buffer: Buffer.from(json),
-        });
+      await page.locator("input[type=file]").setInputFiles({
+        name: "photo.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(json),
+      });
       await page.waitForSelector("header .dirty");
-      await page.getByTitle("Fit to view", { exact: true }).click();
+      await page
+        .locator(".zoom")
+        .getByTitle("Fit to view", { exact: true })
+        .click();
       await page.evaluate(() =>
         document.fonts.ready.then(
           () =>
@@ -43,9 +44,10 @@ if (png) {
       );
     }
     async function exported() {
+      await page.getByRole("button", { name: "Export", exact: true }).click();
       const [download] = await Promise.all([
         page.waitForEvent("download"),
-        page.getByRole("button", { name: "Export", exact: true }).click(),
+        page.getByRole("button", { name: "JSON", exact: true }).click(),
       ]);
       const out = readFileSync(await download.path(), "utf8");
       assert.deepEqual(

@@ -1,0 +1,105 @@
+# Bench Wiring architecture
+
+Paths below start in [tools/bench-wiring](../tools/bench-wiring/). For a change, find the relevant flow here, check [invariants](INVARIANTS.md) and pick a [development recipe](DEVELOPMENT_GUIDE.md). Test names below are searchable fragments from [test.mjs](../tools/bench-wiring/test.mjs). Browser and HTTP checks live in the [regression checklist](REGRESSION_CHECKLIST.md).
+
+## One document, several views
+
+`index.html` loads `src/main.tsx`. React's `App` owns the editable native v1 document (`base`), saved baseline, revision, URL identity, history and UI state. A step, selection, zoom or language change can redraw most of the page without changing the saved document.
+
+```mermaid
+flowchart LR
+  Files[Permanent JSON] <--> Server[Node HTTP]
+  Volume[Preview records] <--> Server
+  Server <-->|JSON and revisions| App[App and base diagram]
+  Import[File import] --> App
+  App --> Step[Resolved step or shared layout]
+  Step --> Nets[Contacts and nets]
+  Step --> SVG[Canvas and instrument panels]
+  Nets --> SVG
+  Nets --> Inspector[Inspector and warnings]
+  SVG -->|gesture| Edit[Edit and commit]
+  Inspector --> Edit
+  Edit --> App
+  Step --> Image[Independent export scene]
+  App --> JSON[Complete JSON export]
+```
+
+`src/stepLayout.ts` resolves each step from shared devices and wires. `forStep` applies ID-based overrides, clears optional fields marked `null`, removes specified circuit wires, appends step-local wires and resolves power and meter mode. `visible` in `src/model.ts` then includes circuit wires and the step's named leads. Shared editing can display all leads together, including mutually exclusive tests. `editLayout` computes the delta back to the shared layout. Device creation belongs to shared editing. A step can add wires without changing the shared wiring.
+
+`App.edit` routes a change to the shared document or the active step. `commit` skips identical documents, checks structural edits, handles affected action references and incompatible previews, records history, clears redo and resets progress. Changes affecting a procedure can set `reviewRequired`. Text drafts have a separate path. Inspector inputs can group continuous typing into one undo. `historyStep` restores document snapshots, not the viewport. `install` resets history, tools and progress when loading another document. Dirty tracking compares serialized data against the baseline. Import starts an unsaved draft with no destination slug.
+
+**Tests** — `Step layout isolates` and `Step-only circuits` cover the data transformation. Check typing, deletion, history and dirty state in the browser.
+
+## From catalog to canvas
+
+- `src/catalog.ts` defines types, local boxes, contact IDs, signals, groups and panel references. `src/equipment.ts` supplies inventory mappings, levels, categories and limitations. `schema.mjs` builds API device descriptors from these definitions, the footprints and controls. The browser imports the underlying modules directly. The build does not fetch models from the running API. Rebuild both sides after a catalog change. [Hardware coverage](HARDWARE_COVERAGE.md) and the [catalog reference](JSON_AUTHORING_GUIDE.md#supported-device-catalog) are generated.
+- `src/Library.tsx` uses the same catalog and artwork for search, placement and properties. `src/Canvas.tsx` draws boards first, transformed device groups, contacts, labels, wire paths, evidence and plugs. `src/Faces.tsx` and `src/EquipmentArt.tsx` draw ordinary devices. `src/Instruments.tsx` draws instruments at panel coordinates scaled into the catalog box. Screen overlays, tools, inspector and context help are separate from physical geometry.
+- `src/layout.ts` computes a center from the unrotated box origin and size. Subtract the local box center from a pin, rotate clockwise in quarter turns, scale the offset (ESP uses 2/3) and add the world center. Positive Y points down. Only the outer SVG transform applies pan and zoom. Canvas converts pointer pixels back to world coordinates before hit testing. `localPoint` is used for unscaled parts. See [mounting recipes](JSON_AUTHORING_GUIDE.md#positioning-and-physical-mounting).
+- `footprint` exposes the ESP's first 30 pins, the first post pin and the resistor and OLED contacts. `contacts` matches world coordinates rounded to hundredths for fixed footprints. The entire header must align. `snap` is a placement operation. `place` distinguishes exact inspector edits, drag placement, carrying children and independent board movement. A board move also transforms routes whose two endpoints belong directly to the board. `src/Physical.tsx` handles explicit seats, carrier, connector, clip and evidence choices.
+- `physicalPins` resolves a probe's local `clipPosition` and resistor tips. `leadHoles` holds two ordered hole IDs or absolute points. `leadVia` stores separate world-space bends. `leadPath` starts at the rotated body exit. Moving a legacy seated resistor can materialize explicit hole IDs before moving the body. `src/photo.ts` reports mechanical and routing concerns without repairing the layout.
+
+**Tests** — `Every catalog contact`, `mounted contacts`, `Independent axial tips`, `OLED occupies`, `Recorded USB state` and `Layout review`. A screenshot is still needed for occlusion, artwork and readability.
+
+## Editing a wire
+
+`App.pick` distinguishes inspection, an explicit reconnect and Add wire. `connect` allocates a stable ID. A free end uses a `loose` device with a `test` contact. `src/Endpoints.tsx` names suggested contacts using permanent paths without the edited wire, so a lead cannot identify its own destination as ground.
+
+Canvas tracks the active drag, draws a temporary scene and resolves the drop on release. `src/wireMove.ts` chooses the nearest contact before testing occupancy and coverage. `leadDrop` handles resistor tips separately. `moveEndpoint` uses `rewire` and `movedRoute` to keep the opposite end and trim excessive backtracking. Detaching to open space requires shared editing because it may create a device. A loose device is only disposable under restricted conditions, including no steps and no other wire or required-net reference. Absolute `via` points shape a polyline. They do not form junctions.
+
+**Tests** — `Exact endpoint snaps`, `Manual mounts` and `Photo reference`. Pointer capture, cancellation and repeated drags need Chromium.
+
+## Electrical analysis
+
+`analyze` in `src/model.ts` returns a net lookup, pin map, physical mount map and warnings. The order matters.
+
+1. Index pins and join internal groups scoped to the device. Apply rail splits and USB source metadata. Resolve occupied holes independently of evidence.
+2. Join eligible mounts. Filter visible wires by connector compatibility, evidence and loose ends. Check physical conflicts even for excluded wires.
+3. Join circuit paths, check `requiredNets`, then include eligible leads. Check each probe clip's reference before joining common scope returns.
+4. Model RIGOL protective earth and PicoScope PC returns separately. Group pin metadata by net and evaluate known voltage, isolation, source, pump, probe and meter hazards. Return warnings for review. Geometry diagnostics are separate.
+
+A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board:i30`, which shares a strip with `board:j30`. The jumper reaches the strip containing `R1:1`. Joining `R1:1` directly to `R1:2` would incorrectly turn the pull-down into a short. See [electrical invariants](INVARIANTS.md#electrical-model).
+
+**Tests** — `breadboard paths`, `isolation, powered meter`, `Supply compatibility` and `Observed, inferred`.
+
+## Guides and localization
+
+`App` passes the resolved layout and action index to the canvas and inspector. `src/controls.ts` defines control rectangles, option values and dial mappings. `src/Instruments.tsx` uses `panelState` to replay earlier scope and probe targets and explicit meter socket settings, then current actions up to the selected index. Wiring never accumulates this way. `src/help.ts` supplies offline context. `src/outputs.ts` checks previews, timing and scaling. `src/ResultEditor.tsx` edits valid preview values live and `src/Expected.tsx` renders illustrative displays and enlarged results. `fromAction` is one-based. Without it a multi-action preview starts on the last action. Check marks are session progress. Command text is never executed.
+
+`src/language.ts` validates language tags and resolves localized data. `src/i18n.ts` stores `bw-language` in localStorage and translates UI keys through `src/messages.ts`. English keys map to Russian, German and Spanish slots in that order. `src/Translations.tsx` enumerates editable fields. `src/LiveInput.tsx` keeps incomplete input local. The catalog API can localize descriptions via `?lang=ru` without changing pin IDs.
+
+**Tests** — `Instrument targets`, `Step readouts`, `Scope geometry`, `Offline help`, `Localized display` and `PATCH preserves`.
+
+## Validation and storage
+
+`importFile` in `src/model.ts` accepts native data or maps a subset of Wokwi, retaining `original` and placeholder ports. Browser imports and regular file GET use semantic `validate`. API writes, diagnostics and canonical reads use `checked` in `schema.mjs`, which runs Ajv first, then `validate`. Resolved step layouts are validated again without recursive overrides. An extra field can therefore survive browser import and fail a subsequent save. The Wokwi converter maps supported ESP and resistor pins and retains unknown terminals for review. It does not reconstruct every physical choice. [Native contract](JSON_AUTHORING_GUIDE.md#native-data-contract) describes supported fields.
+
+`server.mjs` serves the Vite build and handles routing, headers, request limits, status codes and the permanent store. `previews.mjs` owns the preview store and shared SHA-256, file read and atomic replacement helpers. `App` polls about every 1.6 seconds using the file index and conditional preview reads. A clean view can refresh. A dirty view warns on conflicting revisions.
+
+| Advertised path | Methods | Contract |
+|---|---|---|
+| `/api/info` | GET | Discovery, limits, capabilities and links |
+| `/api/schema` | GET | Native schema |
+| `/api/catalog` | GET | Devices, equipment and connector conventions |
+| `/api/docs/json-authoring-guide` | GET | Standalone Markdown |
+| `/api/diagnostics/layout` | POST | Validate and review without saving |
+| `/api` | GET | Permanent slug to file revision |
+| `/api/files/{slug}` | GET, PUT | GET wraps diagram and revision. Editor PUT returns revision. Current slug is read-only here |
+| `/api/state/current` | GET, PUT | Native snapshot and ETag |
+| `/api/diagrams` | GET, POST | List preview metadata or create and return metadata with links |
+| `/api/diagrams/{id}` | GET, PUT, PATCH, DELETE | GET native JSON, updates return metadata, deletion returns 204 |
+| `/preview/{id}` | GET | Check existence and expiry before serving HTML |
+| `/diagrams/{slug}` | GET | Serve editor shell. File availability is checked separately |
+
+The server also serves `/`, built assets and legacy single-slug API reads where unambiguous. Use the namespaced file path for new callers.
+
+- Permanent files live in `diagrams/`. Revisions hash file bytes. `src/current.ts` builds a blank fallback or flattens a selected layout for promotion. The server verifies the precondition, backs up the old bytes and replaces the canonical file. [Recovery and promotion](JSON_AUTHORING_GUIDE.md#current-bench-state) describe the separate confirmation workflow.
+- Previews store a generated ID, creation time, diagram and content revision. PATCH replaces supplied collections with targeted language merges. [API examples](JSON_AUTHORING_GUIDE.md#publish-through-the-local-api) explain correspondence. Reads and listing enforce the 168-hour boundary, with startup and minute sweeps for cleanup.
+- `Dockerfile` builds with Node 24 and copies the client bundle, runtime modules and shared TypeScript into the runtime image. `compose.yml` publishes only `127.0.0.1:8765`, bind-mounts diagrams and the guide, and uses a separate named preview volume. Native `npm start` also needs a built client and runs from the application directory.
+
+**Tests** — `Schema and catalog`, `Wokwi preserves`, `current state flattens`, `Preview survives` and `PATCH preserves`. They do not start the HTTP server or exercise backup restoration.
+
+## Image and data export
+
+`src/Export.tsx` builds a separate inert Canvas at unit scale with no selection. `getBBox` measures the world group, including labels and remote bends. The clone drops the viewport transform and transparent hit targets, adds padding and the chosen background, then serializes inline SVG. Image decoding and browser canvas produce PNG for downloads, clipboard and the ZIP assembled with dynamically loaded fflate. The server permits blob images in its content security policy.
+
+The image uses the selected step and its leads or all shared wires outside a step. JSON and the ZIP's diagram always use the complete editable base. Metadata records the source revision and whether edits are unsaved. Browser verification covers downloads, clipboard and vector rendering. `review-photo.mjs` tests JSON round trips and captures a workspace screenshot, a different artifact from image export.

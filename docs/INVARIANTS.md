@@ -1,0 +1,59 @@
+# Behavior to preserve
+
+Treat these as review criteria. **Code** describes the present guard or behavior. **Test** names a matching fragment in [test.mjs](../tools/bench-wiring/test.mjs). **Manual** identifies a human decision or an integration check outside those tests. See [architecture](ARCHITECTURE.md) for the call paths and [regression checklist](REGRESSION_CHECKLIST.md) for safe checks. Paths are relative to `tools/bench-wiring`.
+
+## Electrical model
+
+| Rule | Code | Test or manual check |
+|---|---|---|
+| A hole is a specific contact even if another hole shares its net. Each BB830 column has separate a–e and f–j strips. | `src/catalog.ts` groups scoped per device in `src/model.ts`. Four independent rails T+, T-, B+, B- span 1–50. `splitRails: true` splits all four after 25. Printed gaps every five are visual. | **Test** `breadboard paths`, `mounted contacts`. **Manual** establish the real board variant. |
+| Artwork overlap, a wire crossing, carrier and bends cannot create contacts. | `src/layout.ts` resolves exact seats only for a declared mount. Fixed headers fail as a unit. OLED `carrier` moves with a board without seating its header. Occupancy counts even excluded contacts. | **Test** `OLED occupies`, `Manual mounts`, `Layout review`. **Manual** inspect mechanical access and collisions. |
+| Each resistor terminal reaches only its own tip. No implicit short through the body. | `leadHoles` index 0 corresponds to pin 1, index 1 to pin 2. Strings reference holes on the same board. An absolute point creates no board contact even at a hole center. `leadVia` does not affect nets. | **Test** `Independent axial tips`, `mounted contacts`. **Manual** check available lead length. |
+| A temporary lead cannot fix a missing permanent jumper. | `analyze` checks `requiredNets` before joining eligible leads. Analyze each resolved step separately. | **Test** `Step-only circuits` and `mounted contacts` exercise related paths. **Manual** try bridging a missing path with a lead only. |
+| Logic, isolated bus, earth and PC references are distinct. | Check clip paths before combining attached RIGOL returns with protective earth. PicoScope clips share that device's PC reference. A BNC connection does not short a tip to its clip. | **Test** `breadboard paths`, `isolation, powered meter`, `Supply compatibility`. **Manual** review actual grounding and isolation. |
+
+### Evidence is part of topology
+
+`conducts`, `looseEnd` and connector checks in `src/model.ts` determine eligibility. Internal catalog groups remain independent of this decision.
+
+| Recorded fact | Effect on joins |
+|---|---|
+| `verified` | Author asserts an electrical check. Eligible for a valid seated contact or compatible connected wire. |
+| `observed`, `inferred`, `unverified` | Reserve physical space, exclude the link from continuity. |
+| Evidence absent | Legacy proposed topology in ordinary diagrams. Excluded in `current-state`. `asProcedure` makes omitted evidence explicit for state wires and mounts before changing kind. |
+| `placementConfirmed: true` | Independent personal placement claim on a wire. Never promotes electrical evidence. |
+| `loose:test` (instance ID shown as loose) | No join. A wire to such a device cannot be electrically verified. |
+| Explicit socket into a BB830 hole or pin onto the bare OLED header | Warn and exclude the incompatible wire. |
+
+**Tests** — `Observed, inferred`, `Exact endpoint snaps`, `OLED occupies` and `current state flattens`. **Manual** — never infer endpoints from proximity. An `unknown` Wokwi placeholder has addressable ports and a warning. Its wires can still join planned nets when evidence is omitted. Use a `loose` device for an unidentified end and record uncertainty explicitly. Changing `kind` by hand can change continuity without moving a single wire.
+
+## Editing and guides
+
+- **Code** — `src/main.tsx` separates select, explicit wire creation and reconnect. `src/wireMove.ts` checks the nearest drag target before occupancy. Never substitute a free neighbor. `rewire` changes one side, clears its wire's placement confirmation and downgrades evidence. A route or color change alone should preserve the endpoints and confirmation. **Test** — `Exact endpoint snaps`. **Manual** — try drag, dropdown, detach and reconnect separately. Their interaction checks differ.
+- **Code** — explicit wire references stay attached to IDs when devices move. Moving a mount can change strips or disconnect it. Board movement carries seated parts by default. Independent movement can lift them. **Test** — `mounted contacts` and `Independent axial tips`. **Manual** — compare the mount map and required-net warnings before and after moves. The analyzer cannot know every intended path. Do not silently substitute another endpoint or infer verification.
+- **Code** — `src/stepLayout.ts` resolves each step from shared geometry and suppresses inherited personal confirmation on changed contacts unless explicitly overridden. Raw overrides can still inherit electrical evidence. **Manual** — review evidence on affected steps and invalidate stale claims when hand-authoring or changing connector logic. Do not convert an entire procedure into cumulative geometry.
+- **Code** — document edits are immediate. Undo and redo restore document snapshots, including geometry, connections and evidence. Save is explicit. **Manual** — verify field grouping, Escape, redo invalidation after a new edit, selection-only clicks, guide navigation and language changes. No selection or zoom state belongs in JSON.
+- **Code** — `src/model.ts` checks action targets and meter consistency. `src/outputs.ts` gates illustrative readings by action. **Test** — `Instrument targets`, `Step readouts`, `Scope geometry`. **Manual** — preserve expected-only labeling and the separate stop conditions. Never execute commands or infer success from advancing a step.
+
+## JSON and language
+
+- **Code** — version 1 uses the same native document for agent files, editor data and previews. Preserve case-sensitive type, instance, wire, pin and control IDs, array order, routes, optional properties, locale maps and opaque `original` through native round trips. Avoid renumbering pins even when labels repeat. **Test** — `Every catalog contact`, `Schema and catalog` and `Step layout isolates`. **Manual** — compare exported native data structurally, including step overrides. Wokwi import is a conversion.
+- **Code** — API `checked` combines schema and semantic validation. Browser import alone is a weaker gate. **Manual** — check both, including negative cases. Keep [generated references](DEVELOPMENT_GUIDE.md#checks-and-generation) synchronized. No automatic remount or coordinate normalization on import.
+- **Code** — selected language → English → first nonempty variant. Legacy strings remain strings. **Test** — `Localized display` and `PATCH preserves`. **Manual** — supply English and Russian for new prose. Fresh UI drafts have additional translation checks. The API accepts legacy content. Preserve optional languages, technical IDs and numbers. PATCH replaces arrays and merges selected localized fields. Use complete PUT after reordering.
+
+## Persistence and security
+
+| Boundary | Code | Verification |
+|---|---|---|
+| Current state | Reserved slug, no steps, no DELETE. Missing file yields a blank state with revision `new`. PUT needs `If-Match`, returns 428 if missing or 412 if stale. Existing bytes go to one rolling backup before replacement. | **Test** `current state flattens` covers snapshot construction only. **Manual** require explicit human approval. Test replacement and restore only in an isolated disposable store. |
+| Import and permanent files | Import clears the destination. Ordinary Save As uses `new` and a user slug. File PUT requires matching origin and revision. Collision or stale file returns 409. | **Manual** open an imported copy, check dirty state and a conflicting save. Never test against the real canonical file. |
+| Temporary storage | `previews.mjs` restricts paths to generated 32-character lowercase hex IDs. PUT and PATCH require revision. DELETE accepts an optional revision. Expiry is creation + 168 hours, including after updates. Cleanup scans only the preview directory. | **Test** `Preview survives` uses a clock and temporary directory. **Manual** keep preview storage separate from permanent files, including custom `PREVIEW_DIR` deployments. |
+| Local service | `server.mjs` checks Host, Origin when supplied and Fetch Metadata for writes. JSON requests require the correct content type and at most 2,000,000 bytes. Slugs are restricted. Reads use no-follow on the final component. Replacement uses a same-directory temporary file and rename. | **Manual** check HTTP guards and loopback port publication. This is a trusted local service. A local client can omit browser headers or supply its own. Never expose it to the LAN. |
+
+**Review limits** — revision checks protect cooperating clients. A direct filesystem writer can bypass validation, backup, confirmation and revision checks or race the read/rename sequence. A rolling backup is not history. Never use a blind retry after a conflict. Removing Docker volumes discards previews.
+
+## Safety and sharing
+
+Keep warnings for conflicting rails and sources, GPIO overvoltage, isolation bridges, pump supply paths, probe grounds, meter sockets and resistance or continuity with power on. `usbPower` is a manual indication. Even an unconnected USB marked on can trigger a warning. Excluded links can hide real faults. A signal description alone may have no modeled voltage. Tests cover examples, not all combinations. **Manual** — actual wiring, supply state, polarity, earth compatibility, hardware limits and acceptance decisions require independent checks.
+
+Image export must preserve wire colors, free contacts and evidence, omit editor overlays and leave the document untouched. **Manual** — inspect the image and the complete ZIP separately. Hidden steps, translations and original import data may be in the JSON even when absent from the image.

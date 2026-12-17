@@ -1,0 +1,19 @@
+# Architectural decisions
+
+These are interpretations of the current code, user workflows and constraints. They explain what a change would trade away. They do not reconstruct historical discussions. See [architecture](ARCHITECTURE.md) for implementation and [invariants](INVARIANTS.md) for review criteria.
+
+| Decision | Benefit | Cost or reason to revisit |
+|---|---|---|
+| Standalone local application | A browser and coding agents can share a bench description without running firmware, a broker or instrument drivers. | Cross-repository discovery relies on documentation and local configuration. Network sharing would require a separate security design. |
+| One versioned v1 JSON document | Humans, the visual editor and agents exchange the same state. Optional fields keep older diagrams usable. | Semantic checks and JSON Schema overlap. A breaking change needs an explicit compatibility and migration decision. |
+| Permanent diagrams are files | Direct edits, repository review and stable URLs work without an external service. | External writers can bypass revision checks. Polling has latency. Atomic replacement is per file. |
+| Separate preview store with fixed expiry | Ad-hoc diagrams survive restarts without populating project files. Editing cannot quietly extend retention. | Links expire and volumes can be removed. Reusable procedures require explicit permanent copies. |
+| One protected current state | A shared starting point can be inspected before giving instructions. Promotion makes the final layout a deliberate choice. | Replacement is whole-document with one previous version. Real wiring can drift independently. Procedure completion grants no write permission. |
+| Physical placement and connectivity are separate | A photograph can record occupied holes, uncertain contacts and a visual carrier without asserting continuity. | A convincing drawing can have disconnected nets. Show evidence and warnings alongside the geometry. |
+| Multiple evidence levels plus personal confirmation | An inference, photograph, physical inspection and electrical test answer different questions. | Missing evidence has context-dependent legacy semantics. A kind change or endpoint edit needs explicit review. |
+| Addressable loose ends | A cable with a hidden destination remains visible, movable and serializable without a fabricated return path. | Reconnection must manage the loose device and references. A placeholder terminal has different semantics. |
+| Shared layout with per-step differences | Most geometry is edited once. A step opens independently of navigation history. | Changes to shared values can affect many steps. Instrument target replay is a separate display concern. |
+| Guidance and topology checks only | Known faults can be flagged while illustrated signals and instructions remain useful offline. | No physical sensing, electrical simulation or automatic approval is possible. Any live control would change the trust boundary. |
+| Render exports from the same SVG scene | The image can include the entire layout at any viewport size without copying editor controls. | Artwork must be portable. Tests of JSON alone cannot detect missing vector definitions or clipped labels. |
+
+When changing a decision, record the new constraint, compatibility impact and regression check in the same change. Keep operational details in one place.

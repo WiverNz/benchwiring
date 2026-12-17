@@ -14,14 +14,14 @@ Open [Bench Wiring](http://localhost:8765/) or the [GPIO5 walkthrough](http://lo
 
 ## Current bench state
 
-Open [Current bench state](http://localhost:8765/diagrams/current-bench-state) from **Current state** in the selector. This single permanent diagram records the intended or last reported wiring without guide steps. It starts empty. The power setting and diagram alone cannot establish the real condition of the bench.
+Open [Current bench state](http://localhost:8765/diagrams/current-bench-state) from **Current state** in the selector. This single permanent diagram records the intended or last reported wiring without guide steps. If the file is absent, the server supplies a blank state. The power setting and diagram alone cannot establish the real condition of the bench.
 
 - Edit the state directly and choose **Save**, or open a walkthrough or preview, select the step that matches the final layout, choose **Set as current state**, review the power and optional leads and confirm **Replace current state**. This replaces the entire state. Check for unrelated equipment you need to keep. Shared wiring in a walkthrough copies only circuit wires.
 - Before replacing an existing state the server keeps one rolling backup in `tools/bench-wiring/diagrams/.current-bench-state.previous.json`. Import it, review and promote it to restore.
 - The source stays unchanged. Steps, actions and expected results are omitted. A promoted preview can expire normally after seven days without affecting the state.
 - To share the state, open it and choose **Export → JSON**. Give the downloaded JSON and [authoring guide](docs/JSON_AUTHORING_GUIDE.md) to ChatGPT, Claude or Codex. **Import** opens a separate copy. **Save as** creates a regular permanent diagram.
 
-Before writing wiring or measurement instructions, read [the current bench state](http://localhost:8765/api/state/current) or its local copy at `tools/bench-wiring/diagrams/current-bench-state.json`. Use the recorded layout as the default starting point. An empty state means the wiring is unknown. Author the procedure separately. Once the user confirms the final wiring, you may update the permanent state with a complete step-free PUT to `/api/state/current` using the GET ETag in `If-Match`. Preserve unrelated wiring, review conflicts and never infer verification from a completed guide.
+Before writing wiring or measurement instructions, read [the current bench state](http://localhost:8765/api/state/current) or its local copy at `tools/bench-wiring/diagrams/current-bench-state.json`. Use the recorded layout as the default starting point. An empty state means the wiring is unknown. Author the procedure separately. Only after the user confirms the final wiring and approves replacement may you update the permanent state with a complete step-free PUT to `/api/state/current` using the GET ETag in `If-Match`. Preserve unrelated wiring, review conflicts and never infer verification from a completed guide.
 
 ## Exporting a diagram
 
@@ -62,7 +62,7 @@ Use **Previews** to open or delete a temporary diagram. **Save permanently** cre
 - Choose **Add component** to search and drag a part, or click a card and click again on the canvas. Select the ESP32 and choose its first header hole for exact placement. Enter each resistor lead hole independently. Valid field edits take effect immediately in the diagram. Use **Save** to persist them. See the [manual workflow](docs/JSON_AUTHORING_GUIDE.md#manual-editing-and-json-round-trips).
 - Choose **Add wire**, pick a layer and color, then click two exposed contacts. In shared wiring, click blank space for a loose end. Manual contacts start unverified and stay outside continuity checks. Choose **Planned circuit** on a walkthrough to include a proposed wire or mount in topology checks. Select a wire and open **From** or **To** to choose a test post, pin or free BB830 contact by name. Mounted parts list holes on the same strip. Verify physical access. Alternatively drag a white endpoint or click its caption and pick on the canvas. Drag a teal midpoint to add a bend, drag a white bend to move it, or double-click it to remove it. In shared wiring, select a temporary lead to edit its guide membership. The all-leads layer overlays different tests for editing only. Use Guide for actual measurements.
 - Undo and redo use Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or the toolbar. Esc clears the selection. Delete removes selected items. Check the guide text and actual labels after every wiring change.
-- Use the top selector for existing files or a blank diagram. Import creates an unsaved copy. Save as creates a new file. Export downloads native JSON. A stale browser save is rejected if the disk revision changed. Keep diagrams local and trusted. The unauthenticated service publishes only on IPv4 loopback.
+- Use the top selector for existing files or a blank diagram. Import creates an unsaved copy. Save as creates a new file. **Export → JSON** downloads native JSON. A stale browser save is rejected if the disk revision changed. Keep diagrams local and trusted. The unauthenticated service publishes only on IPv4 loopback.
 
 ## Control help
 
@@ -109,7 +109,7 @@ Write UTF-8 JSON with LF to `tools/bench-wiring/diagrams/<slug>.json`. Use lower
 }
 ```
 
-All top-level fields above are required. The executable schema is [validate](tools/bench-wiring/src/model.ts). Use [catalog.ts](tools/bench-wiring/src/catalog.ts) for exact lowercase type keys, signal descriptions, logical domains, optional manufacturer links, and local contact coordinates. To list pins from tools/bench-wiring with Node 24, run:
+All top-level fields above are required. [API validation](tools/bench-wiring/schema.mjs) runs JSON Schema checks followed by [semantic validation](tools/bench-wiring/src/model.ts). Use [catalog.ts](tools/bench-wiring/src/catalog.ts) for exact lowercase type keys, signal descriptions, logical domains, optional manufacturer links, and local contact coordinates. To list pins from tools/bench-wiring with Node 24, run:
 
 ```sh
 node --input-type=module -e 'import {catalog} from "./src/catalog.ts"; for(const [type,m] of Object.entries(catalog)) console.log(type,m.pins.map(p=>p.id).join(" "))'
@@ -117,9 +117,9 @@ node --input-type=module -e 'import {catalog} from "./src/catalog.ts"; for(const
 
 - Device and wire IDs are unique within each collection and use ASCII letters, numbers, underscores, dots or hyphens. Device x/y specify the unrotated catalog box origin in canvas units. Optional rotation is clockwise 0, 90, 180 or 270 degrees around its center. The ESP artwork scales about the center by 2/3 for 16 units per pitch. Optional settings include ohms, probe ratio (1 or 10), and meter mode (off, resistance, continuity, voltage, frequency or current).
 - Wires reference device:pin IDs. Use six-digit hex colors. Optional via is an ordered array of absolute [x,y] pairs. Solid circuit wires are permanent. Striped lead wires are temporary, including power applied only for a given step. Probe BNC denotes a cable connection. Ground clips are separate contacts. USB denotes a complete cable connection.
-- Each ordered step requires title, instruction, expected and stop strings, power (on/off), and leads (array of lead IDs). Optional fields include meter (device ID) paired with mode, numeric min/max inclusive bounds and string unit, and command (display only). Describe tolerances and pass criteria in expected. Edit verification and warnings explicitly when evidence changes.
+- Each ordered step requires title, instruction, expected and stop text (language maps or legacy strings), power (on/off), and leads (array of lead IDs). Optional fields include meter (device ID) paired with mode, numeric min/max inclusive bounds and string unit, and command (display only). Describe tolerances and pass criteria in expected. Edit verification and warnings explicitly when evidence changes.
 - BB830 has 63 independent groups on each side (a1–e1, f1–j1 and so on). Four independent rails T+, T-, B+, B- have contacts numbered 1–50. Verify continuity on the actual board. Set optional splitRails to true on a board to separate all rails after contact 25. Check continuity first.
-- Optional mount holds a BB830 device ID. ESP headers, resistor leads (seven pitches apart) and post legs join exact matching holes only when all their contacts align. The post type links leg to test. No connection is inferred from overlapping artwork. Other modules use explicit jumper wires to labeled terminals until their footprints are verified.
+- A BB830 `mount` requires matching contacts and eligible evidence for continuity. ESP and OLED headers align as a unit. A post links its leg and test point. An OLED `carrier` is visual only. Resistor `leadHoles` allow independent inserted or free tips and `leadVia` allows bends. Legacy fixed spacing remains supported. See [mounting](docs/JSON_AUTHORING_GUIDE.md#positioning-and-physical-mounting).
 - Diagram-level requiredNets is an optional array of endpoint pairs that should remain connected through permanent wiring. Missing continuity produces a warning. The optional reviewRequired flag reminds the editor to review guide text after edits. These additions retain version 1. Old files without mounts keep explicit connections.
 - Wokwi import maps board-esp32-c3-devkitm-1 GPIO labels and numbers and wokwi-resistor terminals 1/2. Unrecognized parts and terminals become flagged placeholders. Original input remains in original. Routing, rotation, virtual behavior, unsupported colors and exact duplicate rail positions may differ. Unknown device references are rejected.
 
@@ -128,3 +128,7 @@ node --input-type=module -e 'import {catalog} from "./src/catalog.ts"; for(const
 Run `npm ci && npm test && npm run build` inside tools/bench-wiring using Node 24. For local testing after building, `npm start` listens on 127.0.0.1. Rebuild Compose after source changes.
 
 Checks follow wires, common ESP rails, jumper links, breadboard strips and attached probe grounds. They cannot establish actual potential, correct jack selection, lead compensation, firmware behavior, wiring quality, or safe operation. There is no simulation, automatic pass decision or physical verification. Generic terminal lists do not imply connector order. Check actual probe markings, supply polarity and accessories. Low-voltage DC only.
+
+## For developers and AI coding agents
+
+Start with the [architecture map](docs/ARCHITECTURE.md), [invariants](docs/INVARIANTS.md) and [development guide](docs/DEVELOPMENT_GUIDE.md). Use the [decision record](docs/DECISIONS.md) for trade-offs and the [regression checklist](docs/REGRESSION_CHECKLIST.md) for targeted checks. The [JSON authoring guide](docs/JSON_AUTHORING_GUIDE.md) and [hardware coverage](docs/HARDWARE_COVERAGE.md) document supported data and equipment.

@@ -1,0 +1,39 @@
+# Development guide
+
+Use the [architecture map](ARCHITECTURE.md) and [invariants](INVARIANTS.md) to trace the path you are changing. Read the actual caller, data transformation and test. Identify what could change in a saved diagram or on screen. Pick one relevant example and a failure case. Small changes need only the affected checks.
+
+## Checks and generation
+
+Run from `tools/bench-wiring` with Node 24. Install locked dependencies with `npm ci` when needed. Use a disposable working copy if installation would disturb another environment.
+
+| Command | When to use |
+|---|---|
+| `node --test --test-name-pattern='mounted contacts' test.mjs` | Focus a model change. Substitute fragments from the table below. |
+| `npm test` | Run the small Node suite when shared logic changes. It imports TypeScript directly and uses local fixtures. |
+| `npm run build` | Type-check and build the actual client. Node model tests do not compile the React UI. |
+| `node check-docs.mjs` | Check generated content, examples, local documentation links, module paths and literal UI keys. |
+| `node check-docs.mjs --live` | Also compare advertised methods and the served schema, catalog and guide with the checkout using read-only requests to localhost:8765. Rebuild stale servers first. |
+
+`authoring-guide.mjs` reads catalog, equipment, schema and control data. It generates the catalog section of [the authoring guide](JSON_AUTHORING_GUIDE.md) and [hardware coverage](HARDWARE_COVERAGE.md). Its review hash includes catalog and schema data plus normalized source text of model, layout, controls, outputs, language and step layout. Even formatting can change it. Review affected prose, BB830 formulas, examples and limitations **before** running `node authoring-guide.mjs --write`. Inspect the diff, then run the checks without the write flag. Do not copy generated reference tables into other documents.
+
+The checker verifies literal keys and links, not the meaning of prose, dynamic translations or the behavior of HTTP handlers. Use [targeted checks](REGRESSION_CHECKLIST.md) for those. For a browser build, start `npm start` after building, or run `docker compose -f tools/bench-wiring/compose.yml up -d --build` from the repository root. Do not run both on the same port.
+
+## Change recipes
+
+Paths below are relative to the application directory. Test fragments refer to `test.mjs`. Update the linked architecture or invariants if the contract changes.
+
+| Change | Implementation and review checklist | Focused verification and documentation |
+|---|---|---|
+| 1. Add hardware | Define a stable type in `src/catalog.ts`. Match `src/equipment.ts` metadata, description, inventory mapping and level. Check the category and defaults in `src/Library.tsx` and `src/main.tsx`. Add art through `src/Faces.tsx` or `src/EquipmentArt.tsx`. Declare a footprint only with evidence. | `Every catalog contact`, including count assertions, plus two instances in the browser. Review API capabilities and regenerate catalog and coverage. |
+| 2. Change pins | Trace IDs through `src/catalog.ts`, `src/layout.ts`, `src/model.ts`, `src/help.ts` and existing diagrams. Check groups, domains, numeric volts, sources and signal prefixes used in warnings. Preserve old endpoint meanings. | `Every catalog contact`, `breadboard paths`, `Supply compatibility`. Add a negative net assertion and review the standalone pin reference. |
+| 3. Improve artwork | Match local pin centers in `src/Faces.tsx`, `src/EquipmentArt.tsx` or `src/Instruments.tsx`. Keep transparent hit areas aligned through rotation and scale. Use self-contained SVG. | `Photo reference` plus library thumbnail, canvas, close-up and offline SVG inspection. Update geometry notes if the model changed. |
+| 4. Add an interaction | Follow tool state and `pick` in `src/main.tsx`, pointer preview and release in `src/Canvas.tsx`, then `edit` and `commit`. Reuse `src/LiveInput.tsx` where appropriate. Avoid bypassing step scope or history. | Check cancellation, keyboard focus, a single undo, dirty state and both edit scopes. Update [manual workflow](JSON_AUTHORING_GUIDE.md#manual-editing-and-json-round-trips). |
+| 5. Route or reconnect | Use `src/wireMove.ts`, `src/Endpoints.tsx` and `moveEndpoint` together. Check both ends, connector type, blocked targets, via trimming, loose devices and inherited confirmations. | `Exact endpoint snaps`, `Manual mounts` and a repeated browser drag. Update routing and photo guidance if behavior changes. |
+| 6. Change mounting or resistors | Trace `contacts`, `physicalPins`, `leadPath` and `place` in `src/layout.ts` through `src/Physical.tsx`, Canvas, Faces and `src/photo.ts`. Preserve fixed seats, free coordinates and terminal order. | `Independent axial tips`, `mounted contacts`, `OLED occupies`. Try rotating body and board separately. Review formulas and regenerate. |
+| 7. Extend JSON | Change types and semantic checks in `src/model.ts` plus `schema.mjs`. Check `src/stepLayout.ts` allowlists, null clearing, `src/current.ts` snapshots, translation enumeration, PATCH and legacy omission. | `Schema and catalog`, `Step layout isolates` and round trips with and without the field. Update native contract and examples, then regenerate. |
+| 8. Add an endpoint | Update `server.mjs` route advertisement and dispatch together. Check precedence over legacy slug lookup, method rejection, origin, size, error shape and storage boundary. Put preview behavior in `previews.mjs`. | Test successful and rejected requests in isolation. Update the [endpoint table](ARCHITECTURE.md#validation-and-storage), guide and discovery text. Run the live check. |
+| 9. Change persistence | Trace `src/current.ts`, `currentRequest`, `save`, `install` and polling in `src/main.tsx`, then `readState` and atomic writes. Check state-to-procedure evidence conversion, ETags, backups and preview TTL. | `current state flattens`, `Preview survives` and isolated conflict/restore checks. Update recovery instructions and API docs. |
+| 10. Add an instrument control or action | Define target, options and mode in `src/controls.ts`. Match `src/Instruments.tsx` artwork and replay, `src/help.ts`, action validation and schema. For readings check `src/outputs.ts`, `src/ResultEditor.tsx` and `src/Expected.tsx`. | `Instrument targets`, `Offline help`, `Step readouts` and `Scope geometry`. Jump directly to a later step. Update examples and regenerate. |
+| 11. Localize | Add UI keys in `src/messages.ts` in slot order. Review `src/i18n.ts` for composed warnings. For diagram text check `src/language.ts`, `src/Translations.tsx` and `patchDiagram` in `previews.mjs`. | `Localized display` and `PATCH preserves`. Check all four interfaces, a fifth data language and legacy strings. Update the guide's localized fields if needed. |
+| 12. Change workspace layout | Follow `src/style.css` and `src/main.tsx` through inspector sizing, library, persistent help and `src/Canvas.tsx` resize logic. Preserve manual pan, pointer conversion, keyboard focus and the working area. | Build and inspect wide and reduced CSS viewports in a long translation. Update README controls and the photo helper if selectors change. |
+| 13. Change image export | Follow `src/Export.tsx` through the independent snapshot Canvas and root SVG definitions. Keep all visible contacts, labels and evidence in bounds. Check blob image CSP, object URL lifetime, pixel limits and ZIP metadata. | Compare PNG pixels at different zooms, open SVG offline, compare full JSON and inspect clipboard. Update README export guidance and `review-photo.mjs` if JSON navigation changes. |
