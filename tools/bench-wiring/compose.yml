@@ -1,6 +1,8 @@
 services:
   bench-wiring:
-    build: .
+    build:
+      context: ../..
+      dockerfile: tools/bench-wiring/Dockerfile
     ports:
       - "127.0.0.1:8765:8765"
     volumes:

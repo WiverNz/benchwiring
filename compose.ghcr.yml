@@ -1,0 +1,11 @@
+services:
+  bench-wiring:
+    image: ghcr.io/wivernz/benchwiring:${BENCH_WIRING_TAG:-latest}
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - diagrams:/app/diagrams
+      - previews:/var/lib/bench-wiring/previews
+volumes:
+  diagrams:
+  previews:

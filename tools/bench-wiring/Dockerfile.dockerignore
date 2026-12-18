@@ -1,0 +1,10 @@
+**
+!docs/JSON_AUTHORING_GUIDE.md
+!tools/bench-wiring/package*.json
+!tools/bench-wiring/tsconfig.json
+!tools/bench-wiring/index.html
+!tools/bench-wiring/public/icon.png
+!tools/bench-wiring/src/**
+!tools/bench-wiring/server.mjs
+!tools/bench-wiring/schema.mjs
+!tools/bench-wiring/previews.mjs

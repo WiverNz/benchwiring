@@ -1,14 +1,18 @@
 FROM node:24-alpine AS build
 WORKDIR /app
-COPY package*.json ./
+COPY tools/bench-wiring/package*.json ./
 RUN npm ci
-COPY . .
+COPY tools/bench-wiring/ ./
 RUN npm run build && npm prune --omit=dev --offline
+
 FROM node:24-alpine
 WORKDIR /app
 COPY --from=build /app/dist dist
-COPY src/*.ts src/
+COPY tools/bench-wiring/src/*.ts src/
 COPY --from=build /app/node_modules node_modules
-COPY package.json server.mjs schema.mjs previews.mjs ./
-ENV BIND=0.0.0.0
+COPY tools/bench-wiring/package.json tools/bench-wiring/server.mjs tools/bench-wiring/schema.mjs tools/bench-wiring/previews.mjs ./
+COPY docs/JSON_AUTHORING_GUIDE.md guide.md
+ENV BIND=0.0.0.0 GUIDE_PATH=/app/guide.md PREVIEW_DIR=/var/lib/bench-wiring/previews
+RUN mkdir -p diagrams "$PREVIEW_DIR"
+EXPOSE 8765
 CMD ["node","server.mjs"]

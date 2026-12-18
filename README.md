@@ -21,13 +21,29 @@ Follow the purple and white jumpers from the breadboard to the probe tips. The d
 
 ## Quick start
 
-Run from the root of this repo with Docker Compose on WSL2 or Docker Desktop.
+Open [Bench Wiring at localhost:8765](http://localhost:8765/) after starting one of the following options. You can explore the examples without hardware, firmware, a broker or a Rhizo Edge installation.
+
+### Run the published image
+
+After the first successful publication, save [compose.ghcr.yml](compose.ghcr.yml) in a dedicated directory and run this command there to start or update Bench Wiring on Linux/amd64.
+
+```sh
+docker compose -f compose.ghcr.yml up -d --pull always
+```
+
+This pulls `ghcr.io/wivernz/benchwiring:latest`. For a private package, [sign in to GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) first. To select a specific build, set `BENCH_WIRING_TAG=sha-<full-commit-sha>` in the directory's `.env` file.
+
+The first run starts with a blank bench. Docker volumes store diagrams and previews separately from the source checkout. Keep using the same directory and Compose project to reuse them. Stop with `docker compose -f compose.ghcr.yml down`. Adding `-v` deletes both volumes, including saved diagrams.
+
+### Build from source
+
+To use the repository's `tools/bench-wiring/diagrams` directory and local authoring guide, run from the repository root.
 
 ```sh
 docker compose -f tools/bench-wiring/compose.yml up -d --build
 ```
 
-Open [Bench Wiring at localhost:8765](http://localhost:8765/). You can explore the examples without hardware, firmware, a broker or a Rhizo Edge installation. Stop the app with `docker compose -f tools/bench-wiring/compose.yml down`.
+Stop with `docker compose -f tools/bench-wiring/compose.yml down`. Both options use the same local port. Stop one before starting the other.
 
 ### Explore the wiring
 
@@ -58,7 +74,7 @@ Import the [PeakTech P4390 example](tools/bench-wiring/fixtures/peaktech-gpio5.j
 Open [Current bench state](http://localhost:8765/diagrams/current-bench-state) from **Current state** in the selector. This single permanent diagram records the intended or last reported wiring without guide steps. If the file is absent, the server supplies a blank state. The power setting and diagram alone cannot establish the real condition of the bench.
 
 - Edit the state directly and choose **Save**, or open a walkthrough or preview, select the step that matches the final layout, choose **Set as current state**, review the power and optional leads and confirm **Replace current state**. This replaces the entire state. Check for unrelated equipment you need to keep. Shared wiring in a walkthrough copies only circuit wires.
-- Before replacing an existing state the server keeps one rolling backup in `tools/bench-wiring/diagrams/.current-bench-state.previous.json`. Import it, review and promote it to restore.
+- Before replacing an existing state the server keeps one rolling backup in `.current-bench-state.previous.json` in the diagrams directory (`/app/diagrams` inside the container). Import it, review and promote it to restore.
 - The source stays unchanged. Steps, actions and expected results are omitted. A promoted preview can expire normally after seven days without affecting the state.
 - To share the state, open it and choose **Export → JSON**. Give the downloaded JSON and [authoring guide](docs/JSON_AUTHORING_GUIDE.md) to ChatGPT, Claude or Codex. **Import** opens a separate copy. **Save as** creates a regular permanent diagram.
 
@@ -203,5 +219,7 @@ The smoke test rebuilds the client and runs it against synthetic data with all H
 Checks follow wires, common ESP rails, jumper links, breadboard strips and attached probe grounds. They cannot establish actual potential, correct jack selection, lead compensation, firmware behavior, wiring quality, or safe operation. There is no simulation, automatic pass decision or physical verification. Generic terminal lists do not imply connector order. Check actual probe markings, supply polarity and accessories. Low-voltage DC only.
 
 ## For developers and AI coding agents
+
+The [Docker image workflow](.github/workflows/docker.yml) builds and checks the standalone container on pull requests targeting `main`. Pushes to `main` and manual runs on `main` also publish `latest` and `sha-<full-commit-sha>` to GitHub Container Registry using the repository's `GITHUB_TOKEN`. Review the package visibility in GitHub Packages before sharing the pull command.
 
 Start with the [architecture map](docs/ARCHITECTURE.md), [invariants](docs/INVARIANTS.md) and [development guide](docs/DEVELOPMENT_GUIDE.md). Use the [decision record](docs/DECISIONS.md) for trade-offs and the [regression checklist](docs/REGRESSION_CHECKLIST.md) for targeted checks. The [JSON authoring guide](docs/JSON_AUTHORING_GUIDE.md) and [hardware coverage](docs/HARDWARE_COVERAGE.md) document supported data and equipment.

@@ -15,6 +15,7 @@ node --test --test-name-pattern='mount|breadboard|axial|OLED|endpoint|isolation|
 | Geometry and electrical rules | `mount\|breadboard\|axial\|OLED\|endpoint\|isolation\|continuity` | Exact holes, rail splits, independent tips, evidence, reference warnings and blocked drops |
 | Guides and JSON | `Step\|Scope\|Instrument\|Schema\|catalog\|Localized\|Wokwi\|Offline` | Resolved data, reference validation, instrument targets, language and compatibility |
 | Persistence | `Preview survives\|PATCH\|current state` | Temporary directories, clock boundary, stale preview rejection, translations and snapshot flattening |
+| Docker image | From the repository root run `docker build -f tools/bench-wiring/Dockerfile -t benchwiring:check .` then `bash .github/check-image.sh benchwiring:check` | Disposable container serves the UI, an empty diagram index and the exact authoring guide on a random loopback port |
 | Shared changes | `npm test` and `npm run build` | Model suite, type check and production bundle |
 | Documentation | `node check-docs.mjs` or `node check-docs.mjs --live` | See [coverage and generation](DEVELOPMENT_GUIDE.md#checks-and-generation) |
 | Canvas and downloads | `npm run test:browser` after [browser setup](../README.md#verification-and-limits) | All three breadboards, print and rail marks, rotation and undo, 12 antenna markers, BB830 USB tooltip, rejected e59/f59 drops with the plug, accepted e59 without the plug and accepted a59, b59, d60–d63 and g60–g63 drops, rejected wire and resistor drops at e42 (SparkFun e22), JSON reimport, SVG and 2× PNG |
