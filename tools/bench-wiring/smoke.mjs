@@ -325,14 +325,63 @@ await reviewInBrowser(jumper, {
     console.log("Probe jumper connectors and undo verified");
   },
 });
+// Intercept both reads and saves. No requests reach the real preview store.
+async function checkSavedProgress(page, fixture) {
+  const preview = "http://localhost/preview/progress";
+  let saved = structuredClone(fixture);
+  let revision = 1;
+  await page.route(preview, route => route.fulfill({
+    path: fileURLToPath(new URL("./dist/index.html", import.meta.url)),
+  }));
+  await page.route("http://localhost/api/diagrams/progress", route => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      assert.equal(request.headers()["if-match"], String(revision));
+      saved = request.postDataJSON();
+      return route.fulfill({ json: { revision: String(++revision) } });
+    }
+    assert.equal(request.method(), "GET");
+    const headers = { etag: '"' + revision + '"', expires: new Date(Date.now() + 60000).toUTCString() };
+    if (request.headers()["if-none-match"] === headers.etag)
+      return route.fulfill({ status: 304, headers });
+    return route.fulfill({ json: saved, headers });
+  });
+  await page.goto(preview);
+  const done = page.locator(".guideNav input");
+  const steps = page.locator(".steps select");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  for (const value of [true, false]) {
+    await steps.selectOption("2");
+    await page.locator(".guidePanel .primary").click();
+    const before = await page.locator(".guidePanel .instruction").textContent();
+    await done.setChecked(value);
+    assert.equal(await page.locator(".guidePanel .instruction").textContent(), before);
+    await page.locator("header .dirty").waitFor();
+    await save.click();
+    await page.locator("header .dirty").waitFor({ state: "detached" });
+    const expected = structuredClone(fixture);
+    if (value) expected.steps[2].completed = true;
+    assert.deepEqual(saved, expected);
+    await page.reload();
+    await steps.selectOption("2");
+    assert.equal(await done.isChecked(), value);
+    assert.equal((await steps.locator("option:checked").textContent()).includes("✓"), value);
+  }
+  console.log("Preview completion and clearing survive Save and reload");
+}
+
 // Exercise a long guide without touching the preview store or any bench files.
 const guide = JSON.parse(readFileSync(new URL("./fixtures/peaktech-gpio5.json", import.meta.url)));
 guide.steps = [...guide.steps, ...structuredClone(guide.steps)];
 guide.steps[8].instruction.en = guide.steps[8].instruction.en.repeat(8);
 guide.warnings.push({ en: "Test warning", ru: "Тестовое предупреждение" });
 await reviewInBrowser(guide, {
-  url, prepare,
-  async inspect(page) {
+  url,
+  async prepare(page) {
+    await prepare(page);
+    await checkSavedProgress(page, guide);
+  },
+  async inspect(page, download) {
     const body = page.locator(".guideBody");
     const steps = page.locator(".steps select");
     const footer = page.locator(".guideNav");
@@ -345,6 +394,9 @@ await reviewInBrowser(guide, {
     await page.locator(".instrumentZoom[open] svg").first().waitFor();
     await page.keyboard.press("Escape");
     await done.check();
+    const marked = structuredClone(guide);
+    marked.steps[0].completed = true;
+    assert.deepEqual(JSON.parse(await download("JSON")), marked);
     await page.locator("header .panelToggle").click();
     assert.ok(await body.isHidden());
     await page.locator("header .panelToggle").click();
@@ -371,6 +423,7 @@ await reviewInBrowser(guide, {
     assert.ok(await next.isDisabled());
     await steps.selectOption("0");
     assert.ok(await done.isChecked());
+    await done.uncheck();
     await page.setViewportSize({width:1600,height:1000});
     console.log("Guide actions, preview enlargement, safety, completion and pinned footer verified");
   },

@@ -417,6 +417,7 @@ const step = object(
     instruction: localized,
     expected: localized,
     hint: localized,
+    completed: bool,
     stop: localized,
     power,
     leads: array(id),

@@ -404,6 +404,28 @@ test("Offline help covers all panel controls, ESP buttons and headers", () => {
 });
 
 import { snapshot, emptyState } from "./src/current.ts";
+test("Step completion persists in preview JSON and never changes bench evidence", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "bw-progress-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const store = previews(dir);
+  const original = store.save(d);
+  const saved = structuredClone(d);
+  saved.steps[0].completed = true;
+  saved.steps[1].completed = false;
+  const updated = store.save(saved, original.id, original.revision);
+  assert.notEqual(updated.revision, original.revision);
+  const loaded = store.get(original.id).diagram;
+  assert.deepEqual(importFile(JSON.parse(JSON.stringify(loaded))), saved);
+  assert.deepEqual(snapshot(loaded, loaded.steps[0], true, "/preview/test"),
+    snapshot(d, d.steps[0], true, "/preview/test"));
+  assert.deepEqual(store.save(d, original.id, updated.revision).diagram, d);
+  for (const completed of ["true", 1, null]) {
+    const bad = { ...d, steps: [{ ...d.steps[0], completed }] };
+    assert.throws(() => checked(bad), { status: 422 });
+    assert.throws(() => importFile(bad));
+  }
+});
+
 test("current state flattens one step and never inherits a procedure", () => {
   const blank = checked(emptyState());
   assert.equal(blank.kind, "current-state");

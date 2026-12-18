@@ -81,6 +81,7 @@ export type Wire = {
   via?: number[][];
 };
 export type Step = {
+  completed?: boolean;
   layout?: Layout;
   preview?: Output;
   hint?: LocalText;
@@ -396,6 +397,7 @@ export function validate(d: Diagram) {
     check(
       (s.command === undefined || string(s.command)) &&
         [s.title, s.instruction, s.expected, s.stop].every(isText) &&
+        (s.completed === undefined || typeof s.completed === "boolean") &&
         (s.hint === undefined || isText(s.hint)) &&
         power(s.power) &&
         Array.isArray(s.leads) &&

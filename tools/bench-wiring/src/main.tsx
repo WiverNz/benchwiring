@@ -232,7 +232,6 @@ function App() {
     );
   const [guide, show] = useState(true),
     [index, jump] = useState(0),
-    [done, complete] = useState<number[]>([]),
     [kind, layer] = useState<Wire["kind"]>("circuit"),
     [color, paint] = useState("#42dda6"),
     [selection, select] = useState(["", ""]),
@@ -360,7 +359,6 @@ function App() {
     back([]);
     forward([]);
     end(null);
-    complete([]);
     jump(0);
     actionGo(0);
     choose(["", ""]);
@@ -514,6 +512,16 @@ function App() {
     const changed = editLayout(base, view, { ...editing, ...stepChanges });
     commit({ steps: base.steps.map((s, i) => (i === index ? changed : s)) });
   }
+  function setCompleted(checked: boolean) {
+    const steps = base.steps.map((step, i) => {
+      if (i !== index) return step;
+      const { completed, ...rest } = step;
+      return checked ? { ...rest, completed: true } : rest;
+    });
+    // Record progress like other document edits without changing the action,
+    // revalidating instrument settings or marking the wiring for review.
+    record({ ...base, steps });
+  }
   function commit(p: Partial<Diagram>, textOnly = false) {
     const next = { ...base, ...p };
     if (JSON.stringify(next) === JSON.stringify(base)) return false;
@@ -570,6 +578,18 @@ function App() {
       (p.wires || p.devices || p.steps || p.power)
     )
       next.reviewRequired = true;
+    // A changed procedure invalidates the previous checklist.
+    if (next.steps.some((step) => step.completed))
+      next.steps = next.steps.map((step) => {
+        if (!step.completed) return step;
+        const { completed, ...rest } = step;
+        return rest;
+      });
+    record(next);
+    actionGo(0);
+    return true;
+  }
+  function record(next: Diagram) {
     // A continuous typing session in one inspector field is one undo operation.
     const activeField = document.activeElement;
     const field =
@@ -583,9 +603,6 @@ function App() {
     fieldHistory.current = field;
     forward([]);
     update(next);
-    actionGo(0);
-    complete([]);
-    return true;
   }
   const step = guide ? d.steps[index] : undefined;
   const output = activeOutput(step, actionIndex);
@@ -1042,7 +1059,6 @@ function App() {
     actionGo(0);
     select(["", ""]);
     end(null);
-    complete([]);
   }
   useEffect(() => {
     function keypress(e: KeyboardEvent) {
@@ -1470,7 +1486,7 @@ function App() {
           <small role="status" className={dirty ? "dirty" : "saved"}>
             {dirty
               ? ui("Unsaved changes")
-              : ui(isCurrent ? "Current state" : "Permanent")}
+              : ui(feedback || (isCurrent ? "Current state" : "Permanent"))}
           </small>
         )}
         <input
@@ -2044,7 +2060,7 @@ function App() {
                 >
                   {d.steps.map((s, i) => (
                     <option key={i} value={i}>
-                      {done.includes(i) ? "✓ " : ""}
+                      {s.completed ? "✓ " : ""}
                       {ui("Step")} {i + 1} {ui("of")} {d.steps.length}
                       {i !== index && " · " + local(s.title)}
                     </option>
@@ -2193,14 +2209,8 @@ function App() {
                 <label className="done">
                   <input
                     type="checkbox"
-                    checked={done.includes(index)}
-                    onChange={(e) =>
-                      complete(
-                        e.target.checked
-                          ? [...done, index]
-                          : done.filter((i) => i !== index),
-                      )
-                    }
+                    checked={!!step.completed}
+                    onChange={(e) => setCompleted(e.target.checked)}
                   />{" "}
                   {ui("Completed")}
                 </label>

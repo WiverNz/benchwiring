@@ -317,6 +317,7 @@ Conducting wires join endpoints only. Bends, crossings, overlapping artwork and 
 | `instruction` | Yes | Text explaining what to disconnect, connect, configure and observe. |
 | `expected` | Yes | Text shown to the operator. Write the actual criterion and units here, even if numeric metadata is present. |
 | `stop` | Yes | Text describing failure, uncertainty and what action to take. |
+| `completed` | No | Boolean. `true` checks Completed for this step. Omit or set to `false` for an unchecked step. |
 | `layout` | No | Step-specific changes to shared wiring, defined below. |
 | `leads` | Yes | Array of **wire IDs** whose kind is `lead`. Use `[]` for no temporary connections. Device IDs, endpoints and circuit wire IDs fail. |
 | `meter`, `mode` | Together or neither | `meter` is an existing `meter` instance ID. `mode` is one supported mode. Overrides that meter for this step only. |
@@ -325,7 +326,9 @@ Conducting wires join endpoints only. Bends, crossings, overlapping artwork and 
 | `actions` | No | Ordered array of instrument actions described below. An absent or empty array preserves the original one-step view. |
 | `command` | No | Nonempty display-only text. Include only if the user has specified or confirmed the external procedure. |
 
-No automatic delays, pass/fail branches, recorded measurements or persistent completion flags are defined. Use prose for procedure-specific settings. The current guide uses `expected` rather than rendering a range from `min` and `max`.
+The editor writes `"completed": true` on the step and removes the field when unchecked. Save writes progress to the shared preview or file. Export includes the current marks. New guides start unchecked. Preserve explicit progress when copying unchanged steps and clear stale marks when revising a procedure. A check mark cannot establish electrical verification or authorize a bench update.
+
+No automatic delays, pass/fail branches or recorded measurements are defined. Use prose for procedure-specific settings. The current guide uses `expected` rather than rendering a range from `min` and `max`.
 
 ### Step-specific wiring
 
@@ -346,7 +349,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 7c0c855c02d754cbf47efc055a42040ac1a8c323b40bd23d0dbd47c26d6cbf32 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 dc8a55749ddbef91e1755fae6a5c3acfbd084ae981ec2d0d1ffd1e7e2066b14c -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -798,7 +801,7 @@ Each item of a step's optional `actions` array is an object.
 | `wire` | No | ID of an existing circuit wire or a lead listed in this step. It must touch the named device. Highlights both endpoints. |
 | `focus` | No | `"detail"` (default) or `"panel"` for initial close-up or full instrument. Both preserve the diagram viewport. |
 
-**Sequence.** Use Next action and Back in the action card to inspect an ordered list. The sticky Previous and Next buttons below change the step directly, and Check completed sits with them. Step wires still appear as a complete snapshot. Split a step if the set of connections changes. Selecting a later step replays earlier scope and probe targets for display. Explicit meter socket targets persist until changed. Use `empty` when unplugging a lead. Other meter actions apply only within their own step. The current action's value overlays the baseline and earlier values. The user can preview steps out of order. Target states do not establish that any action actually occurred.
+**Sequence.** Use the action arrows to inspect an ordered list. The pinned Back and Next buttons change the step directly. Completed marks the whole step. Step wires still appear as a complete snapshot. Split a step if the set of connections changes. Selecting a later step replays earlier scope and probe targets for display. Explicit meter socket targets persist until changed. Use `empty` when unplugging a lead. Other meter actions apply only within their own step. The current action's value overlays the baseline and earlier values. The user can preview steps out of order. Target states do not establish that any action actually occurred.
 
 **DHO814.** Use `channel1` through `channel4` to show enabled channels, `ratio1` through `ratio4` for displayed probe settings and `scale1` through `scale4` for channel scale text. The physical knob is shared. Select the correct channel first. To change ratio, tap the corresponding channel label at the bottom, then Probe → Attenuation. On the separate probe, target `ratio` for the switch. Its shape is generic. Verify the actual probe. For edge triggering use `trigger` with an enabled source, instruct Trigger → Type → Edge → Source, then set `slope` and `level`. Pressing LEVEL selects the waveform midpoint. Use `single` to highlight SINGLE and preview the armed state, then `runStop` to illustrate the expected acquisition status. Set `measure` to short target text such as `Vavg 3.3 V` to annotate the display. AUTO can replace scale, timebase and trigger choices. `screen: "square"` shows an illustrative CH1 reference waveform with no calibrated timing or amplitude. Use a step preview for scaled traces.
 
