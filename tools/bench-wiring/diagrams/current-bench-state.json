@@ -32,14 +32,14 @@
       "rotation": 90,
       "mount": "board",
       "label": {
-        "en": "ESP32-C3 · USB left",
-        "ru": "ESP32-C3 · USB слева"
+        "en": "ESP32-C3 board #2 · USB left",
+        "ru": "ESP32-C3 плата №2 · USB слева"
       },
       "description": {
-        "en": "B/I 58–44. Estimated antenna obstruction D–G 43–41.",
-        "ru": "B/I 58–44. Выступ антенны перекрывает примерно D–G 43–41."
+        "en": "B/I 58–44. Estimated antenna obstruction D–G 43–41. Board #2 replaced #1 on 2026-12-18 (user-reported, same holes; no new photo).",
+        "ru": "B/I 58–44. Выступ антенны перекрывает примерно D–G 43–41. Плата №2 установлена вместо №1 2026-12-18 (со слов пользователя, те же отверстия; нового фото нет)."
       },
-      "evidence": "observed"
+      "evidence": "unverified"
     },
     {
       "id": "oled",
@@ -97,8 +97,8 @@
       "y": 852,
       "ratio": 10,
       "label": {
-        "en": "CH1 · GPIO5",
-        "ru": "CH1 · GPIO5"
+        "en": "CH1 · 5V",
+        "ru": "CH1 · 5V"
       },
       "rotation": 270,
       "clipPosition": [
@@ -128,8 +128,8 @@
       "x": -174,
       "y": 504,
       "label": {
-        "en": "USB · power ?",
-        "ru": "USB · питание ?"
+        "en": "USB · on",
+        "ru": "USB · включено"
       },
       "usbPower": "on"
     },
@@ -246,8 +246,8 @@
       "color": "#dbe4ec",
       "kind": "circuit",
       "label": {
-        "en": "White · 5V (J1.13, a56) → CH1 tip · moved 2026-12-18 (user-reported; CH1 read 4.6–4.8 V with USB in)",
-        "ru": "Белый · 5V (J1.13, a56) → наконечник CH1 · перемещён 2026-12-18 (со слов пользователя; CH1 показал 4,6–4,8 В при USB)"
+        "en": "White · 5V (J1.13, a56) → CH1 tip · user-confirmed; CH1 read 4.81 V on board #2",
+        "ru": "Белый · 5V (J1.13, a56) → наконечник CH1 · подтверждено пользователем; CH1 показал 4,81 В на плате №2"
       },
       "evidence": "unverified",
       "fromConnector": "pin",
@@ -468,8 +468,8 @@
       "color": "#94a3b8",
       "kind": "lead",
       "label": {
-        "en": "Micro-USB plugged in, PC USB powered (since 2026-12-18 18:55 UTC)",
-        "ru": "Micro-USB вставлен, питание от USB ПК (с 2026-12-18 18:55 UTC)"
+        "en": "Micro-USB plugged into board #2, PC USB powered (since 2026-12-18 22:22 UTC)",
+        "ru": "Micro-USB вставлен в плату №2, питание от USB ПК (с 2026-12-18 22:22 UTC)"
       },
       "evidence": "observed"
     },
@@ -500,8 +500,12 @@
   ],
   "warnings": [
     {
-      "en": "UNRESOLVED: this ESP32-C3 board (#1) overshoots 3V3 to 3.93–4.03 V for ~0.15 ms at USB hot plug (DHO814, 2026-12-18). No routine USB hot plug; no additional 3.3 V peripherals on its 3V3 rail; pump disconnected.",
-      "ru": "НЕ УСТРАНЕНО: эта плата ESP32-C3 (№1) даёт выброс 3V3 до 3,93–4,03 В на ~0,15 мс при горячем подключении USB (DHO814, 2026-12-18). Без горячего подключения USB; никаких дополнительных 3,3-В устройств на её шине 3V3; насос отключён."
+      "en": "UNRESOLVED: both ESP32-C3 boards overshoot 3V3 at USB hot plug (DHO814, 2026-12-18): #1 to 3.93–4.03 V, #2 (fitted now) to 3.93 V, above 3.6 V for 57 µs. No routine USB hot plug; no additional 3.3 V peripherals on the 3V3 rail; pump disconnected.",
+      "ru": "НЕ УСТРАНЕНО: обе платы ESP32-C3 дают выброс 3V3 при горячем подключении USB (DHO814, 2026-12-18): №1 до 3,93–4,03 В, №2 (установлена сейчас) до 3,93 В, выше 3,6 В в течение 57 мкс. Без горячего подключения USB; никаких дополнительных 3,3-В устройств на шине 3V3; насос отключён."
+    },
+    {
+      "en": "Board #2: hole positions, R1 and OLED wiring are carried over from board #1 and not re-verified by photo or measurement record. Firmware not identified.",
+      "ru": "Плата №2: положение в отверстиях, R1 и проводка OLED перенесены с платы №1 и не перепроверены по фото или записи измерений. Прошивка не определена."
     },
     {
       "en": "GPIO5 is not probed in this layout (CH1 moved to 5V); R1 10 kΩ pull-down remains.",
@@ -526,5 +530,5 @@
     "ru": "После перестановки на BB830. Положение по описанию владельца и трём фотографиям. Прозвонка не подтверждена."
   },
   "requiredNets": [],
-  "updatedAt": "2026-12-18T19:03:36.231Z"
+  "updatedAt": "2026-12-18T22:23:42.619Z"
 }

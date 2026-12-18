@@ -9,6 +9,15 @@ export type Pin = {
   volts?: number;
   domain?: string;
   source?: boolean;
+  // How a conductor or cable physically attaches. Drawing metadata only.
+  contact?: "screw" | "lead" | "pad" | "port";
+  // Two-pole DC connector. A plug in a jack of the same kind joins both poles.
+  connector?: {
+    kind: string;
+    gender: "plug" | "jack";
+    center: string;
+    sleeve: string;
+  };
 };
 export type Model = {
   name: string;
@@ -232,100 +241,123 @@ export const catalog: Record<string, Model> = {
 };
 const holes = catalog.bb830.pins;
 export const boardHoleIds = new Set(holes.map((p) => p.id));
-type Terminal = [string, string, number?, string?, boolean?];
-function moduleDef(
+// Contacts sit on the connector drawn in EquipmentArt.tsx. Order follows the
+// manufacturer photos listed in docs/HARDWARE_COVERAGE.md.
+type Attach = NonNullable<Pin["contact"]>;
+type Terminal = [
+  id: string,
+  x: number,
+  y: number,
+  contact: Attach,
+  signal: string,
+  attrs?: Partial<Pin>,
+];
+const photoOrder =
+  "Contact order follows manufacturer images. Verify labels and polarity on your unit.";
+function partDef(
   type: string,
   name: string,
+  [w, h]: [number, number],
   terms: Terminal[],
   url?: string,
-  note = "Functional labels only. Verify connector order and polarity.",
+  note = photoOrder,
 ) {
   catalog[type] = {
     name,
-    w: 250,
-    h: 66 + terms.length * 26,
+    w,
+    h,
     url,
     note,
-    pins: terms.map(([id, signal, volts, domain, source], i) =>
-      p(id, 12, 56 + i * 26, signal, id, { volts, domain, source }),
+    pins: terms.map(([id, x, y, contact, signal, attrs]) =>
+      p(id, x, y, signal, id, { contact, ...attrs }),
     ),
   };
 }
 const df = (id: string) => "https://wiki.dfrobot.com/" + id + "/";
-moduleDef(
+const ret = (domain: string) => ({ volts: 0, domain });
+partDef(
   "dfr0845",
   "DFRobot DFR0845",
+  [320, 256],
   [
-    ["T", "UART TX", undefined, "logic"],
-    ["R", "UART RX", undefined, "logic"],
-    ["-", "Logic GND", 0, "logic"],
-    ["+", "3.3–5 V", undefined, "logic"],
-    ["12V", "12 V out · 2 W", 12, "isolated", true],
-    ["GND", "RS485 GND", 0, "isolated"],
-    ["A", "485 A", undefined, "isolated"],
-    ["B", "485 B", undefined, "isolated"],
-    ["IN+", "12 V IN", 12, "external"],
-    ["IN-", "Input return", 0, "external"],
+    ["T", 126, 242, "port", "UART TX", { domain: "logic" }],
+    ["R", 150, 242, "port", "UART RX", { domain: "logic" }],
+    ["-", 174, 242, "port", "Logic GND", ret("logic")],
+    ["+", 198, 242, "port", "3.3–5 V", { domain: "logic" }],
+    ["12V", 250, 14, "screw", "12 V out · 2 W", { volts: 12, domain: "isolated", source: true }],
+    ["GND", 214, 14, "screw", "RS485 GND", ret("isolated")],
+    ["A", 178, 14, "screw", "485 A", { domain: "isolated" }],
+    ["B", 142, 14, "screw", "485 B", { domain: "isolated" }],
+    ["IN+", 106, 14, "screw", "12 V IN", { volts: 12, domain: "external" }],
+    ["IN-", 70, 14, "screw", "Input return", ret("external")],
   ],
   df("dfr0845"),
 );
-moduleDef(
+partDef(
   "sen0601",
   "DFRobot SEN0601",
+  [430, 136],
   [
-    ["VCC", "Brown · 5–30 V", undefined, "sensor"],
-    ["GND", "Black · return", 0, "sensor"],
-    ["A", "Yellow · 485 A"],
-    ["B", "Blue · 485 B"],
+    ["VCC", 420, 23, "lead", "Brown · 5–30 V", { domain: "sensor" }],
+    ["GND", 420, 53, "lead", "Black · return", ret("sensor")],
+    ["A", 420, 83, "lead", "Yellow · 485 A"],
+    ["B", 420, 113, "lead", "Blue · 485 B"],
   ],
   df("sen0601"),
+  "Loose stripped conductors. Verify each color before wiring.",
 );
-moduleDef(
+partDef(
   "fit0737",
   "DFRobot FIT0737",
+  [390, 128],
   [
-    ["A", "485 A"],
-    ["B", "485 B"],
-    ["USB", "Host"],
+    ["A", 378, 78, "screw", "485 A", { label: "A+" }],
+    ["B", 378, 50, "screw", "485 B", { label: "B-" }],
+    ["USB", 8, 64, "port", "Host"],
+    ["GND", 378, 22, "screw", "RS485 ground · isolation unverified", ret("pc")],
+    ["5V", 378, 106, "screw", "5 V from USB host", { volts: 5, domain: "pc", source: true }],
   ],
   "https://www.dfrobot.com/product-2189.html",
 );
-moduleDef(
+partDef(
   "dfr0523",
   "DFRobot DFR0523",
+  [430, 210],
   [
-    ["D", "PPM"],
-    ["+", "5–6 V", undefined, "pump"],
-    ["-", "Pump return", 0, "pump"],
-    ["M+", "Motor +"],
-    ["M-", "Motor −"],
+    ["D", 318, 32, "port", "PPM"],
+    ["+", 342, 32, "port", "5–6 V", { domain: "pump" }],
+    ["-", 366, 32, "port", "Pump return", ret("pump")],
+    ["M+", 284, 124, "pad", "Motor +"],
+    ["M-", 400, 124, "pad", "Motor −"],
   ],
   df("dfr0523"),
   "Verify driver labels. Keep pump disconnected until startup safety is proven. Never use breadboard power.",
 );
-moduleDef(
+partDef(
   "dfr0457",
   "DFRobot DFR0457",
+  [300, 222],
   [
-    ["VIN", "5–36 V"],
-    ["GND", "Return", 0, "load"],
-    ["VOUT", "Switched load"],
-    ["control", "3.3–10 V"],
+    ["VIN", 14, 56, "screw", "5–36 V"],
+    ["GND", 14, 111, "screw", "Return", ret("load")],
+    ["VOUT", 14, 166, "screw", "Switched load"],
+    ["control", 286, 111, "port", "3.3–10 V"],
   ],
   df("dfr0457"),
 );
-moduleDef(
+partDef(
   "ina260",
   "Adafruit INA260 #4226",
+  [236, 244],
   [
-    ["VCC", "2.7–5.5 V"],
-    ["GND", "Return", 0, "logic"],
-    ["SDA", "I²C data"],
-    ["SCL", "I²C clock"],
-    ["VIN+", "Source"],
-    ["VIN-", "Load"],
-    ["Alert", "Interrupt output"],
-    ["VBus", "Bus sense · check VB"],
+    ["VCC", 24, 226, "pad", "2.7–5.5 V"],
+    ["GND", 51, 226, "pad", "Return", ret("logic")],
+    ["SDA", 105, 226, "pad", "I²C data"],
+    ["SCL", 78, 226, "pad", "I²C clock"],
+    ["VIN+", 92, 14, "screw", "Source"],
+    ["VIN-", 144, 14, "screw", "Load"],
+    ["Alert", 132, 226, "pad", "Interrupt output"],
+    ["VBus", 159, 226, "pad", "Bus sense · check VB"],
   ],
   "https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts",
 );
@@ -350,143 +382,205 @@ catalog.loose = {
   pins: [p("test", 9, 5, "Open contact")],
 };
 
-for (const [key, name, v] of [
-  ["dc12", "Seeed 110061506", 12],
-  ["dc595", "GlobTek TR9CB3000LCP-N(R6B)", 5.95],
-  ["dc5", "5 V DC source", 5],
-] as const)
-  moduleDef(
-    key,
-    name,
-    [
-      ["+", v + " V nominal", v, "supply", true],
-      ["-", "Return", 0, "supply"],
-    ],
-    undefined,
-    "Unverified plug. Measure voltage and polarity before use.",
-  );
-moduleDef(
+// The plug is one attachment point for both conductors. The + and - contacts
+// expose its center and sleeve for probes or an individually wired lead.
+const barrel = (kind: string, gender: "plug" | "jack") => ({
+  connector: { kind, gender, center: "+", sleeve: "-" },
+});
+const plugNote = "Unverified plug. Measure voltage and polarity before use.";
+partDef(
+  "dc12",
+  "Seeed 110061506",
+  [340, 164],
+  [
+    ["+", 318, 136, "port", "12 V nominal", { volts: 12, domain: "supply", source: true }],
+    ["-", 230, 136, "port", "Return", ret("supply")],
+    ["plug", 328, 46, "port", "5.5 × 2.1 mm barrel plug", barrel("5.5x2.1", "plug")],
+  ],
+  "https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html",
+  plugNote,
+);
+partDef(
+  "dc595",
+  "GlobTek TR9CB3000LCP-N(R6B)",
+  [340, 164],
+  [
+    ["+", 318, 136, "port", "5.95 V nominal", { volts: 5.95, domain: "supply", source: true }],
+    ["-", 230, 136, "port", "Return", ret("supply")],
+    ["plug", 328, 46, "port", "5.5 × 2.5 mm barrel plug", barrel("5.5x2.5", "plug")],
+  ],
+  "https://www.digikey.ro/ro/products/detail/globtek-inc/TR9CB3000LCP-N-R6B/8598020",
+  plugNote,
+);
+partDef(
+  "dc5",
+  "5 V DC source",
+  [270, 110],
+  [
+    ["+", 260, 36, "lead", "5 V nominal", { volts: 5, domain: "supply", source: true }],
+    ["-", 260, 74, "lead", "Return", ret("supply")],
+  ],
+  undefined,
+  plugNote,
+);
+partDef(
+  "dcJackScrew",
+  "DC female to screw terminal",
+  [224, 88],
+  [
+    ["jack", 10, 44, "port", "5.5 × 2.1 mm barrel jack", barrel("5.5x2.1", "jack")],
+    ["+", 212, 28, "screw", "Screw terminal + · jack center"],
+    ["-", 212, 60, "screw", "Screw terminal − · jack sleeve"],
+  ],
+  "https://www.adafruit.com/product/368",
+  "Markings assume a center-positive plug. Measure polarity at the screws before connecting a load.",
+);
+partDef(
+  "terminalBlock",
+  "4-way screw terminal block",
+  [152, 108],
+  [1, 2, 3, 4].flatMap((n) =>
+    (["a", "b"] as const).map(
+      (side): Terminal => [
+        n + side,
+        25 + (n - 1) * 34,
+        side === "a" ? 14 : 94,
+        "screw",
+        "Screw terminal",
+        { group: "way" + n },
+      ],
+    ),
+  ),
+  undefined,
+  "Generic splice. Check wire size, current rating and continuity.",
+);
+partDef(
   "float",
   "LS03-1A66-PA-500W",
+  [400, 104],
   [
-    ["1", "Contact"],
-    ["2", "Contact"],
+    ["1", 12, 34, "lead", "Contact"],
+    ["2", 12, 70, "lead", "Contact"],
   ],
   "https://www.digikey.com/en/products/detail/standex-meder-electronics/LS03-1A66-PA-500W/385416",
   "Verify contact state and orientation.",
 );
-moduleDef(
+partDef(
   "jumper",
   "Jumper cable",
+  [230, 60],
   [
-    ["1", "End A"],
-    ["2", "End B"],
+    ["1", 8, 30, "port", "End A", { group: "link" }],
+    ["2", 222, 30, "port", "End B", { group: "link" }],
   ],
   undefined,
   "Verify continuity. Signal only.",
 );
-catalog.jumper.pins.forEach((t) => (t.group = "link"));
-moduleDef(
+partDef(
   "sen0454",
   "DFRobot SEN0454",
+  [370, 160],
   [
-    ["V+", "Red · 7–18 V", undefined, "leak"],
-    ["GND", "Black · return", 0, "leak"],
-    ["COM", "Blue", undefined, "relay"],
-    ["NO", "Green", undefined, "relay"],
-    ["NC", "Yellow", undefined, "relay"],
+    ["V+", 360, 20, "lead", "Red · 7–18 V", { domain: "leak" }],
+    ["GND", 360, 50, "lead", "Black · return", ret("leak")],
+    ["COM", 360, 80, "lead", "Blue", { domain: "relay" }],
+    ["NO", 360, 110, "lead", "Green", { domain: "relay" }],
+    ["NC", 360, 140, "lead", "Yellow", { domain: "relay" }],
   ],
   "https://www.dfrobot.com/product-2316.html",
   "Verify relay isolation before wiring.",
 );
-moduleDef(
+partDef(
   "tps63070",
   "SparkFun COM-15208",
+  [300, 300],
   [
-    ["IN", "3–16 V"],
-    ["OUT", "Verify setting"],
-    ["GND", "Return", 0, "converter"],
-    ["EN", "Enable · VIN pull-up"],
-    ["PG", "Power good · open drain"],
+    ["IN", 26, 132, "pad", "3–16 V", { label: "VIN" }],
+    ["OUT", 274, 136, "pad", "Verify setting", { label: "VOUT" }],
+    ["GND", 26, 166, "pad", "Return", { ...ret("converter"), group: "GND" }],
+    ["EN", 102, 16, "pad", "Enable · VIN pull-up"],
+    ["PG", 198, 16, "pad", "Power good · open drain"],
+    ["GND2", 274, 170, "pad", "Return", { ...ret("converter"), group: "GND", label: "GND" }],
   ],
   "https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all",
   "Verify terminals and measure output before connecting a load.",
 );
-moduleDef(
+partDef(
   "bq25185",
   "Adafruit #6091",
+  [290, 246],
   [
-    ["DCIN", "5–18 V"],
-    ["BATT", "Cell port"],
-    ["LOAD", "Variable output"],
-    ["GND", "Return", 0, "charger"],
-    ["USB", "USB-C · 5 V", 5],
+    ["DCIN", 270, 82, "pad", "5–18 V"],
+    ["BATT", 88, 232, "port", "Cell port"],
+    ["LOAD", 176, 232, "port", "Variable output"],
+    ["GND", 270, 56, "pad", "Return", { ...ret("charger"), group: "GND" }],
+    ["USB", 146, 12, "port", "USB-C · 5 V", { volts: 5 }],
+    ["BATT-", 116, 232, "port", "Return", { ...ret("charger"), group: "GND" }],
+    ["LOAD-", 204, 232, "port", "Return", { ...ret("charger"), group: "GND" }],
   ],
   "https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts",
-  "Functional ports only. Verify cell compatibility and connector polarity.",
+  "Verify cell compatibility and JST polarity with a meter. Connectors are not keyed to a standard.",
 );
-moduleDef(
+partDef(
   "solar",
   "Voltaic P126",
+  [370, 216],
   [
-    ["+", "Unregulated"],
-    ["-", "Return", 0, "solar"],
+    ["+", 348, 136, "port", "Unregulated"],
+    ["-", 260, 136, "port", "Return", ret("solar")],
+    ["plug", 358, 46, "port", "3.5 × 1.1 mm barrel plug", barrel("3.5x1.1", "plug")],
   ],
   "https://www.adafruit.com/product/5366",
   "Verify plug and open-circuit voltage. No direct GPIO connection.",
 );
-moduleDef(
+partDef(
   "pico",
   "PicoScope 2205A",
+  [330, 226],
   [
-    ["A", "Analog input"],
-    ["B", "Analog input"],
-    ["AWG", "Generator"],
-    ["USB", "Host"],
-    ["GND", "BNC shells", 0, "pc"],
+    ["A", 76, 196, "port", "Analog input"],
+    ["B", 165, 196, "port", "Analog input"],
+    ["AWG", 254, 196, "port", "Generator"],
+    ["USB", 165, 12, "port", "Host"],
+    ["GND", 104, 208, "port", "BNC shells", ret("pc")],
   ],
   "https://www.picotech.com/oscilloscope/2000/picoscope-2205a",
   "Verify common PC ground. Logical ports only.",
 );
-catalog.dc12.url =
-  "https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html";
-catalog.dc595.url =
-  "https://www.digikey.ro/ro/products/detail/globtek-inc/TR9CB3000LCP-N-R6B/8598020";
-catalog.tps63070.pins[0].label = "VIN";
-catalog.tps63070.pins[1].label = "VOUT";
-moduleDef(
+partDef(
   "xvf3800",
   "ReSpeaker XVF3800",
+  [260, 276],
   [
-    ["USB", "USB-C · data + power"],
-    ["AUX", "3.5 mm audio out"],
-    ["SPK", "JST speaker output"],
+    ["USB", 80, 250, "port", "USB-C · data + power"],
+    ["AUX", 124, 262, "port", "3.5 mm audio out"],
+    ["SPK", 204, 234, "port", "JST speaker output"],
   ],
   "https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/",
   "Check revision, firmware and accessible ports.",
 );
-moduleDef(
+partDef(
   "usb3",
   "USB 3.0 A → Micro-B",
+  [300, 96],
   [
-    ["A", "USB-A plug"],
-    ["MicroB3", "Wide Micro-B"],
+    ["A", 8, 40, "port", "USB-A plug", { group: "cable" }],
+    ["MicroB3", 292, 40, "port", "Wide Micro-B", { group: "cable" }],
   ],
   "https://www.sparkfun.com/usb-3-0-micro-b-cable-1m.html",
   "Wide USB 3.0 Micro-B only.",
 );
-moduleDef(
+partDef(
   "usbExtension",
   "USB-A extension",
+  [300, 96],
   [
-    ["A", "USB-A plug"],
-    ["socket", "USB-A socket"],
+    ["A", 8, 40, "port", "USB-A plug", { group: "cable" }],
+    ["socket", 292, 40, "port", "USB-A socket", { group: "cable" }],
   ],
   undefined,
   "Verify cable type and rating.",
 );
-for (const type of ["usb3", "usbExtension"])
-  for (const pin of catalog[type].pins) pin.group = "cable";
 catalog.post = {
   name: "Jumper test point",
   w: 16,

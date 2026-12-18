@@ -1,10 +1,23 @@
 import { Breadboard } from "./Breadboard";
 import { localPoint } from "./layout.ts";
 import { EquipmentArt } from "./EquipmentArt";
-import { equipment } from "./equipment.ts";
 import { local, ui, technical, num } from "./i18n.ts";
 import { espClearance, type Pin } from "./catalog.ts";
 import { model, type Device } from "./model.ts";
+// Four-band code with gold 5% tolerance, only for values it can represent.
+const bandColors = [
+  "#14151b", "#74311a", "#d13438", "#fd8428", "#f4d03f",
+  "#2f9e44", "#2463c9", "#8445b8", "#8a8f96", "#f5f5f2",
+];
+export function bands(ohms?: number) {
+  if (!ohms) return [];
+  const power = Math.floor(Math.log10(ohms) + 1e-9) - 1;
+  const digits = Math.round(ohms / 10 ** power);
+  if (power < -2 || power > 9 || digits > 99 || Math.abs(digits * 10 ** power - ohms) > ohms * 1e-9)
+    return [];
+  const multiplier = power < 0 ? ["#c99e39", "#b8bec4"][-power - 1] : bandColors[power];
+  return [bandColors[Math.floor(digits / 10)], bandColors[digits % 10], multiplier, "#c99e39"];
+}
 export function Face({
   d,
   active,
@@ -16,7 +29,7 @@ export function Face({
   contacts?: Pin[];
   plugged?: boolean;
 }) {
-  const { w, h, name, pins } = model(d);
+  const { w, h, pins } = model(d);
   const box = (fill: string, r = 10) => (
     <rect
       width={w}
@@ -336,38 +349,33 @@ export function Face({
             fill="#ebcf9f"
             stroke="#986c42"
           />
-          {d.ohms === 10000 &&
-            ["#74311a", "#14151b", "#fd8428", "#c99e39"].map((c, i) => (
-              <rect
-                key={c}
-                y={45 + i * 8}
-                x="13"
-                width="16"
-                height="4"
-                fill={c}
-              />
-            ))}
+          {bands(d.ohms).map((c, i) => (
+            <rect key={i} y={45 + i * 8} x="13" width="16" height="4" fill={c} />
+          ))}
         </>
       );
     case "usb":
       return (
         <>
-          {box("#374456")}
-          <rect x="116" y="9" width="29" height="26" fill="url(#metal)" />
-          <text x="10" y="17" fontSize="13">
-            USB · 5 V
-          </text>
+          <path d="M34 22H114" stroke="#6f7d8a" strokeWidth="11" />
+          <path d="M34 22H114" stroke="#161b21" strokeWidth="8" />
+          <rect x="0" y="9" width="19" height="26" fill="url(#metal)" stroke="#77828c" />
+          <path d="M6 13H12V19H6ZM6 25H12V31H6Z" fill="#2c343b" />
+          <rect x="18" y="4" width="24" height="36" rx="4" fill="#161b21" stroke="#6f7d8a" />
+          <path d="M108 8H128L133 12V32L128 36H108Z" fill="#161b21" stroke="#6f7d8a" />
+          <path d="M132 14H146L148 18V26L146 30H132Z" fill="url(#metal)" stroke="#77828c" />
+          <path d="M30 29V16M26 20L30 15L34 20" stroke="#8794a0" strokeWidth="1.8" fill="none" />
           <g
             data-usb-power={d.usbPower || "unknown"}
             style={{ cursor: "pointer" }}
           >
             <title>{ui("USB power · manual")}</title>
             <rect
-              x="5"
-              y="21"
-              width="103"
-              height="21"
-              rx="6"
+              x="44"
+              y="11"
+              width="62"
+              height="22"
+              rx="11"
               fill={
                 d.usbPower === "on"
                   ? "#047b59"
@@ -377,18 +385,18 @@ export function Face({
               }
             />
             <circle
-              cx={d.usbPower === "on" ? 97 : 16}
-              cy="31"
+              cx={d.usbPower === "on" ? 95 : 55}
+              cy="22"
               r="7"
               fill={d.usbPower === "on" ? "#65ffbd" : "#eee"}
             />
             <text
-              x="56"
-              y="36"
+              x={d.usbPower === "on" ? 68 : 81}
+              y="27"
               textAnchor="middle"
               fill="white"
               fontWeight="bold"
-              fontSize="14"
+              fontSize="13"
             >
               {d.usbPower === "on"
                 ? ui("ON")
@@ -410,26 +418,13 @@ export function Face({
     case "prt12615":
     case "mb102":
       return <Breadboard board={d} />;
-    default:
+    case "unknown":
       return (
         <>
           {box("#30475d")}
           <text x="12" y="22" fill="#ffcf83" fontWeight="bold" fontSize="12">
-            ⚠{" "}
-            {ui(
-              equipment[d.type]?.level === "functional"
-                ? "Schematic"
-                : "Verify layout",
-            )}
+            ⚠ {ui("Verify layout")}
           </text>
-          {d.type !== "unknown" && (
-            <g
-              transform={`translate(162 ${(h - 80) / 2})`}
-              pointerEvents="none"
-            >
-              <EquipmentArt type={d.type} />
-            </g>
-          )}
           {pins.map((p) => {
             const signal = technical(p.signal);
             return (
@@ -444,6 +439,13 @@ export function Face({
               </g>
             );
           })}
+        </>
+      );
+    default:
+      return (
+        <>
+          <rect width={w} height={h} fill="transparent" />
+          <EquipmentArt type={d.type} pins={pins} />
         </>
       );
   }

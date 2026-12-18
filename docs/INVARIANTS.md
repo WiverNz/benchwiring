@@ -11,6 +11,7 @@ Treat these as review criteria. **Code** describes the present guard or behavior
 | Each resistor terminal reaches only its own tip. No implicit short through the body. | `leadHoles` index 0 corresponds to pin 1, index 1 to pin 2. Strings reference holes on the same board. An absolute point creates no board contact even at a hole center. `leadVia` does not affect nets. | **Test** `Independent axial tips`, `mounted contacts`. **Manual** check available lead length. |
 | A temporary lead cannot fix a missing permanent jumper. | `analyze` checks `requiredNets` before joining eligible leads. Analyze each resolved step separately. | **Test** `Step-only circuits` and `mounted contacts` exercise related paths. **Manual** try bridging a missing path with a lead only. |
 | Logic, isolated bus, earth and PC references are distinct. | Check clip paths before combining attached RIGOL returns with protective earth. PicoScope clips share that device's PC reference. A BNC connection does not short a tip to its clip. | **Test** `breadboard paths`, `isolation, powered meter`, `Supply compatibility`. **Manual** review actual grounding and isolation. |
+| A barrel plug is two conductors in one part. One wire joins both poles only between a plug and a jack of the same size. | `connector` in `src/catalog.ts`, `mated` and `connect` in `src/model.ts`. Other uses warn and join nothing. Evidence rules still apply. Each way of `terminalBlock` is a separate group. | **Test** `Barrel plugs`. **Manual** measure polarity at the screws. |
 
 ### Evidence is part of topology
 

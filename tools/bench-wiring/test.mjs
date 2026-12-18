@@ -1271,3 +1271,58 @@ test("Meter RANGE follows the PeakTech manual and rejects readings that would sh
   assert.equal(overRange(-41, "mV", "600 mV"), false);
   assert.equal(overRange(10, "A", "10 A"), false);
 });
+
+// IDs published before contacts moved onto the drawn connectors.
+const moduleIds = {
+  dfr0845: "T R - + 12V GND A B IN+ IN-", sen0601: "VCC GND A B",
+  fit0737: "A B USB", dfr0523: "D + - M+ M-", dfr0457: "VIN GND VOUT control",
+  ina260: "VCC GND SDA SCL VIN+ VIN- Alert VBus", dc12: "+ -", dc595: "+ -",
+  dc5: "+ -", float: "1 2", jumper: "1 2", sen0454: "V+ GND COM NO NC",
+  tps63070: "IN OUT GND EN PG", bq25185: "DCIN BATT LOAD GND USB", solar: "+ -",
+  pico: "A B AWG USB GND", xvf3800: "USB AUX SPK", usb3: "A MicroB3",
+  usbExtension: "A socket",
+};
+test("Drawn contacts keep legacy IDs, stay inside the part and can be clicked separately", () => {
+  for (const [type, ids] of Object.entries(moduleIds)) {
+    const now = catalog[type].pins.map((p) => p.id);
+    for (const id of ids.split(" ")) assert.ok(now.includes(id), type + ":" + id);
+  }
+  for (const [type, m] of Object.entries(catalog)) {
+    if (!m.pins.some((p) => p.contact)) continue;
+    for (const [i, p] of m.pins.entries()) {
+      assert.ok(p.contact, type + ":" + p.id);
+      assert.ok(p.x >= 7 && p.x <= m.w - 7 && p.y >= 7 && p.y <= m.h - 7, type + ":" + p.id);
+      for (const q of m.pins.slice(i + 1))
+        assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= 22, type + ":" + p.id + "/" + q.id);
+    }
+  }
+  // The recorded bench uses this cable. Its box and contact must not move.
+  assert.deepEqual([catalog.usb.w, catalog.usb.h, catalog.usb.pins[0].x, catalog.usb.pins[0].y], [148, 44, 144, 22]);
+});
+test("Barrel plugs join both poles of a matching jack and terminal ways stay separate", () => {
+  const flow = () => checked(JSON.parse(readFileSync("fixtures/screw-terminal-flow.json")));
+  const { net, warnings } = analyze(flow());
+  assert.doesNotMatch(warnings.join(), /Disconnected|Barrel|barrel plug needs/);
+  assert.equal(net("supply:+"), net("soil:VCC"));
+  assert.equal(net("supply:-"), net("soil:GND"));
+  assert.notEqual(net("supply:+"), net("supply:-"));
+  assert.equal(new Set([1, 2, 3, 4].map((n) => net("splice:" + n + "a"))).size, 4);
+
+  const photo = flow();
+  photo.wires[0].evidence = "observed";
+  assert.notEqual(analyze(photo).net("supply:+"), analyze(photo).net("adapter:+"));
+
+  const wrong = flow();
+  wrong.devices[0].type = "dc595";
+  assert.match(analyze(checked(wrong)).warnings.join(), /do not match[\s\S]*Disconnected|Disconnected[\s\S]*do not match/);
+  assert.notEqual(analyze(wrong).net("supply:+"), analyze(wrong).net("adapter:+"));
+
+  const bare = flow();
+  bare.wires[0].to = "adapter:+";
+  assert.match(analyze(checked(bare)).warnings.join(), /needs a matching jack/);
+
+  const pump = flow();
+  pump.devices.push({ id: "pump", type: "dfr0523", x: 900, y: 0 });
+  pump.wires.push({ id: "bad", kind: "circuit", from: "adapter:+", to: "pump:+", color: "#d73b3b" });
+  assert.match(analyze(checked(pump)).warnings.join(), /DFR0523 requires/);
+});

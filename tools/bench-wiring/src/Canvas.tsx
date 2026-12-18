@@ -808,7 +808,7 @@ export default function Canvas({
                           <title>{describe(k)}</title>
                           {(light || c) && (
                             <circle
-                              r={small ? 7 : 10}
+                              r={small || p.contact ? 7 : 10}
                               fill={hit(k) ? "#00f9b5" : c || "#ffb842"}
                               stroke={light ? "#0c6171" : "white"}
                               strokeWidth="1.5"
@@ -830,6 +830,15 @@ export default function Canvas({
                               <circle r="8" fill="url(#metal)" stroke="#858a91" />
                               <rect x="-3" y="-3" width="6" height="6" fill="#74777a" stroke="#f1f1ef" />
                             </g>
+                          ) : p.contact ? (
+                            // Keep the drawn screw, pad or conductor visible.
+                            <circle
+                              data-contact={p.contact}
+                              r={c ? 5 : 7.5}
+                              fill={c || "#16283655"}
+                              stroke={c ? "white" : "#ffd57b"}
+                              strokeWidth="1.8"
+                            />
                           ) : (
                             <circle
                               r={small ? 3.7 : 6}

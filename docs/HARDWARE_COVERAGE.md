@@ -2,7 +2,7 @@
 
 Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 37 unique rows including TEST-04. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The new ReSpeaker, wide Micro-B and USB extension types bring coverage to 32 rows with 31 catalog types. Cable variants share types. PRT-12615 and MB-102 are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 5 items have no supported low-voltage wiring role.
+Before this audit, 26 catalog types represented 28 inventory rows. The new ReSpeaker, wide Micro-B and USB extension types bring coverage to 32 rows with 33 catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter and the terminal block are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 5 items have no supported low-voltage wiring role.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -15,16 +15,16 @@ All sizes are illustrative canvas units. Reference means documented contact orde
 |---|---|---|---|---|---|---|---|---|
 | MCU-01 | [Espressif ESP32-C3-DevKitM-1-N4X](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) | 2 | `esp` | physical | reference / breadboard | Documented layout | Yes | Use one input. Check strap pins. GPIO5 reserved for pump control. |
 | PROTO-01 | [BusBoard Prototype Systems BB830](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf) | 1 | `bb830` | physical | reference | Documented layout | Yes | Check rail splits. No pump current. |
-| SENSOR-01 | [DFRobot SEN0601](https://wiki.dfrobot.com/sen0601/) | 3 | `sen0601` | functional | schematic | Functional labels | Yes | Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
-| COMM-01 | [DFRobot DFR0845](https://wiki.dfrobot.com/dfr0845/) | 1 | `dfr0845` | functional | schematic | Functional labels | Yes | Keep isolated return separate. 12V output up to 2 W. IN+ / IN- are external input. No hot plug. |
-| COMM-02 | [DFRobot FIT0737](https://www.dfrobot.com/product-2189.html) | 1 | `fit0737` | functional | schematic | Functional labels | Yes | Check A/B on unit. No sensor power or assumed isolation. |
-| MON-01 | [Adafruit INA260 #4226](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts) | 1 | `ina260` | functional | schematic | Functional labels | Yes | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
-| POWER-01 | [Adafruit bq25185 #6091](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts) | 1 | `bq25185` | functional | schematic | Functional labels | Yes | One compatible cell. Verify polarity and charge setting. LOAD up to 4.5 V. Battery not inventoried. |
-| POWER-02 | [SparkFun COM-15208 TPS63070](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all) | 1 | `tps63070` | functional | schematic | Functional labels | Yes | Check VOUT selection before connecting a load. EN pulled toward VIN. PG open drain. |
-| ACT-01 | [DFRobot DFR0523](https://wiki.dfrobot.com/dfr0523/) | 1 | `dfr0523` | functional | schematic | Functional labels | Yes | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
-| POWER-03 | [GlobTek TR9CB3000LCP-N(R6B)](https://www.digikey.ro/ro/products/detail/globtek-inc/TR9CB3000LCP-N-R6B/8598020) | 1 | `dc595` | partial | schematic | Partial, check unit | Yes | DC side only. Verify polarity, voltage, connector and rated wiring. |
-| POWER-04 | [Seeed Studio 110061506](https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html) | 1 | `dc12` | partial | schematic | Partial, check unit | Yes | DC side only. Verify plug and polarity. Never feed ESP or DFR0523. |
-| POWER-05 | [Voltaic / Adafruit P126 #5366](https://www.adafruit.com/product/5366) | 1 | `solar` | partial | schematic | Partial, check unit | Yes | Open circuit about 8.51 V. Verify plug and polarity. No direct GPIO or pump. |
+| SENSOR-01 | [DFRobot SEN0601](https://wiki.dfrobot.com/sen0601/) | 3 | `sen0601` | functional | schematic | Functional labels | Yes | Four stripped conductors on a 2 m cable. Use screw terminals. Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
+| COMM-01 | [DFRobot DFR0845](https://wiki.dfrobot.com/dfr0845/) | 1 | `dfr0845` | physical | reference | Documented layout | Yes | Keep isolated return separate. 12V output up to 2 W. IN+ / IN- are external input. No hot plug. |
+| COMM-02 | [DFRobot FIT0737](https://www.dfrobot.com/product-2189.html) | 1 | `fit0737` | physical | reference | Documented layout | Yes | USB stick with a pluggable 4-way screw block. Check A/B on unit. 5V comes from the host. No assumed isolation. |
+| MON-01 | [Adafruit INA260 #4226](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts) | 1 | `ina260` | physical | reference | Documented layout | Yes | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
+| POWER-01 | [Adafruit bq25185 #6091](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts) | 1 | `bq25185` | physical | reference | Documented layout | Yes | One compatible cell. Verify polarity and charge setting. LOAD up to 4.5 V. Battery not inventoried. |
+| POWER-02 | [SparkFun COM-15208 TPS63070](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all) | 1 | `tps63070` | physical | reference | Documented layout | Yes | Check VOUT selection before connecting a load. EN pulled toward VIN. PG open drain. |
+| ACT-01 | [DFRobot DFR0523](https://wiki.dfrobot.com/dfr0523/) | 1 | `dfr0523` | physical | reference | Documented layout | Yes | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
+| POWER-03 | [GlobTek TR9CB3000LCP-N(R6B)](https://www.digikey.ro/ro/products/detail/globtek-inc/TR9CB3000LCP-N-R6B/8598020) | 1 | `dc595` | partial | schematic | Partial, check unit | Yes | DC side only. 5.5 × 2.5 mm plug, does not match dcJackScrew. Verify polarity, voltage and rated wiring. |
+| POWER-04 | [Seeed Studio 110061506](https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html) | 1 | `dc12` | partial | schematic | Partial, check unit | Yes | DC side only. 5.5 × 2.1 mm plug, fits dcJackScrew. Verify polarity. Never feed ESP or DFR0523. |
+| POWER-05 | [Voltaic / Adafruit P126 #5366](https://www.adafruit.com/product/5366) | 1 | `solar` | partial | schematic | Partial, check unit | Yes | Open circuit about 8.51 V. 3.5 × 1.1 mm plug. Verify polarity. No direct GPIO or pump. |
 | LEVEL-01 | [Standex-Meder LS03-1A66-PA-500W](https://www.digikey.com/en/products/detail/standex-meder-electronics/LS03-1A66-PA-500W/385416) | 1 | `float` | functional | schematic | Functional labels | Yes | 1/2 denote the two leads. Check float orientation and contact state. No motor current. |
 | ACT-02 | [DFRobot DFR0457](https://wiki.dfrobot.com/dfr0457/) | 1 | `dfr0457` | partial | schematic | Partial, check unit | Yes | Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver. |
 | LEAK-01 | [DFRobot SEN0454](https://www.dfrobot.com/product-2316.html) | 1 | `sen0454` | functional | schematic | Functional labels | Yes | Verify dry contacts before logic use. No relay switching modeled. |
@@ -33,14 +33,14 @@ All sizes are illustrative canvas units. Reference means documented contact orde
 | UI-01 | [Binghe 1.3″ SH1106 128×64](https://www.ktron.in/wp-content/uploads/2024/08/1.3-Inch-I2C-IIC-Blue-1.pdf) | 3 | `sh1106` | partial | schematic / breadboard | Partial, check unit | Yes | Reported VCC-first variant. Optional four-hole breadboard mount or visual carrier. Verify PCB order and pitch. |
 | AUDIO-01 | [Seeed Studio ReSpeaker XMOS XVF3800 with enclosure](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/) | 1 | `xvf3800` | partial | schematic | Partial, check unit | Yes | Check enclosure access and firmware. No assumed XIAO, I²S or I²C header. USB-C cable unconfirmed. |
 | TEST-04 | [RIGOL DHO814](https://rigoltechnologies.com/wp-content/uploads/2026/07/DHO800_UserGuide_EN.pdf) | 1 | `scope` | physical | reference | Documented layout | Yes | Primary. BNC shells share protective earth. Low voltage only. No rear LAN or USB controls. |
-| TEST-01 | [Pico Technology PicoScope 2205A](https://www.picotech.com/oscilloscope/2000/picoscope-2205a) | 1 | `pico` | functional | schematic | Functional labels | Yes | Backup. Two inputs and AWG. Treat shells as common PC ground. No MSO, instrument controls or live capture. |
+| TEST-01 | [Pico Technology PicoScope 2205A](https://www.picotech.com/oscilloscope/2000/picoscope-2205a) | 1 | `pico` | physical | reference | Documented layout | Yes | Backup. Two inputs and AWG. Treat shells as common PC ground. No MSO, instrument controls or live capture. |
 | TEST-02 | [PeakTech P 4390](https://media.pt-cdn.de/production/public/media/2d/35/cc/1631104109/PeakTech_4390_09-2021_DE-EN.pdf) | 1 | `meter` | physical | reference | Documented layout | Yes | Use COM and the mode-specific socket. No powered resistance tests. |
 | TEST-03 | AUTOUTLET P6100 / minigrabber | 1 kit | `probe` | partial | schematic | Partial, check unit | Yes | Generic tip, BNC and clip. Check markings, rating and ratio. Kit count and RIGOL probe model unknown. |
 | PROTO-02 | SparkFun COM-10969 assortment | 1 kit of 500 | `resistor` | functional | schematic / breadboard | Functional labels | Yes | Check resistance. Independent axial leads. Reach warning is illustrative. |
-| WIRE-01 | SparkFun 12794 M/F | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Check gender and continuity. |
-| WIRE-02 | SparkFun 12795 M/M | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Check gender and continuity. |
-| WIRE-03 | SparkFun 12796 F/F | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Check gender and continuity. |
-| WIRE-04 | Dupont F/F set | 160 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Check gender and continuity. |
+| WIRE-01 | SparkFun 12794 M/F | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Drawn as male to female. Check gender and continuity. |
+| WIRE-02 | SparkFun 12795 M/M | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Drawn as male to female. Check gender and continuity. |
+| WIRE-03 | SparkFun 12796 F/F | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Drawn as male to female. Check gender and continuity. |
+| WIRE-04 | Dupont F/F set | 160 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Drawn as male to female. Check gender and continuity. |
 | USB-01 | [SparkFun CAB-14724](https://www.sparkfun.com/usb-3-0-micro-b-cable-1m.html) | 2 | `usb3` | functional | schematic | Functional labels | Yes | Wide USB 3.0 Micro-B. Incompatible with DevKitM-1 Micro-B socket. |
 | USB-02 | CNC Tech 102-1092-BL-00100 | 1 | `usb` | functional | schematic | Functional labels | Yes | Whole cable to device. Confirm data support. No individual USB pins. |
 | USB-03 | CNC Tech 102-1492-BL-F0100 | 2 | `usb` | functional | schematic | Functional labels | Yes | Whole cable to device. Confirm data support. No individual USB pins. |
@@ -56,5 +56,29 @@ All sizes are illustrative canvas units. Reference means documented contact orde
 The DHO814 is primary. A RIGOL passive probe is documented in the later compensation check. Use probe for this accessory too, without assuming its SKU, kit size or interchangeability with the P6100 kit. PicoScope is the backup. Meter leads use lead wires. The supplemental equipment list in the hardware roadmap is a procurement plan, not ownership evidence.
 
 No compatible cell, solar plug adapter, rated pump harness, separate power inhibit, I²C multiplexer or USB-C data cable was confirmed by the inventory. No quantity is inferred for those items. Connector packs, terminations and board variants need inspection. No mains terminals are exposed.
+
+## Artwork sources
+
+Faces in `src/EquipmentArt.tsx` are simplified drawings. Silhouette, connector type and contact order follow these manufacturer images. Small components and colors are decorative.
+
+| Type | Reference | Drawn detail |
+|---|---|---|
+| `dc12` | [Seeed product page](https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html), [datasheet](https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf) | White EU wall adapter, 1.5 m cable, 5.5 × 2.1 × 10 mm plug |
+| `dcJackScrew` | [Adafruit 368](https://www.adafruit.com/product/368) | Female jack, ribbed body, two green screw terminals |
+| `dc595` | [GlobTek specification](https://www.globtek.com/_0/TR9CB3000LCP-N(R6B%29/o) | Desktop brick, C14 inlet, ferrite, 5.5 × 2.5 × 11 mm center-positive plug. Drawn from text, no photo |
+| `solar` | [Adafruit 5366](https://www.adafruit.com/product/5366) | ETFE panel, orange cable, 3.5 × 1.1 mm plug. Polarity not stated |
+| `sen0601` | [DFRobot wiki](https://wiki.dfrobot.com/sen0601/), [dimensions](https://dfimg.dfrobot.com/wiki/20509/SEN0601_soil-temperature-humidity-and-ec-sensor_dimension_V1.0.jpg) | Three probes, 123 × 45 mm body, four stripped conductors |
+| `sen0454` | [DFRobot product page](https://www.dfrobot.com/product-2316.html) | 47 mm housing, two sensing pins, five stripped conductors. Distributor listings give other relay colors |
+| `fit0737` | [DFRobot product page](https://www.dfrobot.com/product-2189.html) | USB-A stick, TX/RX LEDs, pluggable block in the order GND, B-, A+, 5V |
+| `dfr0845` | [DFRobot wiki](https://wiki.dfrobot.com/dfr0845/) | Six-way screw block, Gravity UART connector, 120 Ω switch |
+| `dfr0523` | [DFRobot wiki](https://wiki.dfrobot.com/dfr0523/) | Pump head, motor and a separate rear view of the driver |
+| `dfr0457` | [DFRobot wiki](https://wiki.dfrobot.com/dfr0457/) | Three-way barrier block and Gravity connector |
+| `ina260` | [Adafruit pinout](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts) | Terminal block and eight header holes. The header duplicates of Vin+ and Vin- are drawn only |
+| `bq25185` | [Adafruit pinout](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts) | USB-C, two JST-PH connectors and edge pads. Control pads are drawn only |
+| `tps63070` | [SparkFun hookup guide](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all) | Power pads, seven-hole header and voltage switch. PS and repeated header pads are drawn only |
+| `float` | [Standex LS03 series datasheet, distributor copy](https://www.triopak.fi/files/product/Meder/MLS31A-PP.pdf) | M16 stem, nut, hinged float and two stripped leads |
+| `pico` | [PicoScope 2200A guide, page 11](https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/PicoScope_2200A_Series_Oscilloscope_Users_Guide.pdf) | Front A, B and AWG BNCs, LED and rear USB |
+| `xvf3800` | [Seeed wiki](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/) | Round enclosure, light ring and edge ports. Speaker access through the enclosure is unconfirmed |
+| `usb3` | [SparkFun CAB-14724](https://www.sparkfun.com/usb-3-0-micro-b-cable-1m.html) | Blue USB-A tongue and two-part wide Micro-B |
 
 Generated with the catalog tables by `node authoring-guide.mjs --write` in tools/bench-wiring. Update the inventory mapping when equipment changes.

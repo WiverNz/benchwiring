@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { reviewInBrowser } from "./browser-review.mjs";
 import { clearanceFixture, usbFixture } from "./clearance-fixture.mjs";
 import { empty } from "./src/model.ts";
+import { catalog } from "./src/catalog.ts";
 
 
 const url = "http://localhost/diagrams/smoke";
@@ -295,6 +296,42 @@ await reviewInBrowser(clearanceFixture(), {
     assert.equal(JSON.parse(await download("JSON")).wires[0].from, "board:e59");
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     console.log("Unplugged ESP accepts e59");
+  },
+});
+const flow = JSON.parse(readFileSync(new URL("./fixtures/screw-terminal-flow.json", import.meta.url)));
+await reviewInBrowser(flow, {
+  url, prepare,
+  async inspect(page, download) {
+    for (const d of flow.devices) {
+      const part = page.locator(`[data-t="device"][data-id="${d.id}"]`);
+      assert.equal(await part.locator("[data-contact]").count(), catalog[d.type].pins.length, d.type);
+      assert.ok(await part.locator("path, rect, circle").count() > 20, "Generic drawing " + d.type);
+    }
+    // Move one stripped lead from the block to the free 5V screw, then undo.
+    await page.locator('.plug[data-t="pin"][data-id="splice:4a"]').hover();
+    await page.mouse.down();
+    const box = await page.locator('[data-t="pin"][data-id="dongle:5V"]').first().boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+    await page.locator('[data-snap="dongle:5V"][data-blocked="false"]').waitFor();
+    await page.mouse.up();
+    await page.locator('.plug[data-id="dongle:5V"]').waitFor();
+    assert.equal(JSON.parse(await download("JSON")).wires[1].to, "dongle:5V");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await checkImages(page, download, flow);
+    console.log("Screw-terminal flow, contacts and lead move verified");
+  },
+});
+await reviewInBrowser({ ...empty({ en: "Library", ru: "Каталог" }), kind: "temporary" }, {
+  url, prepare,
+  async inspect(page) {
+    await page.locator("[data-part]").first().or(page.getByRole("button", { name: /Add component/ })).first().click();
+    await page.locator('[data-part="dcJackScrew"]').waitFor();
+    for (const [type, m] of Object.entries(catalog)) {
+      const art = page.locator(`[data-part="${type}"] svg`);
+      assert.ok(await art.locator("path, rect, text").count() > 1, "Empty library drawing " + type);
+      if (!m.panel) assert.ok(await art.locator(":scope > g > circle").count() >= m.pins.length, type);
+    }
+    console.log("Library drawings verified", Object.keys(catalog).length);
   },
 });
 const jumper = {

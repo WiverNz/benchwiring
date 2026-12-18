@@ -776,7 +776,11 @@ function Probe({
         strokeWidth="5"
         fill="none"
       />
-      <path d="M8 16h18v16H8ZM140 21h34l14 3-14 3h-34Z" fill="#bac5cc" />
+      <path d="M140 21h34l14 3-14 3h-34Z" fill="#bac5cc" />
+      <rect x="1" y="15" width="17" height="18" rx="2" fill="#c9d1d7" stroke="#66737e" />
+      <path d="M4 19H13L10 24" stroke="#4d5861" strokeWidth="2" fill="none" />
+      <rect x="17" y="12" width="13" height="24" rx="2" fill="#aab5bd" stroke="#66737e" />
+      <path d="M21 13V35M24 13V35M27 13V35" stroke="#66737e" />
       <g transform={`translate(${x - 152} ${y - 58})`}>
         <path d="M132 52H154L159 55L145 58L159 61L154 64H132Z" fill="#bac5cc" />
         <rect

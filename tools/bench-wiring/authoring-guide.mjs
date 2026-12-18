@@ -92,6 +92,25 @@ const capabilities = [
 const legend = Object.entries(levels)
   .map(([id, v]) => "- " + code(id) + " - " + v)
   .join("\n");
+const artwork = [
+  ["`dc12`", "[Seeed product page](https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html), [datasheet](https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf)", "White EU wall adapter, 1.5 m cable, 5.5 × 2.1 × 10 mm plug"],
+  ["`dcJackScrew`", "[Adafruit 368](https://www.adafruit.com/product/368)", "Female jack, ribbed body, two green screw terminals"],
+  ["`dc595`", "[GlobTek specification](https://www.globtek.com/_0/TR9CB3000LCP-N(R6B%29/o)", "Desktop brick, C14 inlet, ferrite, 5.5 × 2.5 × 11 mm center-positive plug. Drawn from text, no photo"],
+  ["`solar`", "[Adafruit 5366](https://www.adafruit.com/product/5366)", "ETFE panel, orange cable, 3.5 × 1.1 mm plug. Polarity not stated"],
+  ["`sen0601`", "[DFRobot wiki](https://wiki.dfrobot.com/sen0601/), [dimensions](https://dfimg.dfrobot.com/wiki/20509/SEN0601_soil-temperature-humidity-and-ec-sensor_dimension_V1.0.jpg)", "Three probes, 123 × 45 mm body, four stripped conductors"],
+  ["`sen0454`", "[DFRobot product page](https://www.dfrobot.com/product-2316.html)", "47 mm housing, two sensing pins, five stripped conductors. Distributor listings give other relay colors"],
+  ["`fit0737`", "[DFRobot product page](https://www.dfrobot.com/product-2189.html)", "USB-A stick, TX/RX LEDs, pluggable block in the order GND, B-, A+, 5V"],
+  ["`dfr0845`", "[DFRobot wiki](https://wiki.dfrobot.com/dfr0845/)", "Six-way screw block, Gravity UART connector, 120 Ω switch"],
+  ["`dfr0523`", "[DFRobot wiki](https://wiki.dfrobot.com/dfr0523/)", "Pump head, motor and a separate rear view of the driver"],
+  ["`dfr0457`", "[DFRobot wiki](https://wiki.dfrobot.com/dfr0457/)", "Three-way barrier block and Gravity connector"],
+  ["`ina260`", "[Adafruit pinout](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts)", "Terminal block and eight header holes. The header duplicates of Vin+ and Vin- are drawn only"],
+  ["`bq25185`", "[Adafruit pinout](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts)", "USB-C, two JST-PH connectors and edge pads. Control pads are drawn only"],
+  ["`tps63070`", "[SparkFun hookup guide](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all)", "Power pads, seven-hole header and voltage switch. PS and repeated header pads are drawn only"],
+  ["`float`", "[Standex LS03 series datasheet, distributor copy](https://www.triopak.fi/files/product/Meder/MLS31A-PP.pdf)", "M16 stem, nut, hinged float and two stripped leads"],
+  ["`pico`", "[PicoScope 2200A guide, page 11](https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/PicoScope_2200A_Series_Oscilloscope_Users_Guide.pdf)", "Front A, B and AWG BNCs, LED and rear USB"],
+  ["`xvf3800`", "[Seeed wiki](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/)", "Round enclosure, light ring and edge ports. Speaker access through the enclosure is unconfirmed"],
+  ["`usb3`", "[SparkFun CAB-14724](https://www.sparkfun.com/usb-3-0-micro-b-cable-1m.html)", "Blue USB-A tongue and two-part wide Micro-B"],
+];
 const report =
   [
     "# Rhizo Edge hardware coverage",
@@ -102,7 +121,7 @@ const report =
       coverage.representedRows +
       " rows with " +
       Object.keys(devices).length +
-      " catalog types. Cable variants share types. PRT-12615 and MB-102 are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining " +
+      " catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter and the terminal block are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining " +
       coverage.unsupported.length +
       " items have no supported low-voltage wiring role.",
     legend,
@@ -151,6 +170,13 @@ const report =
     "## Scope and evidence",
     "The DHO814 is primary. A RIGOL passive probe is documented in the later compensation check. Use probe for this accessory too, without assuming its SKU, kit size or interchangeability with the P6100 kit. PicoScope is the backup. Meter leads use lead wires. The supplemental equipment list in the hardware roadmap is a procurement plan, not ownership evidence.",
     "No compatible cell, solar plug adapter, rated pump harness, separate power inhibit, I²C multiplexer or USB-C data cable was confirmed by the inventory. No quantity is inferred for those items. Connector packs, terminations and board variants need inspection. No mains terminals are exposed.",
+    "## Artwork sources",
+    "Faces in `src/EquipmentArt.tsx` are simplified drawings. Silhouette, connector type and contact order follow these manufacturer images. Small components and colors are decorative.",
+    [
+      "| Type | Reference | Drawn detail |",
+      "|---|---|---|",
+      ...artwork.map((row) => "| " + row.join(" | ") + " |"),
+    ].join("\n"),
     "Generated with the catalog tables by `node authoring-guide.mjs --write` in tools/bench-wiring. Update the inventory mapping when equipment changes.",
   ].join("\n\n") + "\n";
 const coverageFile = new URL(
@@ -175,7 +201,7 @@ const section = [
   "### Types and canvas dimensions",
   table.join("\n"),
   "### Pin coordinates and signals",
-  "Only the pin ID goes after the colon. Coordinates and domains are catalog data for planning. A dash means no domain is declared. Terminal order on schematic module cards does not establish physical connector order.",
+  "Only the pin ID goes after the colon. Coordinates and domains are catalog data for planning. A dash means no domain is declared. Module contacts are drawn on their connector in the order shown by manufacturer images. The order of loose leads is arbitrary. Check the markings on the actual unit.",
   pins.join("\n"),
   "### Instrument control IDs",
   controls.join("\n"),
@@ -194,7 +220,7 @@ else
     "Authoring guide out of date. Review schema, mounting and catalog, then run node authoring-guide.mjs --write",
   );
 const examples = [...doc.matchAll(/^```json\n([\s\S]*?)\n```$/gm)];
-assert(examples.length >= 11, "Expected eleven standalone diagrams");
+assert(examples.length >= 12, "Expected twelve standalone diagrams");
 const photo = JSON.parse(
   readFileSync(
     new URL("./fixtures/photo-reconstruction.json", import.meta.url),
@@ -204,6 +230,15 @@ assert.deepEqual(
   JSON.parse(examples[10][1]),
   photo,
   "Update Example 11 to match the reviewed diagram",
+);
+assert.deepEqual(
+  JSON.parse(examples[11][1]),
+  JSON.parse(
+    readFileSync(
+      new URL("./fixtures/screw-terminal-flow.json", import.meta.url),
+    ),
+  ),
+  "Update Example 12 to match the fixture",
 );
 assert.ok(
   doc.includes("## Photo-to-JSON Reconstruction") &&

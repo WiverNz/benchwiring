@@ -57,8 +57,8 @@ export function Thumbnail({ type }: { type: string }) {
                 key={p.id}
                 cx={p.x}
                 cy={p.y}
-                r={isBoard(type) ? 4 : 3}
-                fill="#152938"
+                r={isBoard(type) ? 4 : p.contact ? 7 : 3}
+                fill={p.contact ? "none" : "#152938"}
                 stroke="#fdc867"
               />
             ))}

@@ -559,6 +559,21 @@ export function analyze(base: Diagram, s?: Step) {
   function join(a: string, b: string) {
     roots.set(net(a), net(b));
   }
+  const mated = (w: Wire) => {
+    const a = pins.get(w.from)?.connector,
+      b = pins.get(w.to)?.connector;
+    return !!a && !!b && a.kind === b.kind && a.gender !== b.gender;
+  };
+  function connect(w: Wire) {
+    join(w.from, w.to);
+    if (!mated(w)) return;
+    for (const pole of ["center", "sleeve"] as const) {
+      const [a, b] = [w.from, w.to].map(
+        (k) => k.split(":")[0] + ":" + pins.get(k)!.connector![pole],
+      );
+      join(a, b);
+    }
+  }
   const warnings = new Set(d.warnings);
   for (const x of d.devices) {
     const m = model(x);
@@ -638,6 +653,20 @@ export function analyze(base: Diagram, s?: Step) {
         compatible = false;
       }
     }
+    // A barrel plug carries two conductors, so it only joins a matching jack.
+    const ends = [pins.get(w.from)?.connector, pins.get(w.to)?.connector];
+    if (ends.some(Boolean) && !mated(w)) {
+      warnings.add(
+        w.from +
+          " ↔ " +
+          w.to +
+          " · " +
+          (ends.every(Boolean)
+            ? "Barrel connectors do not match."
+            : "A barrel plug needs a matching jack. Use + and - for single conductors."),
+      );
+      compatible = false;
+    }
     return compatible && conducts(d, w) && !looseEnd(d, w);
   });
   const usbOn = d.devices.some((x) => x.type === "usb" && x.usbPower === "on");
@@ -655,11 +684,11 @@ export function analyze(base: Diagram, s?: Step) {
     }
   }
   for (const w of wires) {
-    if (w.kind === "circuit") join(w.from, w.to);
+    if (w.kind === "circuit") connect(w);
   }
   for (const [a, b] of d.requiredNets || [])
     if (net(a) !== net(b)) warnings.add("Disconnected · " + a + " ↔ " + b);
-  for (const w of wires) join(w.from, w.to);
+  for (const w of wires) connect(w);
   // Check each clip against its own board contact before combining scope shells.
   for (const x of d.devices.filter((a) => a.type === "probe")) {
     const clip = x.id + ":clip";
