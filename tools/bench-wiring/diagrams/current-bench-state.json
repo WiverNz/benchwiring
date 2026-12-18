@@ -10,7 +10,7 @@
     "de": "Ungeprüft · am Prüfstand kontrollieren",
     "es": "Sin verificar · comprueba en el banco"
   },
-  "power": "unknown",
+  "power": "on",
   "devices": [
     {
       "id": "board",
@@ -131,7 +131,7 @@
         "en": "USB · power ?",
         "ru": "USB · питание ?"
       },
-      "usbPower": "off"
+      "usbPower": "on"
     },
     {
       "id": "black-free",
@@ -241,17 +241,35 @@
     },
     {
       "id": "wire-white",
-      "from": "board:h35",
+      "from": "board:a56",
       "to": "P1:tip",
       "color": "#dbe4ec",
       "kind": "circuit",
       "label": {
-        "en": "White · GPIO5 → CH1 tip",
-        "ru": "Белый · GPIO5 → наконечник CH1"
+        "en": "White · 5V (J1.13, a56) → CH1 tip · moved 2026-12-18 (user-reported; CH1 read 4.6–4.8 V with USB in)",
+        "ru": "Белый · 5V (J1.13, a56) → наконечник CH1 · перемещён 2026-12-18 (со слов пользователя; CH1 показал 4,6–4,8 В при USB)"
       },
-      "evidence": "observed",
+      "evidence": "unverified",
       "fromConnector": "pin",
-      "toConnector": "pin"
+      "toConnector": "pin",
+      "via": [
+        [
+          159,
+          391
+        ],
+        [
+          5,
+          391
+        ],
+        [
+          5,
+          756
+        ],
+        [
+          477,
+          756
+        ]
+      ]
     },
     {
       "id": "wire-black",
@@ -450,8 +468,8 @@
       "color": "#94a3b8",
       "kind": "lead",
       "label": {
-        "en": "Micro-USB plug inserted, host power unknown",
-        "ru": "Micro-USB вставлен, питание от хоста неизвестно"
+        "en": "Micro-USB plugged in, PC USB powered (since 2026-12-18 18:55 UTC)",
+        "ru": "Micro-USB вставлен, питание от USB ПК (с 2026-12-18 18:55 UTC)"
       },
       "evidence": "observed"
     },
@@ -482,8 +500,12 @@
   ],
   "warnings": [
     {
-      "en": "Power unknown. USB is inserted. Do not energize based on this drawing.",
-      "ru": "Питание неизвестно. USB вставлен. Не подавайте питание на основании схемы."
+      "en": "UNRESOLVED: this ESP32-C3 board (#1) overshoots 3V3 to 3.93–4.03 V for ~0.15 ms at USB hot plug (DHO814, 2026-12-18). No routine USB hot plug; no additional 3.3 V peripherals on its 3V3 rail; pump disconnected.",
+      "ru": "НЕ УСТРАНЕНО: эта плата ESP32-C3 (№1) даёт выброс 3V3 до 3,93–4,03 В на ~0,15 мс при горячем подключении USB (DHO814, 2026-12-18). Без горячего подключения USB; никаких дополнительных 3,3-В устройств на её шине 3V3; насос отключён."
+    },
+    {
+      "en": "GPIO5 is not probed in this layout (CH1 moved to 5V); R1 10 kΩ pull-down remains.",
+      "ru": "GPIO5 в этой схеме не наблюдается (CH1 перенесён на 5V); подтяжка R1 10 кΩ остаётся."
     },
     {
       "en": "Hole assignments are reported placements only. GPIO5 and GND are separated by R1.",
@@ -504,5 +526,5 @@
     "ru": "После перестановки на BB830. Положение по описанию владельца и трём фотографиям. Прозвонка не подтверждена."
   },
   "requiredNets": [],
-  "updatedAt": "2026-12-18T12:35:20.471Z"
+  "updatedAt": "2026-12-18T19:03:36.231Z"
 }
