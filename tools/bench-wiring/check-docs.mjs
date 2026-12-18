@@ -9,6 +9,7 @@ import { ttl, limit } from "./previews.mjs";
 const app = new URL("./", import.meta.url);
 const root = new URL("../../", app);
 const read = (url) => readFileSync(url, "utf8");
+const { scripts } = JSON.parse(read(new URL("package.json", app)));
 const docs = [
   "README.md",
   "AGENTS.md",
@@ -20,6 +21,8 @@ const docs = [
 for (const name of docs) {
   const file = new URL(name, root);
   const text = read(file);
+  for (const [, script] of text.matchAll(/\bnpm run ([\w:-]+)/g))
+    assert(Object.hasOwn(scripts, script), name + " missing npm script " + script);
   for (const [, path] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
     if (/^[a-z]+:/i.test(path)) continue;
     const target = new URL(path, file);
@@ -60,7 +63,7 @@ for (const file of readdirSync(src).filter((f) => f.endsWith(".tsx"))) {
     assert(Object.hasOwn(messages, key), file + " missing UI key " + key);
 }
 console.log(
-  "Checked local links, module paths, README JSON and literal UI keys.",
+  "Checked npm scripts, local links, module paths, README JSON and literal UI keys.",
 );
 
 if (process.argv.includes("--live")) {

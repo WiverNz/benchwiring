@@ -6,6 +6,7 @@
 - Extend existing paths. Preserve v1 and existing behavior unless explicitly instructed otherwise. Never replace the canonical bench state during development or tests. Use disposable fixtures.
 - Run [focused checks](docs/REGRESSION_CHECKLIST.md) for what changed. Update affected docs, keep schema, catalog and authoring guide aligned, and report any intentional invariant change, compatibility limit or untested risk.
 - From `tools/bench-wiring`, review and regenerate affected references with `node authoring-guide.mjs --write` after contract changes. Run `node check-docs.mjs` to verify documentation.
+- For canvas, import or export changes, follow the [Node 24 and Chromium setup](README.md#verification-and-limits) and run `npm run test:browser` from `tools/bench-wiring`. Keep `npm test` browser-free. Reuse `clearance-fixture.mjs` and `browser-review.mjs` for isolated checks.
 
 ## Wiring and measurement instructions
 

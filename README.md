@@ -31,7 +31,7 @@ Before writing wiring or measurement instructions, read [the current bench state
 
 ## Reconstructing a photographed bench
 
-Follow the [photo checklist and routing examples](docs/JSON_AUTHORING_GUIDE.md#photo-to-json-reconstruction). From `tools/bench-wiring`, run `node review-photo.mjs draft.json` or send the JSON to `POST /api/diagnostics/layout` for advisory checks without saving. With Playwright and local Chromium available, run `node review-photo.mjs draft.json review-01.png`. Compare the screenshot with each photo before publishing. See the [fictional practice diagram](http://localhost:8765/diagrams/photo-reconstruction) and its [review screenshot](docs/photo-reconstruction.png).
+Follow the [photo checklist and routing examples](docs/JSON_AUTHORING_GUIDE.md#photo-to-json-reconstruction). From `tools/bench-wiring`, run `node review-photo.mjs draft.json` or send the JSON to `POST /api/diagnostics/layout` for advisory checks without saving. With the local app running and [Chromium installed](#verification-and-limits), run `npm run review:photo -- draft.json review-01.png`. Compare the screenshot with each photo before publishing. See the [fictional practice diagram](http://localhost:8765/diagrams/photo-reconstruction) and its [review screenshot](docs/photo-reconstruction.png).
 
 ## Local API for agents
 
@@ -126,7 +126,24 @@ node --input-type=module -e 'import {catalog} from "./src/catalog.ts"; for(const
 
 ## Verification and limits
 
-Run `npm ci && npm test && npm run build` inside tools/bench-wiring using Node 24. For local testing after building, `npm start` listens on 127.0.0.1. Rebuild Compose after source changes.
+Use Node 24 from a fresh checkout. The default checks need no browser.
+
+```sh
+cd tools/bench-wiring
+npm ci
+npm test
+npm run check:docs
+npm run build
+```
+
+For optional Chromium checks, stay in the same directory. Run the installer once and again after Playwright upgrades. On supported Linux hosts missing system libraries, use `npm run browser:install -- --with-deps` with permission to install OS packages.
+
+```sh
+npm run browser:install
+npm run test:browser
+```
+
+The smoke test rebuilds the client and runs it against synthetic data with all HTTP requests intercepted. It checks blocked drops and JSON, SVG and PNG downloads. No server or Docker is required. For interactive testing after building, `npm start` listens on 127.0.0.1. Rebuild Compose after source changes.
 
 Checks follow wires, common ESP rails, jumper links, breadboard strips and attached probe grounds. They cannot establish actual potential, correct jack selection, lead compensation, firmware behavior, wiring quality, or safe operation. There is no simulation, automatic pass decision or physical verification. Generic terminal lists do not imply connector order. Check actual probe markings, supply polarity and accessories. Low-voltage DC only.
 

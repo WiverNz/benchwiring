@@ -5,7 +5,11 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "test": "node --test test.mjs",
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "browser:install": "playwright install --only-shell chromium",
+    "test:browser": "npm run build && node smoke.mjs",
+    "check:docs": "node check-docs.mjs",
+    "review:photo": "node review-photo.mjs"
   },
   "dependencies": {
     "ajv": "^8.20.0",
@@ -18,6 +22,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "playwright": "1.66.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"
   },

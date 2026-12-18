@@ -860,9 +860,22 @@ test("BB830 alternate markings preserve all coordinates, step wiring and strip m
 
 import { antennaHoles, covered, snap } from "./src/layout.ts";
 import { leadDrop } from "./src/wireMove.ts";
+import { clearanceFixture } from "./clearance-fixture.mjs";
+test("Antenna fixture keeps observed wire separate and resistor tips independent", () => {
+  const fixture = clearanceFixture();
+  const copy = checked(importFile(JSON.parse(JSON.stringify(fixture))));
+  assert.deepEqual(copy, fixture);
+  const { net } = analyze(copy);
+  assert.equal(net("board:j31"), net("R1:1"));
+  assert.notEqual(net("R1:1"), net("R1:2"));
+  assert.notEqual(net("esp:J3.10"), net("R1:1"));
+  const planned = analyze({ ...copy, wires: copy.wires.map(({ evidence, ...wire }) => wire) });
+  assert.equal(planned.net("esp:J3.10"), planned.net("R1:1"));
+  assert.notEqual(planned.net("R1:1"), planned.net("R1:2"));
+});
+
 test("BB830 readable 63 to 1, ESP antenna excludes only its projected holes", () => {
-  const b={id:"board",type:"bb830",x:0,y:360,rotation:180,reversedMarkings:true};
-  const esp={id:"esp",type:"esp",x:101,y:316,rotation:90,mount:b.id};
+  const [b, esp] = clearanceFixture().devices;
   const devices=[b,esp,oledSeat({id:"oled",type:"sh1106",x:0,y:0},b,"b10")];
   const base=checked({...emptyState(),power:"unknown",devices});
   const a=analyze(base), points=coords(devices);
