@@ -197,7 +197,7 @@ const examples = [...doc.matchAll(/^```json\n([\s\S]*?)\n```$/gm)];
 assert(examples.length >= 11, "Expected eleven standalone diagrams");
 const photo = JSON.parse(
   readFileSync(
-    new URL("./diagrams/photo-reconstruction.json", import.meta.url),
+    new URL("./fixtures/photo-reconstruction.json", import.meta.url),
   ),
 );
 assert.deepEqual(

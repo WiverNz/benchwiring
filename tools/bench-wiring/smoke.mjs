@@ -187,5 +187,33 @@ for (const type of ["bb830", "prt12615", "mb102"]) {
     inspect: (...args) => inspect(...args, fixture),
   });
 }
+const jumper = {
+  ...empty({ en: "Probe grip", ru: "Захват щупом" }),
+  devices: [
+    { id: "board", type: "bb830", x: 0, y: 0 },
+    { id: "probe", type: "probe", x: -420, y: 4 },
+  ],
+  wires: [{
+    id: "signal", kind: "circuit", color: "#8b5cf6",
+    from: "board:a1", to: "probe:tip", fromConnector: "pin", toConnector: "pin",
+  }],
+};
+await reviewInBrowser(jumper, {
+  url, prepare,
+  async inspect(page, download) {
+    await page.locator('[data-t="wire"][data-id="signal"] > path').first().click({ force: true });
+    const from = page.locator('[data-connector="from"]');
+    const to = page.locator('[data-connector="to"]');
+    assert.equal(await from.inputValue(), "pin");
+    assert.equal(await to.inputValue(), "pin");
+    await to.selectOption("socket");
+    const [wire] = JSON.parse(await download("JSON")).wires;
+    assert.equal(wire.fromConnector, "pin");
+    assert.equal(wire.toConnector, "socket");
+    assert.equal(wire.to, "probe:tip");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    console.log("Probe jumper connectors and undo verified");
+  },
+});
 assert.deepEqual(unexpected, []);
 console.log("JSON export, reimport and second export match");

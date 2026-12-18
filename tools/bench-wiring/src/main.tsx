@@ -1,6 +1,6 @@
 import { ExportDialog } from "./Export";
 import { LiveInput } from "./LiveInput";
-import { movedRoute, type Drop, type Side } from "./wireMove";
+import { hasDupontEnds, movedRoute, type Drop, type Side } from "./wireMove";
 import { reviewLayout } from "./photo.ts";
 import { Library, PartProperties } from "./Library";
 import {
@@ -124,7 +124,7 @@ async function api(path: string, opts?: RequestInit) {
   if (!r.ok) throw Error(body.error?.message || body);
   return body;
 }
-const initial = location.pathname.split("/")[2] || "gpio5-boot-check";
+const initial = location.pathname.split("/")[2] || currentSlug;
 const uid = () => "w" + crypto.randomUUID().slice(0, 8);
 type Preview = {
   id: string;
@@ -791,15 +791,10 @@ function App() {
   }
   function connect(to: string, free?: Device) {
     const w: Wire = {
-      ...(kind === "circuit" &&
-        [target, to].every(
-          (k) =>
-            !d.devices.some(
-              (x) =>
-                x.id === k.split(":")[0] &&
-                ["usb", "probe", "meter", "scope"].includes(x.type),
-            ),
-        ) && { fromConnector: "pin", toConnector: "pin" }),
+      ...(hasDupontEnds(d.devices, { kind, from: target, to }) && {
+        fromConnector: "pin",
+        toConnector: "pin",
+      }),
       id: uid(),
       from: target,
       to,
@@ -2455,14 +2450,7 @@ function App() {
               {wire && (
                 <div className="wireEdit">
                   {wire.label && <strong>{local(wire.label)}</strong>}
-                  {wire.kind === "circuit" &&
-                    ![wire.from, wire.to].some((k) =>
-                      d.devices.some(
-                        (x) =>
-                          x.id === k.split(":")[0] &&
-                          ["usb", "probe", "scope", "meter"].includes(x.type),
-                      ),
-                    ) &&
+                  {hasDupontEnds(d.devices, wire) &&
                     (["from", "to"] as const).map((side) => {
                       const field =
                         side === "from" ? "fromConnector" : "toConnector";

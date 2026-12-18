@@ -21,7 +21,7 @@ node --test --test-name-pattern='mount|breadboard|axial|OLED|endpoint|isolation|
 
 The smoke test uses a synthetic fixture and intercepts HTTP requests. It leaves downloads in the disposable browser context. Check real server headers and visual quality separately.
 
-For photo diagnostics run `npm run review:photo -- diagrams/photo-reconstruction.json`. With Chromium installed and the local app running, append a fresh filename such as `review-01.png`. This checks JSON reimport and writes a workspace screenshot for visual comparison. Existing files are protected.
+For photo diagnostics run `npm run review:photo -- fixtures/photo-reconstruction.json`. With Chromium installed and the local app running, append a fresh filename such as `review-01.png`. This checks JSON reimport and writes a workspace screenshot for visual comparison. Existing files are protected.
 
 ## Browser checks
 
@@ -35,7 +35,7 @@ Use a draft imported from an example or a disposable preview. For save/reopen ch
 - [ ] **Resistor.** Seat tips separately in h21 and h25. Bend one lead, rotate and move the body. Check both hole IDs. Free one tip and confirm only its mount disappears. Clear or edit an inspector field without a second Apply command.
 - [ ] **Evidence and history.** On a disposable fixture toggle personal confirmation on an observed wire. Check the distinct markers and unchanged net eligibility. Reconnect it and verify confirmation clears only for that wire. Undo and redo the change and a deletion. Check bends, IDs, confirmed state and connectivity.
 - [ ] **Persistence.** Edit a label in one language, save the test copy, reload, export JSON, import and export again. Compare every locale, geometry, settings, evidence and step layout. Test a stale revision in a second tab. Preserve unsaved edits on conflict.
-- [ ] **Guide.** Open [GPIO5](http://localhost:8765/diagrams/gpio5-boot-check). Jump between steps, then navigate actions in order. Check power, active leads, sockets, expected output timing, stop text and progress. Edit a meter or scope setting in a draft step and inspect the other steps. Check the instrument close-up.
+- [ ] **Guide.** Import [GPIO5](../tools/bench-wiring/fixtures/gpio5-boot-check.json) as a draft. Jump between steps, then navigate actions in order. Check power, active leads, sockets, expected output timing, stop text and progress. Edit a meter or scope setting in a draft step and inspect the other steps. Check the instrument close-up.
 - [ ] **Workspace.** At 1920×1080, 1280×720 and a reduced effective viewport, switch among all four languages. Check focus, long labels, stable bottom help, library, resizable and collapsed inspector, manual zoom and snapped pointer alignment.
 - [ ] **Images.** With selection active, export at two viewport zooms. Compare full bounds, loose contacts, remote bends, wire colors and evidence. Open SVG offline. Check 1×/2×/3× PNG dimensions, transparent corners, light/dark backgrounds, clipboard and ZIP. Compare archived JSON with ordinary export. No handles, UI or dirty changes should appear.
 - [ ] **Current state.** Read and export only on the real deployment. Inspect a draft of the proposed final step separately. Exercise promotion and restore only in the isolated setup below.

@@ -175,7 +175,9 @@
         "en": "Green · GPIO5 → R1",
         "ru": "Зелёный · GPIO5 → R1"
       },
-      "evidence": "observed"
+      "evidence": "observed",
+      "fromConnector": "pin",
+      "toConnector": "pin"
     },
     {
       "id": "wire-blue-gnd",
@@ -205,7 +207,9 @@
         "en": "Blue · GND → R1",
         "ru": "Синий · GND → R1"
       },
-      "evidence": "observed"
+      "evidence": "observed",
+      "fromConnector": "pin",
+      "toConnector": "pin"
     },
     {
       "id": "wire-purple",
@@ -231,7 +235,9 @@
         "en": "Purple · 3V3 → CH2 tip",
         "ru": "Фиолетовый · 3V3 → наконечник CH2"
       },
-      "evidence": "observed"
+      "evidence": "observed",
+      "fromConnector": "pin",
+      "toConnector": "pin"
     },
     {
       "id": "wire-white",
@@ -243,7 +249,9 @@
         "en": "White · GPIO5 → CH1 tip",
         "ru": "Белый · GPIO5 → наконечник CH1"
       },
-      "evidence": "observed"
+      "evidence": "observed",
+      "fromConnector": "pin",
+      "toConnector": "pin"
     },
     {
       "id": "wire-black",
@@ -255,7 +263,9 @@
         "en": "Black · shared ground contact",
         "ru": "Чёрный · общий контакт земли"
       },
-      "evidence": "observed"
+      "evidence": "observed",
+      "fromConnector": "pin",
+      "toConnector": "pin"
     },
     {
       "id": "oled-brown-vcc",
@@ -286,7 +296,9 @@
         "ru": "OLED VCC коричневый; второй разъем электрически не подтвержден; провод виден, контакт не проверен"
       },
       "evidence": "inferred",
-      "placementConfirmed": true
+      "placementConfirmed": true,
+      "fromConnector": "pin",
+      "toConnector": "pin"
     },
     {
       "id": "oled-red-gnd",
@@ -317,7 +329,9 @@
         "ru": "OLED GND красный; второй разъем электрически не подтвержден; провод виден, контакт не проверен"
       },
       "evidence": "inferred",
-      "placementConfirmed": true
+      "placementConfirmed": true,
+      "fromConnector": "pin",
+      "toConnector": "pin"
     },
     {
       "id": "oled-orange-sck",
@@ -348,7 +362,9 @@
         "ru": "OLED SCK оранжевый (SCL в каталоге); второй конец не подтвержден; провод виден, контакт не проверен"
       },
       "evidence": "inferred",
-      "placementConfirmed": true
+      "placementConfirmed": true,
+      "fromConnector": "pin",
+      "toConnector": "pin"
     },
     {
       "id": "oled-yellow-sda",
@@ -379,7 +395,9 @@
         "ru": "OLED SDA желтый; второй разъем электрически не подтвержден; провод виден, контакт не проверен"
       },
       "evidence": "inferred",
-      "placementConfirmed": true
+      "placementConfirmed": true,
+      "fromConnector": "pin",
+      "toConnector": "pin"
     },
     {
       "id": "rigol-ch1-bnc",
@@ -486,5 +504,5 @@
     "ru": "После перестановки на BB830. Положение по описанию владельца и трём фотографиям. Прозвонка не подтверждена."
   },
   "requiredNets": [],
-  "updatedAt": "2026-12-18T11:49:50.996Z"
+  "updatedAt": "2026-12-18T12:35:20.471Z"
 }

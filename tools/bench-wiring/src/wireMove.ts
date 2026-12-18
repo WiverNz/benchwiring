@@ -8,6 +8,26 @@ type Points = Map<string, number[]>;
 const distance = ([x, y]: number[], [a, b]: number[]) =>
   Math.hypot(x - a, y - b);
 
+// A probe tip can grip the pin of a separate jumper. Its BNC cable and
+// ground clip are part of the probe, not ends of that jumper.
+export function hasDupontEnds(
+  devices: Diagram["devices"],
+  wire: Pick<Wire, "kind" | "from" | "to">,
+) {
+  if (wire.kind !== "circuit") return false;
+  let tips = 0;
+  for (const key of [wire.from, wire.to]) {
+    const [id, pin] = key.split(":");
+    const type = devices.find((x) => x.id === id)?.type;
+    if (type === "probe") {
+      if (pin !== "tip" || ++tips > 1) return false;
+    } else if (type === "usb" || type === "scope" || type === "meter") {
+      return false;
+    }
+  }
+  return true;
+}
+
 // Resolve geometry before checking occupancy. Never skip a blocked hole in
 // favour of a neighbouring free contact. SVG overlays cannot intercept snaps.
 export function dropTarget(

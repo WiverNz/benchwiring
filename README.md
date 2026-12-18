@@ -10,7 +10,7 @@ Run from the root of this repo with Docker Compose on WSL2 or Docker Desktop.
 docker compose -f tools/bench-wiring/compose.yml up -d --build
 ```
 
-Open [Bench Wiring](http://localhost:8765/) or the [GPIO5 walkthrough](http://localhost:8765/diagrams/gpio5-boot-check). Stop with the same Compose file and `down`. No firmware, broker, network instruments or Rhizo Edge installation are required to view or edit diagrams. The optional capture command displayed in the walkthrough runs separately from the Rhizo Edge repo. Review it before running. The app never executes diagram content.
+Open [Bench Wiring](http://localhost:8765/) to see the current bench state. Use **Import** to open a [test example](tools/bench-wiring/fixtures/) as a draft. Stop with the same Compose file and `down`. No firmware, broker, network instruments or Rhizo Edge installation are required to view or edit diagrams. The optional capture command in the GPIO5 example runs separately from the Rhizo Edge repo. Review it before running. The app never executes diagram content.
 
 ## Current bench state
 
@@ -31,7 +31,7 @@ Before writing wiring or measurement instructions, read [the current bench state
 
 ## Reconstructing a photographed bench
 
-Follow the [photo checklist and routing examples](docs/JSON_AUTHORING_GUIDE.md#photo-to-json-reconstruction). From `tools/bench-wiring`, run `node review-photo.mjs draft.json` or send the JSON to `POST /api/diagnostics/layout` for advisory checks without saving. With the local app running and [Chromium installed](#verification-and-limits), run `npm run review:photo -- draft.json review-01.png`. Compare the screenshot with each photo before publishing. See the [fictional practice diagram](http://localhost:8765/diagrams/photo-reconstruction) and its [review screenshot](docs/photo-reconstruction.png).
+Follow the [photo checklist and routing examples](docs/JSON_AUTHORING_GUIDE.md#photo-to-json-reconstruction). From `tools/bench-wiring`, run `node review-photo.mjs draft.json` or send the JSON to `POST /api/diagnostics/layout` for advisory checks without saving. With the local app running and [Chromium installed](#verification-and-limits), run `npm run review:photo -- draft.json review-01.png`. Compare the screenshot with each photo before publishing. See the [fictional practice diagram](tools/bench-wiring/fixtures/photo-reconstruction.json) and its [review screenshot](docs/photo-reconstruction.png).
 
 ## Local API for agents
 
@@ -47,7 +47,7 @@ From the repository root, try the following commands.
 curl -fsS http://localhost:8765/api/info
 curl -fsS http://localhost:8765/api/schema
 curl -fsS http://localhost:8765/api/catalog
-curl -fsS -H 'Content-Type: application/json' --data-binary @tools/bench-wiring/diagrams/peaktech-gpio5.json http://localhost:8765/api/diagrams
+curl -fsS -H 'Content-Type: application/json' --data-binary @tools/bench-wiring/fixtures/peaktech-gpio5.json http://localhost:8765/api/diagrams
 ```
 
 Use **Previews** to open or delete a temporary diagram. **Save permanently** creates a separate file. Normal Compose restarts, rebuilds and down/up retain the named `previews` volume mounted at `/var/lib/bench-wiring/previews`. Removing volumes with `down -v` destroys preview data. Native Node uses `~/.local/share/bench-wiring/previews` by default. See the [complete API example](docs/JSON_AUTHORING_GUIDE.md#publish-through-the-local-api).
@@ -62,7 +62,7 @@ Use **Previews** to open or delete a temporary diagram. **Save permanently** cre
 - Choose BusBoard BB830, SparkFun PRT-12615 or Generic MB-102 under **Breadboards**. New BB830s use the factory 63 → 1 view. SparkFun uses opposing 0–60 scales. Count its 63 physical positions from the left. Rotate MB-102 to 270° for upright lowercase labels. See [model references and ID rules](docs/JSON_AUTHORING_GUIDE.md#breadboard-models-and-physical-ids).
 - Select a BB830 in shared wiring to choose A → J or J → A markings from top to bottom. The editor remaps hole IDs in place. Review instructions and rail signs before saving.
 - Choose **Add component** to search and drag a part, or click a card and click again on the canvas. Select the ESP32 and choose its first header hole for exact placement. Enter each resistor lead hole independently. Valid field edits take effect immediately in the diagram. Use **Save** to persist them. See the [manual workflow](docs/JSON_AUTHORING_GUIDE.md#manual-editing-and-json-round-trips).
-- Choose **Add wire**, pick a layer and color, then click two exposed contacts. In shared wiring, click blank space for a loose end. Manual contacts start unverified and stay outside continuity checks. Choose **Planned circuit** on a walkthrough to include a proposed wire or mount in topology checks. Select a wire and open **From** or **To** to choose a test post, pin or free breadboard contact by name. Mounted parts list holes on the same strip. Verify physical access. Alternatively drag a white endpoint or click its caption and pick on the canvas. Drag a teal midpoint to add a bend, drag a white bend to move it, or double-click it to remove it. In shared wiring, select a temporary lead to edit its guide membership. The all-leads layer overlays different tests for editing only. Use Guide for actual measurements.
+- Choose **Add wire**, pick a layer and color, then click two exposed contacts. In shared wiring, click blank space for a loose end. Manual contacts start unverified and stay outside continuity checks. Choose **Planned circuit** on a walkthrough to include a proposed wire or mount in topology checks. Select a circuit jumper to set each Dupont end above **Wire color**. A probe tip can grip a jumper pin. The probe cable and ground clip have no Dupont selectors. Open **From** or **To** to choose a test post, pin or free breadboard contact by name. Mounted parts list holes on the same strip. Verify physical access. Alternatively drag a white endpoint or click its caption and pick on the canvas. Drag a teal midpoint to add a bend, drag a white bend to move it, or double-click it to remove it. In shared wiring, select a temporary lead to edit its guide membership. The all-leads layer overlays different tests for editing only. Use Guide for actual measurements.
 - Undo and redo use Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or the toolbar. Esc clears the selection. Delete removes selected items. Check the guide text and actual labels after every wiring change.
 - Use the top selector for existing files or a blank diagram. Import creates an unsaved copy. Save as creates a new file. **Export → JSON** downloads native JSON. A stale browser save is rejected if the disk revision changed. Keep diagrams local and trusted. The unauthenticated service publishes only on IPv4 loopback.
 
@@ -72,13 +72,13 @@ Select a control, socket or board pin in Guide or Edit wiring to see its purpose
 
 ## Instrument panels
 
-Try the [PeakTech P4390 pull-down check](http://localhost:8765/diagrams/peaktech-gpio5) and [RIGOL DHO814 compensation check](http://localhost:8765/diagrams/rigol-compensation). **Next** walks through each physical action. Toggle **Full panel** and **Magnify** without moving the wiring. In **Edit wiring**, click a control or choose one in the inspector to set its intended value. Edit ordered step actions in JSON. These illustrations never read or operate real instruments.
+Try the [PeakTech P4390 pull-down check](tools/bench-wiring/fixtures/peaktech-gpio5.json) and [RIGOL DHO814 compensation check](tools/bench-wiring/fixtures/rigol-compensation.json). **Next** walks through each physical action. Toggle **Full panel** and **Magnify** without moving the wiring. In **Edit wiring**, click a control or choose one in the inspector to set its intended value. Edit ordered step actions in JSON. These illustrations never read or operate real instruments.
 
 Panel references include the [DHO814 front photo](https://www.rigolna.com/images/products/DHO800.jpg), [DHO800 user guide](https://rigoltechnologies.com/wp-content/uploads/2026/07/DHO800_UserGuide_EN.pdf), [P4390 front photo](https://media.pt-cdn.de/production/public/media/eb/8e/0b/1614947889/4390_Front.jpg) and [P4390 manual](https://media.pt-cdn.de/production/public/media/2d/35/cc/1631104109/PeakTech_4390_09-2021_DE-EN.pdf). Screen layouts and the passive probe are schematic. Confirm markings, probe compatibility and menu choices on your own hardware.
 
 ### Expected results
 
-The [GPIO5 boot and reset walkthrough](http://localhost:8765/diagrams/gpio5-boot-check) shows two traces on a shared time axis. The [3V3 rail check](http://localhost:8765/diagrams/newdiag2) shows an illustrative DC reading on step 4. **Enlarge** opens the reference without changing canvas zoom. These idealized displays cannot verify a physical result. Inspect the actual instrument and the step’s stop conditions.
+The [GPIO5 boot and reset walkthrough](tools/bench-wiring/fixtures/gpio5-boot-check.json) shows two traces on a shared time axis. **Enlarge** opens the reference without changing canvas zoom. These idealized displays cannot verify a physical result. Inspect the actual instrument and the step’s stop conditions.
 
 Use **Expected result → Edit** in a step to edit illustrative readings, traces and trigger settings. Choose a meter mode first for meter readings. Edit custom point arrays in JSON using the [expected display reference](docs/JSON_AUTHORING_GUIDE.md#expected-instrument-displays) or [REST schema](http://localhost:8765/api/schema). A multi-action step defaults to showing a preview on its last action. Use `fromAction` to choose another starting action.
 
@@ -90,7 +90,7 @@ With the ESP USB connector facing left, J1 runs from b39 to b25 and J3 from i39 
 
 ## File format v1
 
-Write UTF-8 JSON with LF to `tools/bench-wiring/diagrams/<slug>.json`. Use lowercase letters, digits, hyphens and underscores, beginning with a letter or digit, up to 81 characters. Prefer atomic replacement. Files are polled about every 1.6 seconds. Open `http://localhost:8765/diagrams/<slug>`. No restart, plugin or API call required. Copy [the complete example](tools/bench-wiring/diagrams/gpio5-boot-check.json) or start with this minimal document.
+Write UTF-8 JSON with LF to `tools/bench-wiring/diagrams/<slug>.json`. Use lowercase letters, digits, hyphens and underscores, beginning with a letter or digit, up to 81 characters. Prefer atomic replacement. Files are polled about every 1.6 seconds. Open `http://localhost:8765/diagrams/<slug>`. No restart, plugin or API call required. Copy [the complete example](tools/bench-wiring/fixtures/gpio5-boot-check.json) or start with this minimal document.
 
 ```json
 {

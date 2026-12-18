@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { analyze, validate, importFile } from "./src/model.ts";
-const d = validate(JSON.parse(readFileSync("diagrams/gpio5-boot-check.json")));
+const d = validate(JSON.parse(readFileSync("fixtures/gpio5-boot-check.json")));
 test("walkthrough and malformed references", () => {
   for (const s of d.steps) assert.deepEqual(analyze(d, s).warnings, []);
   assert.throws(() =>
@@ -108,7 +108,7 @@ import "./authoring-guide.mjs";
 
 test("Instrument targets, action references and compensation contacts", () => {
   const demo = validate(
-    JSON.parse(readFileSync("diagrams/rigol-compensation.json")),
+    JSON.parse(readFileSync("fixtures/rigol-compensation.json")),
   );
   const first = demo.steps[0];
   const invalid = (patch) =>
@@ -136,7 +136,7 @@ test("Instrument targets, action references and compensation contacts", () => {
   };
   assert.match(analyze(short).warnings.join(), /Compensation output shorted/);
   const meter = validate(
-    JSON.parse(readFileSync("diagrams/peaktech-gpio5.json")),
+    JSON.parse(readFileSync("fixtures/peaktech-gpio5.json")),
   );
   const step = meter.steps.find((s) =>
     s.actions.some((a) => a.control === "dial.ohms"),
@@ -207,7 +207,7 @@ test("Schema and catalog checks apply to nested and cross-device references", ()
 import { activeOutput, readingText, samples, waves } from "./src/outputs.ts";
 test("Step readouts follow the action and meter settings", () => {
   const example = checked(
-    JSON.parse(readFileSync("diagrams/peaktech-gpio5.json")),
+    JSON.parse(readFileSync("fixtures/peaktech-gpio5.json")),
   );
   const step = example.steps[2];
   assert.equal(activeOutput(step, 1), undefined);
@@ -244,7 +244,7 @@ test("Step readouts follow the action and meter settings", () => {
 });
 test("Scope geometry and timing use trigger-relative seconds and volts", () => {
   const p = checked(
-    JSON.parse(readFileSync("diagrams/rigol-compensation.json")),
+    JSON.parse(readFileSync("fixtures/rigol-compensation.json")),
   ).steps.at(-1).preview;
   const square = p.channels[0];
   const pts = samples(square, p);
@@ -589,7 +589,7 @@ test("Supply compatibility, isolated bus, connector mismatch and repeated sensor
 
 import { reviewLayout } from "./src/photo.ts";
 const photoFixture = () =>
-  checked(JSON.parse(readFileSync("diagrams/photo-reconstruction.json")));
+  checked(JSON.parse(readFileSync("fixtures/photo-reconstruction.json")));
 test("Photo reference retains exact contact locations and visual evidence", () => {
   const data = photoFixture();
   assert.deepEqual(reviewLayout(data), {
@@ -702,7 +702,7 @@ test("Manual mounts and jumpers reserve holes before establishing continuity", (
   );
 });
 
-import { dropTarget, movedRoute } from "./src/wireMove.ts";
+import { dropTarget, hasDupontEnds, movedRoute } from "./src/wireMove.ts";
 test("Exact endpoint snaps respect occupancy and keep physical confirmation out of continuity", () => {
   const board = { type: "bb830", id: "board", x: 0, y: 0, rotation: 90 };
   const w = {
@@ -1172,4 +1172,18 @@ test("USB clearance follows the physical plug, without changing sockets or nets"
   assert.ok(analyze(bad).warnings.some(w=>String(w).includes("Micro-USB")));
   const guide={...bad,steps:[{leads:[]},{leads:["plug"]}]};
   assert.deepEqual(reviewLayout(guide).warnings.filter(w=>w.code==="blocked-hole").map(w=>w.step),[2]);
+});
+
+test("Dupont jumper ends stay editable when a scope probe grips either end", () => {
+  const devices = ["probe", "scope", "meter", "usb", "bb830"].map(type => ({ id: type, type }));
+  const supports = (from, to, kind = "circuit") =>
+    hasDupontEnds(devices, { from, to, kind });
+  assert.ok(supports("bb830:j50", "bb830:f30"));
+  assert.ok(supports("bb830:a45", "probe:tip"));
+  assert.ok(supports("probe:tip", "bb830:h35"));
+  assert.ok(!supports("probe:tip", "bb830:h35", "lead"));
+  for (const end of ["probe:BNC", "probe:clip", "scope:CH1", "meter:COM", "usb:USB"]) {
+    assert.ok(!supports("bb830:a45", end));
+    assert.ok(!supports(end, "probe:tip"));
+  }
 });
