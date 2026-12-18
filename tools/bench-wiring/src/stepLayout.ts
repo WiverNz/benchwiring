@@ -149,7 +149,11 @@ export function editLayout(base: Diagram, view: Diagram, step: Step): Step {
   const leads = step.leads.filter((id) => view.wires.some((w) => w.id === id));
   for (const w of added)
     if (w.kind === "lead" && !leads.includes(w.id)) leads.push(w.id);
-  const next = { ...step, power: view.power, leads };
+  const next = {
+    ...step,
+    power: view.power === "unknown" ? step.power : view.power,
+    leads,
+  };
   if (Object.keys(layout).length) next.layout = layout;
   else delete next.layout;
   return next;

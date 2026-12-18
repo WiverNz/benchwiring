@@ -48,7 +48,7 @@ Make a working checklist outside the JSON. These are review notes, not additiona
 
 ### Register the photographs to the grid
 
-1. Orient a BB830 with numbers increasing left to right. Read the actual letters and rail signs. Use the default for A at the top and J below, or `reversedMarkings: true` for J at the top and A below with minus above plus on each rail pair. Use visible letters and numbers on opposite edges to detect mirrored images. Rotate the view mentally or transform it before assigning holes. A 180° photo is not evidence that column 1 became column 63.
+1. Establish the local reference with column numbers increasing left to right, then apply physical rotation. Read the actual letters and rail signs. Use the default for A at the top and J below, or `reversedMarkings: true` for J at the top and A below with minus above plus on each rail pair. Use visible letters and numbers on opposite edges to detect mirrored images. Rotate the view mentally or transform it before assigning holes. A 180° photo is not evidence that column 1 became column 63.
 2. Use at least two distant numbered columns and two row bands. For a perspective view identify four non-collinear known hole centers on the board plane, for example a1, a63, j1 and j63. Rectify that quadrilateral to their canvas coordinates or interpolate locally between nearby numbered holes. Check several unused holes in the center and at both ends. If they disagree, re-register. Elevated connector housings shift with viewing angle. Estimate these from the top view and confirm with a side view.
 3. For an unrotated board at (X,Y), column n is at X + 32 + 16(n − 1). The y offsets for a through j (j through a with reversed markings) are 78,94,110,126,142,190,206,222,238,254. The e–f gap is three pitches. Rail numbering skips physical spaces every five holes. Use the BB830 formulas later in this guide. Interpolate a free point in the same grid, retaining fractional offsets. Only call a hole exact if the entry point is distinguishable from its neighbors.
 4. Work in canvas units throughout. For a device with catalog dimensions W,H, the center is C = (x + W/2, y + H/2). For a local pin (u,v), subtract (W/2,H/2), multiply by its catalog scale (ESP 2/3, others 1), rotate clockwise about zero, then add C. In screen coordinates a 90° turn maps (a,b) to (−b,a). To place a known pin, subtract that transformed offset from the observed world point to find C, then subtract the half dimensions to find x,y. Device x,y remain absolute even with a parent. Wire `via` points are absolute world positions and never local device offsets.
@@ -56,7 +56,7 @@ Make a working checklist outside the JSON. These are review notes, not additiona
 
 ### Place contacts and preserve uncertainty
 
-- Use `steps: []`. Set `power: "off"` as the intended safe drawing state and add a warning if actual power is unknown. Use `verification` for the overall status. Put per-item context in device `description` or wire `label`. The app has no separate per-end evidence field.
+- Use `steps: []`. Use `power: "unknown"` for a snapshot when actual supply status is unconfirmed. Use `verification` for the overall status. Put per-item context in device `description` or wire `label`. The app has no separate per-end evidence field.
 - For a clearly seen attachment set `"evidence":"observed"`. Use `"inferred"` when an approximate position follows from identifiable clues and explain the estimate. Use `"unverified"` when the evidence is insufficient. Assign the least certain status to the whole wire or mount. Reserve `"verified"` for independently confirmed electrical contacts. Never infer it from an image, a schema pass, an empty warning list or a previous drawing. An omitted status on a procedure can conduct as a planned connection.
 - A wire needs two valid references even when only one end is known. Put a `loose` device at the last visible point and address `ID:test`. Choose `pin`, `socket`, `bare`, `tip` or `clip` for an identifiable free connector. Use `unknown` for an obscured boundary. This boundary does not assert that a real connector exists there. If neither destination is known, use two distinct loose devices. Keep separate visible stubs separate until their common path is established. For a disconnected probe, leaving tip and clip unwired is sufficient. Show a loose tip or clip separately if its position is visible away from the probe body.
 - Example 11 places the black wire's occluded end at (654,509), close to R1. A loose device is 18×46 and `test` is locally (9,5), so x=645,y=504 at 0°. At 180° the world offset becomes (9,41). For the brown OLED socket at (792,241), use x=783,y=200,rotation=180. Locate the wire entry into the housing, not its far metal tip. Do not distribute unknown ends in a neat row without photo evidence.
@@ -241,7 +241,7 @@ The root is a single object. All keys and IDs are case-sensitive. “Text” in 
 | `title` | Yes | Text shown over the canvas. |
 | `verification` | Yes | Localized verification status. A prefix of `Edited` also triggers the guide review notice. |
 | `warnings` | Yes | Array of localized messages displayed alongside computed warnings. Use `[]` when none are authored. Warnings apply globally. |
-| `power` | Yes | `"off"` or `"on"`, the diagram state used outside a guide step. Prefer `"off"`. Each step declares its own state. |
+| `power` | Yes | `"off"` or `"on"`, the intended diagram state outside a guide step, or `"unknown"` for unconfirmed power. Steps only accept on/off. Prefer `"off"`. Each step declares its own state. |
 | `devices` | Yes | Array of device objects. |
 | `wires` | Yes | Array of wire objects, including all possible temporary leads. |
 | `steps` | Yes | Ordered array of step objects. `[]` opens the wiring editor without a walkthrough. |
@@ -346,7 +346,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 1be37d1694b085f21262259cda561c391384025216a0cf7e60bb382e95b5fc71 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 80f2b906442c23891f48f92b39712cd3e5f9af4e7fb0eb24cd606e4ef7efe83e -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -686,6 +686,12 @@ For strips, n is the printed column. For a rail contact numbered n, let j = n �
 - `requiredNets` is checked after internal groups, mounts and circuit wires, **before temporary leads**. A pair means “these endpoints must already be on the same conductor.” Never assert continuity across the resistor itself. To check a pull-down, pair the GPIO with one resistor end and logic GND with the other. The app does not assert that the two nets remain distinct.
 
 ## Positioning and physical mounting
+
+### Readable BB830 with column 63 on the left
+
+Use `"reversedMarkings":true,"rotation":180` on the board. The alternate physical print is upside down at zero rotation. After turning, A is above J and the plus rail is above minus. Keep the actual IDs. For board origin (0,360), column n is at x = 32 + 16 × (63 − n). A, B, I and J are at y = 438, 454, 598 and 614. An ESP at (101,316), rotation 90, mounted across columns 58–44 has USB left, J3.10 at i53, J3.7 at i50 and J1.2 at b45. An OLED seated with VCC at b10 continues through b9, b8 and b7.
+
+**Mechanical clearance.** Keep jumpers, leads and header pins out of the PCB and antenna footprint. In unscaled ESP coordinates the main PCB starts at y = 25. The antenna projects over x = 59…187, y = −35…25. Apply the same transform as the pins. This photo-based estimate includes edge clearance. In the placement above, reserve d/e/f/g in columns 41–43, leaving c and h accessible. Do not hardcode this list for another placement. The catalog exposes `placement.clearance`. Resolve `blocked-hole` diagnostics against the photo. The obstruction does not interrupt an internal breadboard strip.
 
 ### General coordinate rule
 

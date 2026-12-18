@@ -1,4 +1,4 @@
-import { oppositeMarking } from "./catalog.ts";
+import { espClearance, oppositeMarking } from "./catalog.ts";
 import { model, endpoint, type Device, type Diagram } from "./model.ts";
 export const scale = (x: Device) => (x.type === "esp" ? 2 / 3 : 1);
 export const center = (x: Device) => [
@@ -125,6 +125,31 @@ export function contacts(x: Device, b: Device) {
   }
   return pairs;
 }
+function espRegion(a: Device, point: number[]) {
+  const [cx, cy] = center(a);
+  const [dx, dy] = turn(point[0] - cx, point[1] - cy, -(a.rotation || 0));
+  const m = model(a),
+    x = dx / scale(a) + m.w / 2,
+    y = dy / scale(a) + m.h / 2;
+  const r = espClearance.antenna;
+  if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)
+    return "antenna";
+  if (x > 0 && x < m.w && y >= espClearance.bodyStart && y < m.h) return "pcb";
+}
+
+export function antennaHoles(devices: Device[]) {
+  const holes = new Set<string>();
+  for (const part of devices) {
+    if (part.type !== "esp" || !part.mount) continue;
+    const board = devices.find((b) => b.id === part.mount);
+    if (board)
+      for (const p of model(board).pins)
+        if (espRegion(part, position(board, p)) === "antenna")
+          holes.add(endpoint(board, p));
+  }
+  return holes;
+}
+
 export function covered(
   board: Device,
   p: { x: number; y: number },
@@ -133,6 +158,7 @@ export function covered(
   const [x, y] = position(board, p);
   return covers.some((a) => {
     if (a.mount !== board.id || a.type === "resistor") return false;
+    if (a.type === "esp") return !!espRegion(a, [x, y]);
     const [cx, cy] = center(a);
     const [u, v] = turn(x - cx, y - cy, -(a.rotation || 0));
     return (
@@ -182,7 +208,11 @@ export function snap(x: Device, devices: Device[]) {
       found = next;
       best = dist;
     }
-    if (found) return found;
+    if (found) {
+      const blocked = antennaHoles(devices.filter((d) => d.id !== x.id));
+      if ([...contacts(found, b).values()].some((k) => blocked.has(k))) break;
+      return found;
+    }
   }
   return { ...x, mount: undefined };
 }
@@ -215,6 +245,10 @@ export function place(
         if (!x.mount) return next;
         const b = d.devices.find((b) => b.id === x.mount)!;
         const seated = contacts(next, b);
+        const blocked = antennaHoles(
+          d.devices.filter((part) => part.id !== x.id),
+        );
+        if ([...seated.values()].some((k) => blocked.has(k))) return old;
         return {
           ...next,
           mount: seated.size ? b.id : undefined,

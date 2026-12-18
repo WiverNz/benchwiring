@@ -103,7 +103,7 @@ export type Diagram = {
   devices: Device[];
   wires: Wire[];
   steps: Step[];
-  power: "off" | "on";
+  power: "off" | "on" | "unknown";
   reviewRequired?: boolean;
   requiredNets?: string[][];
   original?: unknown;
@@ -179,7 +179,7 @@ export function validate(d: Diagram) {
       isText(d.title) &&
       (d.description === undefined || isText(d.description)) &&
       isText(d.verification) &&
-      power(d.power) &&
+      (power(d.power) || d.power === "unknown") &&
       Array.isArray(d.warnings) &&
       d.warnings.every(isText),
     "Invalid version or metadata",
@@ -776,7 +776,7 @@ export function analyze(base: Diagram, s?: Step) {
             (x.settings?.dial ? modeForDial(x.settings.dial) : "off"));
       const current = used("10A") || used("mA");
       if (
-        (usbOn || (s?.power ?? d.power) === "on") &&
+        (usbOn || (s?.power ?? d.power) !== "off") &&
         ["resistance", "continuity"].includes(mode || "")
       )
         warnings.add("Disconnect power before Ω or continuity tests.");

@@ -857,3 +857,32 @@ test("BB830 alternate markings preserve all coordinates, step wiring and strip m
   assert.equal(contacts(oled,b).get("display:SDA"),"board:i4");
   assert.throws(()=>checked({...example, devices:[{...esp,reversedMarkings:true},board]}));
 });
+
+import { antennaHoles, covered, snap } from "./src/layout.ts";
+import { leadDrop } from "./src/wireMove.ts";
+test("BB830 readable 63 to 1, ESP antenna excludes only its projected holes", () => {
+  const b={id:"board",type:"bb830",x:0,y:360,rotation:180,reversedMarkings:true};
+  const esp={id:"esp",type:"esp",x:101,y:316,rotation:90,mount:b.id};
+  const devices=[b,esp,oledSeat({id:"oled",type:"sh1106",x:0,y:0},b,"b10")];
+  const base=checked({...emptyState(),power:"unknown",devices});
+  const a=analyze(base), points=coords(devices);
+  for(const [key,hole] of Object.entries({"esp:J3.10":"i53","esp:J3.7":"i50","esp:J1.2":"b45","oled:VCC":"b10","oled:GND":"b9","oled:SCL":"b8","oled:SDA":"b7"}))
+    assert.equal(a.mounts.get(key),"board:"+hole);
+  const mask=antennaHoles(devices);
+  assert.equal(mask.size,12);
+  for(const col of [41,42,43]) for(const row of "cdefgh") {
+    const k="board:"+row+col, blocked="defg".includes(row);
+    assert.equal(mask.has(k),blocked,k);
+    assert.equal(covered(b,a.pins.get(k),[esp]),blocked,k);
+    const p=points.get(k);
+    assert.equal(!!dropTarget(p,points,base,[],{from:"board:a1"},"to",a,true).problem,blocked);
+    assert.equal(!!leadDrop(p,points,base,[],"R1:1",a).problem,blocked);
+    assert.equal(!!snap({id:"post",type:"post",x:p[0]-8,y:p[1]-28},devices).mount,!blocked);
+  }
+  assert.deepEqual(antennaHoles(place(base,{...b,rotation:90}).devices),mask);
+  assert.ok(antennaHoles([b,{...esp,x:esp.x+48}]).has("board:e38"));
+  const bad=checked({...base,wires:[{id:"w",kind:"circuit",from:"board:e41",to:"board:a1",color:"#111111"}]});
+  assert.ok(reviewLayout(bad).warnings.some(w=>w.code==="blocked-hole"));
+  assert.equal(analyze(bad).net("board:e41"),analyze(bad).net("board:a41"));
+  assert.throws(()=>checked({...d,steps:[{...d.steps[0],power:"unknown"}]}));
+});

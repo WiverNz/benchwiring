@@ -21,6 +21,7 @@ import {
   type Wire,
 } from "./model.ts";
 import {
+  antennaHoles,
   coords,
   turn,
   leadPath,
@@ -129,6 +130,8 @@ export default function Canvas({
   }, []);
   const scene = preview || d;
   const points = coords(scene.devices);
+  const blocked = antennaHoles(scene.devices);
+  const obstruction = ui("ESP32 antenna blocks this hole");
   const latest = useRef(d);
   latest.current = d;
   const manual = useRef(false);
@@ -392,6 +395,7 @@ export default function Canvas({
         onPointerDown={(e) => {
           if (e.button !== 0 || drag.current) return;
           mark("");
+          if (target(e.target as Element).t === "blocked") return;
           if (placing) {
             add(tool, world(e.clientX, e.clientY));
             return;
@@ -498,7 +502,13 @@ export default function Canvas({
           if (!a) {
             const h = target(e.target as Element);
             trace(h.t === "pin" ? h.id : "");
-            hint(h.t === "pin" ? describe(h.id) : "");
+            hint(
+              h.t === "blocked"
+                ? h.id + " · " + obstruction
+                : h.t === "pin"
+                  ? describe(h.id)
+                  : "",
+            );
             if (outline.current) {
               const [x, y] = world(e.clientX, e.clientY);
               outline.current.setAttribute(
@@ -835,6 +845,31 @@ export default function Canvas({
                 </g>
               );
             })}
+          {[...blocked].map((k) => {
+            const [x, y] = points.get(k)!;
+            return (
+              <g
+                key={k}
+                transform={`translate(${x} ${y})`}
+                data-t="blocked"
+                data-id={k}
+                style={{ cursor: "not-allowed" }}
+              >
+                <title>{k + " · " + obstruction}</title>
+                <circle r={7} fill="transparent" />
+                <path
+                  d="M-3 -3L3 3M-3 3L3 -3"
+                  stroke="#12181d"
+                  strokeWidth={4}
+                />
+                <path
+                  d="M-3 -3L3 3M-3 3L3 -3"
+                  stroke="#ffd28a"
+                  strokeWidth={1.6}
+                />
+              </g>
+            );
+          })}
           {shown.map((w) => {
             const pts = pathPoints(w);
             const path = "M" + pts.join(" L");
@@ -1322,10 +1357,12 @@ export default function Canvas({
           role="status"
         >
           {ui("Move endpoint")} · {snap.key || ui("Loose end")} ·{" "}
-          {ui(
-            snap.problem ||
-              (snap.key ? "Release to insert" : "Release to detach"),
-          )}
+          {snap.key && blocked.has(snap.key)
+            ? obstruction
+            : ui(
+                snap.problem ||
+                  (snap.key ? "Release to insert" : "Release to detach"),
+              )}
         </div>
       ) : (
         hover && <div className="tooltip">{hover}</div>

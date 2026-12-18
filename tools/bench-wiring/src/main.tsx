@@ -83,6 +83,7 @@ import {
   type Wire,
 } from "./model.ts";
 import {
+  antennaHoles,
   coords,
   place,
   footprint,
@@ -842,7 +843,12 @@ function App() {
       select(["wire", k]);
       return;
     }
-    if (!guide && t === "pin" && analysis.mounts.has(k)) return;
+    if (
+      !guide &&
+      t === "pin" &&
+      (analysis.mounts.has(k) || antennaHoles(d.devices).has(k))
+    )
+      return;
     end(null);
     if (!guide && wire && reconnect && t === "pin") {
       reconnectWire(reconnect, k);
@@ -1411,7 +1417,7 @@ function App() {
               </span>
               <span>
                 {d.devices.length} {ui("devices")} · {ui("Power")}{" "}
-                {ui(d.power.toUpperCase())}
+                {ui(d.power === "unknown" ? "Unknown" : d.power.toUpperCase())}
               </span>
               {(!base.steps.length || active) &&
                 visible(d, active).some((w) => w.kind === "lead") && (
@@ -2224,11 +2230,22 @@ function App() {
                     />
                     <button
                       onClick={() =>
-                        edit({ power: d.power === "off" ? "on" : "off" })
+                        edit({
+                          power:
+                            d.power === "off"
+                              ? "on"
+                              : d.power === "on" && !editing
+                                ? "unknown"
+                                : "off",
+                        })
                       }
                     >
                       <Power />
-                      {ui(d.power.toUpperCase())}
+                      {ui(
+                        d.power === "unknown"
+                          ? "Unknown"
+                          : d.power.toUpperCase(),
+                      )}
                     </button>
                   </div>
                   {editing && (
@@ -2253,8 +2270,16 @@ function App() {
                           end(null);
                         }}
                       >
-                        <option value="AJ">A → J · + −</option>
-                        <option value="JA">J → A · − +</option>
+                        <option value="AJ">
+                          {device.rotation === 180
+                            ? "J → A · 63 → 1 · − +"
+                            : "A → J · + −"}
+                        </option>
+                        <option value="JA">
+                          {device.rotation === 180
+                            ? "A → J · 63 → 1 · + −"
+                            : "J → A · − +"}
+                        </option>
                       </select>
                       <small>
                         {ui(

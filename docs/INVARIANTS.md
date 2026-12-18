@@ -57,3 +57,7 @@ Treat these as review criteria. **Code** describes the present guard or behavior
 Keep warnings for conflicting rails and sources, GPIO overvoltage, isolation bridges, pump supply paths, probe grounds, meter sockets and resistance or continuity with power on. `usbPower` is a manual indication. Even an unconnected USB marked on can trigger a warning. Excluded links can hide real faults. A signal description alone may have no modeled voltage. Tests cover examples, not all combinations. **Manual** — actual wiring, supply state, polarity, earth compatibility, hardware limits and acceptance decisions require independent checks.
 
 Image export must preserve wire colors, free contacts and evidence, omit editor overlays and leave the document untouched. **Manual** — inspect the image and the complete ZIP separately. Hidden steps, translations and original import data may be in the JSON even when absent from the image.
+
+## ESP clearance and snapshot power
+
+Treat the ESP antenna overhang as mechanical clearance independent of electrical occupancy. Keep covered holes in their original strips. Reject drops and diagnose existing conflicts without rewriting imported coordinates. Test with `BB830 readable 63 to 1`. Unknown root power never establishes an unpowered circuit.

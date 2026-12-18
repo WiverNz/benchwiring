@@ -3,7 +3,7 @@ import { deviceKeys, wireKeys } from "./src/stepLayout.ts";
 import { languagePattern } from "./src/language.ts";
 import { units, waves, states } from "./src/outputs.ts";
 import Ajv from "ajv";
-import { catalog } from "./src/catalog.ts";
+import { espClearance, catalog } from "./src/catalog.ts";
 import { panels } from "./src/controls.ts";
 import {
   kinds,
@@ -71,6 +71,7 @@ export const devices = Object.fromEntries(
         origin: "unrotated box top left",
         pivot: "center",
         pinCoordinates: "local before scale and rotation",
+        ...(type === "esp" ? { clearance: espClearance } : {}),
         ...(type === "bb830" ? { pitch: 16, reversedMarkings: "Optional. Reverse local row letters and rail signs without reversing column numbers." } : {}),
         ...(type === "loose" ? { wirePin: "test", electrical: false } : {}),
       },
@@ -427,7 +428,7 @@ export const schema = {
       verification: localized,
       description: localized,
       warnings: array(localized),
-      power,
+      power: {enum:["on","off","unknown"],description:"Unknown means supply status is unconfirmed. Guide steps require on or off."},
       devices: array({ $ref: "#/definitions/device" }),
       wires: array({ $ref: "#/definitions/wire" }),
       steps: array({ $ref: "#/definitions/step" }),

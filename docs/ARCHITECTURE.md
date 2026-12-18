@@ -103,3 +103,7 @@ The server also serves `/`, built assets and legacy single-slug API reads where 
 `src/Export.tsx` builds a separate inert Canvas at unit scale with no selection. `getBBox` measures the world group, including labels and remote bends. The clone drops the viewport transform and transparent hit targets, adds padding and the chosen background, then serializes inline SVG. Image decoding and browser canvas produce PNG for downloads, clipboard and the ZIP assembled with dynamically loaded fflate. The server permits blob images in its content security policy.
 
 The image uses the selected step and its leads or all shared wires outside a step. JSON and the ZIP's diagram always use the complete editable base. Metadata records the source revision and whether edits are unsaved. Browser verification covers downloads, clipboard and vector rendering. `review-photo.mjs` tests JSON round trips and captures a workspace screenshot, a different artifact from image export.
+
+## ESP clearance and snapshot power
+
+The ESP header pivot stays fixed. The photo-based envelope in `src/catalog.ts` drives the SVG in `src/Faces.tsx` and inverse transforms in `src/layout.ts`. `covered` handles PCB and antenna during drops. `antennaHoles` supplies the crosses, mounting exclusions and `blocked-hole` layout diagnostics. BB830 alternate print rotates each glyph locally, so the numbers read upright at board rotation 180. Root power may be unknown for snapshots. Steps still require explicit on/off.

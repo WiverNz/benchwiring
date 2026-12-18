@@ -31,6 +31,11 @@ const headers = [
   "GND 3V3 3V3 IO2 IO3 GND RST GND IO0 IO1 IO10 GND 5V 5V GND",
   "GND TX RX GND IO9 IO8 GND IO7 IO6 IO5 IO4 GND IO18 IO19 GND",
 ];
+// Photo-based clearance envelope in unscaled ESP coordinates, not a dimensioned part drawing.
+export const espClearance = {
+  bodyStart: 25,
+  antenna: { x: 59, y: -35, w: 128, h: 60 },
+};
 const esp = headers.flatMap((row, i) =>
   row.split(" ").map((label, j) => {
     const volts = ({ GND: 0, "3V3": 3.3, "5V": 5 } as Record<string, number>)[

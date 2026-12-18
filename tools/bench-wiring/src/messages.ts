@@ -30,6 +30,7 @@ export const messages:Record<string,[string,string,string]>={
   "Release to detach": ["Отпустите, чтобы отсоединить", "Zum Lösen loslassen", "Suelta para desconectar"],
   "Release to insert": ["Отпустите, чтобы вставить", "Zum Einstecken loslassen", "Suelta para insertar"],
   "Drop on a contact": ["Перетащите на контакт", "Auf Kontakt ablegen", "Suelta sobre un contacto"],
+  "ESP32 antenna blocks this hole": ["Отверстие перекрыто антенной ESP32", "ESP32-Antenne verdeckt dieses Steckloch", "La antena del ESP32 bloquea este orificio"],
   "Covered hole": ["Отверстие перекрыто", "Steckloch verdeckt", "Orificio cubierto"],
   "Occupied contact": ["Контакт занят", "Kontakt belegt", "Contacto ocupado"],
   "Drag a wire end to a contact": ["Перетащите конец провода на контакт", "Drahtende auf einen Kontakt ziehen", "Arrastra el extremo a un contacto"],

@@ -11,6 +11,7 @@ import {
 } from "./model.ts";
 import { catalog } from "./catalog.ts";
 import {
+  antennaHoles,
   physicalPins,
   oledSeat,
   leadTips,
@@ -136,9 +137,11 @@ export function PhysicalPlacement({
       </label>
     );
   if (!footprint(x).length) return null;
+  const blocked = antennaHoles(d.devices.filter((part) => part.id !== x.id));
+  const free = (id: string, b = board) => !blocked.has(b.id + ":" + id);
   function seatHeader(selected: Device, id: string) {
     const hole = model(selected).pins.find((h) => h.id === id);
-    if (!hole) return;
+    if (!hole || !free(id, selected)) return;
     const rotation =
       x.type === "esp"
         ? ((selected.rotation || 0) +
@@ -160,6 +163,9 @@ export function PhysicalPlacement({
       ? model(board).pins.filter(
           (p) =>
             /^[a-j]/.test(p.id) &&
+            [0, 1, 2, 3].every((n) =>
+              free(p.id[0] + (Number(p.id.slice(1)) + (p.y < 166 ? n : -n))),
+            ) &&
             (p.y < model(board).h / 2
               ? Number(p.id.slice(1)) <= 60
               : Number(p.id.slice(1)) >= 4),
@@ -197,14 +203,16 @@ export function PhysicalPlacement({
                 value={board.id}
                 onChange={(e) => {
                   chooseBoard(e.target.value);
-                  if (seated[0])
-                    change(
-                      oledSeat(
-                        x,
-                        boards.find((b) => b.id === e.target.value)!,
-                        seated[0],
-                      ),
-                    );
+                  if (seated[0]) {
+                    const dest = boards.find((b) => b.id === e.target.value)!;
+                    const next = oledSeat(x, dest, seated[0]);
+                    const holes = contacts(next, dest);
+                    if (
+                      holes.size === 4 &&
+                      [...holes.values()].every((k) => !blocked.has(k))
+                    )
+                      change(next);
+                  }
                 }}
               >
                 {options}
@@ -284,6 +292,7 @@ export function PhysicalPlacement({
                 {ui("Mount on board")}
               </option>
               {catalog.bb830.pins
+                .filter((h) => free(h.id))
                 .filter(
                   (h) =>
                     x.type !== "esp" ||
@@ -322,15 +331,28 @@ export function PhysicalPlacement({
             value={board.id}
             onChange={(e) => {
               chooseBoard(e.target.value);
+              if (
+                tips.some(
+                  (t) =>
+                    typeof t === "string" &&
+                    !free(
+                      t,
+                      boards.find((b) => b.id === e.target.value)!,
+                    ),
+                )
+              )
+                return;
               if (x.mount) change(setTips(x, tips, e.target.value));
             }}
           >
             {options}
           </select>
           <datalist id="holes">
-            {catalog.bb830.pins.map((p) => (
-              <option key={p.id} value={p.id} />
-            ))}
+            {catalog.bb830.pins
+              .filter((p) => free(p.id))
+              .map((p) => (
+                <option key={p.id} value={p.id} />
+              ))}
           </datalist>
           <div className="line">
             {[1, 2].map((n) => (
@@ -344,6 +366,7 @@ export function PhysicalPlacement({
                   allowed={(v) =>
                     !v ||
                     (v !== tips[2 - n] &&
+                      free(v) &&
                       catalog.bb830.pins.some((p) => p.id === v))
                   }
                   change={(v) => {

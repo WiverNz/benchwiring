@@ -2,7 +2,7 @@ import { localPoint } from "./layout.ts";
 import { EquipmentArt } from "./EquipmentArt";
 import { equipment } from "./equipment.ts";
 import { local, ui, technical, num } from "./i18n.ts";
-import type { Pin } from "./catalog.ts";
+import { espClearance, type Pin } from "./catalog.ts";
 import { model, type Device } from "./model.ts";
 export function Face({
   d,
@@ -28,12 +28,27 @@ export function Face({
     case "esp":
       return (
         <>
-          {box("#203339")}
+          <rect
+            y={espClearance.bodyStart}
+            width={w}
+            height={h - espClearance.bodyStart}
+            rx={8}
+            fill="#203339"
+            stroke="#51636a"
+          />
+          <rect
+            x={espClearance.antenna.x}
+            y={espClearance.antenna.y}
+            width={espClearance.antenna.w}
+            height={espClearance.antenna.h + 16}
+            rx={3}
+            fill="#141b20"
+          />
           <path
             stroke="#b48b4e"
             strokeWidth="5"
             fill="none"
-            d="M75 41V12h18v18h18V12h18v18h18V12h18v29"
+            d="M75 40V-22h18v24h18v-24h18v24h18v-24h18v62"
           />
           <rect
             x="65"
@@ -411,10 +426,22 @@ export function Face({
                   key={p.id}
                   fontWeight={i === 0 || (i + 1) % 5 === 0 ? 700 : 400}
                 >
-                  <text x={p.x} y={64}>
+                  <text
+                    x={p.x}
+                    y={64}
+                    transform={
+                      d.reversedMarkings ? `rotate(180 ${p.x} 60)` : undefined
+                    }
+                  >
                     {i + 1}
                   </text>
-                  <text x={p.x} y={276}>
+                  <text
+                    x={p.x}
+                    y={276}
+                    transform={
+                      d.reversedMarkings ? `rotate(180 ${p.x} 272)` : undefined
+                    }
+                  >
                     {i + 1}
                   </text>
                 </g>
@@ -445,7 +472,15 @@ export function Face({
               {pins
                 .filter((p) => p.x === 32)
                 .map((p) => (
-                  <text key={p.id} x={0} y={p.y + 4.5} fill="#182d40">
+                  <text
+                    key={p.id}
+                    x={0}
+                    y={p.y + 4.5}
+                    transform={
+                      d.reversedMarkings ? `rotate(180 0 ${p.y})` : undefined
+                    }
+                    fill="#182d40"
+                  >
                     {p.id[0].toUpperCase()}
                   </text>
                 ))}

@@ -1,4 +1,5 @@
 import {
+  antennaHoles,
   leadPath,
   contacts,
   coords,
@@ -59,7 +60,10 @@ export function reviewLayout(base: Diagram) {
     const inserted = new Set<string>();
     const wires = visible(d, s);
     const used = new Set(wires.flatMap((w) => [w.from, w.to]));
+    const blocked = antennaHoles(d.devices);
     function occupy(hole: string, owner: string) {
+      if (blocked.has(hole))
+        warn("blocked-hole", owner, hole + " under ESP32 antenna");
       const other = holes.get(hole);
       if (other)
         warn("hole-conflict", owner, hole + " also occupied by " + other);
@@ -103,7 +107,8 @@ export function reviewLayout(base: Diagram) {
           occupy(hole, pin);
         }
       } else if (
-        !x.carrier && footprint(x).length &&
+        !x.carrier &&
+        footprint(x).length &&
         boards.some((b) => !outside(center(x), box(b)))
       )
         warn(
