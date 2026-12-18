@@ -197,9 +197,9 @@ export function MeterScreen({ p }: { p: Reading }) {
       data-output="meter"
       textAnchor="middle"
       fontFamily="Arial,sans-serif"
-      fill="#122948"
+      fill="#1f251f"
     >
-      <rect width="270" height="169" rx="10" fill="#bed4ee" />
+      <rect width="270" height="169" rx="6" fill="#c2c6bb" />
       <text x="135" y="24" fontWeight="bold" fontSize="15">
         {ui("EXPECTED · NOT LIVE")}
       </text>
@@ -226,7 +226,7 @@ export function MeterScreen({ p }: { p: Reading }) {
       ) : (
         <path
           d="M13 147h244"
-          stroke="#284367"
+          stroke="#1f251f"
           strokeWidth="7"
           strokeDasharray="1 4"
         />

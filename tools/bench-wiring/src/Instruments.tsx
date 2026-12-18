@@ -42,7 +42,7 @@ function txt(
 }
 // One bold LCD line, shrunk to the 250-unit display width.
 function fit(y: number, text: string, max: number, fill: string) {
-  return txt(252, y, text, Math.min(max, 455 / Math.max(1, text.length)), fill, 800);
+  return txt(252, y, text, Math.min(max, 400 / Math.max(1, text.length)), fill, 800);
 }
 function knob(x: number, y: number, r: number, paint: string) {
   return (
@@ -407,6 +407,16 @@ const dialMode: Record<Mode, string> = {
   current: "",
   frequency: "hz",
 };
+// PeakTech 4390 front, after the 09/2021 manual and photographs of the bench
+// unit: light cyan holster, grey plate, grey-green LCD with 62-segment bar
+// graph, blue key cross, Range/Select, grey selector and 10A/µA mA/COM/VΩHz.
+const lcd = "#c2c6bb",
+  lcdInk = "#1f251f",
+  dialBlue = "#1d63b4",
+  dialBlack = "#1b1d20",
+  dialSelected = "#d4480f";
+const blueDetents = new Set(["dc", "ac", "ohms", "continuity", "uA", "mA", "10A"]);
+const detentText: Record<string, string> = { ac: "V~", continuity: "·))) ▶|" };
 function Meter({
   d,
   s,
@@ -445,26 +455,41 @@ function Meter({
     <>
       <path
         d="M92 10 Q250 -4 407 10Q443 13 443 49L436 393L440 750Q439 778 403 788Q250 827 97 788Q60 779 60 750L64 392L60 49Q60 14 92 10"
-        fill="#0666b9"
-        stroke="#408cdc"
+        fill="#2a9be0"
+        stroke="#1676bd"
         strokeWidth="5"
       />
       <path
         d="M92 45Q250 16 411 45L404 744Q250 766 96 744Z"
-        stroke="#084b94"
-        strokeWidth="11"
-        fill="#e8e7e2"
+        stroke="#c4c8cc"
+        strokeWidth="6"
+        fill="#e3e5e7"
       />
-      {txt(163, 73, "PeakTech®", 21, "#174d93", 900)}
-      {txt(324, 73, "4390 USB DMM", 18, "#174d93")}
+      <path
+        d="M97 49Q250 23 408 49L407 259H98Z"
+        fill="#d3d6d9"
+        stroke="#b9bdc1"
+        strokeWidth="2"
+      />
+      <text
+        x="112"
+        y="72"
+        fontSize="21"
+        fontWeight="900"
+        fontStyle="italic"
+        fill="#1f5fae"
+      >
+        PeakTech®
+      </text>
+      {txt(328, 72, "4390 USB DMM", 18, "#2860a8", 700)}
       <rect
         x="117"
         y="78"
         width="270"
         height="169"
-        rx="13"
-        fill="#b3c9e6"
-        stroke="#8495bb"
+        rx="6"
+        fill={lcd}
+        stroke="#8b9187"
         strokeWidth="4"
       />
       {output ? (
@@ -477,15 +502,15 @@ function Meter({
             252,
             103,
             s.display ? ui("EXPECTED · NOT LIVE") : ui("PREVIEW · SELECTOR"),
-            15,
-            "#263d6b",
+            14,
+            lcdInk,
           )}
           {txt(
             252,
             expect ? 150 : 178,
             number(value, 17),
             Math.min(expect ? 40 : 64, 405 / value.length),
-            "#192e55",
+            lcdInk,
           )}
           {expect ? (
             <>
@@ -496,31 +521,32 @@ function Meter({
                   (expect.state ? "" : "≈ ") + expectedText(expect),
                 ),
                 30,
-                "#192e55",
+                lcdInk,
               )}
-              {fit(232, criterion(expect), 22, "#263d6b")}
+              {fit(232, criterion(expect), 22, lcdInk)}
             </>
           ) : (
-            txt(252, 207, s.display ? label : "", 20, "#263d6b")
+            txt(252, 207, s.display ? label : "", 20, lcdInk)
           )}
-          {!expect && Array.from({ length: 61 }, (_, i) => (
-            <path
-              key={i}
-              d={`M${129 + i * 4} 230v-${i % 10 ? 5 : 12}`}
-              stroke="#203969"
-              strokeWidth="2"
-            />
-          ))}
+          {!expect &&
+            Array.from({ length: 62 }, (_, i) => (
+              <path
+                key={i}
+                d={`M${129 + i * 4} 230v-${i % 10 ? 5 : 12}`}
+                stroke={lcdInk}
+                strokeWidth="2"
+              />
+            ))}
           {!expect &&
             txt(
               252,
-              245,
+              244,
               "0         10         20         30         40         50         60",
               10,
+              lcdInk,
             )}
         </>
       )}
-      <path stroke="#b8bec4" strokeWidth="4" d="M101 261H403" />
       {["Hz/Duty", "Rel/USB", "Max/Min", "Hold/Light"].map((t, i) => {
         const [x, y] = [
           [179, 306],
@@ -528,17 +554,19 @@ function Meter({
           [179, 376],
           [140, 340],
         ][i];
+        const [top, bottom] = t.split("/");
         return (
           <g key={t}>
             <path
               transform={`rotate(${i * 90} 179 340)`}
               d="M147 297Q179 270 211 297L183 326Q179 330 175 326Z"
-              fill="#1071ca"
-              stroke="#063876"
+              fill="#1f7fd1"
+              stroke="#0f5ea8"
               strokeWidth="3"
             />
-            {txt(x, y - 4, t.split("/")[0], 12, "white")}
-            {txt(x, y + 10, t.split("/")[1], 12, "white")}
+            {txt(x, y - 4, top, 12, "white")}
+            <path d={`M${x - 13} ${y}h26`} stroke="white" strokeWidth="1.3" />
+            {txt(x, y + 11, bottom, 12, "white")}
           </g>
         );
       })}
@@ -547,24 +575,38 @@ function Meter({
           <ellipse
             rx="27"
             ry="17"
-            fill={i ? "#f59d0d" : "#1764b2"}
-            stroke="#b1b2b6"
+            fill={i ? "#f6a314" : "#3a74d6"}
+            stroke={i ? "#d9b57a" : "#9fb3d8"}
             strokeWidth="3"
           />
-          {txt(0, 5, t, 14, "white")}
+          <text
+            y="5"
+            textAnchor="middle"
+            fontSize="14"
+            fontStyle="italic"
+            fill="white"
+          >
+            {t}
+          </text>
         </g>
       ))}
+      <circle cx="292" cy="513" r="97" fill="#b7bcc0" opacity=".55" />
       <circle
         cx="290"
         cy="510"
         r="93"
-        fill={paint}
-        stroke="#5b636b"
+        fill="#e2e5e7"
+        stroke="#aeb3b7"
         strokeWidth="3"
       />
       {dial.map(([id, text, a]) => {
         const p = panels.meter.controls["dial." + id];
-        const color = selected === id ? "#b1390c" : "#173e7a";
+        const color =
+          selected === id
+            ? dialSelected
+            : blueDetents.has(id)
+              ? dialBlue
+              : dialBlack;
         return (
           <g key={id}>
             <circle
@@ -579,9 +621,10 @@ function Meter({
               textAnchor={a < -15 ? "end" : "middle"}
               fontSize={id === "ohms" ? 19 : 14}
               fontWeight="bold"
+              fontStyle={blueDetents.has(id) && id !== "ohms" ? "italic" : undefined}
               fill={color}
             >
-              {text}
+              {detentText[id] ?? text}
               {["10A", "mA", "uA"].includes(id) ? " ≂" : ""}
             </text>
           </g>
@@ -590,38 +633,36 @@ function Meter({
       {angle !== undefined && (
         <g transform={`rotate(${angle} 290 510)`}>
           <rect
-            x="276"
+            x="277"
             y="425"
-            width="40"
+            width="36"
             height="174"
-            rx="6"
-            fill="#515863"
-            opacity=".42"
+            rx="14"
+            fill="#6b737c"
+            opacity=".3"
           />
           <rect
             x="274"
             y="421"
             width="32"
             height="178"
-            rx="6"
-            fill={paint}
-            stroke="#8995a0"
+            rx="14"
+            fill="#cfd3d6"
+            stroke="#a1a8ae"
             strokeWidth="2"
           />
-          <path
-            d="M290 420l-10 30h20Z"
-            fill="#f35a1b"
-            stroke="#913716"
-            strokeWidth="2"
-          />
-          <circle cx="290" cy="460" r="6" fill="#fff" stroke="#798893" />
+          <circle cx="290" cy="440" r="7" fill="#eceeef" stroke="#8b929a" strokeWidth="2" />
         </g>
       )}
-      {txt(151, 611, "TRUE RMS", 15)}
-      {txt(176, 628, "AUTO POWER OFF", 14)}
-      {["10A", "µA / mA", "COM", "VΩHz ⊣⊢"].map((id, i) => (
+      <text x="106" y="619" fontSize="15" fontWeight="bold" fill={dialBlack}>
+        TRUE RMS
+      </text>
+      <text x="106" y="637" fontSize="12.5" fontWeight="bold" fill={dialBlack}>
+        AUTO POWER OFF
+      </text>
+      {["10A", "µA/mA", "COM", "VΩHz⊣⊢"].map((id, i) => (
         <g key={id}>
-          {txt(127 + i * 83, 657, id, 14, i === 3 ? "#114c91" : ink)}
+          {txt(127 + i * 83, 657, id, 15, i === 3 ? "#d3222c" : dialBlack, 800)}
           <circle
             cx={127 + i * 83}
             cy="693"
@@ -659,11 +700,24 @@ function Meter({
           )}
         </g>
       ))}
-      {txt(250, 643, "+  [ T ]  −", 13)}
-      {txt(128, 730, "FUSED", 11)}
-      {txt(211, 730, "600mA MAX", 10)}
-      {txt(330, 730, "600V MAX", 11)}
-      {txt(330, 746, "CAT III 600V", 11)}
+      {[
+        [168, 690, "!"],
+        [251, 690, "!"],
+        [335, 668, "ϟ"],
+        [335, 698, "!"],
+      ].map(([x, y, mark]) => (
+        <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}>
+          <path d="M0 -9L9 7H-9Z" fill="#f4d23c" stroke="#c0281f" strokeWidth="1.6" />
+          {txt(0, 5, mark as string, 9, "#c0281f", 800)}
+        </g>
+      ))}
+      {txt(258, 643, "+  [ T ]  −", 13, dialBlack)}
+      {txt(128, 730, "FUSED", 11, dialBlack)}
+      {txt(128, 742, "10A≂ MAX.", 10, dialBlack)}
+      {txt(211, 730, "FUSED", 11, dialBlack)}
+      {txt(211, 742, "600mA≂ MAX", 10, dialBlack)}
+      {txt(345, 730, "600V≂ MAX", 11, dialBlack)}
+      {txt(345, 742, "CAT III 600V", 10, dialBlack)}
     </>
   );
 }
@@ -887,6 +941,7 @@ export function Lens({
   d,
   s,
   output,
+  pending,
   active,
   choose,
   full = false,
@@ -894,6 +949,7 @@ export function Lens({
   d: Device;
   s: Settings;
   output?: Output;
+  pending?: Reading;
   active?: string;
   choose?: (key: string) => void;
   full?: boolean;
@@ -902,7 +958,10 @@ export function Lens({
   const panel = panels[d.type],
     t = control(d.type, active || "");
   const detail = t && (full ? toggle : !toggle);
-  const w = detail
+  const wholeDial = d.type === "meter" && !!active?.startsWith("dial");
+  const w = wholeDial && detail
+    ? 400
+    : detail
     ? Math.min(
         panel.w,
         Math.max(
@@ -913,8 +972,9 @@ export function Lens({
       )
     : panel.w;
   const h = detail ? Math.min(panel.h, w * 0.66) : panel.h;
-  const x = detail ? Math.max(0, Math.min(panel.w - w, t.x - w / 2)) : 0;
-  const y = detail ? Math.max(0, Math.min(panel.h - h, t.y - h / 2)) : 0;
+  const [fx, fy] = wholeDial ? [262, 505] : [t?.x ?? 0, t?.y ?? 0];
+  const x = detail ? Math.max(0, Math.min(panel.w - w, fx - w / 2)) : 0;
+  const y = detail ? Math.max(0, Math.min(panel.h - h, fy - h / 2)) : 0;
   return (
     <div className="lens">
       <div className="line">
@@ -938,6 +998,7 @@ export function Lens({
           d={d.clipPosition ? { ...d, clipPosition: undefined } : d}
           s={s}
           output={output}
+          pending={pending}
           active={active}
         />
       </svg>
