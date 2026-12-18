@@ -323,6 +323,21 @@ These are catalog facts. Do not add them to the diagram JSON. Connect a `lead` t
 
 A barrel plug carries two conductors. Pins with a catalog `connector` (`dc12:plug`, `dc595:plug`, `solar:plug`, `dcJackScrew:jack`) connect as a whole. One wire from a plug to a jack of the same `kind` joins center to center and sleeve to sleeve. Different sizes, two plugs, or a plug wired to a plain contact give a warning and join nothing. The `+` and `-` contacts beside a supply plug are its center and sleeve. Use them for a meter or a separately wired conductor, not together with a mated `plug` wire for the same path.
 
+### DFR0845 and its Gravity cable
+
+The socket order is T, R, -, + with the screws at the top, as printed on the board and drawn in the V1.0 documents. T receives controller TX. R drives controller RX. Both lines have pull-ups to the + supply, so use 3.3 V at + with an ESP32.
+
+Both 12 V screw pairs share one isolated rail. `IN+` and `12V` are one net, as are `IN-` and `GND`. The internal supply feeds the rail through a diode, so one external 12 V source is allowed. A and B stay separate. The 120 Ω switch is not modeled.
+
+`gravityCable` is the supplied plug. Pins `1` to `4` are its contacts and `green`, `blue`, `black`, `red` are the crimped conductors in that order. The order comes from the cable photo. A different cable can use other colors, so trace by position.
+
+- **Plugged.** Set `mount` to the DFR0845 ID and align the contacts. On an unrotated module at (x, y) the cable goes to (x + 110, y + 230). The rotation must equal that of the module. A reversed or shifted plug joins nothing.
+- **Unplugged.** Omit `mount` and place the plug anywhere else. The conductors keep their IDs and destinations, and the module is disconnected. A step can override `mount`, `x` and `y` to show plugging or unplugging.
+- **Conductors.** Each one is an ordinary circuit wire from `cable:green` and so on, with `"toConnector": "socket"`. A free end goes to a `loose` device with `"connector": "socket"`. Female ends need a male pin, for example `post:test`. A breadboard hole gives a warning and is excluded.
+- **Evidence.** `evidence` on the cable describes the plug contact. Evidence on each wire describes its free end. Both must qualify for continuity.
+
+The editor adds the plug, four conductors and four loose ends together. Drag the plug onto the socket or away from it, or use the Gravity socket selector. Drag each Dupont end separately. The crimped end cannot be moved.
+
 `dcJackScrew` is the 5.5 × 2.1 mm female jack with two screws. `terminalBlock` splices up to four conductors. Way n joins `na` to `nb`, and ways stay separate. See Example 12 for both parts.
 
 ### Step objects
@@ -366,7 +381,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 52a210d649f984b71355dde6e00a279b26b860b535e86d67970ee805bb7cf24f -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 259db83f58a98ddf3b87bb56b76f39c1842077adb7d7e0815c41da35ebf3abc9 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -388,7 +403,8 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `bb830` | BusBoard Prototype Systems BB830 | prototyping | physical | Continuous rails | Passive | Check rail splits. No pump current. |
 | `prt12615` | SparkFun PRT-12615 | prototyping | physical | Split rails | Passive | Split rails. Opposing printed scales. Use physical hole IDs. |
 | `mb102` | Generic MB-102 | prototyping | physical | Continuous rails | Passive | Representative continuous rails. Check the actual print and rail breaks. |
-| `dfr0845` | DFRobot DFR0845 | communication | physical | None | 3.3–5 V logic, use 3.3 V with ESP | Keep isolated return separate. 12V output up to 2 W. IN+ / IN- are external input. No hot plug. |
+| `dfr0845` | DFRobot DFR0845 | communication | physical | None | 3.3–5 V logic, use 3.3 V with ESP | T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug. |
+| `gravityCable` | DFRobot Gravity-4pin UART cable, supplied with DFR0845 | cable | physical | None. Plugs into `dfr0845` | Passive | White PH2.0 plug to four female Dupont ends. Socket position sets the function. Conductor length is illustrative. |
 | `sen0601` | DFRobot SEN0601 | sensor | functional | None | 5–30 V DC | Four stripped conductors on a 2 m cable. Use screw terminals. Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
 | `fit0737` | DFRobot FIT0737 | communication | physical | None | USB host | USB stick with a pluggable 4-way screw block. Check A/B on unit. 5V comes from the host. No assumed isolation. |
 | `dfr0523` | DFRobot DFR0523 | actuator | physical | None | 5–6 V DC, 1.8 A continuous, 2.5 A peak | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
@@ -427,6 +443,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `prt12615` | SparkFun PRT-12615 | 1040 × 342 | See breadboard ranges below |
 | `mb102` | Generic MB-102 | 1040 × 346 | See breadboard ranges below |
 | `dfr0845` | DFRobot DFR0845 | 320 × 256 | `T`, `R`, `-`, `+`, `12V`, `GND`, `A`, `B`, `IN+`, `IN-` |
+| `gravityCable` | Gravity 4-pin cable | 104 × 60 | `1`, `green`, `2`, `blue`, `3`, `black`, `4`, `red` |
 | `sen0601` | DFRobot SEN0601 | 430 × 136 | `VCC`, `GND`, `A`, `B` |
 | `fit0737` | DFRobot FIT0737 | 390 × 128 | `A`, `B`, `USB`, `GND`, `5V` |
 | `dfr0523` | DFRobot DFR0523 | 430 × 210 | `D`, `+`, `-`, `M+`, `M-` |
@@ -504,8 +521,8 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `resistor` | `1` | 1 | 21, 4 | Terminal 1 | - |
 | `resistor` | `2` | 2 | 21, 116 | Terminal 2 | - |
 | `usb` | `USB` | USB | 144, 22 | USB power + return (source) | - |
-| `dfr0845` | `T` | T | 126, 242 | UART TX | logic |
-| `dfr0845` | `R` | R | 150, 242 | UART RX | logic |
+| `dfr0845` | `T` | T | 126, 242 | UART T · from controller TX | logic |
+| `dfr0845` | `R` | R | 150, 242 | UART R · to controller RX | logic |
 | `dfr0845` | `-` | - | 174, 242 | Logic GND | logic |
 | `dfr0845` | `+` | + | 198, 242 | 3.3–5 V | logic |
 | `dfr0845` | `12V` | 12V | 250, 14 | 12 V out · 2 W (source) | isolated |
@@ -514,6 +531,14 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dfr0845` | `B` | B | 142, 14 | 485 B | isolated |
 | `dfr0845` | `IN+` | IN+ | 106, 14 | 12 V IN | external |
 | `dfr0845` | `IN-` | IN- | 70, 14 | Input return | external |
+| `gravityCable` | `1` | 1 | 16, 12 | Plug position 1 | - |
+| `gravityCable` | `green` | green | 16, 50 | Crimped conductor · green | - |
+| `gravityCable` | `2` | 2 | 40, 12 | Plug position 2 | - |
+| `gravityCable` | `blue` | blue | 40, 50 | Crimped conductor · blue | - |
+| `gravityCable` | `3` | 3 | 64, 12 | Plug position 3 | - |
+| `gravityCable` | `black` | black | 64, 50 | Crimped conductor · black | - |
+| `gravityCable` | `4` | 4 | 88, 12 | Plug position 4 | - |
+| `gravityCable` | `red` | red | 88, 50 | Crimped conductor · red | - |
 | `sen0601` | `VCC` | VCC | 420, 23 | Brown · 5–30 V | sensor |
 | `sen0601` | `GND` | GND | 420, 53 | Black · return | sensor |
 | `sen0601` | `A` | A | 420, 83 | Yellow · 485 A | - |
@@ -687,6 +712,7 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 ### Built-in module cautions
 
 - `dfr0845` - Contact order follows manufacturer images. Verify labels and polarity on your unit.
+- `gravityCable` - Functions follow the socket position, not the wire color. Connect with power off.
 - `sen0601` - Loose stripped conductors. Verify each color before wiring.
 - `fit0737` - Contact order follows manufacturer images. Verify labels and polarity on your unit.
 - `dfr0523` - Verify driver labels. Keep pump disconnected until startup safety is proven. Never use breadboard power.
@@ -2075,7 +2101,7 @@ This is an illustrative placement. The OLED generates its normal module verifica
 
 ### Example 8 · Isolated soil sensor · UART1
 
-The reference assignment uses J3.13 GPIO18 TX to R and J3.14 GPIO19 RX from T. These pins also have native USB functions. Check the firmware configuration. The single sensor here uses the isolated output as a design option. Leave external IN+ and IN- open. No automatic supply switching is implied.
+The reference assignment uses J3.13 GPIO18 TX to T and J3.14 GPIO19 RX from R. The V1.0 schematic routes T to the transceiver input and R from its output, so equal names connect. These pins also have native USB functions. Check the firmware configuration. The single sensor here uses the isolated output as a design option. Leave external IN+ and IN- open. No automatic supply switching is implied.
 
 ```json
 {
@@ -2092,8 +2118,8 @@ The reference assignment uses J3.13 GPIO18 TX to R and J3.14 GPIO19 RX from T. T
     {"id": "soil1", "type": "sen0601", "x": -20, "y": -100}
   ],
   "wires": [
-    {"id": "tx", "kind": "circuit", "from": "board:j3", "to": "iso:R", "color": "#46afcf", "via": [[64, 740], [620, 740]]},
-    {"id": "rx", "kind": "circuit", "from": "iso:T", "to": "board:j2", "color": "#ba88ed", "via": [[596, 756], [48, 756]]},
+    {"id": "tx", "kind": "circuit", "from": "board:j3", "to": "iso:T", "color": "#46afcf", "via": [[64, 740], [596, 740]]},
+    {"id": "rx", "kind": "circuit", "from": "iso:R", "to": "board:j2", "color": "#ba88ed", "via": [[620, 756], [48, 756]]},
     {"id": "logic", "kind": "circuit", "from": "board:a14", "to": "iso:+", "color": "#da4652", "via": [[240, 296], [668, 296]]},
     {"id": "return", "kind": "circuit", "from": "board:a15", "to": "iso:-", "color": "#161c27", "via": [[256, 312], [644, 312]]},
     {"id": "isolated", "kind": "circuit", "from": "iso:12V", "to": "soil1:VCC", "color": "#d0554d", "via": [[720, -77]]},
@@ -2101,7 +2127,7 @@ The reference assignment uses J3.13 GPIO18 TX to R and J3.14 GPIO19 RX from T. T
     {"id": "busA", "kind": "circuit", "from": "iso:A", "to": "soil1:A", "color": "#e3bc45", "via": [[648, -17]]},
     {"id": "busB", "kind": "circuit", "from": "iso:B", "to": "soil1:B", "color": "#347dca", "via": [[612, 13]]}
   ],
-  "requiredNets": [["esp:J3.13", "iso:R"], ["esp:J3.14", "iso:T"], ["esp:J1.2", "iso:+"], ["esp:J1.1", "iso:-"]],
+  "requiredNets": [["esp:J3.13", "iso:T"], ["esp:J3.14", "iso:R"], ["esp:J1.2", "iso:+"], ["esp:J1.1", "iso:-"]],
   "steps": []
 }
 ```
@@ -2242,6 +2268,39 @@ Each stripped sensor conductor enters its own way of the block. The 12 V plug ma
     {"id": "busB", "kind": "circuit", "from": "splice:1b", "to": "dongle:B", "color": "#2b6fd6", "via": [[620, 349], [620, 470]]}
   ],
   "requiredNets": [["supply:+", "soil:VCC"], ["supply:-", "soil:GND"], ["soil:A", "dongle:A"], ["soil:B", "dongle:B"]],
+  "steps": []
+}
+```
+
+### Example 13 · DFR0845 with the supplied cable
+
+The plug sits in the Gravity socket. Each female Dupont end goes onto the exposed male end of a jumper, shown as a `post`. Remove `mount` from the cable to represent it unplugged.
+
+```json
+{
+  "version": 1,
+  "kind": "walkthrough",
+  "title": {"en": "DFR0845 with the supplied cable", "ru": "DFR0845 с кабелем из комплекта"},
+  "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
+  "power": "off",
+  "warnings": [{"en": "Keep all power off while plugging the cable. Read T, R, - and + on the board. Wire color alone does not set the function. Use 3.3 V at + with the ESP32.", "ru": "Подключайте кабель только без питания. Сверьте T, R, - и + на плате. Цвет провода не определяет функцию. Для ESP32 подавайте на + 3,3 В."}],
+  "devices": [
+    {"id": "board", "type": "bb830", "x": 0, "y": 360},
+    {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
+    {"id": "tx", "type": "post", "x": 56, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "rx", "type": "post", "x": 40, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "v33", "type": "post", "x": 232, "y": 410, "mount": "board"},
+    {"id": "gnd", "type": "post", "x": 248, "y": 410, "mount": "board"},
+    {"id": "iso", "type": "dfr0845", "x": 470, "y": -60},
+    {"id": "cable", "type": "gravityCable", "x": 580, "y": 170, "mount": "iso"}
+  ],
+  "wires": [
+    {"id": "cable-green", "kind": "circuit", "from": "cable:green", "to": "tx:test", "toConnector": "socket", "color": "#1c9b5e", "via": [[592, 262], [560, 430], [560, 640], [470, 742], [160, 742], [72, 706]]},
+    {"id": "cable-blue", "kind": "circuit", "from": "cable:blue", "to": "rx:test", "toConnector": "socket", "color": "#2450a4", "via": [[602, 264], [572, 430], [572, 646], [476, 754], [150, 754], [54, 712]]},
+    {"id": "cable-black", "kind": "circuit", "from": "cable:black", "to": "gnd:test", "toConnector": "socket", "color": "#161c27", "via": [[612, 258], [540, 306], [330, 300], [262, 346]]},
+    {"id": "cable-red", "kind": "circuit", "from": "cable:red", "to": "v33:test", "toConnector": "socket", "color": "#d9302c", "via": [[626, 266], [540, 320], [300, 284], [242, 342]]}
+  ],
+  "requiredNets": [["esp:J3.13", "iso:T"], ["esp:J3.14", "iso:R"], ["esp:J1.1", "iso:-"], ["esp:J1.2", "iso:+"]],
   "steps": []
 }
 ```

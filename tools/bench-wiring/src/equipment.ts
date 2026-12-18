@@ -89,7 +89,7 @@ export const equipment: Record<string, ReturnType<typeof item>> = {
     "communication",
     "physical",
     "3.3–5 V logic, use 3.3 V with ESP",
-    "Keep isolated return separate. 12V output up to 2 W. IN+ / IN- are external input. No hot plug.",
+    "T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug.",
   ),
   fit0737: item(
     "DFRobot",
@@ -259,6 +259,14 @@ export const equipment: Record<string, ReturnType<typeof item>> = {
     "Passive",
     "One inserted leg. Exposed end is on the same conductor.",
   ),
+  gravityCable: item(
+    "DFRobot",
+    "Gravity-4pin UART cable, supplied with DFR0845",
+    "cable",
+    "physical",
+    "Passive",
+    "White PH2.0 plug to four female Dupont ends. Socket position sets the function. Conductor length is illustrative.",
+  ),
   dcJackScrew: item(
     "Generic / Adafruit",
     "5.5 × 2.1 mm DC jack to screw terminal, #368 style",
@@ -391,6 +399,7 @@ export const descriptions: Record<string, string> = {
   usb3: "USB 3.0 A → Micro-B",
   usbExtension: "USB-A extension",
   post: "Jumper test point",
+  gravityCable: "Plug to four Dupont sockets",
   dcJackScrew: "DC barrel jack adapter",
   terminalBlock: "Wire splice",
 };

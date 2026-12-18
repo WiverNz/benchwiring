@@ -1,4 +1,4 @@
-import { espClearance, oppositeMarking, isBoard } from "./catalog.ts";
+import { espClearance, oppositeMarking, isBoard, gravitySockets } from "./catalog.ts";
 import { model, endpoint, type Device, type Diagram } from "./model.ts";
 export const scale = (x: Device) => (x.type === "esp" ? 2 / 3 : 1);
 export const center = (x: Device) => [
@@ -132,13 +132,42 @@ export function footprint(x: Device) {
     ? model(x).pins.slice(0, 1)
     : x.type === "esp"
       ? model(x).pins.slice(0, 30)
+      : x.type === "gravityCable"
+        ? model(x).pins.filter((p) => /^\d$/.test(p.id))
       : x.type === "resistor" || x.type === "sh1106"
         ? model(x).pins
         : [];
 }
+// What a part can be inserted into. Only the cable uses a module socket.
+export const hosts = (x: Device, b: Device) =>
+  x.type === "gravityCable"
+    ? Object.hasOwn(gravitySockets, b.type)
+    : isBoard(b.type);
+// The keyed housing has one orientation, so position 1 always meets contact 1.
+export function seatCable(x: Device, b: Device): Device {
+  const turned = (b.rotation || 0) !== (x.rotation || 0);
+  const part = { ...x, ...(turned && { rotation: b.rotation || 0 }), mount: b.id };
+  const socket = model(b).pins.find((p) => p.id === gravitySockets[b.type][0])!;
+  const [u, v] = position(b, socket);
+  const [a, c] = position(part, footprint(part)[0]);
+  return { ...part, x: x.x + u - a, y: x.y + v - c };
+}
 const key = ([x, y]: number[]) =>
   Math.round(x * 100) + "," + Math.round(y * 100);
 export function contacts(x: Device, b: Device) {
+  if (x.type === "gravityCable") {
+    if (!hosts(x, b)) return new Map<string, string>();
+    const pairs = footprint(x).map((p, i) => {
+      const t = model(b).pins.find((q) => q.id === gravitySockets[b.type][i])!;
+      return [p, t] as const;
+    });
+    const seated = pairs.every(
+      ([p, t]) => key(position(x, p)) === key(position(b, t)),
+    );
+    return new Map(
+      seated ? pairs.map(([p, t]) => [endpoint(x, p), endpoint(b, t)]) : [],
+    );
+  }
   if (
     x.type === "sh1106" &&
     ((x.rotation || 0) - (b.rotation || 0)) % 180 !== 0
@@ -263,6 +292,25 @@ export function snap(x: Device, devices: Device[], wires: Diagram["wires"] = [])
   const pins = footprint(x);
   if (!pins.length) return x;
   const [px, py] = position(x, pins[0]);
+  if (x.type === "gravityCable") {
+    const free = { ...x, mount: undefined };
+    const [seat] = devices
+      .filter((b) => hosts(x, b))
+      .map((b) => seatCable(x, b))
+      .map((part) => {
+        // Centers stay comparable while the housing is still turned.
+        const [[u, v], [a, c]] = [center(part), center(x)];
+        return { part, dist: Math.hypot(u - a, v - c) };
+      })
+      .filter((a) => a.dist < 30)
+      .sort((a, b) => a.dist - b.dist);
+    if (!seat) return free;
+    const taken = reservedHoles(devices, x.id, wires);
+    const b = devices.find((b) => b.id === seat.part.mount)!;
+    return [...contacts(seat.part, b).values()].some((k) => taken.has(k))
+      ? free
+      : seat.part;
+  }
   for (const b of devices.filter((a) => isBoard(a.type))) {
     const esp = x.type === "esp";
     if (esp && ((x.rotation || 0) - (b.rotation || 0)) % 180 === 0) continue;
@@ -292,6 +340,28 @@ export function snap(x: Device, devices: Device[], wires: Diagram["wires"] = [])
   }
   return { ...x, mount: undefined };
 }
+// The bend next to a crimp leaves the housing with it. Later bends and the
+// free ends stay where the user put them.
+export function followCables(wires: Diagram["wires"], before: Device[], after: Device[]) {
+  const moved = new Map<string, [Device, Device]>();
+  for (const x of after) {
+    const old = x.type === "gravityCable" && before.find((a) => a.id === x.id);
+    if (old && (old.x !== x.x || old.y !== x.y || (old.rotation || 0) !== (x.rotation || 0)))
+      moved.set(x.id, [old, x]);
+  }
+  if (!moved.size) return wires;
+  return wires.map((w) => {
+    if (!w.via?.length) return w;
+    const via = [...w.via];
+    for (const [key, i] of [[w.from, 0], [w.to, via.length - 1]] as const) {
+      const pair = moved.get(key.split(":")[0]);
+      if (!pair) continue;
+      const [x, y] = localPoint(pair[0], via[i]);
+      via[i] = position(pair[1], { x, y });
+    }
+    return { ...w, via };
+  });
+}
 export function place(
   d: Diagram,
   next: Device,
@@ -300,7 +370,7 @@ export function place(
   visibleWires = d.wires,
 ): Diagram {
   const old = d.devices.find((x) => x.id === next.id)!;
-  const board = isBoard(old.type);
+  const board = isBoard(old.type) || Object.hasOwn(gravitySockets, old.type);
   const [cx, cy] = center(old),
     r = (next.rotation || 0) - (old.rotation || 0);
   function shift([x, y]: number[]) {
@@ -331,7 +401,16 @@ export function place(
         };
       }
       const moved = snap(next, d.devices, visibleWires);
-      if (moved.mount) moved.evidence = "unverified";
+      // Plugging in a keyed cable is planned wiring like a new circuit wire in
+      // JSON. A recorded bench still needs explicit evidence.
+      if (moved.mount && moved.type === "gravityCable")
+        moved.evidence =
+          x.mount === moved.mount
+            ? x.evidence
+            : d.kind === "current-state"
+              ? "unverified"
+              : undefined;
+      else if (moved.mount) moved.evidence = "unverified";
       else if (x.mount) moved.evidence = undefined;
       return moved;
     }
@@ -375,7 +454,7 @@ export function place(
           : w,
       )
     : d.wires;
-  return { ...d, devices, wires };
+  return { ...d, devices, wires: followCables(wires, d.devices, devices) };
 }
 
 // Route the moved end around the PCB in display-local space. The adjacent

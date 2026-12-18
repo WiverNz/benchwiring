@@ -8,7 +8,7 @@ import {
   type Action,
   type Settings,
 } from "./controls.ts";
-import { contacts, footprint, espObstructions, clearanceReason } from "./layout.ts";
+import { contacts, footprint, hosts, espObstructions, clearanceReason } from "./layout.ts";
 import {
   catalog,
   reversedBoard,
@@ -278,7 +278,7 @@ export function validate(d: Diagram) {
         (x.splitRails === undefined || typeof x.splitRails === "boolean") &&
         (x.mount === undefined ||
           (footprint(x).length &&
-            d.devices.some((b) => isBoard(b.type) && b.id === x.mount))) &&
+            d.devices.some((b) => hosts(x, b) && b.id === x.mount))) &&
         (x.ratio === undefined || [1, 10].includes(x.ratio)) &&
         (x.mode === undefined || modes.includes(x.mode)) &&
         (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)),
@@ -625,6 +625,7 @@ export function analyze(base: Diagram, s?: Step) {
       if (
         !x.mount &&
         x.type !== "sh1106" &&
+        x.type !== "gravityCable" &&
         footprint(x).length &&
         d.requiredNets?.some((pair) =>
           pair.some((k) => k.startsWith(x.id + ":")),
@@ -759,7 +760,12 @@ export function analyze(base: Diagram, s?: Step) {
         domains.includes("pc"))
     )
       warnings.add("Connection bypasses RS485 isolation.");
-    if (ps.filter((p) => p.source).length > 1)
+    // A diode-fed module rail may share a net with one external supply.
+    if (
+      [true, false].some(
+        (diode) => ps.filter((p) => p.source && !!p.diode === diode).length > 1,
+      )
+    )
       warnings.add("Multiple power sources on one net.");
   }
   for (const x of d.devices) {
@@ -789,9 +795,10 @@ export function analyze(base: Diagram, s?: Step) {
     if (
       x.type === "dfr0845" &&
       voltsAt("+").some((v) => v > 3.3) &&
-      at(k("T")).some((p) => p.signal.startsWith("GPIO"))
+      // Both UART lines have pull-ups to the module supply.
+      ["T", "R"].some((t) => at(k(t)).some((p) => p.signal.startsWith("GPIO")))
     )
-      warnings.add("Use 3.3 V logic for DFR0845 TX to ESP32.");
+      warnings.add("Use 3.3 V at DFR0845 + with ESP32 UART pins.");
     if (x.type === "esp" && at(k("USB")).some((p) => p.id === "MicroB3"))
       warnings.add("Wide USB 3.0 Micro-B does not fit the ESP32.");
     if (x.type === "probe" && used("clip")) {

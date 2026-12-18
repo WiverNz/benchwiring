@@ -9,6 +9,8 @@ export type Pin = {
   volts?: number;
   domain?: string;
   source?: boolean;
+  // The module already feeds this rail through its own series diode.
+  diode?: boolean;
   // How a conductor or cable physically attaches. Drawing metadata only.
   contact?: "screw" | "lead" | "pad" | "port";
   // Two-pole DC connector. A plug in a jack of the same kind joins both poles.
@@ -275,23 +277,47 @@ function partDef(
 }
 const df = (id: string) => "https://wiki.dfrobot.com/" + id + "/";
 const ret = (domain: string) => ({ volts: 0, domain });
+// Socket contacts in position order 1-4, matched to the plug by position.
+export const gravitySockets: Record<string, string[]> = {
+  dfr0845: ["T", "R", "-", "+"],
+};
+// Insulation colors in plug position order. Colors identify conductors only.
+export const gravityConductors: Record<string, string> = {
+  green: "#1c9b5e",
+  blue: "#2450a4",
+  black: "#161c27",
+  red: "#d9302c",
+};
+// V1.0 schematic. T drives the transceiver input and R carries its output.
+// P2 and P4 share 12V_1 and PGND, so both 12 V screw pairs are the same rail.
 partDef(
   "dfr0845",
   "DFRobot DFR0845",
   [320, 256],
   [
-    ["T", 126, 242, "port", "UART TX", { domain: "logic" }],
-    ["R", 150, 242, "port", "UART RX", { domain: "logic" }],
+    ["T", 126, 242, "port", "UART T · from controller TX", { domain: "logic" }],
+    ["R", 150, 242, "port", "UART R · to controller RX", { domain: "logic" }],
     ["-", 174, 242, "port", "Logic GND", ret("logic")],
     ["+", 198, 242, "port", "3.3–5 V", { domain: "logic" }],
-    ["12V", 250, 14, "screw", "12 V out · 2 W", { volts: 12, domain: "isolated", source: true }],
-    ["GND", 214, 14, "screw", "RS485 GND", ret("isolated")],
+    ["12V", 250, 14, "screw", "12 V out · 2 W", { volts: 12, domain: "isolated", source: true, diode: true, group: "12V_1" }],
+    ["GND", 214, 14, "screw", "RS485 GND", { ...ret("isolated"), group: "PGND" }],
     ["A", 178, 14, "screw", "485 A", { domain: "isolated" }],
     ["B", 142, 14, "screw", "485 B", { domain: "isolated" }],
-    ["IN+", 106, 14, "screw", "12 V IN", { volts: 12, domain: "external" }],
-    ["IN-", 70, 14, "screw", "Input return", ret("external")],
+    ["IN+", 106, 14, "screw", "12 V IN", { volts: 12, domain: "external", group: "12V_1" }],
+    ["IN-", 70, 14, "screw", "Input return", { ...ret("external"), group: "PGND" }],
   ],
   df("dfr0845"),
+);
+partDef(
+  "gravityCable",
+  "Gravity 4-pin cable",
+  [104, 60],
+  Object.keys(gravityConductors).flatMap((name, i): Terminal[] => [
+    [String(i + 1), 16 + i * 24, 12, "port", "Plug position " + (i + 1), { group: "way" + (i + 1) }],
+    [name, 16 + i * 24, 50, "port", "Crimped conductor · " + name, { group: "way" + (i + 1) }],
+  ]),
+  "https://www.dfrobot.com/product-2392.html",
+  "Functions follow the socket position, not the wire color. Connect with power off.",
 );
 partDef(
   "sen0601",

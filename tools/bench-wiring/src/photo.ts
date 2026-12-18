@@ -111,6 +111,7 @@ export function reviewLayout(base: Diagram) {
         }
       } else if (
         !x.carrier &&
+        x.type !== "gravityCable" &&
         footprint(x).length &&
         boards.some((b) => !outside(center(x), box(b)))
       )

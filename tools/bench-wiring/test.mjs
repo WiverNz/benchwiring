@@ -1326,3 +1326,112 @@ test("Barrel plugs join both poles of a matching jack and terminal ways stay sep
   pump.wires.push({ id: "bad", kind: "circuit", from: "adapter:+", to: "pump:+", color: "#d73b3b" });
   assert.match(analyze(checked(pump)).warnings.join(), /DFR0523 requires/);
 });
+
+import { cableKit, cableEnds, unplug } from "./src/cable.ts";
+import { seatCable } from "./src/layout.ts";
+const gravity = () => checked(JSON.parse(readFileSync("fixtures/gravity-cable.json")));
+test("Gravity cable joins four separate conductors by socket position only while plugged", () => {
+  const d = gravity();
+  const { net, mounts, warnings } = analyze(d);
+  assert.doesNotMatch(warnings.join(), /Disconnected|disconnected|occupied|needs a/);
+  const order = { T: "green", R: "blue", "-": "black", "+": "red" };
+  Object.entries(order).forEach(([pin, color], i) => {
+    assert.equal(mounts.get("cable:" + (i + 1)), "iso:" + pin);
+    assert.equal(net("iso:" + pin), net("cable:" + color));
+  });
+  assert.equal(new Set(Object.values(order).map((c) => net("cable:" + c))).size, 4);
+  assert.equal(net("iso:T"), net("esp:J3.13"));
+  assert.equal(net("iso:R"), net("esp:J3.14"));
+
+  // Recoloring a wire cannot change a function.
+  const recolored = gravity();
+  recolored.wires[0].color = "#d9302c";
+  assert.equal(analyze(recolored).net("iso:T"), analyze(recolored).net("esp:J3.13"));
+
+  const out = gravity();
+  const i = out.devices.findIndex((x) => x.id === "cable");
+  out.devices[i] = unplug(out.devices[i]);
+  const open = analyze(checked(JSON.parse(JSON.stringify(out))));
+  assert.equal(open.warnings.filter((w) => /^Disconnected/.test(w)).length, 4);
+  assert.equal(open.net("cable:green"), open.net("esp:J3.13"));
+  assert.notEqual(open.net("cable:green"), open.net("iso:T"));
+
+  for (const change of [{ rotation: 180 }, { x: 604 }]) {
+    const bad = gravity();
+    Object.assign(bad.devices[i], change);
+    assert.equal(contacts(bad.devices[i], bad.devices[6]).size, 0);
+  }
+  const state = { ...gravity(), kind: "current-state" };
+  assert.notEqual(analyze(state).net("iso:T"), analyze(state).net("cable:green"));
+  assert.throws(() => checked({ ...gravity(), devices: gravity().devices.map((x) => x.id === "cable" ? { ...x, mount: "board" } : x) }));
+  assert.throws(() => checked({ ...gravity(), devices: gravity().devices.map((x) => x.id === "tx" ? { ...x, mount: "iso" } : x) }));
+});
+test("Gravity cable snaps in every rotation, follows its module and avoids used sockets", () => {
+  for (const rotation of [0, 90, 180, 270]) {
+    const iso = { id: "iso", type: "dfr0845", x: 100, y: 50, rotation };
+    const seat = seatCable({ id: "c", type: "gravityCable", x: 0, y: 0 }, iso);
+    assert.equal(contacts(seat, iso).size, 4);
+    const near = { ...seat, mount: undefined, rotation: 0, x: seat.x + 9, y: seat.y - 7 };
+    const d = { ...emptyState(), kind: "temporary", devices: [iso, near] };
+    const placed = place(d, near);
+    assert.equal(placed.devices[1].mount, "iso");
+    assert.equal(placed.devices[1].evidence, undefined);
+    assert.equal(place({ ...d, kind: "current-state" }, near).devices[1].evidence, "unverified");
+    const moved = place(placed, { ...iso, x: 300, y: -20, rotation: (rotation + 90) % 360 });
+    assert.equal(contacts(moved.devices[1], moved.devices[0]).size, 4);
+    const pulled = place(placed, { ...placed.devices[1], x: placed.devices[1].x + 70 });
+    assert.equal(pulled.devices[1].mount, undefined);
+    const kit = cableKit({ ...d, devices: [iso] }, placed.devices[1]);
+    const wired = { ...d, devices: [iso, ...kit.devices], wires: kit.wires };
+    const away = place(wired, { ...placed.devices[1], y: placed.devices[1].y + 80 });
+    assert.equal(away.wires[0].via[0][1], kit.wires[0].via[0][1] + 80);
+    assert.deepEqual(away.wires[0].via.slice(1), kit.wires[0].via.slice(1));
+    assert.deepEqual(place(away, placed.devices[1]).wires, kit.wires);
+    const wire = { id: "w", from: "iso:R", to: "c:green", color: "#ffffff", kind: "circuit" };
+    assert.equal(snap(near, d.devices, [wire]).mount, undefined);
+    const second = { ...near, id: "c2" };
+    assert.equal(snap(second, [...placed.devices, second], []).mount, undefined);
+  }
+});
+test("Gravity cable kit has four loose female ends with editable free ends and fixed crimps", () => {
+  const iso = { id: "iso", type: "dfr0845", x: 0, y: 0 };
+  const base = { ...emptyState(), kind: "temporary", devices: [iso] };
+  const kit = cableKit(base, seatCable({ id: "c", type: "gravityCable", x: 0, y: 0 }, iso));
+  const d = checked({ ...base, devices: [iso, ...kit.devices], wires: kit.wires });
+  assert.deepEqual(d.wires.map((w) => w.from), ["c:green", "c:blue", "c:black", "c:red"]);
+  assert.ok(d.wires.every((w) => w.toConnector === "socket"));
+  assert.equal(d.devices.filter((x) => x.type === "loose" && x.connector === "socket").length, 4);
+  assert.equal(cableEnds(d, d.devices[1]).length, 4);
+  const again = cableKit(d, { id: "c", type: "gravityCable", x: 500, y: 0 });
+  const ids = [...d.wires, ...d.devices].map((x) => x.id);
+  assert.ok(again.wires.every((w) => !ids.includes(w.id)));
+
+  const data = { ...d, devices: [...d.devices, { id: "P", type: "pico", x: 600, y: 0 }] };
+  const points = coords(data.devices), state = analyze(data), w = data.wires[0];
+  const drop = (key, side) => dropTarget(points.get(key), points, data, data.wires, w, side, state, true);
+  assert.equal(drop("P:A", "to").problem, undefined);
+  assert.equal(drop("P:A", "to").key, "P:A");
+  assert.match(drop("P:A", "from").problem, /Crimped/);
+  assert.match(drop("c:blue", "to").problem, /Crimped/);
+  assert.equal(drop("iso:T", "to").problem, "Occupied contact");
+
+  const hole = gravity();
+  hole.wires[0].to = "board:j20";
+  assert.match(analyze(checked(hole)).warnings.join(), /needs a male pin/);
+});
+test("DFR0845 rails follow the V1.0 schematic", () => {
+  const one = (wires, extra = []) => analyze({
+    ...emptyState(), kind: "temporary",
+    devices: [{ id: "iso", type: "dfr0845", x: 0, y: 0 }, { id: "dc", type: "dc12", x: 500, y: 0 }, ...extra],
+    wires: wires.map(([from, to], i) => ({ id: "w" + i, from, to, color: "#ffffff", kind: "circuit" })),
+  });
+  const { net } = one([]);
+  assert.equal(net("iso:IN+"), net("iso:12V"));
+  assert.equal(net("iso:IN-"), net("iso:GND"));
+  assert.notEqual(net("iso:-"), net("iso:GND"));
+  assert.equal(new Set(["T", "R", "-", "+", "A", "B", "12V", "GND"].map((p) => net("iso:" + p))).size, 8);
+  const feed = [["dc:+", "iso:IN+"], ["dc:-", "iso:IN-"]];
+  assert.doesNotMatch(one(feed).warnings.join(), /Multiple|Short|isolation/);
+  assert.match(one([...feed, ["dc2:+", "iso:12V"]], [{ id: "dc2", type: "dc12", x: 0, y: 500 }]).warnings.join(), /Multiple power sources/);
+  assert.match(one([["iso:-", "iso:IN-"]]).warnings.join(), /bypasses RS485 isolation/);
+});

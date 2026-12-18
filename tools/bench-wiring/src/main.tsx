@@ -65,7 +65,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { PhysicalPlacement, EvidenceField } from "./Physical";
-import { catalog, isBoard, boardDefaults, railsSplit } from "./catalog.ts";
+import { cableEnds, cableKit, crimped, crimpEnd, seatCable } from "./cable.ts";
+import { catalog, isBoard, boardDefaults, railsSplit, gravitySockets } from "./catalog.ts";
 import {
   importFile,
   rewire,
@@ -91,6 +92,8 @@ import {
   position,
   oledRoute,
   flipMarkings,
+  snap,
+  followCables,
 } from "./layout.ts";
 import { Undo2, Redo2, RotateCw } from "lucide-react";
 import Canvas from "./Canvas";
@@ -338,7 +341,16 @@ function App() {
       leadVia: undefined,
       evidence: undefined,
     };
-    if (!commit({ devices: [...d.devices, part] })) return;
+    const cable =
+      type === "gravityCable" &&
+      cableKit(d, { ...part, ...snap(part, d.devices, d.wires) });
+    if (
+      !commit({
+        devices: [...d.devices, ...(cable ? cable.devices : [part])],
+        ...(cable && { wires: [...d.wires, ...cable.wires] }),
+      })
+    )
+      return;
     startTool();
     select(["device", part.id]);
     if (!d.devices.length) fitNow((n) => n + 1);
@@ -740,6 +752,8 @@ function App() {
   }
   function moveEndpoint(w: Wire, side: Side, { key, point, problem }: Drop) {
     if (problem || key === w.from || key === w.to || (!key && editing)) return;
+    if (crimped(d, w[side]) || (key && crimped(d, key)))
+      return alert(ui("Crimped in the cable plug"));
     const points = coords(d.devices);
     const previous = d.devices.find(
       (x) => x.type === "loose" && w[side] === x.id + ":test",
@@ -814,7 +828,12 @@ function App() {
       moveEndpoint(wire, side, { key, point: coords(d.devices).get(key)! });
   }
   function connect(to: string, free?: Device) {
+    if (crimped(d, target) || crimped(d, to))
+      return alert(ui("Crimped in the cable plug"));
     const w: Wire = {
+      // Restoring a removed conductor of the cable keeps its female end.
+      ...(crimpEnd(d.devices, target) && { toConnector: "socket" }),
+      ...(crimpEnd(d.devices, to) && { fromConnector: "socket" }),
       ...(hasDupontEnds(d.devices, { kind, from: target, to }) && {
         fromConnector: "pin",
         toConnector: "pin",
@@ -918,6 +937,9 @@ function App() {
     edit(
       {
         devices: d.devices.map((x) => (x === a ? { ...x, ...props } : x)),
+        ...(a.type === "gravityCable" && {
+          wires: followCables(d.wires, [a], [{ ...a, ...props }]),
+        }),
         ...(a.type === "loose" &&
           props.connector && {
             wires: d.wires.map((w) => {
@@ -957,7 +979,7 @@ function App() {
       return;
     }
     const gone = new Set(
-      d.devices.filter((x) => x === device).map((x) => x.id),
+      device ? [device, ...cableEnds(d, device)].map((x) => x.id) : [],
     );
     const keep = (k: string) => !gone.has(k.split(":")[0]);
     const wires = d.wires.filter(
@@ -1025,7 +1047,7 @@ function App() {
       return;
     edit({
       devices: d.devices
-        .filter((x) => x !== device)
+        .filter((x) => !gone.has(x.id))
         .map((x) =>
           x.carrier && gone.has(x.carrier)
             ? { ...x, carrier: undefined }
@@ -2455,6 +2477,38 @@ function App() {
                     x={device}
                     change={(p) => changeDevice(device, p)}
                   />
+                  {!editing &&
+                    Object.hasOwn(gravitySockets, device.type) &&
+                    !d.devices.some(
+                      (x) => x.type === "gravityCable" && x.mount === device.id,
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const occupied = gravitySockets[device.type].some(
+                            (p) =>
+                              d.wires.some((w) =>
+                                [w.from, w.to].includes(device.id + ":" + p),
+                              ),
+                          );
+                          if (occupied)
+                            return alert(
+                              device.id + " · " + ui("Occupied contact"),
+                            );
+                          const m = catalog.gravityCable;
+                          const seat = seatCable(
+                            { id: "", type: "gravityCable", x: 0, y: 0 },
+                            device,
+                          );
+                          addPart("gravityCable", [
+                            seat.x + m.w / 2,
+                            seat.y + m.h / 2,
+                          ], { ...seat });
+                        }}
+                      >
+                        {ui("Plug in the supplied 4-wire cable")}
+                      </button>
+                    )}
                   {device.type === "probe" && (
                     <select
                       value={device.ratio || 10}
@@ -2726,6 +2780,7 @@ function App() {
                   {!editing && (
                     <div className="line">
                       {(["from", "to"] as const).map((side) =>
+                        crimpEnd(d.devices, wire[side]) ||
                         d.devices.some(
                           (x) =>
                             x.type === "loose" && wire[side] === x.id + ":test",

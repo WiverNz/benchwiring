@@ -445,7 +445,7 @@ export function Face({
       return (
         <>
           <rect width={w} height={h} fill="transparent" />
-          <EquipmentArt type={d.type} pins={pins} />
+          <EquipmentArt type={d.type} pins={pins} plugged={!!d.mount} />
         </>
       );
   }

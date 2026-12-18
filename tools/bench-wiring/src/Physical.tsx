@@ -10,6 +10,7 @@ import {
   type Evidence,
 } from "./model.ts";
 import { catalog, isBoard, breadboards } from "./catalog.ts";
+import { seatCable, unplug } from "./cable.ts";
 import {
   reservedHoles,
   physicalPins,
@@ -19,6 +20,7 @@ import {
   contacts,
   position,
   footprint,
+  hosts,
 } from "./layout.ts";
 
 export function EvidenceField({
@@ -136,6 +138,59 @@ export function PhysicalPlacement({
         </select>
       </label>
     );
+  if (x.type === "gravityCable") {
+    const taken = reservedHoles(d.devices, x.id, d.wires);
+    const sockets = d.devices.filter(
+      (b) =>
+        hosts(x, b) &&
+        (b.id === x.mount ||
+          ![...contacts(seatCable(x, b), b).values()].some((k) => taken.has(k))),
+    );
+    return (
+      <div className="physical">
+        <label>
+          {ui("Gravity socket")}
+          <select
+            name="socket"
+            value={x.mount || ""}
+            onChange={(e) => {
+              const b = sockets.find((b) => b.id === e.target.value);
+              change(
+                b
+                  ? {
+                      ...seatCable(x, b),
+                      evidence:
+                        d.kind === "current-state" ? "unverified" : undefined,
+                    }
+                  : unplug(x),
+              );
+            }}
+          >
+            <option value="">{ui("Unplugged")}</option>
+            {sockets.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.id} · {ui(model(b).name)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {x.mount && (
+          <>
+            <small>
+              {[...contacts(x, d.devices.find((b) => b.id === x.mount)!)]
+                .map(([a, b]) => a.split(":")[1] + " → " + b.split(":")[1])
+                .join(" · ")}
+            </small>
+            <EvidenceField
+              state={d.kind === "current-state"}
+              value={x.evidence}
+              change={(evidence) => change({ evidence })}
+            />
+          </>
+        )}
+      </div>
+    );
+  }
   if (!footprint(x).length) return null;
   const blocked = reservedHoles(d.devices, x.id, d.wires);
   const free = (id: string, b = board) => !blocked.has(b.id + ":" + id);

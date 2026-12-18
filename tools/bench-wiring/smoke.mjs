@@ -321,6 +321,79 @@ await reviewInBrowser(flow, {
     console.log("Screw-terminal flow, contacts and lead move verified");
   },
 });
+const gravity = JSON.parse(readFileSync(new URL("./fixtures/gravity-cable.json", import.meta.url)));
+await reviewInBrowser(gravity, {
+  url, prepare,
+  async inspect(page, download, exported) {
+    const json = async () => JSON.parse(await download("JSON"));
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    const plug = page.locator('[data-t="device"][data-id="cable"] path').last();
+    const pull = async (dx, dy) => {
+      const b = await plug.boundingBox();
+      const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy, { steps: 8 });
+      await page.mouse.up();
+    };
+    const cable = async () => (await json()).devices.find((x) => x.id === "cable");
+    await pull(6, 5);
+    assert.equal((await cable()).mount, "iso");
+    await exported();
+    await pull(0, 90);
+    const out = await json();
+    assert.equal(out.devices.find((x) => x.id === "cable").mount, undefined);
+    // Only the bend beside the plug travels with it.
+    for (const [i, w] of out.wires.entries()) {
+      const { via, ...rest } = gravity.wires[i];
+      assert.deepEqual({ ...w, via: undefined }, { ...rest, via: undefined });
+      assert.deepEqual(w.via.slice(1), via.slice(1));
+      assert.ok(w.via[0][1] > via[0][1]);
+    }
+    await pull(0, -88);
+    assert.deepEqual(await cable(), gravity.devices.find((x) => x.id === "cable"));
+    const socket = page.locator("select[name=socket]");
+    await socket.selectOption("");
+    assert.equal((await cable()).mount, undefined);
+    await socket.selectOption("iso");
+    assert.deepEqual(await json(), gravity);
+    // Move the green end from its pin into open space. It stays a female end.
+    await page.locator('.plug[data-t="pin"][data-id="tx:test"]').hover();
+    await page.mouse.down();
+    const b = await page.locator('[data-t="device"][data-id="iso"]').boundingBox();
+    await page.mouse.move(b.x - 120, b.y + b.height / 2, { steps: 8 });
+    await page.locator('[data-snap="loose"][data-blocked="false"]').waitFor();
+    await page.mouse.up();
+    const free = await json();
+    const end = free.devices.at(-1);
+    assert.deepEqual([end.type, end.connector], ["loose", "socket"]);
+    assert.deepEqual([free.wires[0].from, free.wires[0].to], ["cable:green", end.id + ":test"]);
+    assert.ok(await page.locator('select[data-end="from"]').isDisabled());
+    await undo.click();
+    for (let i = 0; i < 4 && JSON.stringify(await json()) !== JSON.stringify(gravity); i++) await undo.click();
+    await checkImages(page, download, gravity);
+    console.log("Gravity cable plug, unplug, selector and free end verified");
+  },
+});
+const module = { ...empty({ en: "Module", ru: "Модуль" }), kind: "temporary", devices: [{ id: "iso", type: "dfr0845", x: 0, y: 0, rotation: 90 }] };
+await reviewInBrowser(module, {
+  url, prepare,
+  async inspect(page, download) {
+    await page.locator('[data-t="device"][data-id="iso"] text').first().click();
+    await page.getByRole("button", { name: "Plug in the supplied 4-wire cable" }).click();
+    let d = JSON.parse(await download("JSON"));
+    assert.equal(d.wires.length, 4);
+    assert.equal(d.devices.length, 6);
+    assert.deepEqual([d.devices[1].mount, d.devices[1].rotation], ["iso", 90]);
+    await page.getByRole("button", { name: "Remove device" }).click();
+    d = JSON.parse(await download("JSON"));
+    assert.deepEqual([d.devices.length, d.wires.length], [1, 0]);
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    await undo.click();
+    await undo.click();
+    console.log("Supplied cable added and removed as one unit");
+  },
+});
 await reviewInBrowser({ ...empty({ en: "Library", ru: "Каталог" }), kind: "temporary" }, {
   url, prepare,
   async inspect(page) {

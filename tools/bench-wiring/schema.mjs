@@ -10,6 +10,8 @@ import {
   boardHoleIds,
   boardDefaults,
   isBoard,
+  gravitySockets,
+  gravityConductors,
 } from "./src/catalog.ts";
 import { panels } from "./src/controls.ts";
 import {
@@ -19,7 +21,7 @@ import {
   evidenceLevels,
   connectors,
 } from "./src/model.ts";
-import { footprint, scale } from "./src/layout.ts";
+import { footprint, hosts, scale } from "./src/layout.ts";
 
 const text = { type: "string", minLength: 1 },
   id = { ...text, pattern: "^[A-Za-z0-9_.-]+$" };
@@ -72,7 +74,7 @@ export const devices = Object.fromEntries(
         controls: !!m.panel,
         geometry:
           equipment[type].level === "physical" ? "reference" : "schematic",
-        breadboardMount: !!footprint({ type }).length,
+        breadboardMount: hosts({ type }, { type: "bb830" }) && !!footprint({ type }).length,
       },
       placement: {
         origin: "unrotated box top left",
@@ -103,6 +105,14 @@ export const devices = Object.fromEntries(
             visualCarriers: Object.keys(breadboards),
             headerOrder: ["VCC", "GND", "SCL", "SDA"],
             mountRows: "a-j",
+          }
+        : {}),
+      ...(gravitySockets[type] ? { gravitySocket: gravitySockets[type] } : {}),
+      ...(type === "gravityCable"
+        ? {
+            mountsOn: Object.keys(gravitySockets),
+            conductors: gravityConductors,
+            freeEnds: "socket",
           }
         : {}),
       ...(type === "usb" ? { usbPower: ["unknown", "on", "off"] } : {}),
@@ -140,7 +150,11 @@ const device = object(
       description: "Absolute unrotated top edge in canvas units.",
     },
     rotation: { enum: [0, 90, 180, 270] },
-    mount: id,
+    mount: {
+      ...id,
+      description:
+        "Breadboard ID, or for gravityCable the ID of a module with a Gravity socket. Coordinates must align every contact.",
+    },
     usbPower: {
       enum: ["unknown", "on", "off"],
       description:

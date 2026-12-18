@@ -1,5 +1,6 @@
 import { catalog, isBoard } from "./catalog.ts";
 import { covered } from "./layout.ts";
+import { crimped } from "./cable.ts";
 import type { Diagram, Wire, analyze } from "./model.ts";
 
 export type Side = "from" | "to";
@@ -21,7 +22,7 @@ export function hasDupontEnds(
     const type = devices.find((x) => x.id === id)?.type;
     if (type === "probe") {
       if (pin !== "tip" || ++tips > 1) return false;
-    } else if (type === "usb" || type === "scope" || type === "meter") {
+    } else if (type === "gravityCable" || type === "usb" || type === "scope" || type === "meter") {
       return false;
     }
   }
@@ -51,10 +52,15 @@ export function dropTarget(
     key = k;
     best = dist;
   }
+  // This end is fixed in the cable housing. Unplug the housing instead.
+  if (crimped({ devices: d.devices, wires }, wire[side]))
+    return { key, point, problem: "Crimped in the cable plug" };
   if (!key)
     return { point, problem: canDetach ? undefined : "Drop on a contact" };
   const result = { key, point: points.get(key)! };
   if (key === wire[side]) return result;
+  if (crimped({ devices: d.devices, wires }, key))
+    return { ...result, problem: "Crimped in the cable plug" };
   const board = d.devices.find(
     (x) => isBoard(x.type) && key!.startsWith(x.id + ":"),
   );

@@ -2,6 +2,7 @@ import { isBoard } from "./catalog.ts";
 import { analyze, model, endpoint, type Diagram, type Wire } from "./model.ts";
 import { ui, local, technical } from "./i18n.ts";
 import { covered } from "./layout.ts";
+import { crimped, crimpEnd } from "./cable.ts";
 
 // Use only permanent paths, excluding the edited wire, when naming a test point.
 // A clip must never make the point it touches look like a known ground.
@@ -14,6 +15,7 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
     ...mounts.values(),
     ...visible.filter((w) => w.id !== wire.id).flatMap((w) => [w.from, w.to]),
   ]);
+  const seated = new Set(mounts.values());
   const groups = new Map<string, Map<string, string>>();
   function add(group: string, key: string, text: string) {
     if (!groups.has(group)) groups.set(group, new Map());
@@ -42,6 +44,9 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
     for (const p of model(a).pins) {
       const key = endpoint(a, p),
         hole = mounts.get(key);
+      // A plugged cable covers these contacts. Its crimps hold their own wire.
+      if (seated.has(key) || (key !== wire.from && key !== wire.to && crimped(d, key)))
+        continue;
       const name =
         a.id +
         " · " +
@@ -108,14 +113,20 @@ export function Endpoints({
         const name = ui(side === "from" ? "From" : "To"),
           opposite = wire[side === "from" ? "to" : "from"];
         const seen = new Set<string>();
+        const fixed = crimpEnd(d.devices, wire[side]);
         return (
           <div key={side} className="ends">
-            <button onClick={() => pick(side)} title={ui("Pick on canvas")}>
+            <button
+              disabled={fixed}
+              onClick={() => pick(side)}
+              title={ui(fixed ? "Crimped in the cable plug" : "Pick on canvas")}
+            >
               {name} · {wire[side].replace(":", " · ")}
             </button>
             <select
               aria-label={name}
               data-end={side}
+              disabled={fixed}
               value={wire[side]}
               onChange={(e) => change(side, e.target.value)}
             >

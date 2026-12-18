@@ -1,3 +1,4 @@
+import { crimpEnd } from "./cable.ts";
 import {
   leadDrop,
   dropTarget,
@@ -70,6 +71,20 @@ type Drag = {
   lead?: number;
   independent: boolean;
 };
+const depth = (x: Device) =>
+  isBoard(x.type) ? 0 : x.type === "gravityCable" ? 2 : 1;
+// Flexible conductors bend smoothly through the stored points. Nets, handles
+// and JSON keep the same points as any other wire.
+function smooth(pts: number[][]) {
+  let path = "M" + pts[0];
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b, c, e] = [pts[i - 2] || pts[i - 1], pts[i - 1], pts[i], pts[i + 1] || pts[i]];
+    const ctrl = [0, 1].map((k) => b[k] + (c[k] - a[k]) / 6);
+    const back = [0, 1].map((k) => c[k] - (e[k] - b[k]) / 6);
+    path += ` C${ctrl} ${back} ${c}`;
+  }
+  return path;
+}
 export default function Canvas({
   moveEndpoint,
   reconnect,
@@ -247,6 +262,7 @@ export default function Canvas({
   const active = new Set<string>();
   const shown = wires.map((w) => scene.wires.find((a) => a.id === w.id)!);
   const blocked = espObstructions(scene.devices, shown);
+  const socketed = new Set(mounts.values());
   const obstruction = (key: string) => ui(clearanceReason[blocked.get(key)!]);
   for (const w of shown) {
     for (const k of [w.from, w.to]) {
@@ -658,7 +674,8 @@ export default function Canvas({
         </defs>
         <g transform={`translate(${view.x} ${view.y}) scale(${view.z})`}>
           {[...scene.devices]
-            .sort((a, b) => Number(isBoard(b.type)) - Number(isBoard(a.type)))
+            // Boards at the back, plugs in front of their sockets.
+            .sort((a, b) => depth(a) - depth(b))
             .map((x) => {
               const m = model(x),
                 contacts = physicalPins(x, scene.devices),
@@ -768,7 +785,8 @@ export default function Canvas({
                           bb ||
                           post ||
                           ["loose", "sh1106", "resistor"].includes(x.type),
-                        c = colors.get(k),
+                        // The drawn insulation already shows a crimped conductor.
+                        c = crimpEnd(scene.devices, k) ? undefined : colors.get(k),
                         light = hit(k) || active.has(net(k));
                       if (m.panel)
                         return (
@@ -836,6 +854,11 @@ export default function Canvas({
                               data-contact={p.contact}
                               r={c ? 5 : 7.5}
                               fill={c || "#16283655"}
+                              visibility={
+                                !c && (crimpEnd(scene.devices, k) || (x.type === "gravityCable" && x.mount) || socketed.has(k))
+                                  ? "hidden"
+                                  : undefined
+                              }
                               stroke={c ? "white" : "#ffd57b"}
                               strokeWidth="1.8"
                             />
@@ -853,6 +876,7 @@ export default function Canvas({
                     })}
                   </g>
                   {!["probe", "loose", "sh1106"].includes(x.type) &&
+                    !(x.type === "gravityCable" && x.mount) &&
                     !(post && !x.mount) &&
                     !(
                       x.type === "resistor" &&
@@ -930,7 +954,9 @@ export default function Canvas({
           })}
           {shown.map((w) => {
             const pts = drawnPoints(w);
-            const path = "M" + pts.join(" L");
+            const path = [w.from, w.to].some((k) => crimpEnd(scene.devices, k))
+              ? smooth(pts)
+              : "M" + pts.join(" L");
             const open = looseEnd(scene, w);
             const status =
               w.evidence ||
@@ -1143,7 +1169,7 @@ export default function Canvas({
                   strokeWidth="3"
                 />
               ))}
-          {[...colors].map(([k, c]) => (
+          {[...colors].filter(([k]) => !crimpEnd(scene.devices, k)).map(([k, c]) => (
             <circle
               key={k}
               className="plug"

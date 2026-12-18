@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "kind": "walkthrough",
+  "title": {"en": "DFR0845 with the supplied cable", "ru": "DFR0845 с кабелем из комплекта"},
+  "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
+  "power": "off",
+  "warnings": [{"en": "Keep all power off while plugging the cable. Read T, R, - and + on the board. Wire color alone does not set the function. Use 3.3 V at + with the ESP32.", "ru": "Подключайте кабель только без питания. Сверьте T, R, - и + на плате. Цвет провода не определяет функцию. Для ESP32 подавайте на + 3,3 В."}],
+  "devices": [
+    {"id": "board", "type": "bb830", "x": 0, "y": 360},
+    {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
+    {"id": "tx", "type": "post", "x": 56, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "rx", "type": "post", "x": 40, "y": 610, "rotation": 180, "mount": "board"},
+    {"id": "v33", "type": "post", "x": 232, "y": 410, "mount": "board"},
+    {"id": "gnd", "type": "post", "x": 248, "y": 410, "mount": "board"},
+    {"id": "iso", "type": "dfr0845", "x": 470, "y": -60},
+    {"id": "cable", "type": "gravityCable", "x": 580, "y": 170, "mount": "iso"}
+  ],
+  "wires": [
+    {"id": "cable-green", "kind": "circuit", "from": "cable:green", "to": "tx:test", "toConnector": "socket", "color": "#1c9b5e", "via": [[592, 262], [560, 430], [560, 640], [470, 742], [160, 742], [72, 706]]},
+    {"id": "cable-blue", "kind": "circuit", "from": "cable:blue", "to": "rx:test", "toConnector": "socket", "color": "#2450a4", "via": [[602, 264], [572, 430], [572, 646], [476, 754], [150, 754], [54, 712]]},
+    {"id": "cable-black", "kind": "circuit", "from": "cable:black", "to": "gnd:test", "toConnector": "socket", "color": "#161c27", "via": [[612, 258], [540, 306], [330, 300], [262, 346]]},
+    {"id": "cable-red", "kind": "circuit", "from": "cable:red", "to": "v33:test", "toConnector": "socket", "color": "#d9302c", "via": [[626, 266], [540, 320], [300, 284], [242, 342]]}
+  ],
+  "requiredNets": [["esp:J3.13", "iso:T"], ["esp:J3.14", "iso:R"], ["esp:J1.1", "iso:-"], ["esp:J1.2", "iso:+"]],
+  "steps": []
+}

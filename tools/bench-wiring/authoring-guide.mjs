@@ -69,6 +69,8 @@ const capabilities = [
       ? breadboards[type].splitRails
         ? "Split rails"
         : "Continuous rails"
+      : d.mountsOn
+        ? "None. Plugs into " + d.mountsOn.map(code).join(", ")
       : d.mountPins.length
         ? "Contacts " + d.mountPins.join(", ")
         : d.visualCarrier
@@ -100,7 +102,8 @@ const artwork = [
   ["`sen0601`", "[DFRobot wiki](https://wiki.dfrobot.com/sen0601/), [dimensions](https://dfimg.dfrobot.com/wiki/20509/SEN0601_soil-temperature-humidity-and-ec-sensor_dimension_V1.0.jpg)", "Three probes, 123 × 45 mm body, four stripped conductors"],
   ["`sen0454`", "[DFRobot product page](https://www.dfrobot.com/product-2316.html)", "47 mm housing, two sensing pins, five stripped conductors. Distributor listings give other relay colors"],
   ["`fit0737`", "[DFRobot product page](https://www.dfrobot.com/product-2189.html)", "USB-A stick, TX/RX LEDs, pluggable block in the order GND, B-, A+, 5V"],
-  ["`dfr0845`", "[DFRobot wiki](https://wiki.dfrobot.com/dfr0845/)", "Six-way screw block, Gravity UART connector, 120 Ω switch"],
+  ["`dfr0845`", "[Dimension drawing](https://dfimg.dfrobot.com/wiki/17659/DFR0845_gravity-activate-isolated-rs485-to-uart-module_dimension_V1.0.pdf), [schematic](https://dfimg.dfrobot.com/wiki/17659/DFR0845_gravity-activate-isolated-rs485-to-uart-module_schematics_V1.0.pdf), [wiki](https://wiki.dfrobot.com/dfr0845/)", "47 × 37 mm board, six screws, Gravity UART socket, 120 Ω switch. Socket pitch is enlarged for selection. The switch position is not represented"],
+  ["`gravityCable`", "[Product packing list](https://www.dfrobot.com/product-2392.html), [connection diagram](https://dfimg.dfrobot.com/enshop/image/data/DFR0845/Connection-Diagram_0x0.png.webp), owner photo of 2026-12-18", "White 4-pin plug, green, blue, black and red conductors, four female Dupont housings"],
   ["`dfr0523`", "[DFRobot wiki](https://wiki.dfrobot.com/dfr0523/)", "Pump head, motor and a separate rear view of the driver"],
   ["`dfr0457`", "[DFRobot wiki](https://wiki.dfrobot.com/dfr0457/)", "Three-way barrier block and Gravity connector"],
   ["`ina260`", "[Adafruit pinout](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts)", "Terminal block and eight header holes. The header duplicates of Vin+ and Vin- are drawn only"],
@@ -121,7 +124,7 @@ const report =
       coverage.representedRows +
       " rows with " +
       Object.keys(devices).length +
-      " catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter and the terminal block are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining " +
+      " catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block and the DFR0845 cable are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining " +
       coverage.unsupported.length +
       " items have no supported low-voltage wiring role.",
     legend,
@@ -220,7 +223,7 @@ else
     "Authoring guide out of date. Review schema, mounting and catalog, then run node authoring-guide.mjs --write",
   );
 const examples = [...doc.matchAll(/^```json\n([\s\S]*?)\n```$/gm)];
-assert(examples.length >= 12, "Expected twelve standalone diagrams");
+assert(examples.length >= 13, "Expected thirteen standalone diagrams");
 const photo = JSON.parse(
   readFileSync(
     new URL("./fixtures/photo-reconstruction.json", import.meta.url),
@@ -239,6 +242,13 @@ assert.deepEqual(
     ),
   ),
   "Update Example 12 to match the fixture",
+);
+assert.deepEqual(
+  JSON.parse(examples[12][1]),
+  JSON.parse(
+    readFileSync(new URL("./fixtures/gravity-cable.json", import.meta.url)),
+  ),
+  "Update Example 13 to match the fixture",
 );
 assert.ok(
   doc.includes("## Photo-to-JSON Reconstruction") &&

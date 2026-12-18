@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Pin } from "./catalog.ts";
+import { gravityConductors, type Pin } from "./catalog.ts";
 
 // Full-size equipment faces in catalog coordinates. Contacts come from the
 // catalog, so connectors are drawn around them and cannot drift from the
@@ -28,24 +28,24 @@ function Mark({ x, y, children, size = 11, fill = "#f3f6f8", anchor = "middle", 
     </text>
   );
 }
-function Screw({ x, y, r = 8 }: { x: number; y: number; r?: number }) {
+function Screw({ x, y, r = 8, cross }: { x: number; y: number; r?: number; cross?: boolean }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <circle r={r} fill="#aeb8c1" stroke="#39424a" strokeWidth="1.5" />
-      <path d={`M${-r * 0.65} ${-r * 0.3}L${r * 0.65} ${r * 0.3}`} stroke="#48525b" strokeWidth="2.4" />
+      <path d={`M${-r * 0.65} ${-r * 0.3}L${r * 0.65} ${r * 0.3}${cross ? `M${r * 0.3} ${-r * 0.65}L${-r * 0.3} ${r * 0.65}` : ""}`} stroke="#48525b" strokeWidth="2.4" />
     </g>
   );
 }
 // Wire entries sit at the contacts, with the clamping screw behind each one.
-function ScrewBlock({ pins, dir, fill, depth = 44, pitch }: {
-  pins: Pin[]; dir: "up" | "down" | "left" | "right"; fill: string; depth?: number; pitch: number;
+function ScrewBlock({ pins, dir, fill, depth = 44, pitch, cross }: {
+  pins: Pin[]; dir: "up" | "down" | "left" | "right"; fill: string; depth?: number; pitch: number; cross?: boolean;
 }) {
   const turn = { up: 0, right: 90, down: 180, left: 270 }[dir];
   return pins.map((p) => (
     <g key={p.id} transform={`translate(${p.x} ${p.y}) rotate(${turn})`}>
       <rect x={-pitch / 2} y="-12" width={pitch} height={depth} fill={fill} stroke="#0c131a" strokeOpacity=".55" />
       <rect x="-9" y="-10" width="18" height="19" rx="2" fill="#0a0f14" stroke="#ffffff30" />
-      <Screw x={0} y={depth - 24} r={Math.min(9, pitch / 2 - 4)} />
+      <Screw x={0} y={depth - (cross ? 34 : 24)} r={Math.min(cross ? 12 : 9, pitch / 2 - 4)} cross={cross} />
     </g>
   ));
 }
@@ -212,41 +212,115 @@ function Bnc({ x, y }: { x: number; y: number }) {
   );
 }
 
-export function EquipmentArt({ type, pins }: { type: string; pins: Pin[] }) {
+export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[]; plugged?: boolean }) {
   const pin = (id: string) => pins.find((p) => p.id === id)!;
   const some = (...ids: string[]) => ids.map(pin);
   switch (type) {
     case "dfr0845":
+      // Placement follows the V1.0 dimension drawing, 47 × 37 mm. Silk near the
+      // screws reads from the terminal edge, so it is upside down here too.
       return (
-        <Board w={320} h={256} fill="#15191d" holes={[[24, 28], [296, 28], [24, 230], [296, 230]]}>
-          <ScrewBlock pins={some("IN-", "IN+", "B", "A", "GND", "12V")} dir="up" fill="#2fa65a" depth={52} pitch={36} />
-          {(["GND", "12V", "B", "A", "GND", "12V"]).map((t, i) => (
-            <Mark key={i} x={70 + i * 36} y={68} size={12}>{t}</Mark>
+        <Board w={320} h={256} fill="#15191d" r={20}>
+          <path d="M30 160V150H54V160M66 190V214L88 240H114M120 176H214V174H262" stroke="#39434d" strokeWidth="2" fill="none" />
+          {[[24, 24], [296, 24], [24, 232], [296, 232]].map(([x, y]) => (
+            <g key={x + "," + y} transform={`translate(${x} ${y})`}>
+              <circle r="19" fill="#d8dcdd" stroke={gold} strokeWidth="1.5" />
+              <path d="M-7 0H7M0 -7V7" stroke="#9aa2a6" strokeWidth="4" />
+            </g>
           ))}
-          <path d="M54 74V80H122V74M128 74V80H266V74" stroke="#e8edf1" fill="none" />
-          <Mark x={88} y={93}>12V-IN</Mark>
-          <Mark x={197} y={93}>RS485</Mark>
-          <path d="M40 108H280" stroke="#ffdf94" strokeDasharray="5 5" opacity=".7" />
-          <rect x="268" y="90" width="42" height="82" fill="#262b30" stroke={edge} />
-          <rect x="12" y="88" width="22" height="44" rx="2" fill="#aeb7bf" stroke={edge} />
-          <rect x="15" y="92" width="16" height="17" fill="#3b444c" />
-          <Mark x={23} y={146} size={10}>120Ω</Mark>
-          <Chip x={96} y={116} w={26} h={22} />
-          <Chip x={146} y={116} w={26} h={22} />
-          <Chip x={196} y={116} w={26} h={22} />
-          <Parts at={[[60, 120], [60, 136], [236, 120], [236, 136], [226, 206], [244, 206]]} />
-          <rect x="132" y="150" width="60" height="17" fill="#f3f6f8" />
-          <Mark x={162} y={163} size={13} fill={ink}>Gravity</Mark>
-          <rect x="58" y="196" width="9" height="13" fill="#e6ff8a" />
-          <rect x="76" y="196" width="9" height="13" fill="#e6ff8a" />
-          <Mark x={62} y={223} size={9}>TX</Mark>
-          <Mark x={81} y={223} size={9}>RX</Mark>
-          <Mark x={102} y={222} turn={-90} size={12}>UART</Mark>
-          <Jst pins={some("T", "R", "-", "+")} />
+          <ScrewBlock pins={some("IN-", "IN+", "B", "A", "GND", "12V")} dir="up" fill="#4cb52f" depth={56} pitch={36} cross />
+          {[70, 106, 142, 178, 214, 250].map((x) => (
+            <path key={x} d={`M${x - 6} 50H${x + 6}V56H${x - 6}Z`} fill="#23561a" />
+          ))}
+          <path d="M124 2V58M196 2V58" stroke="#2c7a1c" strokeWidth="2.5" />
+          {["GND", "12V", "B", "A", "GND", "12V"].map((t, i) => (
+            <Mark key={i} x={70 + i * 36} y={64} size={11} turn={180}>{t}</Mark>
+          ))}
+          <path d="M52 60V84H64M112 84H124V60M124 84H172M228 84H268V60" stroke="#e8edf1" strokeWidth="1.5" fill="none" />
+          <Mark x={88} y={79} size={12} turn={180}>12V-IN</Mark>
+          <Mark x={200} y={79} size={12} turn={180}>RS485</Mark>
+          <Mark x={23} y={62} size={11} turn={180}>120Ω</Mark>
+          <path d="M0 101H12M0 114H12" stroke="#e8edf1" />
+          <path d="M16 78V130M29 78V130M31 88H38M31 112H38M31 120H38" stroke={silver} strokeWidth="4" />
+          <rect x="12" y="82" width="20" height="44" rx="2" fill="#c9cfd3" stroke="#68737d" />
+          <Mark x={42} y={85} size={10} turn={90}>ON</Mark>
+          <Mark x={42} y={124} size={10} turn={90}>OFF</Mark>
+          <path d="M43 97V110M40 106L43 110M49 110V97M52 101L49 97" stroke="#e8edf1" strokeWidth="1.4" fill="none" />
+          {/* Gas discharge tube between the two resettable fuses */}
+          <rect x="140" y="94" width="46" height="30" rx="3" fill={silver} />
+          <rect x="148" y="92" width="30" height="33" fill="#aeb4b7" stroke="#69737b" />
+          {[122, 196].map((x) => (
+            <g key={x}>
+              <rect x={x} y="94" width="11" height="31" fill={silver} />
+              <rect x={x} y="101" width="11" height="17" fill="#1a1f24" />
+              <Mark x={x + 2} y={104} size={8} turn={90}>JN</Mark>
+            </g>
+          ))}
+          {[95, 143, 191].map((x) => (
+            <g key={x}>
+              <rect x={x} y="132" width="42" height="16" rx="3" fill={silver} />
+              <rect x={x + 5} y="129" width="32" height="20" fill="#262b30" stroke="#4b555e" />
+            </g>
+          ))}
+          <Parts at={[[104, 110], [214, 110], [24, 160], [48, 160], [24, 202], [48, 202], [236, 190], [254, 190]]} />
+          {[30, 54].map((x) => (
+            <g key={x}>
+              <path d={`M${x} 176V182M${x - 6} 192V199M${x + 6} 192V199`} stroke={silver} strokeWidth="4" />
+              <rect x={x - 10} y="181" width="20" height="11" fill="#262b30" stroke="#4b555e" />
+            </g>
+          ))}
+          {/* Isolated DC/DC converter */}
+          <path d="M260 82H318V168H260Z" stroke="#e8edf1" fill="none" />
+          <rect x="264" y="85" width="54" height="79" fill="#0c0f12" stroke="#4b555e" strokeWidth="1.5" />
+          <path d="M267 88H315" stroke="#3a434b" strokeWidth="3" />
+          <rect x="131" y="154" width="62" height="17" fill="#e9eef0" />
+          <Mark x={162} y={167} size={14} fill={ink}>Gravity</Mark>
+          {[74, 90].map((x, i) => (
+            <g key={x}>
+              <rect x={x - 5} y="192" width="10" height="20" fill={silver} />
+              <rect x={x - 5} y="197" width="10" height="10" fill="#efe9c6" />
+              <Mark x={x - 4} y={218} size={9} turn={90}>{["TX", "RX"][i]}</Mark>
+            </g>
+          ))}
+          <rect x="97" y="198" width="13" height="46" fill="#e9eef0" />
+          <Mark x={100} y={221} turn={90} size={12} fill={ink}>UART</Mark>
+          <path d="M222 206V236M233 206V236M244 206V236" stroke={silver} strokeWidth="5" />
+          <rect x="217" y="212" width="32" height="18" fill="#262b30" />
+          <rect x="254" y="206" width="20" height="24" rx="4" fill="#59636c" stroke={silver} />
           {some("T", "R", "-", "+").map((p) => (
-            <Mark key={p.id} x={p.x} y={200} size={13}>{p.id}</Mark>
+            <g key={p.id}>
+              <Mark x={p.x} y={189} size={13}>{p.id === "-" ? "−" : p.id}</Mark>
+              <path d={`M${p.x} 194V206`} stroke={silver} strokeWidth="6" />
+            </g>
           ))}
+          {/* Side-entry shell. Wires meet the contacts at the board edge. */}
+          <path d="M114 202H122V205H202V202H210V254H202V250H122V254H114Z" fill="#c9b998" stroke="#857658" strokeWidth="1.5" />
+          <path d="M128 216V234M196 216V234" stroke="#8d7f62" strokeWidth="6" />
+          <path d="M124 250V236Q124 233 127 233H197Q200 233 200 236V250Z" fill="#4c4433" />
         </Board>
+      );
+    case "gravityCable":
+      return (
+        <>
+          {Object.entries(gravityConductors).map(([name, color]) => (
+            <g key={name}>
+              <path d={`M${pin(name).x} 34V${pin(name).y + 6}`} stroke="#8592a0" strokeWidth="8" />
+              <path d={`M${pin(name).x} 34V${pin(name).y + 6}`} stroke={color} strokeWidth="6" />
+            </g>
+          ))}
+          {/* Seated, the socket shell covers the front of the housing. */}
+          {plugged ? (
+            <path d="M8 20H96V28L101 38H94V34H10V38H3L8 28Z" fill="#f1f3f2" stroke="#8d979d" strokeWidth="1.5" />
+          ) : (
+            <>
+              <path d="M8 4H96V28L101 38H94V34H10V38H3L8 28Z" fill="#f1f3f2" stroke="#8d979d" strokeWidth="1.5" />
+              {some("1", "2", "3", "4").map((p) => (
+                <rect key={p.id} x={p.x - 5} y="5" width="10" height="14" rx="1.5" fill="#23282d" stroke={gold} strokeWidth="1.5" />
+              ))}
+            </>
+          )}
+          <path d="M28 24H76" stroke="#c3cacd" strokeWidth="5" />
+        </>
       );
     case "sen0601":
       return (
