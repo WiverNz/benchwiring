@@ -1,6 +1,6 @@
 import { local, ui, technical, num } from "./i18n.ts";
 import { useId, useState } from "react";
-import { colors, type Settings } from "./controls.ts";
+import { colors, meterRanges, type Settings } from "./controls.ts";
 import {
   samples,
   periodOf,
@@ -189,7 +189,12 @@ export function criterion(p: Reading) {
       ? ui("OK: no tone · steady tone = STOP")
       : "";
 }
-export function MeterScreen({ p }: { p: Reading }) {
+// LCD range annunciator: AUTO as at power-up, or the manual range in force.
+export function rangeLabel(dial: string, value?: string) {
+  if (!meterRanges[dial]) return "";
+  return !value || value === "auto" ? "AUTO" : ui("MANUAL {0}", value);
+}
+export function MeterScreen({ p, range }: { p: Reading; range?: string }) {
   const text = expectedText(p),
     rule = criterion(p);
   return (
@@ -200,7 +205,12 @@ export function MeterScreen({ p }: { p: Reading }) {
       fill="#1f251f"
     >
       <rect width="270" height="169" rx="6" fill="#c2c6bb" />
-      <text x="135" y="24" fontWeight="bold" fontSize="15">
+      {range && (
+        <text x="9" y="22" fontWeight="bold" fontSize="14" textAnchor="start">
+          {range}
+        </text>
+      )}
+      <text x="262" y="22" fontWeight="bold" fontSize="13" textAnchor="end">
         {ui("EXPECTED · NOT LIVE")}
       </text>
       <text
@@ -276,7 +286,11 @@ export function ExpectedResult({
       aria-label={ui("Expected instrument display")}
       viewBox={scope ? "0 0 664 369" : "0 0 270 169"}
     >
-      {scope ? <ScopeScreen p={p} s={s} /> : <MeterScreen p={p} />}
+      {scope ? (
+        <ScopeScreen p={p} s={s} />
+      ) : (
+        <MeterScreen p={p} range={rangeLabel(p.dial, s.range)} />
+      )}
     </svg>
   );
   return (

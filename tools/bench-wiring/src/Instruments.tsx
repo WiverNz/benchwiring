@@ -1,5 +1,11 @@
 import { local, ui, technical, num } from "./i18n.ts";
-import { ScopeScreen, MeterScreen, expectedText, criterion } from "./Expected";
+import {
+  ScopeScreen,
+  MeterScreen,
+  expectedText,
+  criterion,
+  rangeLabel,
+} from "./Expected";
 import {
   activeOutput,
   outputDevice,
@@ -451,6 +457,7 @@ function Meter({
   const value = s.display || label;
   // Before the result stage the LCD keeps the mode and adds what to expect.
   const expect = !s.display ? pending : undefined;
+  const ranging = rangeLabel(selected, s.range);
   return (
     <>
       <path
@@ -494,17 +501,25 @@ function Meter({
       />
       {output ? (
         <g transform="translate(117 78)">
-          <MeterScreen p={output} />
+          <MeterScreen p={output} range={ranging} />
         </g>
       ) : (
         <>
-          {txt(
-            252,
-            103,
-            s.display ? ui("EXPECTED · NOT LIVE") : ui("PREVIEW · SELECTOR"),
-            14,
-            lcdInk,
+          {ranging && (
+            <text x="126" y="100" fontSize="14" fontWeight="800" fill={lcdInk}>
+              {ranging}
+            </text>
           )}
+          <text
+            x="379"
+            y="100"
+            fontSize="13"
+            fontWeight="600"
+            textAnchor="end"
+            fill={lcdInk}
+          >
+            {s.display ? ui("EXPECTED · NOT LIVE") : ui("PREVIEW · SELECTOR")}
+          </text>
           {txt(
             252,
             expect ? 150 : 178,

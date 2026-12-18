@@ -1227,3 +1227,26 @@ test("Meter leads are handheld: drawn below the meter and touching exposed metal
     reviewLayout(validate(covered)).warnings.some((w) => w.code === "blocked-hole" && w.id === "under"),
   );
 });
+import { meterRanges } from "./src/controls.ts";
+import { meterRange, overRange } from "./src/outputs.ts";
+test("Meter RANGE follows the PeakTech manual and rejects readings that would show OL", () => {
+  const at = (value) => {
+    const x = structuredClone(d);
+    x.steps[0].actions = [
+      { device: "DMM", control: "range", value, instruction: "Range" },
+    ];
+    return x;
+  };
+  // Fixture step 0 expects about 9.6 kΩ on the Ω position.
+  assert.equal(d.steps[0].preview.unit, "kΩ");
+  assert.equal(meterRange(d, d.steps[0]), undefined);
+  validate(at("auto"));
+  validate(at("60 kΩ"));
+  assert.throws(() => validate(at("6 kΩ")), /exceeds the manual range 6 kΩ/);
+  assert.throws(() => validate(at("6 V")), /does not exist at this selector/);
+  assert.ok(meterRanges.ohms.includes("60 MΩ") && meterRanges.dc[0] === "600 mV");
+  assert.equal(overRange(5.999, "kΩ", "6 kΩ"), false);
+  assert.equal(overRange(6, "kΩ", "6 kΩ"), true);
+  assert.equal(overRange(-41, "mV", "600 mV"), false);
+  assert.equal(overRange(10, "A", "10 A"), false);
+});

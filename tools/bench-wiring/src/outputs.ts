@@ -1,6 +1,6 @@
 import { type LocalText, isText, resolveText } from "./language.ts";
 import type { Diagram, Step } from "./model.ts";
-import { modeForDial } from "./controls.ts";
+import { modeForDial, meterRanges } from "./controls.ts";
 
 export const waves = [
   "low",
@@ -101,6 +101,30 @@ const positive = (v?: number) => finite(v) && v! > 0;
 const range = (v?: Pair) => v === undefined || (pair(v) && v[0] <= v[1]);
 const integer = (n: number, min: number, max: number) =>
   Number.isInteger(n) && n >= min && n <= max;
+// The meter range in force for a step: its last RANGE action, else a step
+// override, else the device baseline. Absent means AUTO, as at power-up.
+export function meterRange(d: Diagram, s: Step) {
+  const action = [...(s.actions || [])]
+    .reverse()
+    .find((a) => a.device === s.meter && a.control === "range" && a.value);
+  return (
+    action?.value ??
+    s.layout?.devices?.find((x) => x.id === s.meter)?.settings?.range ??
+    d.devices.find((x) => x.id === s.meter)?.settings?.range
+  );
+}
+const prefix: Record<string, number> = { n: 1e-9, "µ": 1e-6, m: 1e-3, k: 1e3, M: 1e6 };
+function base(unit: string) {
+  return unit.length > 1 && prefix[unit[0]] ? prefix[unit[0]] : 1;
+}
+// Full scale is the nominal range: 5999 counts show OL at 6000. The 10 A
+// range is specified up to 10 A.
+export function overRange(value: number, unit: string, range: string) {
+  const [n, u] = range.split(" ");
+  const limit = Number(n) * base(u),
+    v = Math.abs(value) * base(unit);
+  return range === "10 A" ? v > limit : v >= limit;
+}
 export function checkOutput(d: Diagram, s: Step) {
   const p = s.preview;
   if (p === undefined) return;
@@ -170,6 +194,17 @@ export function checkOutput(d: Diagram, s: Step) {
         (!jacks.length || (jacks.includes("COM") && jacks.includes(red))),
       "active meter sockets",
     );
+    const chosen = meterRange(d, s);
+    if (chosen && chosen !== "auto") {
+      ensure(
+        (meterRanges[p.dial] || []).includes(chosen),
+        "manual range " + chosen + " does not exist at this selector position",
+      );
+      ensure(
+        p.value === undefined || !overRange(p.value, p.unit!, chosen),
+        "reading exceeds the manual range " + chosen + " (the meter shows OL)",
+      );
+    }
     return;
   }
   ensure(

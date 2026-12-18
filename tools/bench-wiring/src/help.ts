@@ -320,10 +320,10 @@ const meter: Record<string, Entry> = {
   ),
   range: entry(
     61,
-    "Leaves automatic ranging. Further presses cycle through the available measurement ranges.",
-    "Переводит прибор с автоматического выбора диапазона на ручной. Повторные нажатия меняют диапазон.",
-    "Wechselt von automatischer zu manueller Bereichswahl. Weiteres Drücken wechselt den Messbereich.",
-    "Pasa de selección automática a manual. Las siguientes pulsaciones cambian el rango.",
+    "At power-up the meter autoranges and the LCD shows AUTO. One press switches to manual ranging and keeps the current range; further presses step through the ranges, e.g. 600 Ω, 6 kΩ, 60 kΩ. Hold about 2 s to return to AUTO. A reading above a manual range shows OL.",
+    "При включении прибор сам выбирает диапазон, на дисплее AUTO. Одно нажатие включает ручной режим и оставляет текущий диапазон; следующие нажатия переключают диапазоны, например 600 Ω, 6 kΩ, 60 kΩ. Удержание около 2 с возвращает AUTO. Значение выше ручного диапазона показывается как OL.",
+    "Beim Einschalten wählt das Gerät den Bereich automatisch, die Anzeige zeigt AUTO. Ein Druck wechselt zu manueller Bereichswahl und behält den aktuellen Bereich; weitere Drücke schalten durch die Bereiche, z. B. 600 Ω, 6 kΩ, 60 kΩ. Etwa 2 s halten für AUTO. Werte über einem manuellen Bereich zeigen OL.",
+    "Al encender, el medidor elige el rango automáticamente y muestra AUTO. Una pulsación pasa a rango manual y conserva el actual; las siguientes recorren los rangos, p. ej. 600 Ω, 6 kΩ, 60 kΩ. Mantén unos 2 s para volver a AUTO. Un valor por encima del rango manual muestra OL.",
   ),
   select: entry(
     61,

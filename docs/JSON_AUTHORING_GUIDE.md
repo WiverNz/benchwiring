@@ -346,7 +346,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 9cddfac53c321d15321f99ce6c7092f43db8e2d84d4c9c05fb0c03c101904ea5 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 5dcdb4b3a0c0e0dc11e5f56e79245ceae745f477a45dac09c5d175584081bf1e -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -570,7 +570,7 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `meter` | `duty` | Hz / Duty | Free text |
 | `meter` | `rel` | Rel / USB | Free text |
 | `meter` | `max` | Max / Min | Free text |
-| `meter` | `range` | Range | Free text |
+| `meter` | `range` | Range | `auto`, `600 mV`, `6 V`, `60 V`, `600 V`, `600 Ω`, `6 kΩ`, `60 kΩ`, `600 kΩ`, `6 MΩ`, `60 MΩ`, `40 nF`, `400 nF`, `4 µF`, `40 µF`, `400 µF`, `1000 µF`, `600 µA`, `6000 µA`, `60 mA`, `600 mA`, `6 A`, `10 A` |
 | `meter` | `select` | Select | Free text |
 | `meter` | `dial` | Function selector | `off`, `ac`, `dc`, `temp`, `ohms`, `cap`, `continuity`, `hz`, `uA`, `mA`, `10A`, `bottomOff` |
 | `meter` | `10A` | 10A current input | `plugged`, `empty` |
@@ -801,7 +801,7 @@ Each item of a step's optional `actions` array is an object.
 
 **DHO814.** Use `channel1` through `channel4` to show enabled channels, `ratio1` through `ratio4` for displayed probe settings and `scale1` through `scale4` for channel scale text. The physical knob is shared. Select the correct channel first. To change ratio, tap the corresponding channel label at the bottom, then Probe → Attenuation. On the separate probe, target `ratio` for the switch. Its shape is generic. Verify the actual probe. For edge triggering use `trigger` with an enabled source, instruct Trigger → Type → Edge → Source, then set `slope` and `level`. Pressing LEVEL selects the waveform midpoint. Use `single` to highlight SINGLE and preview the armed state, then `runStop` to illustrate the expected acquisition status. Set `measure` to short target text such as `Vavg 3.3 V` to annotate the display. AUTO can replace scale, timebase and trigger choices. `screen: "square"` shows an illustrative CH1 reference waveform with no calibrated timing or amplitude. Use a step preview for scaled traces.
 
-**P4390.** Use `dial` with a listed value for a baseline pointer. A `dial.ohms` or `dial.continuity` action automatically points to that detent. Set matching `meter` and `mode` in the same step. The corresponding modes are resistance for ohms, continuity for continuity, voltage for dc/ac, frequency for hz, and current for uA/mA/10A. Other markings are visual targets without dedicated electrical modes. Do not use off as a substitute for a live test. A step mode overrides the baseline. Voltage defaults to DC. For current explicitly select the verified input and range. A shared continuity/diode position needs a second action on `select` until the sound symbol appears. Use `display` for short expected text only. `plugged` and `empty` are visual socket targets. Actual lead wires determine connectivity and show plugs when present. Put all numerical criteria and units in `expected` as well.
+**P4390.** Use `dial` with a listed value for a baseline pointer. A `dial.ohms` or `dial.continuity` action automatically points to that detent. Set matching `meter` and `mode` in the same step. The corresponding modes are resistance for ohms, continuity for continuity, voltage for dc/ac, frequency for hz, and current for uA/mA/10A. Other markings are visual targets without dedicated electrical modes. Do not use off as a substitute for a live test. A step mode overrides the baseline. Voltage defaults to DC. For current explicitly select the verified input and range. A shared continuity/diode position needs a second action on `select` until the sound symbol appears. **Range.** The 4390 autoranges at power-up and the LCD shows `AUTO` (09/2021 manual). Target `range` with `auto` or a manual range of the selector position: `dc` 600 mV/6 V/60 V/600 V, `ac` 6/60/600 V, `ohms` 600 Ω/6 kΩ/60 kΩ/600 kΩ/6 MΩ/60 MΩ, `cap` 40 nF…1000 µF, `uA` 600/6000 µA, `mA` 60/600 mA, `10A` 6/10 A. One RANGE press keeps the current range as manual, further presses step through the ranges and holding about 2 s returns to AUTO. Hz/Duty autoranges; continuity and diode have a fixed range. The step's last `range` action, else a step override, else the device setting, applies; absent means AUTO. The LCD shows `AUTO` or `MANUAL` with the range. A preview value at or above a manual range's full scale (5999 counts) is rejected because the meter would show `OL`, and so is a range that does not exist at the selector position. With AUTO, a near-zero DC voltage reads in mV and about 9.6 kΩ reads on the 60 kΩ range as `9.60 kΩ`. Use `display` for short expected text only. `plugged` and `empty` are visual socket targets. Actual lead wires determine connectivity and show plugs when present. Put all numerical criteria and units in `expected` as well.
 
 Free text settings without a dedicated readout appear in the control tooltip. Use the instruction to explain them. An orange outline locates the current action. Controls can be selected in Edit mode to change device targets. Author the action sequence in JSON.
 

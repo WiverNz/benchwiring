@@ -136,6 +136,23 @@ const meter: Panel = {
 };
 for (const id of ["10A", "mA", "COM", "VΩ"])
   meter.controls[id].options = ["plugged", "empty"];
+// PeakTech 4390 manual 09/2021, technical data. Autoranging is active at
+// power-up (AUTO on the LCD). RANGE selects manual ranging and steps through
+// the ranges of the selector position; holding it about 2 s returns to AUTO.
+// Hz/Duty is autoranging only; continuity and diode have a fixed range.
+export const meterRanges: Record<string, string[]> = {
+  dc: ["600 mV", "6 V", "60 V", "600 V"],
+  ac: ["6 V", "60 V", "600 V"],
+  ohms: ["600 Ω", "6 kΩ", "60 kΩ", "600 kΩ", "6 MΩ", "60 MΩ"],
+  cap: ["40 nF", "400 nF", "4 µF", "40 µF", "400 µF", "1000 µF"],
+  uA: ["600 µA", "6000 µA"],
+  mA: ["60 mA", "600 mA"],
+  "10A": ["6 A", "10 A"],
+};
+meter.controls.range.options = [
+  "auto",
+  ...new Set(Object.values(meterRanges).flat()),
+];
 for (const [id, label, angle] of dial) {
   const r = (angle * Math.PI) / 180;
   meter.controls["dial." + id] = c(
