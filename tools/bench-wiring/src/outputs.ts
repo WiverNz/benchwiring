@@ -88,7 +88,7 @@ export function readingText(p: Reading) {
     return {
       OL: "OL",
       overload: "OVERLOAD",
-      blank: "—",
+      blank: "-",
       continuity: "• )))",
       noTone: "NO TONE",
     }[p.state];

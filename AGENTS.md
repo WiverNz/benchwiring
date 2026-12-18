@@ -1,5 +1,9 @@
 # Bench Wiring
 
+## Writing style
+
+- Use the short ASCII hyphen (-) instead of an em dash (U+2014) in code, comments, UI strings, documentation, examples and generated references in every language. Preserve mathematical symbols, identifiers and imported user data.
+
 ## Development
 
 - Before changing a subsystem, read its [architecture](docs/ARCHITECTURE.md), [invariants](docs/INVARIANTS.md) and [change recipe](docs/DEVELOPMENT_GUIDE.md). Inspect the actual code and tests. Identify affected contracts and regression risks. Consult [decisions](docs/DECISIONS.md) when changing a boundary.

@@ -185,7 +185,7 @@ function Rigol({
             16,
             "#fbdc87",
           )}
-          {txt(632, 111, ui(s.runStop || "—").toUpperCase(), 17, "#9fefcb")}
+          {txt(632, 111, ui(s.runStop || "-").toUpperCase(), 17, "#9fefcb")}
           {Array.from({ length: 11 }, (_, i) => (
             <path
               key={i}
@@ -215,7 +215,7 @@ function Rigol({
               {txt(
                 639,
                 196 + i * 35,
-                "CH" + (i + 1) + "  " + (s["ratio" + (i + 1)] || "—"),
+                "CH" + (i + 1) + "  " + (s["ratio" + (i + 1)] || "-"),
                 17,
                 color,
               )}
@@ -231,14 +231,14 @@ function Rigol({
               {txt(
                 149 + i * 74,
                 416,
-                i + 1 + "   " + ui(s["channel" + (i + 1)] || "—"),
+                i + 1 + "   " + ui(s["channel" + (i + 1)] || "-"),
                 12,
                 color,
               )}
               {txt(
                 149 + i * 74,
                 434,
-                number(s["scale" + (i + 1)] || "—", 10),
+                number(s["scale" + (i + 1)] || "-", 10),
                 12,
                 color,
               )}

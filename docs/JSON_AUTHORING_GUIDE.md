@@ -346,16 +346,16 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 5dcdb4b3a0c0e0dc11e5f56e79245ceae745f477a45dac09c5d175584081bf1e -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 7c0c855c02d754cbf47efc055a42040ac1a8c323b40bd23d0dbd47c26d6cbf32 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
 ### Support levels and limits
 
-- `physical` — Documented contact geometry or front-panel layout. Dimensions are illustrative.
-- `functional` — Documented terminal functions with schematic positions.
-- `partial` — Only the listed functions are represented. Verify variant, plug or markings.
-- `unsupported` — No native device type. Do not invent endpoints.
+- `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
+- `functional` - Documented terminal functions with schematic positions.
+- `partial` - Only the listed functions are represented. Verify variant, plug or markings.
+- `unsupported` - No native device type. Do not invent endpoints.
 
 | Type | Manufacturer and model | Category | Level | Breadboard support | Supply | Limits |
 |---|---|---|---|---|---|---|
@@ -464,22 +464,22 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `esp` | `J3.14` | IO19 | 231, 354 | GPIO19 · 3.3 V USB D+ | logic |
 | `esp` | `J3.15` | GND | 231, 378 | Logic GND | logic |
 | `esp` | `USB` | USB | 123, 394 | Micro-B · 5 V USB input | logic |
-| `meter` | `10A` | 10A | 54.864, 294.31111111111113 | 10 A input | — |
-| `meter` | `mA` | mA | 90.72, 294.31111111111113 | µA / mA input | — |
-| `meter` | `COM` | COM | 126.576, 294.31111111111113 | Black lead | — |
-| `meter` | `VΩ` | VΩ | 162.432, 294.31111111111113 | Red · voltage / Ω / continuity | — |
-| `scope` | `CH1` | CH1 | 164, 169.04117647058823 | BNC input · shell to protective earth | — |
-| `scope` | `CH2` | CH2 | 206.31316725978647, 169.04117647058823 | BNC input · shell to protective earth | — |
-| `scope` | `CH3` | CH3 | 248.62633451957296, 169.04117647058823 | BNC input · shell to protective earth | — |
-| `scope` | `CH4` | CH4 | 290.93950177935943, 169.04117647058823 | BNC input · shell to protective earth | — |
-| `scope` | `COMP` | COMP | 316.3274021352313, 162.98235294117646 | Compensation signal output | — |
+| `meter` | `10A` | 10A | 54.864, 294.31111111111113 | 10 A input | - |
+| `meter` | `mA` | mA | 90.72, 294.31111111111113 | µA / mA input | - |
+| `meter` | `COM` | COM | 126.576, 294.31111111111113 | Black lead | - |
+| `meter` | `VΩ` | VΩ | 162.432, 294.31111111111113 | Red · voltage / Ω / continuity | - |
+| `scope` | `CH1` | CH1 | 164, 169.04117647058823 | BNC input · shell to protective earth | - |
+| `scope` | `CH2` | CH2 | 206.31316725978647, 169.04117647058823 | BNC input · shell to protective earth | - |
+| `scope` | `CH3` | CH3 | 248.62633451957296, 169.04117647058823 | BNC input · shell to protective earth | - |
+| `scope` | `CH4` | CH4 | 290.93950177935943, 169.04117647058823 | BNC input · shell to protective earth | - |
+| `scope` | `COMP` | COMP | 316.3274021352313, 162.98235294117646 | Compensation signal output | - |
 | `scope` | `GND` | GND | 316.3274021352313, 175.1 | Compensation ground | earth |
-| `probe` | `BNC` | BNC | 4, 24 | To scope channel | — |
-| `probe` | `tip` | tip | 188, 24 | Signal tip | — |
+| `probe` | `BNC` | BNC | 4, 24 | To scope channel | - |
+| `probe` | `tip` | tip | 188, 24 | Signal tip | - |
 | `probe` | `clip` | clip | 152, 58 | Ground clip · check scope reference | probe |
-| `resistor` | `1` | 1 | 21, 4 | Terminal 1 | — |
-| `resistor` | `2` | 2 | 21, 116 | Terminal 2 | — |
-| `usb` | `USB` | USB | 144, 22 | USB power + return (source) | — |
+| `resistor` | `1` | 1 | 21, 4 | Terminal 1 | - |
+| `resistor` | `2` | 2 | 21, 116 | Terminal 2 | - |
+| `usb` | `USB` | USB | 144, 22 | USB power + return (source) | - |
 | `dfr0845` | `T` | T | 12, 56 | UART TX | logic |
 | `dfr0845` | `R` | R | 12, 82 | UART RX | logic |
 | `dfr0845` | `-` | - | 12, 108 | Logic GND | logic |
@@ -492,74 +492,74 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dfr0845` | `IN-` | IN- | 12, 290 | Input return | external |
 | `sen0601` | `VCC` | VCC | 12, 56 | Brown · 5–30 V | sensor |
 | `sen0601` | `GND` | GND | 12, 82 | Black · return | sensor |
-| `sen0601` | `A` | A | 12, 108 | Yellow · 485 A | — |
-| `sen0601` | `B` | B | 12, 134 | Blue · 485 B | — |
-| `fit0737` | `A` | A | 12, 56 | 485 A | — |
-| `fit0737` | `B` | B | 12, 82 | 485 B | — |
-| `fit0737` | `USB` | USB | 12, 108 | Host | — |
-| `dfr0523` | `D` | D | 12, 56 | PPM | — |
+| `sen0601` | `A` | A | 12, 108 | Yellow · 485 A | - |
+| `sen0601` | `B` | B | 12, 134 | Blue · 485 B | - |
+| `fit0737` | `A` | A | 12, 56 | 485 A | - |
+| `fit0737` | `B` | B | 12, 82 | 485 B | - |
+| `fit0737` | `USB` | USB | 12, 108 | Host | - |
+| `dfr0523` | `D` | D | 12, 56 | PPM | - |
 | `dfr0523` | `+` | + | 12, 82 | 5–6 V | pump |
 | `dfr0523` | `-` | - | 12, 108 | Pump return | pump |
-| `dfr0523` | `M+` | M+ | 12, 134 | Motor + | — |
-| `dfr0523` | `M-` | M- | 12, 160 | Motor − | — |
-| `dfr0457` | `VIN` | VIN | 12, 56 | 5–36 V | — |
+| `dfr0523` | `M+` | M+ | 12, 134 | Motor + | - |
+| `dfr0523` | `M-` | M- | 12, 160 | Motor − | - |
+| `dfr0457` | `VIN` | VIN | 12, 56 | 5–36 V | - |
 | `dfr0457` | `GND` | GND | 12, 82 | Return | load |
-| `dfr0457` | `VOUT` | VOUT | 12, 108 | Switched load | — |
-| `dfr0457` | `control` | control | 12, 134 | 3.3–10 V | — |
-| `ina260` | `VCC` | VCC | 12, 56 | 2.7–5.5 V | — |
+| `dfr0457` | `VOUT` | VOUT | 12, 108 | Switched load | - |
+| `dfr0457` | `control` | control | 12, 134 | 3.3–10 V | - |
+| `ina260` | `VCC` | VCC | 12, 56 | 2.7–5.5 V | - |
 | `ina260` | `GND` | GND | 12, 82 | Return | logic |
-| `ina260` | `SDA` | SDA | 12, 108 | I²C data | — |
-| `ina260` | `SCL` | SCL | 12, 134 | I²C clock | — |
-| `ina260` | `VIN+` | VIN+ | 12, 160 | Source | — |
-| `ina260` | `VIN-` | VIN- | 12, 186 | Load | — |
-| `ina260` | `Alert` | Alert | 12, 212 | Interrupt output | — |
-| `ina260` | `VBus` | VBus | 12, 238 | Bus sense · check VB | — |
-| `sh1106` | `VCC` | VCC | 88, 10 | Verify rating | — |
-| `sh1106` | `GND` | GND | 104, 10 | Return | — |
-| `sh1106` | `SCL` | SCK | 120, 10 | I²C clock | — |
-| `sh1106` | `SDA` | SDA | 136, 10 | I²C data | — |
-| `loose` | `test` | test | 9, 5 | Open contact | — |
+| `ina260` | `SDA` | SDA | 12, 108 | I²C data | - |
+| `ina260` | `SCL` | SCL | 12, 134 | I²C clock | - |
+| `ina260` | `VIN+` | VIN+ | 12, 160 | Source | - |
+| `ina260` | `VIN-` | VIN- | 12, 186 | Load | - |
+| `ina260` | `Alert` | Alert | 12, 212 | Interrupt output | - |
+| `ina260` | `VBus` | VBus | 12, 238 | Bus sense · check VB | - |
+| `sh1106` | `VCC` | VCC | 88, 10 | Verify rating | - |
+| `sh1106` | `GND` | GND | 104, 10 | Return | - |
+| `sh1106` | `SCL` | SCK | 120, 10 | I²C clock | - |
+| `sh1106` | `SDA` | SDA | 136, 10 | I²C data | - |
+| `loose` | `test` | test | 9, 5 | Open contact | - |
 | `dc12` | `+` | + | 12, 56 | 12 V nominal (source) | supply |
 | `dc12` | `-` | - | 12, 82 | Return | supply |
 | `dc595` | `+` | + | 12, 56 | 5.95 V nominal (source) | supply |
 | `dc595` | `-` | - | 12, 82 | Return | supply |
 | `dc5` | `+` | + | 12, 56 | 5 V nominal (source) | supply |
 | `dc5` | `-` | - | 12, 82 | Return | supply |
-| `float` | `1` | 1 | 12, 56 | Contact | — |
-| `float` | `2` | 2 | 12, 82 | Contact | — |
-| `jumper` | `1` | 1 | 12, 56 | End A | — |
-| `jumper` | `2` | 2 | 12, 82 | End B | — |
+| `float` | `1` | 1 | 12, 56 | Contact | - |
+| `float` | `2` | 2 | 12, 82 | Contact | - |
+| `jumper` | `1` | 1 | 12, 56 | End A | - |
+| `jumper` | `2` | 2 | 12, 82 | End B | - |
 | `sen0454` | `V+` | V+ | 12, 56 | Red · 7–18 V | leak |
 | `sen0454` | `GND` | GND | 12, 82 | Black · return | leak |
 | `sen0454` | `COM` | COM | 12, 108 | Blue | relay |
 | `sen0454` | `NO` | NO | 12, 134 | Green | relay |
 | `sen0454` | `NC` | NC | 12, 160 | Yellow | relay |
-| `tps63070` | `IN` | VIN | 12, 56 | 3–16 V | — |
-| `tps63070` | `OUT` | VOUT | 12, 82 | Verify setting | — |
+| `tps63070` | `IN` | VIN | 12, 56 | 3–16 V | - |
+| `tps63070` | `OUT` | VOUT | 12, 82 | Verify setting | - |
 | `tps63070` | `GND` | GND | 12, 108 | Return | converter |
-| `tps63070` | `EN` | EN | 12, 134 | Enable · VIN pull-up | — |
-| `tps63070` | `PG` | PG | 12, 160 | Power good · open drain | — |
-| `bq25185` | `DCIN` | DCIN | 12, 56 | 5–18 V | — |
-| `bq25185` | `BATT` | BATT | 12, 82 | Cell port | — |
-| `bq25185` | `LOAD` | LOAD | 12, 108 | Variable output | — |
+| `tps63070` | `EN` | EN | 12, 134 | Enable · VIN pull-up | - |
+| `tps63070` | `PG` | PG | 12, 160 | Power good · open drain | - |
+| `bq25185` | `DCIN` | DCIN | 12, 56 | 5–18 V | - |
+| `bq25185` | `BATT` | BATT | 12, 82 | Cell port | - |
+| `bq25185` | `LOAD` | LOAD | 12, 108 | Variable output | - |
 | `bq25185` | `GND` | GND | 12, 134 | Return | charger |
-| `bq25185` | `USB` | USB | 12, 160 | USB-C · 5 V | — |
-| `solar` | `+` | + | 12, 56 | Unregulated | — |
+| `bq25185` | `USB` | USB | 12, 160 | USB-C · 5 V | - |
+| `solar` | `+` | + | 12, 56 | Unregulated | - |
 | `solar` | `-` | - | 12, 82 | Return | solar |
-| `pico` | `A` | A | 12, 56 | Analog input | — |
-| `pico` | `B` | B | 12, 82 | Analog input | — |
-| `pico` | `AWG` | AWG | 12, 108 | Generator | — |
-| `pico` | `USB` | USB | 12, 134 | Host | — |
+| `pico` | `A` | A | 12, 56 | Analog input | - |
+| `pico` | `B` | B | 12, 82 | Analog input | - |
+| `pico` | `AWG` | AWG | 12, 108 | Generator | - |
+| `pico` | `USB` | USB | 12, 134 | Host | - |
 | `pico` | `GND` | GND | 12, 160 | BNC shells | pc |
-| `xvf3800` | `USB` | USB | 12, 56 | USB-C · data + power | — |
-| `xvf3800` | `AUX` | AUX | 12, 82 | 3.5 mm audio out | — |
-| `xvf3800` | `SPK` | SPK | 12, 108 | JST speaker output | — |
-| `usb3` | `A` | A | 12, 56 | USB-A plug | — |
-| `usb3` | `MicroB3` | MicroB3 | 12, 82 | Wide Micro-B | — |
-| `usbExtension` | `A` | A | 12, 56 | USB-A plug | — |
-| `usbExtension` | `socket` | socket | 12, 82 | USB-A socket | — |
-| `post` | `leg` | leg | 8, 28 | Inserted male end | — |
-| `post` | `test` | test | 8, 4 | Exposed jumper end | — |
+| `xvf3800` | `USB` | USB | 12, 56 | USB-C · data + power | - |
+| `xvf3800` | `AUX` | AUX | 12, 82 | 3.5 mm audio out | - |
+| `xvf3800` | `SPK` | SPK | 12, 108 | JST speaker output | - |
+| `usb3` | `A` | A | 12, 56 | USB-A plug | - |
+| `usb3` | `MicroB3` | MicroB3 | 12, 82 | Wide Micro-B | - |
+| `usbExtension` | `A` | A | 12, 56 | USB-A plug | - |
+| `usbExtension` | `socket` | socket | 12, 82 | USB-A socket | - |
+| `post` | `leg` | leg | 8, 28 | Inserted male end | - |
+| `post` | `test` | test | 8, 4 | Exposed jumper end | - |
 
 ### Instrument control IDs
 
@@ -643,26 +643,26 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 
 ### Built-in module cautions
 
-- `dfr0845` — Functional labels only. Verify connector order and polarity.
-- `sen0601` — Functional labels only. Verify connector order and polarity.
-- `fit0737` — Functional labels only. Verify connector order and polarity.
-- `dfr0523` — Verify driver labels. Keep pump disconnected until startup safety is proven. Never use breadboard power.
-- `dfr0457` — Functional labels only. Verify connector order and polarity.
-- `ina260` — Functional labels only. Verify connector order and polarity.
-- `sh1106` — Unverified PCB. Read labels and check supply and pull-ups.
-- `dc12` — Unverified plug. Measure voltage and polarity before use.
-- `dc595` — Unverified plug. Measure voltage and polarity before use.
-- `dc5` — Unverified plug. Measure voltage and polarity before use.
-- `float` — Verify contact state and orientation.
-- `jumper` — Verify continuity. Signal only.
-- `sen0454` — Verify relay isolation before wiring.
-- `tps63070` — Verify terminals and measure output before connecting a load.
-- `bq25185` — Functional ports only. Verify cell compatibility and connector polarity.
-- `solar` — Verify plug and open-circuit voltage. No direct GPIO connection.
-- `pico` — Verify common PC ground. Logical ports only.
-- `xvf3800` — Check revision, firmware and accessible ports.
-- `usb3` — Wide USB 3.0 Micro-B only.
-- `usbExtension` — Verify cable type and rating.
+- `dfr0845` - Functional labels only. Verify connector order and polarity.
+- `sen0601` - Functional labels only. Verify connector order and polarity.
+- `fit0737` - Functional labels only. Verify connector order and polarity.
+- `dfr0523` - Verify driver labels. Keep pump disconnected until startup safety is proven. Never use breadboard power.
+- `dfr0457` - Functional labels only. Verify connector order and polarity.
+- `ina260` - Functional labels only. Verify connector order and polarity.
+- `sh1106` - Unverified PCB. Read labels and check supply and pull-ups.
+- `dc12` - Unverified plug. Measure voltage and polarity before use.
+- `dc595` - Unverified plug. Measure voltage and polarity before use.
+- `dc5` - Unverified plug. Measure voltage and polarity before use.
+- `float` - Verify contact state and orientation.
+- `jumper` - Verify continuity. Signal only.
+- `sen0454` - Verify relay isolation before wiring.
+- `tps63070` - Verify terminals and measure output before connecting a load.
+- `bq25185` - Functional ports only. Verify cell compatibility and connector polarity.
+- `solar` - Verify plug and open-circuit voltage. No direct GPIO connection.
+- `pico` - Verify common PC ground. Logical ports only.
+- `xvf3800` - Check revision, firmware and accessible ports.
+- `usb3` - Wide USB 3.0 Micro-B only.
+- `usbExtension` - Verify cable type and rating.
 
 <!-- catalog:end -->
 
@@ -715,6 +715,8 @@ For BB830 strips, n is the physical column, including numbers omitted from the p
 
 Use `"reversedMarkings":true,"rotation":180` on the board. The alternate physical print is upside down at zero rotation. After turning, A is above J and the plus rail is above minus. Keep the actual IDs. For board origin (0,360), column n is at x = 32 + 16 × (63 − n). A, B, I and J are at y = 438, 454, 598 and 614. An ESP at (101,316), rotation 90, mounted across columns 58–44 has USB left, J3.10 at i53, J3.7 at i50 and J1.2 at b45. An OLED seated with VCC at b10 continues through b9, b8 and b7.
 
+**ESP markings.** The front silkscreen prints GPIO numbers without the IO prefix. For instance, printed `5` is catalog label `IO5` and endpoint `esp:J3.10`. Use the header ID in JSON. With antenna up and USB down, J1 is left and J3 right, both starting at the antenna. See the [Espressif header tables](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html).
+
 **Mechanical clearance.** The ESP pivot and all 30 electrical header pins stay fixed. For the BB830 placement above:
 
 | Occupancy or clearance | Hole IDs |
@@ -722,12 +724,11 @@ Use `"reversedMarkings":true,"rotation":180` on the board. The alternate physica
 | Inserted header pins | b44–b58 and i44–i58 |
 | PCB interior | c through h at 44–58 |
 | Antenna overhang | d through g at 41–43 |
-| Conservative USB edge margin, even unplugged | e59 |
-| Additional clearance with plug present | f59 and e/f at 60–63 |
+| Additional clearance with plug present | e/f at 59–63 |
 
 With the cable fitted, a59–d59, g59–j59, d60–d63 and g60–g63 remain accessible to the model. Check g59 against the actual plug housing. The grip estimate is specific to the photographed cable. A visible wire with either endpoint at `esp:USB` (substitute the actual instance ID) implies a plug, including observed or unpowered cables. Omitting that wire from an active step removes its additional clearance. A USB device alone does not insert a plug.
 
-For other placements use the inverse pin transform on each hole center. The catalog exposes `placement.clearance` in ESP local coordinates. The PCB spans x = 0…246, y = 25…392. The antenna spans x = 59…187, y = −35…25. Reserve points within 8 local units of (87,402). With a cable include the neck x = 84…162, y = 395…412 and grip x = 75…171, y = 412…512. These are drawing estimates. Do not infer blocked sockets from the bounding box or an arbitrary wire route. Resolve `blocked-hole` diagnostics before suggesting a placement. Covered sockets retain their electrical groups.
+For other placements use the inverse pin transform on each hole center. The catalog exposes `placement.clearance` in ESP local coordinates. The PCB spans x = 0…246, y = 25…392. The antenna spans x = 59…187, y = −35…25. There are no fixed edge keepouts. Without the cable, e59 and f59 are available if otherwise free. With a cable include the neck x = 84…162, y = 395…412 and grip x = 75…171, y = 412…512. These are drawing estimates. Do not infer blocked sockets from the bounding box or an arbitrary wire route. Resolve `blocked-hole` diagnostics before suggesting a placement. Covered sockets retain their electrical groups.
 
 ### General coordinate rule
 
@@ -938,7 +939,7 @@ A board, a mounted 10 kΩ resistor and two physical jumpers. The inspection step
       "title": {"en": "Inspect the unpowered circuit", "ru": "Осмотрите обесточенную схему"},
       "power": "off",
       "leads": [],
-      "instruction": {"en": "Unplug USB and all other power. Keep actuators disconnected. Confirm zero voltage. Verify USB faces left, J1 spans b39 to b25 and J3 spans i39 to i25. Check R1 at h44 and h51 and the two jumpers.", "ru": "Отключите USB и остальные источники питания. Не подключайте исполнительные устройства. Убедитесь в отсутствии напряжения. Проверьте, что USB слева, J1 занимает b39–b25, а J3 — i39–i25. Проверьте R1 в h44 и h51 и обе перемычки."},
+      "instruction": {"en": "Unplug USB and all other power. Keep actuators disconnected. Confirm zero voltage. Verify USB faces left, J1 spans b39 to b25 and J3 spans i39 to i25. Check R1 at h44 and h51 and the two jumpers.", "ru": "Отключите USB и остальные источники питания. Не подключайте исполнительные устройства. Убедитесь в отсутствии напряжения. Проверьте, что USB слева, J1 занимает b39–b25, а J3 - i39–i25. Проверьте R1 в h44 и h51 и обе перемычки."},
       "expected": {"en": "IO5 reaches h44 via j30 to g44. GND reaches h51 via j28 to g51. R1 is 10 kΩ.", "ru": "IO5 соединён с h44 через j30–g44. GND соединён с h51 через j28–g51. R1 имеет сопротивление 10 kΩ."},
       "stop": {"en": "Keep power off if any label, placement or value differs. Inspect for shorts before proceeding.", "ru": "Если маркировка, расположение или номинал отличаются, не подавайте питание. Перед продолжением исключите короткие замыкания."}
     }
@@ -1095,9 +1096,9 @@ The meter uses the same black reference in both steps. The red destination and t
           9.2,
           10
         ],
-        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ — пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
+        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
       },
-      "instruction": {"en": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.", "ru": "Отключите все источники питания, безопасно разрядите цепь и убедитесь в отсутствии напряжения. Не подключайте исполнительные устройства. Выберите Ω. Подключите чёрный COM к точке GND на j25, красный VΩ — к точке IO5 на j44."},
+      "instruction": {"en": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.", "ru": "Отключите все источники питания, безопасно разрядите цепь и убедитесь в отсутствии напряжения. Не подключайте исполнительные устройства. Выберите Ω. Подключите чёрный COM к точке GND на j25, красный VΩ - к точке IO5 на j44."},
       "expected": {"en": "9.2–10 kΩ after settling", "ru": "9,2–10 kΩ после стабилизации показаний"},
       "stop": {"en": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.", "ru": "Если отображается OL, значение близко к нулю или выходит за пределы диапазона для этого стенда, остановитесь. Проверьте R1 и его контакты."},
       "leads": ["black", "red"],
@@ -1192,9 +1193,9 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
           9.2,
           10
         ],
-        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ — пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
+        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
       },
-      "instruction": {"en": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.", "ru": "Отключите все источники питания, безопасно разрядите цепь и убедитесь в отсутствии напряжения. Не подключайте исполнительные устройства. Выберите Ω. Подключите чёрный COM к точке GND на j25, красный VΩ — к точке IO5 на j44."},
+      "instruction": {"en": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.", "ru": "Отключите все источники питания, безопасно разрядите цепь и убедитесь в отсутствии напряжения. Не подключайте исполнительные устройства. Выберите Ω. Подключите чёрный COM к точке GND на j25, красный VΩ - к точке IO5 на j44."},
       "expected": {"en": "9.2–10 kΩ after settling", "ru": "9,2–10 kΩ после стабилизации показаний"},
       "stop": {"en": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.", "ru": "Если отображается OL, значение близко к нулю или выходит за пределы диапазона для этого стенда, остановитесь. Проверьте R1 и его контакты."},
       "leads": ["black", "red"],
@@ -1213,7 +1214,7 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
         "state": "continuity",
         "note": {"en": "Listen for a steady tone. Compare with the resistance of the leads together.", "ru": "Сигнал должен быть непрерывным. Сравните показание с сопротивлением замкнутых между собой щупов."}
       },
-      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH1 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH1. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным — GND платы."},
+      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH1 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH1. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным - GND платы."},
       "expected": {"en": "Steady beep and near lead resistance", "ru": "Непрерывный звуковой сигнал и сопротивление, близкое к сопротивлению измерительных проводов"},
       "stop": {"en": "Stop if intermittent or open. Remove the clip after checking.", "ru": "Если контакт пропадает или цепь разомкнута, остановитесь. После проверки снимите зажим."},
       "leads": ["black", "clip1", "test1"],
@@ -1229,7 +1230,7 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
         "state": "continuity",
         "note": {"en": "Listen for a steady tone. Compare with the resistance of the leads together.", "ru": "Сигнал должен быть непрерывным. Сравните показание с сопротивлением замкнутых между собой щупов."}
       },
-      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH2 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH2. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным — GND платы."},
+      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH2 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH2. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным - GND платы."},
       "expected": {"en": "Steady beep and near lead resistance", "ru": "Непрерывный звуковой сигнал и сопротивление, близкое к сопротивлению измерительных проводов"},
       "stop": {"en": "Stop if intermittent or open. Remove the clip after checking.", "ru": "Если контакт пропадает или цепь разомкнута, остановитесь. После проверки снимите зажим."},
       "leads": ["black", "clip2", "test2"],
@@ -1573,7 +1574,7 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
           9.2,
           10
         ],
-        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ — пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
+        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
       }
     },
     {

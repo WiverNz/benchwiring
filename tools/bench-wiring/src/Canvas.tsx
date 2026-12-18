@@ -825,6 +825,11 @@ export default function Canvas({
                               stroke={c ? "white" : "#c2c3bf"}
                               strokeWidth="2"
                             />
+                          ) : x.type === "esp" && p.id !== "USB" && !c && !light ? (
+                            <g>
+                              <circle r="8" fill="url(#metal)" stroke="#858a91" />
+                              <rect x="-3" y="-3" width="6" height="6" fill="#74777a" stroke="#f1f1ef" />
+                            </g>
                           ) : (
                             <circle
                               r={small ? 3.7 : 6}

@@ -1143,19 +1143,18 @@ test("USB clearance follows the physical plug, without changing sockets or nets"
   assert.equal(a.net("board:e62"), a.net("board:a62"));
   assert.notEqual(a.net("board:e62"), a.net("board:f62"));
   assert.equal([...mask.values()].filter(r=>r==="pcb").length, 90);
-  assert.equal([...mask.values()].filter(r=>r==="usb").length, 9);
+  assert.equal([...mask.values()].filter(r=>r==="usb").length, 10);
   assert.equal(mask.get("board:e58"), "pcb");
   assert.equal(mask.has("board:b58"), false);
   for (let col = 59; col <= 63; col++) for (const row of "abcdefghij") {
     const k = "board:" + row + col, p = points.get(k);
-    const margin = col === 59 && row === "e";
-    const usb = col === 59 ? row === "f" : "ef".includes(row);
-    assert.equal(mask.get(k), margin ? "margin" : usb ? "usb" : undefined,k);
-    assert.equal(loose.has(k), margin,k);
-    assert.equal(reserved.has(k), margin || usb,k);
-    assert.equal(!!dropTarget(p,points,d,d.wires,d.wires[0],"to",a,true).problem,margin || usb,k);
-    assert.equal(!!leadDrop(p,points,d,d.wires,"R1:1",a).problem,margin || usb,k);
-    assert.equal(!!snap({type:"post",id:"tp",x:p[0]-8,y:p[1]-28},d.devices,d.wires).mount,!(margin || usb),k);
+    const usb = "ef".includes(row);
+    assert.equal(mask.get(k), usb ? "usb" : undefined,k);
+    assert.equal(loose.has(k), false,k);
+    assert.equal(reserved.has(k), usb,k);
+    assert.equal(!!dropTarget(p,points,d,d.wires,d.wires[0],"to",a,true).problem,usb,k);
+    assert.equal(!!leadDrop(p,points,d,d.wires,"R1:1",a).problem,usb,k);
+    assert.equal(!!snap({type:"post",id:"tp",x:p[0]-8,y:p[1]-28},d.devices,d.wires).mount,!(usb),k);
   }
   for(const rotation of [0,90,270]){
     const view=place(d,{...board,rotation});
@@ -1167,7 +1166,7 @@ test("USB clearance follows the physical plug, without changing sockets or nets"
   const rotated=espObstructions([board,{...esp,rotation:270}],d.wires);
   assert.equal(rotated.get("board:e43"),"usb");
   assert.equal(rotated.get("board:f59"),"antenna");
-  const bad={...d,wires:[...d.wires,{...d.wires[0],id:"conflict",from:"board:e62",to:"board:a12"}]};
+  const bad={...d,wires:[...d.wires,{...d.wires[0],id:"conflict",from:"board:e59",to:"board:a12"}]};
   assert.ok(reviewLayout(bad).warnings.some(w=>w.code==="blocked-hole" && w.message.includes("Micro-USB")));
   assert.ok(analyze(bad).warnings.some(w=>String(w).includes("Micro-USB")));
   const guide={...bad,steps:[{leads:[]},{leads:["plug"]}]};

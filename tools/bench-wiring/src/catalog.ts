@@ -35,8 +35,8 @@ const headers = [
 export const espClearance = {
   bodyStart: 25,
   bodyEnd: 392,
-  // Reserve only the fixed receptacle edge. The outer PCB corner is clear.
-  keepouts: [{ x: 87, y: 402 }],
+  // Keep the catalog field for v1 readers. The socket alone leaves E59 free.
+  keepouts: [] as { x: number; y: number }[],
   usbNeck: { x: 84, y: 395, w: 78, h: 17 },
   // Center the grip on the USB port. The bench cable leaves the sockets
   // beside the center two rows accessible on both sides.

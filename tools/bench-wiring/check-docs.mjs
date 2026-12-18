@@ -18,9 +18,19 @@ const docs = [
     .filter((name) => name.endsWith(".md"))
     .map((name) => "docs/" + name),
 ];
+// Enforce the repository punctuation rule without scanning user diagrams.
+for (const [dir, pattern] of [
+  [app, /\.(mjs|html)$/],
+  [new URL("src/", app), /\.(tsx?|css)$/],
+  [new URL("fixtures/", app), /\.json$/],
+]) {
+  for (const file of readdirSync(dir).filter(name => pattern.test(name)))
+    assert(!read(new URL(file, dir)).includes("\u2014"), file + ": use an ASCII hyphen");
+}
 for (const name of docs) {
   const file = new URL(name, root);
   const text = read(file);
+  assert(!text.includes("\u2014"), name + ": use an ASCII hyphen");
   for (const [, script] of text.matchAll(/\bnpm run ([\w:-]+)/g))
     assert(Object.hasOwn(scripts, script), name + " missing npm script " + script);
   for (const [, path] of text.matchAll(/\]\(([^)\s]+)\)/g)) {

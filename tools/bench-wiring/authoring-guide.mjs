@@ -34,11 +34,11 @@ for (const [type, m] of Object.entries(catalog)) {
     controls.push(
       `| ${code(type)} | ${code(id)} | ${t.label} | ${t.options?.map(code).join(", ") || "Free text"} |`,
     );
-  if (m.note) notes.push("- " + code(type) + " — " + m.note);
+  if (m.note) notes.push("- " + code(type) + " - " + m.note);
   if (isBoard(type)) continue;
   for (const p of m.pins)
     pins.push(
-      `| ${code(type)} | ${code(p.id)} | ${p.label} | ${p.x}, ${p.y} | ${p.signal.trim()}${p.source ? " (source)" : ""} | ${p.domain || "—"} |`,
+      `| ${code(type)} | ${code(p.id)} | ${p.label} | ${p.x}, ${p.y} | ${p.signal.trim()}${p.source ? " (source)" : ""} | ${p.domain || "-"} |`,
     );
 }
 // Explicit review gate for changes that cannot be inferred from catalog tables.
@@ -90,7 +90,7 @@ const capabilities = [
   }),
 ];
 const legend = Object.entries(levels)
-  .map(([id, v]) => "- " + code(id) + " — " + v)
+  .map(([id, v]) => "- " + code(id) + " - " + v)
   .join("\n");
 const report =
   [
@@ -115,7 +115,7 @@ const report =
         if (!type)
           return (
             "| " +
-            [id, variant, n, "—", "unsupported", "—", "—", "No", reason].join(
+            [id, variant, n, "-", "unsupported", "-", "-", "No", reason].join(
               " | ",
             ) +
             " |"

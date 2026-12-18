@@ -257,7 +257,7 @@
           9.2,
           10
         ],
-        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ — пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
+        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
       }
     },
     {

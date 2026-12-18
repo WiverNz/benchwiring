@@ -100,7 +100,7 @@ function ScopeFields({ p }: { p?: Scope }) {
       <label>
         {ui("Trigger")}
         <select name="source" defaultValue={p?.trigger?.source || ""}>
-          <option value="">—</option>
+          <option value="">-</option>
           {[1, 2, 3, 4].map((i) => (
             <option value={i} key={i}>
               CH{i}
@@ -128,7 +128,7 @@ function ScopeFields({ p }: { p?: Scope }) {
             <label>
               {ui("Waveform")}
               <select name={i + "wave"} defaultValue={c?.wave || ""}>
-                <option value="">—</option>
+                <option value="">-</option>
                 {waves
                   .filter((k) => k !== "custom" || c?.points)
                   .map((k) => (

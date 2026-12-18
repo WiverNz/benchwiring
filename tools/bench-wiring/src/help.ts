@@ -16,7 +16,7 @@ const scope: Record<string, Entry> = {
   cursor: entry(
     159,
     "Measures the difference between two points. Put A and B on opposite pulse edges to read the width (ΔX) in Result. ΔY gives the voltage difference. Manual moves cursors freely, Track follows a trace, and XY requires XY mode.",
-    "Измеряет разницу между двумя точками. Поставьте A и B на начало и конец импульса. В Result значение ΔX покажет длительность, а ΔY — разность напряжений. В Manual курсоры двигаются вручную, в Track следуют за сигналом. Для XY нужен режим XY.",
+    "Измеряет разницу между двумя точками. Поставьте A и B на начало и конец импульса. В Result значение ΔX покажет длительность, а ΔY - разность напряжений. В Manual курсоры двигаются вручную, в Track следуют за сигналом. Для XY нужен режим XY.",
     "Misst den Abstand zweier Punkte. A und B an Anfang und Ende eines Impulses setzen. In Result zeigt ΔX die Dauer und ΔY die Spannungsdifferenz. Manual bewegt die Cursor frei, Track folgt der Kurve. XY erfordert den XY-Betrieb.",
     "Mide la diferencia entre dos puntos. Coloca A y B al inicio y al final del pulso. En Result, ΔX indica la duración y ΔY la diferencia de tensión. Manual permite mover los cursores y Track sigue la traza. XY requiere el modo XY.",
   ),
@@ -72,7 +72,7 @@ const scope: Record<string, Entry> = {
   runStop: entry(
     34,
     "Starts or stops acquisition. Green means running, red means stopped. A stopped display holds the last capture.",
-    "Запускает или останавливает сбор данных. Зелёный — идёт запись, красный — остановлена. После остановки остаётся последний захват.",
+    "Запускает или останавливает сбор данных. Зелёный - идёт запись, красный - остановлена. После остановки остаётся последний захват.",
     "Startet oder stoppt die Erfassung. Grün bedeutet Betrieb, Rot Stopp. Nach dem Stopp bleibt die letzte Aufnahme sichtbar.",
     "Inicia o detiene la adquisición. Verde indica marcha y rojo parada. Al parar queda la última captura.",
   ),
@@ -300,7 +300,7 @@ const meter: Record<string, Entry> = {
   duty: entry(
     59,
     "Switches between frequency in Hz and duty cycle, the percentage of each period that is high.",
-    "Переключает частоту в Hz и коэффициент заполнения — долю периода с высоким уровнем в процентах.",
+    "Переключает частоту в Hz и коэффициент заполнения - долю периода с высоким уровнем в процентах.",
     "Wechselt zwischen Frequenz in Hz und Tastgrad, dem prozentualen High-Anteil der Periode.",
     "Alterna entre frecuencia en Hz y ciclo de trabajo, el porcentaje del período en nivel alto.",
   ),
@@ -398,7 +398,7 @@ const meter: Record<string, Entry> = {
   continuity: entry(
     73,
     "Checks continuity on an unpowered circuit. Select the sound symbol with Select. The diode symbol instead indicates a diode test.",
-    "Проверяет целостность обесточенной цепи. Кнопкой Select выберите значок звука. Значок диода означает другой режим — проверку диодов.",
+    "Проверяет целостность обесточенной цепи. Кнопкой Select выберите значок звука. Значок диода означает другой режим - проверку диодов.",
     "Prüft den Durchgang im spannungsfreien Kreis. Mit Select das Tonsymbol wählen. Das Diodensymbol steht für Diodentest.",
     "Comprueba continuidad sin tensión. Elige el símbolo acústico con Select. El símbolo de diodo indica la prueba de diodos.",
   ),
@@ -464,7 +464,7 @@ const esp: Record<string, Entry> = {
   "J3.10": entry(
     0,
     "IO5 is GPIO5. It can also serve as ADC2_CH0, FSPIWP or MTDI. Firmware determines the function. The diagram does not establish its boot level.",
-    "IO5 — это GPIO5. Возможны также функции ADC2_CH0, FSPIWP и MTDI. Назначение зависит от прошивки. Фактический уровень при старте по схеме определить нельзя.",
+    "IO5 - это GPIO5. Возможны также функции ADC2_CH0, FSPIWP и MTDI. Назначение зависит от прошивки. Фактический уровень при старте по схеме определить нельзя.",
     "IO5 ist GPIO5. Auch ADC2_CH0, FSPIWP oder MTDI sind möglich. Die Firmware bestimmt die Funktion. Der reale Startpegel bleibt zu prüfen.",
     "IO5 corresponde a GPIO5. También admite ADC2_CH0, FSPIWP y MTDI. La función depende del firmware. El diagrama no confirma el nivel al arrancar.",
   ),
@@ -492,7 +492,7 @@ const esp: Record<string, Entry> = {
   rail: entry(
     0,
     "Supply rail, not a GPIO. The board supports one power source at a time via USB, 5V or 3V3.",
-    "Шина питания. Для питания платы выбирают только один вариант — USB, 5V или 3V3. Это не GPIO.",
+    "Шина питания. Для питания платы выбирают только один вариант - USB, 5V или 3V3. Это не GPIO.",
     "Versorgungsschiene, kein GPIO. Nur eine Quelle über USB, 5V oder 3V3 verwenden.",
     "Línea de alimentación, no GPIO. Usa solo una fuente a la vez por USB, 5V o 3V3.",
   ),

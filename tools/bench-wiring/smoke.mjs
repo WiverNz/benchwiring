@@ -157,6 +157,17 @@ async function checkImages(page, download, fixture) {
   console.log("SVG scene and 2× PNG", result.pngWidth, result.pngHeight);
 }
 
+async function dragToFreeHole(page, source, id) {
+  const pin = page.locator(`[data-t="pin"][data-id="board:${id}"]`).first();
+  await source.hover();
+  await page.mouse.down();
+  const box = await pin.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+  await page.locator(`[data-snap="board:${id}"][data-blocked="false"]`).waitFor();
+  await page.mouse.up();
+  await page.locator(`.plug[data-id="board:${id}"]`).waitFor();
+}
+
 async function inspect(page, download, exported, fixture) {
   const type = fixture.devices[0].type;
   const spark = type === "prt12615";
@@ -231,30 +242,30 @@ async function inspect(page, download, exported, fixture) {
   await exported();
   console.log("Blocked resistor drop preserved JSON");
   if (type === "bb830") {
-    assert.equal(await page.locator('[data-region="usb"]').count(), 9);
+    const marks = page.locator("[data-esp-mark]");
+    assert.equal((await marks.allTextContents()).join(" "),
+      "GND 3V3 3V3 2 3 GND RST GND 0 1 10 GND 5V 5V GND " +
+      "GND TX RX GND 9 8 GND 7 6 5 4 GND 18 19 GND");
+    assert.ok(await marks.evaluateAll(nodes => nodes.every(node =>
+      Math.abs(node.getScreenCTM().b) < 1e-5 && node.getScreenCTM().a > 0)));
+    assert.equal(await page.locator('[data-region="usb"]').count(), 10);
     hole = "board:f59";
     await target().hover();
     await page.locator(".tooltip").filter({hasText:"Micro-USB"}).waitFor();
     await drag(page.locator('[data-t="leadTip"]').first());
+    hole = "board:e59";
     await drag(page.locator('.plug[data-t="pin"][data-id="board:j53"]'));
     await exported();
     const accessible = ["a59", "b59", "d60", "d61", "d62", "d63", "g63", "g62", "g61", "g60"];
     const source = page.locator('[data-t="from"]');
     for (const id of accessible) {
-      const pin = page.locator(`[data-t="pin"][data-id="board:${id}"]`).first();
-      await source.hover();
-      await page.mouse.down();
-      const box = await pin.boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
-      await page.locator(`[data-snap="board:${id}"][data-blocked="false"]`).waitFor();
-      await page.mouse.up();
-      await page.locator(`.plug[data-id="board:${id}"]`).waitFor();
+      await dragToFreeHole(page, source, id);
     }
     assert.equal(JSON.parse(await download("JSON")).wires[0].from, "board:g60");
     const undo = page.getByRole("button", { name: "Undo", exact: true });
     for (let i = 0; i < accessible.length; i++) await undo.click();
     await exported();
-    console.log("USB plug blocks f59, accepts a59, b59 and d/g60–63, undo verified");
+    console.log("USB plug blocks e59/f59, accepts a59, b59 and d/g60–63, undo verified");
   }
   await checkImages(page, download, fixture);
 }
@@ -268,6 +279,16 @@ for (const type of ["bb830", "prt12615", "mb102"]) {
     inspect: (...args) => inspect(...args, fixture),
   });
 }
+await reviewInBrowser(clearanceFixture(), {
+  url, prepare,
+  async inspect(page, download) {
+    const source = page.locator('.plug[data-t="pin"][data-id="board:j53"]');
+    await dragToFreeHole(page, source, "e59");
+    assert.equal(JSON.parse(await download("JSON")).wires[0].from, "board:e59");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    console.log("Unplugged ESP accepts e59");
+  },
+});
 const jumper = {
   ...empty({ en: "Probe grip", ru: "Захват щупом" }),
   devices: [

@@ -453,12 +453,12 @@
           9.2,
           10
         ],
-        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ — пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
+        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
       }
     },
     {
       "title": {"en": "Check CH1 ground", "ru": "Проверьте заземление щупа CH1"},
-      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH1 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH1. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным — GND платы."},
+      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH1 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH1. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным - GND платы."},
       "expected": {"en": "Steady beep and near lead resistance", "ru": "Непрерывный звуковой сигнал и сопротивление, близкое к сопротивлению измерительных проводов"},
       "stop": {"en": "Stop if intermittent or open. Remove the clip after checking.", "ru": "Если контакт пропадает или цепь разомкнута, остановитесь. После проверки снимите зажим."},
       "leads": [
@@ -478,7 +478,7 @@
     },
     {
       "title": {"en": "Check CH2 ground", "ru": "Проверьте заземление щупа CH2"},
-      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH2 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH2. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным — GND платы."},
+      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH2 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH2. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным - GND платы."},
       "expected": {"en": "Steady beep and near lead resistance", "ru": "Непрерывный звуковой сигнал и сопротивление, близкое к сопротивлению измерительных проводов"},
       "stop": {"en": "Stop if intermittent or open. Remove the clip after checking.", "ru": "Если контакт пропадает или цепь разомкнута, остановитесь. После проверки снимите зажим."},
       "leads": [

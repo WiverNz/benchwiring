@@ -4,10 +4,10 @@ Audit of the 2026-12-15 consolidated inventory, the hardware guides and the late
 
 Before this audit, 26 catalog types represented 28 inventory rows. The new ReSpeaker, wide Micro-B and USB extension types bring coverage to 32 rows with 31 catalog types. Cable variants share types. PRT-12615 and MB-102 are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 5 items have no supported low-voltage wiring role.
 
-- `physical` — Documented contact geometry or front-panel layout. Dimensions are illustrative.
-- `functional` — Documented terminal functions with schematic positions.
-- `partial` — Only the listed functions are represented. Verify variant, plug or markings.
-- `unsupported` — No native device type. Do not invent endpoints.
+- `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
+- `functional` - Documented terminal functions with schematic positions.
+- `partial` - Only the listed functions are represented. Verify variant, plug or markings.
+- `unsupported` - No native device type. Do not invent endpoints.
 
 All sizes are illustrative canvas units. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed mount contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.
 
@@ -28,8 +28,8 @@ All sizes are illustrative canvas units. Reference means documented contact orde
 | LEVEL-01 | [Standex-Meder LS03-1A66-PA-500W](https://www.digikey.com/en/products/detail/standex-meder-electronics/LS03-1A66-PA-500W/385416) | 1 | `float` | functional | schematic | Functional labels | Yes | 1/2 denote the two leads. Check float orientation and contact state. No motor current. |
 | ACT-02 | [DFRobot DFR0457](https://wiki.dfrobot.com/dfr0457/) | 1 | `dfr0457` | partial | schematic | Partial, check unit | Yes | Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver. |
 | LEAK-01 | [DFRobot SEN0454](https://www.dfrobot.com/product-2316.html) | 1 | `sen0454` | functional | schematic | Functional labels | Yes | Verify dry contacts before logic use. No relay switching modeled. |
-| CASE-01 | Adam Tech CG-P-M16 | 3 | — | unsupported | — | — | No | Cable gland, no electrical interface. |
-| CASE-02 | Amphenol LTW VENT-PS1NBK-N8002 | 1 | — | unsupported | — | — | No | Enclosure vent, no electrical interface. |
+| CASE-01 | Adam Tech CG-P-M16 | 3 | - | unsupported | - | - | No | Cable gland, no electrical interface. |
+| CASE-02 | Amphenol LTW VENT-PS1NBK-N8002 | 1 | - | unsupported | - | - | No | Enclosure vent, no electrical interface. |
 | UI-01 | [Binghe 1.3″ SH1106 128×64](https://www.ktron.in/wp-content/uploads/2024/08/1.3-Inch-I2C-IIC-Blue-1.pdf) | 3 | `sh1106` | partial | schematic / breadboard | Partial, check unit | Yes | Reported VCC-first variant. Optional four-hole breadboard mount or visual carrier. Verify PCB order and pitch. |
 | AUDIO-01 | [Seeed Studio ReSpeaker XMOS XVF3800 with enclosure](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/) | 1 | `xvf3800` | partial | schematic | Partial, check unit | Yes | Check enclosure access and firmware. No assumed XIAO, I²S or I²C header. USB-C cable unconfirmed. |
 | TEST-04 | [RIGOL DHO814](https://rigoltechnologies.com/wp-content/uploads/2026/07/DHO800_UserGuide_EN.pdf) | 1 | `scope` | physical | reference | Documented layout | Yes | Primary. BNC shells share protective earth. Low voltage only. No rear LAN or USB controls. |
@@ -47,9 +47,9 @@ All sizes are illustrative canvas units. Reference means documented contact orde
 | USB-04 | Delock 83901 | 1 | `usb` | functional | schematic | Functional labels | Yes | Whole cable to device. Confirm data support. No individual USB pins. |
 | USB-05 | Delock 83881 | 1 | `usbExtension` | functional | schematic | Functional labels | Yes | A male to A female. No separate supply or pin breakout. |
 | USB-06 | Delock 83883 | 1 | `usbExtension` | functional | schematic | Functional labels | Yes | A male to A female. No separate supply or pin breakout. |
-| MAINS-01 | Schurter 6004.0225 | 1 | — | unsupported | — | — | No | IEC C13 mains cord outside low-voltage scope. |
-| SOLDER-01 | ELL STA 2,5 | 1 | — | unsupported | — | — | No | Desoldering braid, rework only. |
-| SOLDER-02 | ELP METALL | 1 | — | unsupported | — | — | No | Desoldering pump, rework only. |
+| MAINS-01 | Schurter 6004.0225 | 1 | - | unsupported | - | - | No | IEC C13 mains cord outside low-voltage scope. |
+| SOLDER-01 | ELL STA 2,5 | 1 | - | unsupported | - | - | No | Desoldering braid, rework only. |
+| SOLDER-02 | ELP METALL | 1 | - | unsupported | - | - | No | Desoldering pump, rework only. |
 
 ## Scope and evidence
 

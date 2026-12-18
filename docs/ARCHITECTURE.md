@@ -28,7 +28,7 @@ flowchart LR
 
 `App.edit` routes a change to the shared document or the active step. `commit` skips identical documents, checks structural edits, handles affected action references and incompatible previews, records history, clears redo and resets progress. Changes affecting a procedure can set `reviewRequired`. Text drafts have a separate path. Inspector inputs can group continuous typing into one undo. `historyStep` restores document snapshots, not the viewport. `install` resets history, tools and progress when loading another document. Dirty tracking compares serialized data against the baseline. Import starts an unsaved draft with no destination slug.
 
-**Tests** — `Step layout isolates` and `Step-only circuits` cover the data transformation. Check typing, deletion, history and dirty state in the browser.
+**Tests** - `Step layout isolates` and `Step-only circuits` cover the data transformation. Check typing, deletion, history and dirty state in the browser.
 
 ## From catalog to canvas
 
@@ -38,7 +38,7 @@ flowchart LR
 - `footprint` exposes the ESP's first 30 pins, the first post pin and the resistor and OLED contacts. `contacts` matches world coordinates rounded to hundredths for fixed footprints. The entire header must align. BB830 `reversedMarkings` selects alternate pin coordinates in `model`. Shared editor changes use `flipMarkings` to translate references across steps while preserving physical locations. Import treats IDs literally. `snap` is a placement operation. `place` distinguishes exact inspector edits, drag placement, carrying children and independent board movement. A board move also transforms routes whose two endpoints belong directly to the board. `src/Physical.tsx` handles explicit seats, carrier, connector, clip and evidence choices.
 - `physicalPins` resolves a probe's local `clipPosition` and resistor tips. `leadHoles` holds two ordered hole IDs or absolute points. `leadVia` stores separate world-space bends. `leadPath` starts at the rotated body exit. Moving a legacy seated resistor can materialize explicit hole IDs before moving the body. `src/photo.ts` reports mechanical and routing concerns without repairing the layout.
 
-**Tests** — `Every catalog contact`, `mounted contacts`, `Independent axial tips`, `OLED occupies`, `Recorded USB state` and `Layout review`. A screenshot is still needed for occlusion, artwork and readability.
+**Tests** - `Every catalog contact`, `mounted contacts`, `Independent axial tips`, `OLED occupies`, `Recorded USB state` and `Layout review`. A screenshot is still needed for occlusion, artwork and readability.
 
 ## Breadboard geometry and print
 
@@ -54,7 +54,7 @@ See [model sources and coordinate formulas](JSON_AUTHORING_GUIDE.md#breadboard-m
 
 Canvas tracks the active drag, draws a temporary scene and resolves the drop on release. `src/wireMove.ts` chooses the nearest contact before testing occupancy and coverage. `leadDrop` handles resistor tips separately. `moveEndpoint` uses `rewire` and `movedRoute` to keep the opposite end and trim excessive backtracking. Detaching to open space requires shared editing because it may create a device. A loose device is only disposable under restricted conditions, including no steps and no other wire or required-net reference. Absolute `via` points shape a polyline. They do not form junctions. `meterLeadRoute` in `src/layout.ts` adds a drawing-only exit below and around a meter for rendered leads and plugs. Edit handles keep using the stored bends.
 
-**Tests** — `Exact endpoint snaps`, `Manual mounts` and `Photo reference`. Pointer capture, cancellation and repeated drags need Chromium.
+**Tests** - `Exact endpoint snaps`, `Manual mounts` and `Photo reference`. Pointer capture, cancellation and repeated drags need Chromium.
 
 ## Electrical analysis
 
@@ -67,7 +67,7 @@ Canvas tracks the active drag, draws a temporary scene and resolves the drop on 
 
 A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board:i30`, which shares a strip with `board:j30`. The jumper reaches the strip containing `R1:1`. Joining `R1:1` directly to `R1:2` would incorrectly turn the pull-down into a short. See [electrical invariants](INVARIANTS.md#electrical-model).
 
-**Tests** — `breadboard paths`, `isolation, powered meter`, `Supply compatibility` and `Observed, inferred`.
+**Tests** - `breadboard paths`, `isolation, powered meter`, `Supply compatibility` and `Observed, inferred`.
 
 ## Guides and localization
 
@@ -79,7 +79,7 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 `src/language.ts` validates language tags and resolves localized data. `src/i18n.ts` stores `bw-language` in localStorage and translates UI keys through `src/messages.ts`. English keys map to Russian, German and Spanish slots in that order. `src/Translations.tsx` enumerates editable fields. `src/LiveInput.tsx` keeps incomplete input local. The catalog API can localize descriptions via `?lang=ru` without changing pin IDs.
 
-**Tests** — `Instrument targets`, `Step readouts`, `Scope geometry`, `Offline help`, `Localized display` and `PATCH preserves`.
+**Tests** - `Instrument targets`, `Step readouts`, `Scope geometry`, `Offline help`, `Localized display` and `PATCH preserves`.
 
 ## Validation and storage
 
@@ -108,7 +108,7 @@ The server also serves `/`, built assets and legacy single-slug API reads where 
 - Previews store a generated ID, creation time, diagram and content revision. PATCH replaces supplied collections with targeted language merges. [API examples](JSON_AUTHORING_GUIDE.md#publish-through-the-local-api) explain correspondence. Reads and listing enforce the 168-hour boundary, with startup and minute sweeps for cleanup.
 - `Dockerfile` builds with Node 24 and copies the client bundle, runtime modules and shared TypeScript into the runtime image. `compose.yml` publishes only `127.0.0.1:8765`, bind-mounts diagrams and the guide, and uses a separate named preview volume. Native `npm start` also needs a built client and runs from the application directory.
 
-**Tests** — `Schema and catalog`, `Wokwi preserves`, `current state flattens`, `Preview survives` and `PATCH preserves`. They do not start the HTTP server or exercise backup restoration.
+**Tests** - `Schema and catalog`, `Wokwi preserves`, `current state flattens`, `Preview survives` and `PATCH preserves`. They do not start the HTTP server or exercise backup restoration.
 
 ## Image and data export
 
@@ -118,4 +118,4 @@ The image uses the selected step and its leads or all shared wires outside a ste
 
 ## ESP clearance and snapshot power
 
-The ESP header pivot stays fixed. The photo-based envelope in `src/catalog.ts` drives the SVG in `src/Faces.tsx` and inverse transforms in `src/layout.ts`. `espRegion` determines PCB, antenna, USB edge margin and plug clearance in part coordinates. `covered` checks individual drop targets and mounting suggestions. `espObstructions` projects the same regions onto board IDs, excluding the ESP's own seated pins, for overlays, selection guards, analyzer and `blocked-hole` diagnostics. `usbAttached` uses visible wire endpoints independent of power or evidence. The USB drawing anchor is (123,394). The PCB overlay appears during wiring to keep device controls accessible in Select mode. BB830 alternate print rotates each glyph locally, so the numbers read upright at board rotation 180. Root power may be unknown for snapshots. Steps still require explicit on/off.
+The ESP header pivot stays fixed. The [Espressif front photograph](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/_images/esp32-c3-devkitm-1-v1-annotated-photo.png) and [PCB artwork, page 5](https://dl.espressif.com/dl/schematics/PCB_ESP32-C3-DEVKITM-1_V1_20200915AA.pdf#page=5) show numeric GPIO marks along both headers. Only the artwork drops the IO prefix. The catalog retains the [manual's header names](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html), J1/J3 IDs and net groups. The bench socket permits E59 without a plug. The visible cable reserves both E59 and F59 at the documented placement. The photo-based envelope in `src/catalog.ts` drives the SVG in `src/Faces.tsx` and inverse transforms in `src/layout.ts`. `espRegion` determines PCB, antenna and plug clearance in part coordinates. `covered` checks individual drop targets and mounting suggestions. `espObstructions` projects the same regions onto board IDs, excluding the ESP's own seated pins, for overlays, selection guards, analyzer and `blocked-hole` diagnostics. `usbAttached` uses visible wire endpoints independent of power or evidence. The USB drawing anchor is (123,394). The PCB overlay appears during wiring to keep device controls accessible in Select mode. BB830 alternate print rotates each glyph locally, so the numbers read upright at board rotation 180. Root power may be unknown for snapshots. Steps still require explicit on/off.
