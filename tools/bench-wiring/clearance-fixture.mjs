@@ -1,20 +1,41 @@
 import { empty } from "./src/model.ts";
 import { checked } from "./schema.mjs";
 
-export function clearanceFixture() {
+// Keep the socket grid in the same world location across all three views.
+export function clearanceFixture(type = "bb830") {
+  const spark = type === "prt12615";
+  const placement =
+    type === "bb830"
+      ? { x: 0, y: 360, rotation: 180, reversedMarkings: true }
+      : { x: 8, y: spark ? 355 : 353 };
   return checked({
     ...empty({ en: "Antenna clearance test", ru: "Тест зоны антенны" }),
     devices: [
-      { id: "board", type: "bb830", x: 0, y: 360, rotation: 180, reversedMarkings: true },
+      { id: "board", type, ...placement },
       { id: "esp", type: "esp", x: 101, y: 316, rotation: 90, mount: "board" },
       {
-        id: "R1", type: "resistor", x: 540, y: 500, mount: "board",
-        ohms: 4700, leadHoles: ["h31", "h27"],
+        id: "R1",
+        type: "resistor",
+        x: 540,
+        y: 500,
+        mount: "board",
+        ohms: 4700,
+        leadHoles: spark ? ["h33", "h37"] : ["h31", "h27"],
       },
     ],
-    wires: [{
-      id: "jumper", kind: "circuit", from: "board:j53", to: "board:j31",
-      color: "#29b783", evidence: "observed", via: [[184, 680], [544, 680]],
-    }],
+    wires: [
+      {
+        id: "jumper",
+        kind: "circuit",
+        from: spark ? "board:j11" : "board:j53",
+        to: spark ? "board:j33" : "board:j31",
+        color: "#29b783",
+        evidence: "observed",
+        via: [
+          [184, 680],
+          [544, 680],
+        ],
+      },
+    ],
   });
 }

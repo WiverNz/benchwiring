@@ -1,3 +1,4 @@
+import { Breadboard } from "./Breadboard";
 import { localPoint } from "./layout.ts";
 import { EquipmentArt } from "./EquipmentArt";
 import { equipment } from "./equipment.ts";
@@ -369,125 +370,9 @@ export function Face({
         </>
       );
     case "bb830":
-      return (
-        <>
-          {box("#e7e8e7")}
-          {[20, 36, 296, 312].map((y, i) => {
-            const plus = !!(i % 2) === !!d.reversedMarkings;
-            const color = plus ? "#c13638" : "#26394e";
-            return (
-              <g key={y} fill={color}>
-                <path
-                  d={
-                    "M32 " +
-                    [12, 45, 287, 321][i] +
-                    (d.splitRails ? "h480m32 0h480" : "h992")
-                  }
-                  stroke={color}
-                  strokeWidth="3"
-                />
-                {[36, w - 36].map((x) => (
-                  <text
-                    key={x}
-                    textAnchor="middle"
-                    x={x}
-                    y={y + 5}
-                    fontSize={16}
-                    fontWeight="bold"
-                  >
-                    {plus ? "+" : "−"}
-                  </text>
-                ))}
-              </g>
-            );
-          })}
-          {pins
-            .filter((p) => p.id.startsWith("a"))
-            .map((p) => (
-              <path
-                key={p.id}
-                stroke="#c2ced5"
-                strokeWidth="11"
-                strokeLinecap="round"
-                d={"M" + p.x + " 78v64m0 48v64"}
-              />
-            ))}
-          <path d="M10 166h1036" stroke="#bbc1c6" strokeWidth="18" />
-          <g
-            textAnchor="middle"
-            fill="#24394d"
-            fontSize="11"
-            pointerEvents="none"
-          >
-            {pins
-              .filter((p) => p.id.startsWith("a"))
-              .map((p, i) => (
-                <g
-                  key={p.id}
-                  fontWeight={i === 0 || (i + 1) % 5 === 0 ? 700 : 400}
-                >
-                  <text
-                    x={p.x}
-                    y={64}
-                    transform={
-                      d.reversedMarkings ? `rotate(180 ${p.x} 60)` : undefined
-                    }
-                  >
-                    {i + 1}
-                  </text>
-                  <text
-                    x={p.x}
-                    y={276}
-                    transform={
-                      d.reversedMarkings ? `rotate(180 ${p.x} 272)` : undefined
-                    }
-                  >
-                    {i + 1}
-                  </text>
-                </g>
-              ))}
-          </g>
-          {/* Keep the row index outside the footprint even with the ESP at column 1. */}
-          {[-10, w + 10].map((x) => (
-            <g
-              key={x}
-              transform={`translate(${x} 0)`}
-              pointerEvents="none"
-              textAnchor="middle"
-              fontSize={13}
-              fontWeight={700}
-            >
-              {[68, 180].map((y) => (
-                <rect
-                  key={y}
-                  x={-9}
-                  y={y}
-                  width={18}
-                  height={84}
-                  rx={4}
-                  fill="#dbe4ea"
-                  stroke="#718494"
-                />
-              ))}
-              {pins
-                .filter((p) => p.x === 32)
-                .map((p) => (
-                  <text
-                    key={p.id}
-                    x={0}
-                    y={p.y + 4.5}
-                    transform={
-                      d.reversedMarkings ? `rotate(180 0 ${p.y})` : undefined
-                    }
-                    fill="#182d40"
-                  >
-                    {p.id[0].toUpperCase()}
-                  </text>
-                ))}
-            </g>
-          ))}
-        </>
-      );
+    case "prt12615":
+    case "mb102":
+      return <Breadboard board={d} />;
     default:
       return (
         <>

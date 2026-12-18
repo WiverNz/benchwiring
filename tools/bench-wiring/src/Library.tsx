@@ -1,7 +1,7 @@
 import { LiveInput } from "./LiveInput";
 import { useState } from "react";
 import { X } from "lucide-react";
-import { catalog } from "./catalog";
+import { catalog, isBoard, boardDefaults, breadboards } from "./catalog.ts";
 import { equipment, descriptions } from "./equipment";
 import { ui, technical } from "./i18n";
 import { Face } from "./Faces";
@@ -31,7 +31,7 @@ function category(type: string) {
 
 export function Thumbnail({ type }: { type: string }) {
   const m = catalog[type],
-    d = { type, id: type, x: 0, y: 0 };
+    d = { type, id: type, x: 0, y: 0, ...boardDefaults(type) };
   return (
     <svg
       className="thumb"
@@ -46,17 +46,23 @@ export function Thumbnail({ type }: { type: string }) {
         <Instrument d={d} s={{}} />
       ) : (
         <>
-          <Face d={d} contacts={m.pins} />
-          {m.pins.map((p) => (
-            <circle
-              key={p.id}
-              cx={p.x}
-              cy={p.y}
-              r={type === "bb830" ? 4 : 3}
-              fill="#152938"
-              stroke="#fdc867"
-            />
-          ))}
+          <g
+            transform={
+              d.rotation ? `rotate(180 ${m.w / 2} ${m.h / 2})` : undefined
+            }
+          >
+            <Face d={d} contacts={m.pins} />
+            {m.pins.map((p) => (
+              <circle
+                key={p.id}
+                cx={p.x}
+                cy={p.y}
+                r={isBoard(type) ? 4 : 3}
+                fill="#152938"
+                stroke="#fdc867"
+              />
+            ))}
+          </g>
         </>
       )}
     </svg>
@@ -147,10 +153,8 @@ export function Library({
                     {ui(e.manufacturer)} · {ui(e.model)}
                     <br />
                     <em>{ui(e.level)}</em> · {pins.length} {ui("contacts")}
-                    <small
-                      title={type === "bb830" ? undefined : pins.join(" · ")}
-                    >
-                      {type === "bb830" ? "a1–j63 · T± / B±" : pins.join(" · ")}
+                    <small title={isBoard(type) ? undefined : pins.join(" · ")}>
+                      {isBoard(type) ? "a1–j63 · T± / B±" : pins.join(" · ")}
                     </small>
                   </span>
                   <span className="summary">
@@ -204,6 +208,16 @@ export function PartProperties({
           ))}
         </select>
       </div>
+      {isBoard(device.type) && (
+        <small>{breadboards[device.type].dimensionsMm.join(" × ")} mm</small>
+      )}
+      {device.type === "prt12615" && (
+        <small>
+          {ui(
+            "Hole IDs count 1–63 from the left with A at top left. The two printed scales run in opposite directions.",
+          )}
+        </small>
+      )}
       <details>
         <summary>
           {ui("Pins and connectors")} · {pins.length}

@@ -3,7 +3,14 @@ import { deviceKeys, wireKeys } from "./src/stepLayout.ts";
 import { languagePattern } from "./src/language.ts";
 import { units, waves, states } from "./src/outputs.ts";
 import Ajv from "ajv";
-import { espClearance, catalog } from "./src/catalog.ts";
+import {
+  espClearance,
+  catalog,
+  breadboards,
+  boardHoleIds,
+  boardDefaults,
+  isBoard,
+} from "./src/catalog.ts";
 import { panels } from "./src/controls.ts";
 import {
   kinds,
@@ -72,15 +79,37 @@ export const devices = Object.fromEntries(
         pivot: "center",
         pinCoordinates: "local before scale and rotation",
         ...(type === "esp" ? { clearance: espClearance } : {}),
-        ...(type === "bb830" ? { pitch: 16, reversedMarkings: "Optional. Reverse local row letters and rail signs without reversing column numbers." } : {}),
+        ...(isBoard(type)
+          ? {
+              pitch: 16,
+              pitchMm: 2.54,
+              ...breadboards[type],
+              newDevice: boardDefaults(type),
+            }
+          : {}),
+        ...(type === "bb830"
+          ? {
+              reversedMarkings:
+                "Optional. Reverse local row letters and rail signs without reversing column numbers.",
+            }
+          : {}),
         ...(type === "loose" ? { wirePin: "test", electrical: false } : {}),
       },
       scale: scale({ type }),
       ...(type === "loose" ? { connectors, conductive: false } : {}),
-      ...(type === "sh1106" ? { visualCarrier: "bb830", headerOrder:["VCC","GND","SCL","SDA"], mountRows:"a-j" } : {}),
-      ...(type==="usb"?{usbPower:["unknown","on","off"]}:{}),
-      ...(type==="probe"?{movableClip:true}:{}),
-      ...(type === "resistor" ? { leadHoles: true, floatingLeads: true, leadVia: true } : {}),
+      ...(type === "sh1106"
+        ? {
+            visualCarrier: "bb830",
+            visualCarriers: Object.keys(breadboards),
+            headerOrder: ["VCC", "GND", "SCL", "SDA"],
+            mountRows: "a-j",
+          }
+        : {}),
+      ...(type === "usb" ? { usbPower: ["unknown", "on", "off"] } : {}),
+      ...(type === "probe" ? { movableClip: true } : {}),
+      ...(type === "resistor"
+        ? { leadHoles: true, floatingLeads: true, leadVia: true }
+        : {}),
       mountPins: footprint({ type }).map((p) => p.id),
       ...(type === "meter" ? { modes } : {}),
     },
@@ -112,11 +141,19 @@ const device = object(
     },
     rotation: { enum: [0, 90, 180, 270] },
     mount: id,
-    usbPower:{enum:["unknown","on","off"], description:"Recorded USB source state only. Unknown when absent. Never live."},
-    clipPosition:{...pair(number),description:"Probe clip contact in unrotated probe-local coordinates. Default [152,58]."},
+    usbPower: {
+      enum: ["unknown", "on", "off"],
+      description:
+        "Recorded USB source state only. Unknown when absent. Never live.",
+    },
+    clipPosition: {
+      ...pair(number),
+      description:
+        "Probe clip contact in unrotated probe-local coordinates. Default [152,58].",
+    },
     carrier: {
       ...id,
-      description: "Visual BB830 parent only, no electrical contacts.",
+      description: "Visual breadboard parent only, no electrical contacts.",
     },
     connector: {
       enum: connectors,
@@ -125,15 +162,25 @@ const device = object(
     },
     evidence,
     leadHoles: {
-      ...pair({anyOf:[{enum:catalog.bb830.pins.map(p=>p.id)},pair(number)]}),
-      description: "Resistor tips 1 and 2. Distinct BB830 hole IDs on mount, or floating [x,y] canvas positions. Set mount only when at least one tip is inserted.",
+      ...pair({ anyOf: [{ enum: [...boardHoleIds] }, pair(number)] }),
+      description:
+        "Resistor tips 1 and 2. Distinct breadboard hole IDs on mount, or floating [x,y] canvas positions. Set mount only when at least one tip is inserted.",
     },
     leadVia: {
       ...pair(array(pair(number))),
-      description: "Resistor bends per terminal, from body to tip, absolute canvas [x,y] coordinates.",
+      description:
+        "Resistor bends per terminal, from body to tip, absolute canvas [x,y] coordinates.",
     },
-    splitRails: bool,
-    reversedMarkings: { type:"boolean", description:"BB830. Local top to bottom J to A, both rail pairs minus then plus. Columns still increase left to right. Default false." },
+    splitRails: {
+      ...bool,
+      description:
+        "Split each rail after 25. Default true for prt12615, false for bb830 and mb102.",
+    },
+    reversedMarkings: {
+      type: "boolean",
+      description:
+        "BB830. Local top to bottom J to A, both rail pairs minus then plus. Columns still increase left to right. Default false.",
+    },
     ratio: { enum: [1, 10] },
     ohms: { ...number, minimum: 0 },
     mode,

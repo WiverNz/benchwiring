@@ -65,7 +65,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { PhysicalPlacement, EvidenceField } from "./Physical";
-import { catalog } from "./catalog.ts";
+import { catalog, isBoard, boardDefaults, railsSplit } from "./catalog.ts";
 import {
   importFile,
   rewire,
@@ -84,6 +84,7 @@ import {
 } from "./model.ts";
 import {
   antennaHoles,
+  reservedHoles,
   coords,
   place,
   footprint,
@@ -318,6 +319,7 @@ function App() {
     const m = catalog[type];
     const part: Device = {
       ...(type === "resistor" ? { ohms: 10000 } : {}),
+      ...(!source && boardDefaults(type)),
       ...source,
       type,
       id: nextId(type === "resistor" ? "R" : type),
@@ -849,6 +851,14 @@ function App() {
       (analysis.mounts.has(k) || antennaHoles(d.devices).has(k))
     )
       return;
+    if (
+      !guide &&
+      t === "pin" &&
+      (tool === "wire" || reconnect) &&
+      d.devices.some((b) => isBoard(b.type) && k.startsWith(b.id + ":")) &&
+      reservedHoles(d.devices, "", wires).has(k)
+    )
+      return alert(k + " · " + ui("Occupied contact"));
     end(null);
     if (!guide && wire && reconnect && t === "pin") {
       reconnectWire(reconnect, k);
@@ -1675,15 +1685,21 @@ function App() {
                   onClick={() => {
                     if (device)
                       edit(
-                        place(d, {
-                          ...device,
-                          rotation:
-                            ((device.rotation || 0) +
-                              (device.mount && device.type === "esp"
-                                ? 180
-                                : 90)) %
-                            360,
-                        }),
+                        place(
+                          d,
+                          {
+                            ...device,
+                            rotation:
+                              ((device.rotation || 0) +
+                                (device.mount && device.type === "esp"
+                                  ? 180
+                                  : 90)) %
+                              360,
+                          },
+                          false,
+                          false,
+                          wires,
+                        ),
                       );
                   }}
                 >
@@ -2288,11 +2304,11 @@ function App() {
                       </small>
                     </label>
                   )}
-                  {device.type === "bb830" && (
+                  {isBoard(device.type) && (
                     <label>
                       <input
                         type="checkbox"
-                        checked={!!device.splitRails}
+                        checked={railsSplit(device)}
                         onChange={(e) =>
                           changeDevice(device, { splitRails: e.target.checked })
                         }
@@ -2343,7 +2359,13 @@ function App() {
                         (x) => x.id === device.id,
                       )!;
                       edit(
-                        place(start, { ...original, ...props }, false, true),
+                        place(
+                          start,
+                          { ...original, ...props },
+                          false,
+                          true,
+                          wires,
+                        ),
                       );
                     }}
                   />
@@ -2365,7 +2387,7 @@ function App() {
                         ? moveToJ
                         : undefined
                     }
-                    d={d}
+                    d={{ ...d, wires }}
                     x={device}
                     change={(p) => changeDevice(device, p)}
                   />

@@ -1,3 +1,4 @@
+import { isBoard } from "./catalog.ts";
 import { analyze, model, endpoint, type Diagram, type Wire } from "./model.ts";
 import { ui, local, technical } from "./i18n.ts";
 import { covered } from "./layout.ts";
@@ -19,19 +20,10 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
     groups.get(group)!.set(key, text);
   }
   const posts = d.devices.filter((x) => x.type === "post");
-  const boards = d.devices.filter((x) => x.type === "bb830");
+  const boards = d.devices.filter((x) => isBoard(x.type));
   const free = new Map<string, string[]>();
   const strip = (key: string) => {
-    const [board, hole] = key.split(":");
-    const split = boards.find((b) => b.id === board)?.splitRails;
-    return (
-      board +
-      ":" +
-      pins.get(key)?.group +
-      (split && /^[TB]/.test(hole) && Number(hole.slice(2)) > 25
-        ? "-right"
-        : "")
-    );
+    return key.split(":")[0] + ":" + pins.get(key)!.group;
   };
   const covers = d.devices.filter((x) => x.type === "esp" && x.mount);
   for (const b of boards)
@@ -45,7 +37,7 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
     }
   const linked = new Map<string, Map<string, string>>();
   for (const a of d.devices) {
-    if (a.type === "bb830" || a.type === "post") continue;
+    if (isBoard(a.type) || a.type === "post") continue;
     const group = a.id + " · " + (local(a.label) || ui(model(a).name));
     for (const p of model(a).pins) {
       const key = endpoint(a, p),
@@ -92,7 +84,7 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
       if (group.startsWith(b.id + ":"))
         for (const key of keys)
           holes.set(key, key + " · " + technical(pins.get(key)!.signal));
-    result.set(b.id + " · BB830", holes);
+    result.set(b.id + " · " + model(b).name, holes);
   }
   return result;
 }

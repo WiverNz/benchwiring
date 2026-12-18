@@ -1,5 +1,12 @@
 // English keys followed by Russian, German and Spanish. Physical panel markings stay verbatim.
 export const messages:Record<string,[string,string,string]>={
+  "Hole IDs count 1–63 from the left with A at top left. The two printed scales run in opposite directions.": [
+    "Если A вверху слева, отверстия нумеруются от 1 до 63 слева направо. Печатные шкалы направлены в разные стороны.",
+    "Mit A oben links zählen die Loch-IDs von links von 1 bis 63. Die gedruckten Skalen laufen in entgegengesetzte Richtungen.",
+    "Con A arriba a la izquierda, los ID van del 1 al 63 desde la izquierda. Las escalas impresas van en sentidos opuestos.",
+  ],
+  "Split rails": ["Раздельные шины","Geteilte Schienen","Carriles divididos"],
+  "Representative variant": ["Типовой вариант","Beispielvariante","Variante de referencia"],
   "BB830 markings · top to bottom":["Маркировка BB830 сверху вниз","BB830-Beschriftung von oben nach unten","Marcas BB830 de arriba abajo"],
   "Keeps hole positions. Review labels, instructions and rail polarity.":["Положение контактов сохранится. Сверьте подписи, инструкции и полярность шин.","Kontaktpositionen bleiben erhalten. Beschriftung, Anleitung und Polarität prüfen.","Se conservan las posiciones. Revisa las etiquetas, las instrucciones y la polaridad."],
   "Background":["Фон","Hintergrund","Fondo"],

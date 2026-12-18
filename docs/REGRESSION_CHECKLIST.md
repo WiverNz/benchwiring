@@ -17,13 +17,15 @@ node --test --test-name-pattern='mount|breadboard|axial|OLED|endpoint|isolation|
 | Persistence | `Preview survives\|PATCH\|current state` | Temporary directories, clock boundary, stale preview rejection, translations and snapshot flattening |
 | Shared changes | `npm test` and `npm run build` | Model suite, type check and production bundle |
 | Documentation | `node check-docs.mjs` or `node check-docs.mjs --live` | See [coverage and generation](DEVELOPMENT_GUIDE.md#checks-and-generation) |
-| Canvas and downloads | `npm run test:browser` after [browser setup](../README.md#verification-and-limits) | Production build, 12 antenna markers, rejected wire and resistor drops at e42, unchanged JSON after each drop and reimport, SVG devices and wire, decoded 2× PNG |
+| Canvas and downloads | `npm run test:browser` after [browser setup](../README.md#verification-and-limits) | All three breadboards, print and rail marks, rotation and undo, 12 antenna markers, rejected wire and resistor drops at e42 (SparkFun e22), JSON reimport, SVG and 2× PNG |
 
 The smoke test uses a synthetic fixture and intercepts HTTP requests. It leaves downloads in the disposable browser context. Check real server headers and visual quality separately.
 
 For photo diagnostics run `npm run review:photo -- diagrams/photo-reconstruction.json`. With Chromium installed and the local app running, append a fresh filename such as `review-01.png`. This checks JSON reimport and writes a workspace screenshot for visual comparison. Existing files are protected.
 
 ## Browser checks
+
+- [ ] **Breadboards.** Place each model from the library and compare the [reference photographs](JSON_AUTHORING_GUIDE.md#breadboard-models-and-physical-ids). Check both ends, rail signs, the SparkFun center gap and MB-102 at 270°. Hover to confirm exact IDs, rotate with a mounted part and verify that changing the rail split affects connectivity without moving sockets.
 
 Use a draft imported from an example or a disposable preview. For save/reopen checks use an isolated application copy or a preview created for the test. Compare exported structures by IDs and values rather than whitespace.
 

@@ -4,7 +4,7 @@ import { reviewInBrowser } from "./browser-review.mjs";
 import { clearanceFixture } from "./clearance-fixture.mjs";
 import { empty } from "./src/model.ts";
 
-const fixture = clearanceFixture();
+
 const url = "http://localhost/diagrams/smoke";
 const unexpected = [];
 
@@ -30,33 +30,48 @@ async function prepare(page) {
   });
 }
 
-async function checkImages(page, download) {
+async function checkImages(page, download, fixture) {
   const svg = (await download("SVG")).toString();
   const png = await download("PNG");
   assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
-  const result = await page.evaluate(async ({ svg, png }) => {
-    const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
-    if (doc.querySelector("parsererror")) throw Error("Invalid SVG");
-    const { width, height } = doc.documentElement.viewBox.baseVal;
-    const image = new Image();
-    image.src = "data:image/png;base64," + png;
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 64;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(image, 0, 0, 64, 64);
-    const pixels = ctx.getImageData(0, 0, 64, 64).data;
-    const wire = doc.querySelector('[data-t="wire"]');
-    return {
-      devices: [...doc.querySelectorAll('[data-t="device"]')].map(el => el.dataset.id),
-      wire: wire?.dataset.id,
-      strokes: [...wire.querySelectorAll(":scope > path")].map(path => path.getAttribute("stroke")),
-      handles: doc.querySelectorAll('[data-t="leadTip"],[data-t="bend"],[data-snap]').length,
-      width, height, pngWidth: image.width, pngHeight: image.height,
-      colors: new Set(new Uint32Array(pixels.buffer)).size,
-    };
-  }, { svg, png: png.toString("base64") });
-  assert.deepEqual(result.devices.sort(), fixture.devices.map(d => d.id).sort());
+  const result = await page.evaluate(
+    async ({ svg, png }) => {
+      const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+      if (doc.querySelector("parsererror")) throw Error("Invalid SVG");
+      const { width, height } = doc.documentElement.viewBox.baseVal;
+      const image = new Image();
+      image.src = "data:image/png;base64," + png;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image, 0, 0, 64, 64);
+      const pixels = ctx.getImageData(0, 0, 64, 64).data;
+      const wire = doc.querySelector('[data-t="wire"]');
+      return {
+        devices: [...doc.querySelectorAll('[data-t="device"]')].map(
+          (el) => el.dataset.id,
+        ),
+        wire: wire?.dataset.id,
+        strokes: [...wire.querySelectorAll(":scope > path")].map((path) =>
+          path.getAttribute("stroke"),
+        ),
+        handles: doc.querySelectorAll(
+          '[data-t="leadTip"],[data-t="bend"],[data-snap]',
+        ).length,
+        width,
+        height,
+        pngWidth: image.width,
+        pngHeight: image.height,
+        colors: new Set(new Uint32Array(pixels.buffer)).size,
+      };
+    },
+    { svg, png: png.toString("base64") },
+  );
+  assert.deepEqual(
+    result.devices.sort(),
+    fixture.devices.map((d) => d.id).sort(),
+  );
   assert.equal(result.wire, fixture.wires[0].id);
   assert.ok(result.strokes.includes(fixture.wires[0].color));
   assert.equal(result.handles, 0);
@@ -66,32 +81,90 @@ async function checkImages(page, download) {
   console.log("SVG scene and 2× PNG", result.pngWidth, result.pngHeight);
 }
 
-async function inspect(page, download, exported) {
+async function inspect(page, download, exported, fixture) {
+  const type = fixture.devices[0].type;
+  const spark = type === "prt12615";
+  const board = page.locator('[data-board="' + type + '"]');
+  const scale = (side) =>
+    board.locator('[data-scale="' + side + '"] text').allTextContents();
+  const ticks = Array.from({ length: 13 }, (_, i) =>
+    String(i ? i * 5 : spark ? 0 : 1),
+  );
+  assert.deepEqual(await scale("top"), ticks);
+  assert.deepEqual(await scale("bottom"), spark ? [...ticks].reverse() : ticks);
+  const letters = await board.locator("[data-letters] text").allTextContents();
+  assert.equal(
+    letters.join(""),
+    spark
+      ? "ABCDEFGHIJJIHGFEDCBA"
+      : type === "mb102"
+        ? "abcdefghijabcdefghij"
+        : "ABCDEFGHIJ",
+  );
+  const rails = await board
+    .locator("[data-rail] path")
+    .evaluateAll((paths) =>
+      paths.map((p) => p.getAttribute("d").split("M").length - 1),
+    );
+  assert.deepEqual(rails, Array(4).fill(spark ? 2 : 1));
+  const first = await page
+    .locator('[data-t="pin"][data-id="board:a1"]')
+    .boundingBox();
+  const last = await page
+    .locator('[data-t="pin"][data-id="board:a63"]')
+    .boundingBox();
+  assert.equal(first.x < last.x, spark);
+  const body = await board.boundingBox();
+  await page.mouse.click(body.x + body.width * 0.85, body.y + body.height / 2);
+  const rotate = page.getByRole("button", { name: "Rotate", exact: true });
+  await rotate.click();
+  const rotated = JSON.parse(await download("JSON"));
+  assert.equal(rotated.devices[0].rotation, type === "bb830" ? 270 : 90);
+  assert.deepEqual(rotated.devices[2].leadHoles, fixture.devices[2].leadHoles);
+  assert.equal(rotated.wires[0].from, fixture.wires[0].from);
+  assert.equal(rotated.wires[0].to, fixture.wires[0].to);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await exported();
   const markers = page.locator('[data-t="blocked"]');
-  const ids = await markers.evaluateAll(nodes => nodes.map(n => n.dataset.id));
-  const expected = [..."defg"].flatMap(row => [41, 42, 43].map(col => "board:" + row + col));
+  const ids = await markers.evaluateAll((nodes) =>
+    nodes.map((n) => n.dataset.id),
+  );
+  const expected = [..."defg"].flatMap((row) =>
+    (spark ? [21, 22, 23] : [41, 42, 43]).map((col) => "board:" + row + col),
+  );
   assert.deepEqual(ids.sort(), expected);
-  const target = page.locator('[data-t="blocked"][data-id="board:e42"]');
+  const hole = spark ? "board:e22" : "board:e42";
+  const target = page.locator(`[data-t="blocked"][data-id="${hole}"]`);
   async function drag(source) {
     await source.hover();
     await page.mouse.down();
     const { x, y, width, height } = await target.boundingBox();
     await page.mouse.move(x + width / 2, y + height / 2, { steps: 10 });
-    const blocked = page.locator('[data-snap="board:e42"][data-blocked="true"]');
+    const blocked = page.locator(`[data-snap="${hole}"][data-blocked="true"]`);
     await blocked.waitFor();
     await page.mouse.up();
     await blocked.waitFor({ state: "detached" });
   }
-  await drag(page.locator('.plug[data-t="pin"][data-id="board:j53"]'));
+  await drag(
+    page.locator(`.plug[data-t="pin"][data-id="${fixture.wires[0].from}"]`),
+  );
   await exported();
   console.log("Blocked wire drop preserved JSON");
   await page.locator('[data-t="device"][data-id="R1"] rect').first().click();
   await drag(page.locator('[data-t="leadTip"]').first());
   await exported();
   console.log("Blocked resistor drop preserved JSON");
-  await checkImages(page, download);
+  await checkImages(page, download, fixture);
 }
 
-await reviewInBrowser(fixture, { url, prepare, inspect });
+for (const type of ["bb830", "prt12615", "mb102"]) {
+  const fixture = clearanceFixture(type);
+  console.log(type);
+  await reviewInBrowser(fixture, {
+    url,
+    prepare,
+    inspect: (...args) => inspect(...args, fixture),
+  });
+}
 assert.deepEqual(unexpected, []);
 console.log("JSON export, reimport and second export match");

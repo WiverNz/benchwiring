@@ -1,3 +1,4 @@
+import { isBoard } from "./catalog.ts";
 import {
   antennaHoles,
   leadPath,
@@ -53,7 +54,7 @@ export function reviewLayout(base: Diagram) {
     const warn = (code: string, id: string, message: string) =>
       warnings.push({ code, id, step: s ? i + 1 : undefined, message });
     const byId = new Map(d.devices.map((x) => [x.id, x]));
-    const boards = d.devices.filter((x) => x.type === "bb830");
+    const boards = d.devices.filter((x) => isBoard(x.type));
     const points = coords(d.devices);
     const area = bounds(d.devices);
     const holes = new Map<string, string>();
@@ -146,7 +147,7 @@ export function reviewLayout(base: Diagram) {
             w.id,
             k + " is already inserted. Confirm the exposed contact.",
           );
-        if (device.type === "bb830") occupy(k, w.id);
+        if (isBoard(device.type)) occupy(k, w.id);
         if (device.type === "loose" && direct > 400)
           warn(
             "distant-end",

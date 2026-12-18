@@ -9,9 +9,9 @@ import {
   type Diagram,
   type Evidence,
 } from "./model.ts";
-import { catalog } from "./catalog.ts";
+import { catalog, isBoard, breadboards } from "./catalog.ts";
 import {
-  antennaHoles,
+  reservedHoles,
   physicalPins,
   oledSeat,
   leadTips,
@@ -79,13 +79,13 @@ export function PhysicalPlacement({
   x: Device;
   change: (p: Partial<Device>) => void;
 }) {
-  const boards = d.devices.filter((b) => b.type === "bb830");
+  const boards = d.devices.filter((b) => isBoard(b.type));
   const [boardId, chooseBoard] = useState("");
   const board =
     boards.find((b) => b.id === (x.mount || boardId || x.carrier)) || boards[0];
   const options = boards.map((b) => (
     <option key={b.id} value={b.id}>
-      {b.id} · BB830
+      {b.id} · {model(b).name}
     </option>
   ));
   if (x.type === "usb")
@@ -137,7 +137,7 @@ export function PhysicalPlacement({
       </label>
     );
   if (!footprint(x).length) return null;
-  const blocked = antennaHoles(d.devices.filter((part) => part.id !== x.id));
+  const blocked = reservedHoles(d.devices, x.id, d.wires);
   const free = (id: string, b = board) => !blocked.has(b.id + ":" + id);
   function seatHeader(selected: Device, id: string) {
     const hole = model(selected).pins.find((h) => h.id === id);
@@ -150,26 +150,38 @@ export function PhysicalPlacement({
         : x.rotation;
     const [u, v] = position({ ...x, rotation }, footprint(x)[0]);
     const [a, b] = position(selected, hole);
-    change({
+    const next = {
       mount: selected.id,
       x: x.x + a - u,
       y: x.y + b - v,
       rotation,
-      evidence: "unverified",
-    });
+      evidence: "unverified" as const,
+    };
+    const links = contacts({ ...x, ...next }, selected);
+    if (
+      links.size === footprint(x).length &&
+      [...links.values()].every((k) => !blocked.has(k))
+    )
+      change(next);
+  }
+  // Follow physical x, including boards whose column IDs run right to left.
+  function fits(first: { id: string; y: number }, count: number) {
+    if (!isBoard(board.type)) return false;
+    const top = first.y < model(board).h / 2;
+    const direction =
+      (top ? 1 : -1) * Math.sign(breadboards[board.type].columnStep);
+    const step = x.type === "esp" ? -direction : direction;
+    for (let i = 0; i < count; i++) {
+      const n = Number(first.id.slice(1)) + i * step;
+      if (n < 1 || n > 63 || !free(first.id[0] + n)) return false;
+      if (x.type === "esp" && !free((first.id[0] === "b" ? "i" : "b") + n))
+        return false;
+    }
+    return true;
   }
   const oledHoles =
     x.type === "sh1106" && board
-      ? model(board).pins.filter(
-          (p) =>
-            /^[a-j]/.test(p.id) &&
-            [0, 1, 2, 3].every((n) =>
-              free(p.id[0] + (Number(p.id.slice(1)) + (p.y < 166 ? n : -n))),
-            ) &&
-            (p.y < model(board).h / 2
-              ? Number(p.id.slice(1)) <= 60
-              : Number(p.id.slice(1)) >= 4),
-        )
+      ? model(board).pins.filter((p) => /^[a-j]/.test(p.id) && fits(p, 4))
       : [];
   const mounted = boards.find((b) => b.id === x.mount);
   const tips = x.type === "resistor" ? leadTips(x, d.devices) : undefined;
@@ -199,7 +211,7 @@ export function PhysicalPlacement({
             <div className="physical">
               <select
                 name="board"
-                aria-label="BB830"
+                aria-label={ui("Breadboards")}
                 value={board.id}
                 onChange={(e) => {
                   chooseBoard(e.target.value);
@@ -267,7 +279,7 @@ export function PhysicalPlacement({
       {(x.type === "esp" || x.type === "post") && boards.length > 0 && (
         <div className="physical">
           <select
-            aria-label="BB830"
+            aria-label={ui("Breadboards")}
             name="board"
             value={board.id}
             onChange={(e) => {
@@ -291,15 +303,11 @@ export function PhysicalPlacement({
               <option value="" disabled>
                 {ui("Mount on board")}
               </option>
-              {catalog.bb830.pins
-                .filter((h) => free(h.id))
+              {model(board)
+                .pins.filter((h) => free(h.id))
                 .filter(
                   (h) =>
-                    x.type !== "esp" ||
-                    (h.id[0] === (board.reversedMarkings ? "i" : "b") &&
-                      Number(h.id.slice(1)) >= 15) ||
-                    (h.id[0] === (board.reversedMarkings ? "b" : "i") &&
-                      Number(h.id.slice(1)) <= 49),
+                    x.type !== "esp" || (/^[bi]/.test(h.id) && fits(h, 15)),
                 )
                 .map((h) => (
                   <option key={h.id}>{h.id}</option>
@@ -327,7 +335,7 @@ export function PhysicalPlacement({
         <div className="physical">
           <select
             name="board"
-            aria-label="BB830"
+            aria-label={ui("Breadboards")}
             value={board.id}
             onChange={(e) => {
               chooseBoard(e.target.value);
@@ -348,8 +356,8 @@ export function PhysicalPlacement({
             {options}
           </select>
           <datalist id="holes">
-            {catalog.bb830.pins
-              .filter((p) => free(p.id))
+            {model(board)
+              .pins.filter((p) => free(p.id))
               .map((p) => (
                 <option key={p.id} value={p.id} />
               ))}
@@ -367,7 +375,7 @@ export function PhysicalPlacement({
                     !v ||
                     (v !== tips[2 - n] &&
                       free(v) &&
-                      catalog.bb830.pins.some((p) => p.id === v))
+                      model(board).pins.some((p) => p.id === v))
                   }
                   change={(v) => {
                     const next: typeof tips = [...tips];

@@ -4,7 +4,7 @@ import { schema, checked, devices } from "./schema.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { catalog } from "./src/catalog.ts";
+import { catalog, isBoard, breadboards } from "./src/catalog.ts";
 import { analyze, importFile, modes } from "./src/model.ts";
 
 const guide = new URL("../../docs/JSON_AUTHORING_GUIDE.md", import.meta.url);
@@ -26,24 +26,25 @@ const controls = [
   "|---|---|---|---|",
 ];
 for (const [type, m] of Object.entries(catalog)) {
-  const ids =
-    type === "bb830"
-      ? "See BB830 ranges below"
-      : m.pins.map((p) => code(p.id)).join(", ");
+  const ids = isBoard(type)
+    ? "See breadboard ranges below"
+    : m.pins.map((p) => code(p.id)).join(", ");
   table.push(`| ${code(type)} | ${m.name} | ${m.w} × ${m.h} | ${ids} |`);
   for (const [id, t] of Object.entries(m.panel?.controls || {}))
     controls.push(
       `| ${code(type)} | ${code(id)} | ${t.label} | ${t.options?.map(code).join(", ") || "Free text"} |`,
     );
   if (m.note) notes.push("- " + code(type) + " — " + m.note);
-  if (type === "bb830") continue;
+  if (isBoard(type)) continue;
   for (const p of m.pins)
     pins.push(
       `| ${code(type)} | ${code(p.id)} | ${p.label} | ${p.x}, ${p.y} | ${p.signal.trim()}${p.source ? " (source)" : ""} | ${p.domain || "—"} |`,
     );
 }
 // Explicit review gate for changes that cannot be inferred from catalog tables.
-const hash = createHash("sha256").update(JSON.stringify([catalog, schema]));
+const hash = createHash("sha256").update(
+  JSON.stringify([catalog, breadboards, schema]),
+);
 for (const file of [
   "model",
   "layout",
@@ -61,14 +62,18 @@ for (const file of [
 assert.deepEqual(Object.keys(equipment).sort(), Object.keys(catalog).sort());
 assert.equal(new Set(inventory.map(([id]) => id)).size, inventory.length);
 const capabilities = [
-  "| Type | Manufacturer and model | Category | Level | BB830 support | Supply | Limits |",
+  "| Type | Manufacturer and model | Category | Level | Breadboard support | Supply | Limits |",
   "|---|---|---|---|---|---|---|",
   ...Object.entries(devices).map(([type, d]) => {
-    const support = d.mountPins.length
-      ? "Contacts " + d.mountPins.join(", ")
-      : d.visualCarrier
-        ? "Visual only"
-        : "None";
+    const support = isBoard(type)
+      ? breadboards[type].splitRails
+        ? "Split rails"
+        : "Continuous rails"
+      : d.mountPins.length
+        ? "Contacts " + d.mountPins.join(", ")
+        : d.visualCarrier
+          ? "Visual only"
+          : "None";
     return (
       "| " +
       [
@@ -97,11 +102,11 @@ const report =
       coverage.representedRows +
       " rows with " +
       Object.keys(devices).length +
-      " catalog types. Cable variants share types. Generic dc5, post and loose are planning aids. The remaining " +
+      " catalog types. Cable variants share types. PRT-12615 and MB-102 are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining " +
       coverage.unsupported.length +
       " items have no supported low-voltage wiring role.",
     legend,
-    "All sizes are illustrative canvas units. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed BB830 contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.",
+    "All sizes are illustrative canvas units. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed mount contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.",
     [
       "| Inventory | Model | Owned | Type | Level | Physical representation | Terminal status | JSON | Limitations |",
       "|---|---|---|---|---|---|---|---|---|",
@@ -127,7 +132,7 @@ const report =
             d.level,
             d.capabilities.geometry +
               (d.mountPins.length
-                ? " / BB830"
+                ? " / breadboard"
                 : d.visualCarrier
                   ? " / visual carrier"
                   : ""),

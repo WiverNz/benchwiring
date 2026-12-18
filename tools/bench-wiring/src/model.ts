@@ -9,7 +9,15 @@ import {
   type Settings,
 } from "./controls.ts";
 import { contacts, footprint, covered } from "./layout.ts";
-import { catalog, reversedBoard, type Model, type Pin } from "./catalog.ts";
+import {
+  catalog,
+  reversedBoard,
+  type Model,
+  type Pin,
+  isBoard,
+  contactGroup,
+  boardHoleIds,
+} from "./catalog.ts";
 export const modes = [
   "off",
   "resistance",
@@ -231,7 +239,7 @@ export function validate(d: Diagram) {
         (x.carrier === undefined ||
           (x.type === "sh1106" &&
             !x.mount &&
-            d.devices.some((b) => b.type === "bb830" && b.id === x.carrier))) &&
+            d.devices.some((b) => isBoard(b.type) && b.id === x.carrier))) &&
         (x.connector === undefined ||
           (x.type === "loose" && connectors.includes(x.connector))) &&
         (x.leadHoles === undefined ||
@@ -242,7 +250,7 @@ export function validate(d: Diagram) {
               x.leadHoles[0] !== x.leadHoles[1]) &&
             x.leadHoles.some((h) => typeof h === "string") === !!x.mount &&
             x.leadHoles.every(
-              (h) => point(h) || catalog.bb830.pins.some((p) => p.id === h),
+              (h) => point(h) || (typeof h === "string" && boardHoleIds.has(h)),
             ))) &&
         (x.leadVia === undefined ||
           (x.type === "resistor" &&
@@ -256,7 +264,7 @@ export function validate(d: Diagram) {
         (x.splitRails === undefined || typeof x.splitRails === "boolean") &&
         (x.mount === undefined ||
           (footprint(x).length &&
-            d.devices.some((b) => b.type === "bb830" && b.id === x.mount))) &&
+            d.devices.some((b) => isBoard(b.type) && b.id === x.mount))) &&
         (x.ratio === undefined || [1, 10].includes(x.ratio)) &&
         (x.mode === undefined || modes.includes(x.mode)) &&
         (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)),
@@ -542,22 +550,16 @@ export function analyze(base: Diagram, s?: Step) {
     if (m.note) warnings.add(x.id + " · " + m.note);
     for (const p of m.pins) {
       const key = endpoint(x, p);
+      const group = contactGroup(x, p);
       pins.set(
         key,
         x.type === "usb" && x.usbPower === "off"
           ? { ...p, source: false, volts: undefined }
-          : p,
+          : group === p.group
+            ? p
+            : { ...p, group },
       );
-      if (p.group)
-        join(
-          key,
-          x.id +
-            "#" +
-            p.group +
-            (x.splitRails && /^[TB]/.test(p.id) && Number(p.id.slice(2)) > 25
-              ? "-right"
-              : ""),
-        );
+      if (group) join(key, x.id + "#" + group);
     }
   }
   const mounts = new Map<string, string>();
@@ -565,7 +567,7 @@ export function analyze(base: Diagram, s?: Step) {
   const covers = d.devices.filter((x) => x.type === "esp" && x.mount);
   function checkHole(key: string) {
     const b = d.devices.find(
-      (x) => x.type === "bb830" && key.startsWith(x.id + ":"),
+      (x) => isBoard(x.type) && key.startsWith(x.id + ":"),
     );
     if (!b) return false;
     if (covered(b, pins.get(key)!, covers))
@@ -588,7 +590,7 @@ export function analyze(base: Diagram, s?: Step) {
       if (conducts(d, x)) join(pin, hole);
     }
   }
-  if (d.devices.some((x) => x.type === "bb830"))
+  if (d.devices.some((x) => isBoard(x.type)))
     for (const x of d.devices) {
       if (
         !x.mount &&
@@ -608,7 +610,7 @@ export function analyze(base: Diagram, s?: Step) {
         plug = side === "from" ? w.fromConnector : w.toConnector;
       const type = d.devices.find((x) => x.id === k.split(":")[0])?.type;
       if (
-        (type === "bb830" && plug === "socket") ||
+        (isBoard(type) && plug === "socket") ||
         (type === "sh1106" && plug === "pin")
       ) {
         warnings.add(
@@ -733,7 +735,7 @@ export function analyze(base: Diagram, s?: Step) {
       if (
         d.devices.some(
           (b) =>
-            ["bb830", "esp", "jumper", "post"].includes(b.type) &&
+            (isBoard(b.type) || ["esp", "jumper", "post"].includes(b.type)) &&
             model(b).pins.some((p) => net(endpoint(b, p)) === net(k("+"))),
         )
       )

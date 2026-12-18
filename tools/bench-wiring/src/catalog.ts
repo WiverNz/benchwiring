@@ -78,35 +78,68 @@ esp.push(
     domain: "logic",
   }),
 );
-const holes: Pin[] = [];
-for (let n = 1; n <= 63; n++)
-  Array.from("abcdefghij").forEach((letter, j) => {
-    const group = (j < 5 ? "a–e" : "f–j") + n;
-    holes.push(
-      p(
-        letter + n,
-        32 + (n - 1) * 16,
-        78 + j * 16 + (j >= 5 ? 32 : 0),
-        "Strip " + group,
-        letter + n,
-        { group },
-      ),
-    );
-  });
-for (const [i, group] of ["T+", "T-", "B+", "B-"].entries())
-  for (let j = 0; j < 50; j++) {
-    const id = group + (j + 1);
-    holes.push(
-      p(
-        id,
-        64 + (j + Math.floor(j / 5)) * 16,
-        [20, 36, 296, 312][i],
-        "Rail " + group,
-        id,
-        { group },
-      ),
-    );
+// Dimensions are published L × W × H in mm. Keep the v1 BB830 pivot and
+// hole coordinates independent of the outline and of the print on the case.
+export const breadboards = {
+  bb830: {
+    dimensionsMm: [165.1, 54.6, 8.5], splitRails: false, columnStep: 16,
+    print: "1 and multiples of 5 to 60, A–J on right, 63 at left in factory view",
+    photo: "https://www.busboard.com/images/products/BPS-BB830_Top.jpg",
+  },
+  prt12615: {
+    dimensionsMm: [165.1, 54.29, 9.68], splitRails: true, columnStep: 16,
+    print: "Opposing 0–60 scales every 5, IDs count from the left with A at top left",
+    photo: "https://www.sparkfun.com/media/catalog/product/1/2/12615-02.jpg",
+  },
+  mb102: {
+    dimensionsMm: [165, 55, 10], splitRails: false, columnStep: -16,
+    print: "Representative portrait print, lowercase a–j, 1 and multiples of 5 to 60",
+    photo: "https://images.100y.com.tw/pdf_file/26-MB-102.pdf",
+  },
+};
+export type BoardType = keyof typeof breadboards;
+export function isBoard(type?: string): type is BoardType {
+  return !!type && Object.hasOwn(breadboards, type);
+}
+export function boardDefaults(type: string) {
+  return type === "bb830" ? { reversedMarkings: true, rotation: 180 } : {};
+}
+type BoardSettings = { type: string; splitRails?: boolean };
+export function railsSplit(board: BoardSettings) {
+  return board.splitRails ?? (isBoard(board.type) && breadboards[board.type].splitRails);
+}
+export function contactGroup(board: BoardSettings, pin: Pin) {
+  if (!isBoard(board.type) || !/^[TB][+-]/.test(pin.id)) return pin.group;
+  return pin.id.slice(0, 2) + (railsSplit(board) && Number(pin.id.slice(2)) > 25 ? "-right" : "");
+}
+
+function boardModel(type: BoardType, name: string, url: string): Model {
+  const spark = type === "prt12615";
+  const w = type === "bb830" ? 1056 : 1040;
+  const h = type === "bb830" ? 332 : spark ? 342 : 346;
+  const pins: Pin[] = [];
+  for (let n = 1; n <= 63; n++) {
+    const x = w / 2 + (n - 32) * breadboards[type].columnStep;
+    for (const [j, letter] of [..."abcdefghij"].entries()) {
+      const group = (j < 5 ? "a–e" : "f–j") + n;
+      const y = h / 2 - 88 + j * 16 + (j >= 5 ? 32 : 0);
+      pins.push(p(letter + n, x, y, "Strip " + group, letter + n, { group }));
+    }
   }
+  for (const [i, rail] of ["T+", "T-", "B+", "B-"].entries()) {
+    for (let j = 0; j < 50; j++) {
+      const id = rail + (j + 1);
+      const x =
+        w / 2 +
+        (j + Math.floor(j / 5) - 29) * 16 +
+        (spark ? (j < 25 ? -8 : 8) : 0);
+      const pin = p(id, x, h / 2 + [-146, -130, 130, 146][i], "Rail " + rail);
+      pin.group = contactGroup({ type }, pin);
+      pins.push(pin);
+    }
+  }
+  return { name, w, h, pins, url };
+}
 export const catalog: Record<string, Model> = {
   esp: {
     name: "ESP32-C3-DevKitM-1-N4X",
@@ -178,14 +211,20 @@ export const catalog: Record<string, Model> = {
       }),
     ],
   },
-  bb830: {
-    name: "BusBoard BB830",
-    w: 1056,
-    h: 332,
-    pins: holes,
-    url: "https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf",
-  },
+  bb830: boardModel(
+    "bb830",
+    "BusBoard BB830",
+    "https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf",
+  ),
+  prt12615: boardModel(
+    "prt12615",
+    "SparkFun PRT-12615",
+    "https://www.sparkfun.com/breadboard-full-size-bare.html",
+  ),
+  mb102: boardModel("mb102", "Generic MB-102", breadboards.mb102.photo),
 };
+const holes = catalog.bb830.pins;
+export const boardHoleIds = new Set(holes.map((p) => p.id));
 type Terminal = [string, string, number?, string?, boolean?];
 function moduleDef(
   type: string,

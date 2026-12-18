@@ -592,6 +592,8 @@ export function helpFor(device: Device, key: string, language: Language) {
         else topic = pin.label.startsWith("IO") ? "gpio" : pin.label;
       }
       break;
+    case "prt12615":
+    case "mb102":
     case "bb830":
       texts = parts;
       topic = /^[TB]/.test(key) ? "rail" : "strip";

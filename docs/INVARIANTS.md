@@ -6,7 +6,7 @@ Treat these as review criteria. **Code** describes the present guard or behavior
 
 | Rule | Code | Test or manual check |
 |---|---|---|
-| A hole is a specific contact even if another hole shares its net. Each BB830 column has separate a–e and f–j strips. | `src/catalog.ts` groups scoped per device in `src/model.ts`. Four independent rails T+, T-, B+, B- span 1–50. `splitRails: true` splits all four after 25. Printed gaps every five are visual. | **Test** `breadboard paths`, `mounted contacts`. **Manual** establish the real board variant. |
+| A hole is a specific contact even if another hole shares its net. Each breadboard column has separate a–e and f–j strips. | `src/catalog.ts` groups scoped per device in `src/model.ts`. T+, T-, B+, B- each span 1–50. Default split after 25 on `prt12615`, continuous on `bb830` and the representative `mb102`. Explicit `splitRails` overrides all four. Printed gaps every five are visual. | **Test** `breadboard paths`, `mounted contacts`. **Manual** establish the real board variant. |
 | Artwork overlap, a wire crossing, carrier and bends cannot create contacts. | `src/layout.ts` resolves exact seats only for a declared mount. Fixed headers fail as a unit. OLED `carrier` moves with a board without seating its header. Occupancy counts even excluded contacts. | **Test** `OLED occupies`, `Manual mounts`, `Layout review`. **Manual** inspect mechanical access and collisions. |
 | Each resistor terminal reaches only its own tip. No implicit short through the body. | `leadHoles` index 0 corresponds to pin 1, index 1 to pin 2. Strings reference holes on the same board. An absolute point creates no board contact even at a hole center. `leadVia` does not affect nets. | **Test** `Independent axial tips`, `mounted contacts`. **Manual** check available lead length. |
 | A temporary lead cannot fix a missing permanent jumper. | `analyze` checks `requiredNets` before joining eligible leads. Analyze each resolved step separately. | **Test** `Step-only circuits` and `mounted contacts` exercise related paths. **Manual** try bridging a missing path with a lead only. |
@@ -23,9 +23,11 @@ Treat these as review criteria. **Code** describes the present guard or behavior
 | Evidence absent | Legacy proposed topology in ordinary diagrams. Excluded in `current-state`. `asProcedure` makes omitted evidence explicit for state wires and mounts before changing kind. |
 | `placementConfirmed: true` | Independent personal placement claim on a wire. Never promotes electrical evidence. |
 | `loose:test` (instance ID shown as loose) | No join. A wire to such a device cannot be electrically verified. |
-| Explicit socket into a BB830 hole or pin onto the bare OLED header | Warn and exclude the incompatible wire. |
+| Explicit socket into a breadboard hole or pin onto the bare OLED header | Warn and exclude the incompatible wire. |
 
 **Tests** — `Observed, inferred`, `Exact endpoint snaps`, `OLED occupies` and `current state flattens`. **Manual** — never infer endpoints from proximity. An `unknown` Wokwi placeholder has addressable ports and a warning. Its wires can still join planned nets when evidence is omitted. Use a `loose` device for an unidentified end and record uncertainty explicitly. Changing `kind` by hand can change continuity without moving a single wire.
+
+Rotation preserves all 830 socket IDs, mounts and rail segments. Printed ticks do not create endpoint aliases. Only explicit BB830 marking conversion can remap IDs. A legacy BB830 without marking settings keeps its v1 grid. **Test** `breadboard physical grid`, `breadboard mounting`, `BB830 alternate markings`.
 
 ## Editing and guides
 

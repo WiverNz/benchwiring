@@ -35,6 +35,22 @@ export const equipment: Record<string, ReturnType<typeof item>> = {
     "Passive",
     "Check rail splits. No pump current.",
   ),
+  prt12615: item(
+    "SparkFun",
+    "PRT-12615",
+    "prototyping",
+    "physical",
+    "Passive",
+    "Split rails. Opposing printed scales. Use physical hole IDs.",
+  ),
+  mb102: item(
+    "Generic",
+    "MB-102",
+    "prototyping",
+    "physical",
+    "Passive",
+    "Representative continuous rails. Check the actual print and rail breaks.",
+  ),
   scope: item(
     "RIGOL",
     "DHO814",
@@ -121,7 +137,7 @@ export const equipment: Record<string, ReturnType<typeof item>> = {
     "display",
     "partial",
     "Check PCB and pull-ups",
-    "Reported VCC-first variant. Optional four-hole BB830 mount or visual carrier. Verify PCB order and pitch.",
+    "Reported VCC-first variant. Optional four-hole breadboard mount or visual carrier. Verify PCB order and pitch.",
   ),
   xvf3800: item(
     "Seeed Studio",
@@ -330,6 +346,8 @@ export const coverage = {
 export const descriptions: Record<string, string> = {
   esp: "Wi-Fi / BLE controller",
   bb830: "Solderless board",
+  prt12615: "Split rails",
+  mb102: "Representative variant",
   meter: "Digital multimeter",
   scope: "Four channels",
   probe: "Passive probe",

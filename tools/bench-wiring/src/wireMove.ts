@@ -1,4 +1,4 @@
-import { catalog } from "./catalog.ts";
+import { catalog, isBoard } from "./catalog.ts";
 import { covered } from "./layout.ts";
 import type { Diagram, Wire, analyze } from "./model.ts";
 
@@ -26,8 +26,8 @@ export function dropTarget(
     const dist = distance(point, p);
     if (dist > best) continue;
     const x = d.devices.find((x) => k.startsWith(x.id + ":"))!;
-    if (x.type === "bb830" && dist > 9) continue;
-    if (dist === best && key && x.type === "bb830") continue;
+    if (isBoard(x.type) && dist > 9) continue;
+    if (dist === best && key && isBoard(x.type)) continue;
     key = k;
     best = dist;
   }
@@ -36,7 +36,7 @@ export function dropTarget(
   const result = { key, point: points.get(key)! };
   if (key === wire[side]) return result;
   const board = d.devices.find(
-    (x) => x.type === "bb830" && key!.startsWith(x.id + ":"),
+    (x) => isBoard(x.type) && key!.startsWith(x.id + ":"),
   );
   if (
     mounts.has(key) ||
@@ -100,11 +100,11 @@ export function leadDrop(
   pin: string,
   { mounts, pins }: Pick<ReturnType<typeof analyze>, "mounts" | "pins">,
 ): Drop {
-  const boards = d.devices.filter((b) => b.type === "bb830");
+  const boards = d.devices.filter((b) => isBoard(b.type));
   let key: string | undefined,
     best = 9;
   for (const b of boards)
-    for (const h of catalog.bb830.pins) {
+    for (const h of catalog[b.type].pins) {
       const k = b.id + ":" + h.id,
         dist = distance(point, points.get(k)!);
       if (dist < best) {

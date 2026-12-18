@@ -1,4 +1,4 @@
-import { espClearance, oppositeMarking } from "./catalog.ts";
+import { espClearance, oppositeMarking, isBoard } from "./catalog.ts";
 import { model, endpoint, type Device, type Diagram } from "./model.ts";
 export const scale = (x: Device) => (x.type === "esp" ? 2 / 3 : 1);
 export const center = (x: Device) => [
@@ -182,12 +182,27 @@ export function oledSeat(x: Device, b: Device, hole: string): Device {
   const [u, v] = position(b, target);
   return { ...part, x: x.x + u - a, y: x.y + v - c };
 }
-export function snap(x: Device, devices: Device[]) {
+// Reserve contacts independently of evidence. A moving part may reuse its
+// own sockets. Imported overlaps remain visible to the analyzer.
+export function reservedHoles(devices: Device[], moving: string, wires: Diagram["wires"]) {
+  const occupied = new Set(wires.flatMap(w => [w.from, w.to]));
+  for (const part of devices) {
+    if (!part.mount || part.id === moving) continue;
+    const board = devices.find(b => b.id === part.mount)!;
+    for (const hole of contacts(part, board).values()) occupied.add(hole);
+    if (part.type === "esp")
+      for (const pin of model(board).pins)
+        if (covered(board, pin, [part])) occupied.add(endpoint(board, pin));
+  }
+  return occupied;
+}
+
+export function snap(x: Device, devices: Device[], wires: Diagram["wires"] = []) {
   if (x.type === "sh1106" && !x.mount) return x;
   const pins = footprint(x);
   if (!pins.length) return x;
   const [px, py] = position(x, pins[0]);
-  for (const b of devices.filter((a) => a.type === "bb830")) {
+  for (const b of devices.filter((a) => isBoard(a.type))) {
     const esp = x.type === "esp";
     if (esp && ((x.rotation || 0) - (b.rotation || 0)) % 180 === 0) continue;
     let best = esp ? 26 : 12,
@@ -209,7 +224,7 @@ export function snap(x: Device, devices: Device[]) {
       best = dist;
     }
     if (found) {
-      const blocked = antennaHoles(devices.filter((d) => d.id !== x.id));
+      const blocked = reservedHoles(devices, x.id, wires);
       if ([...contacts(found, b).values()].some((k) => blocked.has(k))) break;
       return found;
     }
@@ -221,9 +236,10 @@ export function place(
   next: Device,
   independent = false,
   exact = false,
+  visibleWires = d.wires,
 ): Diagram {
   const old = d.devices.find((x) => x.id === next.id)!;
-  const board = old.type === "bb830";
+  const board = isBoard(old.type);
   const [cx, cy] = center(old),
     r = (next.rotation || 0) - (old.rotation || 0);
   function shift([x, y]: number[]) {
@@ -245,9 +261,7 @@ export function place(
         if (!x.mount) return next;
         const b = d.devices.find((b) => b.id === x.mount)!;
         const seated = contacts(next, b);
-        const blocked = antennaHoles(
-          d.devices.filter((part) => part.id !== x.id),
-        );
+        const blocked = reservedHoles(d.devices, x.id, visibleWires);
         if ([...seated.values()].some((k) => blocked.has(k))) return old;
         return {
           ...next,
@@ -255,7 +269,7 @@ export function place(
           evidence: seated.size ? "unverified" : undefined,
         };
       }
-      const moved = snap(next, d.devices);
+      const moved = snap(next, d.devices, visibleWires);
       if (moved.mount) moved.evidence = "unverified";
       else if (x.mount) moved.evidence = undefined;
       return moved;

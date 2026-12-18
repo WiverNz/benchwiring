@@ -5,7 +5,7 @@ import {
   type Drop,
   type Side,
 } from "./wireMove";
-import { catalog } from "./catalog";
+import { catalog, isBoard } from "./catalog.ts";
 import { local, ui, technical, num, evidenceText } from "./i18n.ts";
 import { Instrument, panelState } from "./Instruments";
 import type { Step } from "./model.ts";
@@ -140,7 +140,7 @@ export default function Canvas({
     const el = svg.current!,
       data = latest.current;
     const vertices = data.devices
-      .filter((x) => !boardOnly || x.type === "bb830")
+      .filter((x) => !boardOnly || isBoard(x.type))
       .flatMap((x) => {
         const { w, h } = model(x);
         return [
@@ -571,6 +571,8 @@ export default function Canvas({
                   y: Math.round(x.y + dy / view.z),
                 },
                 a.independent,
+                false,
+                wires,
               ),
             );
           } else if (a.t && wire) {
@@ -636,13 +638,11 @@ export default function Canvas({
         </defs>
         <g transform={`translate(${view.x} ${view.y}) scale(${view.z})`}>
           {[...scene.devices]
-            .sort(
-              (a, b) => Number(b.type === "bb830") - Number(a.type === "bb830"),
-            )
+            .sort((a, b) => Number(isBoard(b.type)) - Number(isBoard(a.type)))
             .map((x) => {
               const m = model(x),
                 contacts = physicalPins(x, scene.devices),
-                bb = x.type === "bb830",
+                bb = isBoard(x.type),
                 post = x.type === "post",
                 sel = x.id === selected;
               const [cx, cy] = center(x);
@@ -793,12 +793,25 @@ export default function Canvas({
                               strokeWidth="1.5"
                             />
                           )}
-                          <circle
-                            r={small ? 3.7 : 6}
-                            fill={c || "#162836"}
-                            stroke={c ? "white" : bb ? "#879aa8" : "#ffd57b"}
-                            strokeWidth="1.8"
-                          />
+                          {bb ? (
+                            <rect
+                              x="-3.6"
+                              y="-3.6"
+                              width="7.2"
+                              height="7.2"
+                              rx="0.8"
+                              fill={c || "#343737"}
+                              stroke={c ? "white" : "#c2c3bf"}
+                              strokeWidth="2"
+                            />
+                          ) : (
+                            <circle
+                              r={small ? 3.7 : 6}
+                              fill={c || "#162836"}
+                              stroke={c ? "white" : "#ffd57b"}
+                              strokeWidth="1.8"
+                            />
+                          )}
                           <circle r={small ? 7.8 : 11} fill="transparent" />
                         </g>
                       );
@@ -1342,7 +1355,7 @@ export default function Canvas({
           <Scan />
           {ui("Fit")}
         </button>
-        {d.devices.some((a) => a.type === "bb830") && (
+        {d.devices.some((a) => isBoard(a.type)) && (
           <button title={ui("Fit breadboard")} onClick={() => fit(false, true)}>
             {ui("Board")}
           </button>

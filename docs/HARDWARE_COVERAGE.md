@@ -2,18 +2,18 @@
 
 Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 37 unique rows including TEST-04. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The new ReSpeaker, wide Micro-B and USB extension types bring coverage to 32 rows with 29 catalog types. Cable variants share types. Generic dc5, post and loose are planning aids. The remaining 5 items have no supported low-voltage wiring role.
+Before this audit, 26 catalog types represented 28 inventory rows. The new ReSpeaker, wide Micro-B and USB extension types bring coverage to 32 rows with 31 catalog types. Cable variants share types. PRT-12615 and MB-102 are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 5 items have no supported low-voltage wiring role.
 
 - `physical` — Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` — Documented terminal functions with schematic positions.
 - `partial` — Only the listed functions are represented. Verify variant, plug or markings.
 - `unsupported` — No native device type. Do not invent endpoints.
 
-All sizes are illustrative canvas units. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed BB830 contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.
+All sizes are illustrative canvas units. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed mount contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.
 
 | Inventory | Model | Owned | Type | Level | Physical representation | Terminal status | JSON | Limitations |
 |---|---|---|---|---|---|---|---|---|
-| MCU-01 | [Espressif ESP32-C3-DevKitM-1-N4X](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) | 2 | `esp` | physical | reference / BB830 | Documented layout | Yes | Use one input. Check strap pins. GPIO5 reserved for pump control. |
+| MCU-01 | [Espressif ESP32-C3-DevKitM-1-N4X](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) | 2 | `esp` | physical | reference / breadboard | Documented layout | Yes | Use one input. Check strap pins. GPIO5 reserved for pump control. |
 | PROTO-01 | [BusBoard Prototype Systems BB830](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf) | 1 | `bb830` | physical | reference | Documented layout | Yes | Check rail splits. No pump current. |
 | SENSOR-01 | [DFRobot SEN0601](https://wiki.dfrobot.com/sen0601/) | 3 | `sen0601` | functional | schematic | Functional labels | Yes | Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
 | COMM-01 | [DFRobot DFR0845](https://wiki.dfrobot.com/dfr0845/) | 1 | `dfr0845` | functional | schematic | Functional labels | Yes | Keep isolated return separate. 12V output up to 2 W. IN+ / IN- are external input. No hot plug. |
@@ -30,13 +30,13 @@ All sizes are illustrative canvas units. Reference means documented contact orde
 | LEAK-01 | [DFRobot SEN0454](https://www.dfrobot.com/product-2316.html) | 1 | `sen0454` | functional | schematic | Functional labels | Yes | Verify dry contacts before logic use. No relay switching modeled. |
 | CASE-01 | Adam Tech CG-P-M16 | 3 | — | unsupported | — | — | No | Cable gland, no electrical interface. |
 | CASE-02 | Amphenol LTW VENT-PS1NBK-N8002 | 1 | — | unsupported | — | — | No | Enclosure vent, no electrical interface. |
-| UI-01 | [Binghe 1.3″ SH1106 128×64](https://www.ktron.in/wp-content/uploads/2024/08/1.3-Inch-I2C-IIC-Blue-1.pdf) | 3 | `sh1106` | partial | schematic / BB830 | Partial, check unit | Yes | Reported VCC-first variant. Optional four-hole BB830 mount or visual carrier. Verify PCB order and pitch. |
+| UI-01 | [Binghe 1.3″ SH1106 128×64](https://www.ktron.in/wp-content/uploads/2024/08/1.3-Inch-I2C-IIC-Blue-1.pdf) | 3 | `sh1106` | partial | schematic / breadboard | Partial, check unit | Yes | Reported VCC-first variant. Optional four-hole breadboard mount or visual carrier. Verify PCB order and pitch. |
 | AUDIO-01 | [Seeed Studio ReSpeaker XMOS XVF3800 with enclosure](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/) | 1 | `xvf3800` | partial | schematic | Partial, check unit | Yes | Check enclosure access and firmware. No assumed XIAO, I²S or I²C header. USB-C cable unconfirmed. |
 | TEST-04 | [RIGOL DHO814](https://rigoltechnologies.com/wp-content/uploads/2026/07/DHO800_UserGuide_EN.pdf) | 1 | `scope` | physical | reference | Documented layout | Yes | Primary. BNC shells share protective earth. Low voltage only. No rear LAN or USB controls. |
 | TEST-01 | [Pico Technology PicoScope 2205A](https://www.picotech.com/oscilloscope/2000/picoscope-2205a) | 1 | `pico` | functional | schematic | Functional labels | Yes | Backup. Two inputs and AWG. Treat shells as common PC ground. No MSO, instrument controls or live capture. |
 | TEST-02 | [PeakTech P 4390](https://media.pt-cdn.de/production/public/media/2d/35/cc/1631104109/PeakTech_4390_09-2021_DE-EN.pdf) | 1 | `meter` | physical | reference | Documented layout | Yes | Use COM and the mode-specific socket. No powered resistance tests. |
 | TEST-03 | AUTOUTLET P6100 / minigrabber | 1 kit | `probe` | partial | schematic | Partial, check unit | Yes | Generic tip, BNC and clip. Check markings, rating and ratio. Kit count and RIGOL probe model unknown. |
-| PROTO-02 | SparkFun COM-10969 assortment | 1 kit of 500 | `resistor` | functional | schematic / BB830 | Functional labels | Yes | Check resistance. Independent axial leads. Reach warning is illustrative. |
+| PROTO-02 | SparkFun COM-10969 assortment | 1 kit of 500 | `resistor` | functional | schematic / breadboard | Functional labels | Yes | Check resistance. Independent axial leads. Reach warning is illustrative. |
 | WIRE-01 | SparkFun 12794 M/F | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Check gender and continuity. |
 | WIRE-02 | SparkFun 12795 M/M | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Check gender and continuity. |
 | WIRE-03 | SparkFun 12796 F/F | 20 | `jumper` | functional | schematic | Functional labels | Yes | Signal only. Check gender and continuity. |

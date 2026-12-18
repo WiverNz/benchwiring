@@ -50,7 +50,7 @@ Make a working checklist outside the JSON. These are review notes, not additiona
 
 1. Establish the local reference with column numbers increasing left to right, then apply physical rotation. Read the actual letters and rail signs. Use the default for A at the top and J below, or `reversedMarkings: true` for J at the top and A below with minus above plus on each rail pair. Use visible letters and numbers on opposite edges to detect mirrored images. Rotate the view mentally or transform it before assigning holes. A 180° photo is not evidence that column 1 became column 63.
 2. Use at least two distant numbered columns and two row bands. For a perspective view identify four non-collinear known hole centers on the board plane, for example a1, a63, j1 and j63. Rectify that quadrilateral to their canvas coordinates or interpolate locally between nearby numbered holes. Check several unused holes in the center and at both ends. If they disagree, re-register. Elevated connector housings shift with viewing angle. Estimate these from the top view and confirm with a side view.
-3. For an unrotated board at (X,Y), column n is at X + 32 + 16(n − 1). The y offsets for a through j (j through a with reversed markings) are 78,94,110,126,142,190,206,222,238,254. The e–f gap is three pitches. Rail numbering skips physical spaces every five holes. Use the BB830 formulas later in this guide. Interpolate a free point in the same grid, retaining fractional offsets. Only call a hole exact if the entry point is distinguishable from its neighbors.
+3. For an unrotated BB830 at (X,Y), column n is at X + 32 + 16(n − 1). The y offsets for a through j (j through a with reversed markings) are 78,94,110,126,142,190,206,222,238,254. The e–f gap is three pitches. Rail numbering skips physical spaces every five holes. Use the model-specific breadboard formulas below. Interpolate a free point in the same grid, retaining fractional offsets. Only call a hole exact if the entry point is distinguishable from its neighbors.
 4. Work in canvas units throughout. For a device with catalog dimensions W,H, the center is C = (x + W/2, y + H/2). For a local pin (u,v), subtract (W/2,H/2), multiply by its catalog scale (ESP 2/3, others 1), rotate clockwise about zero, then add C. In screen coordinates a 90° turn maps (a,b) to (−b,a). To place a known pin, subtract that transformed offset from the observed world point to find C, then subtract the half dimensions to find x,y. Device x,y remain absolute even with a parent. Wire `via` points are absolute world positions and never local device offsets.
 5. For the fictional board at (0,340) in Example 11, the visible ESP rows occupy b11–b25 and i11–i25. USB points left. With rotation 90°, J1.k occupies b(26−k) and J3.k occupies i(26−k). Therefore J3.10 is i16 at (272,578) and j16 is a **different**, exposed hole at (272,594). The center is (304,506), giving x=181, y=296 for the 246×420 catalog box. Verify all 30 pins and the USB end. Never shift a pin one column to satisfy validation. If the alignment cannot be established, omit `mount`, explain the approximate body placement and keep the affected wire ends open.
 
@@ -128,7 +128,7 @@ The browser remembers its interface language independently of files. It starts i
 The editor, imports and API use the same version 1 document. There are no editor-only diagram fields. **New diagram** in the header starts an empty, unsaved walkthrough. Edit the bilingual title in **Translations**.
 
 1. In **Edit wiring**, choose **Add component**. Search by model, maker, function or pin. Drag a card onto the canvas or click the card and then click the placement point. The point centers the unconnected device. **Duplicate** copies settings and labels with a new ID and no wires or mounting. Equipment belongs to shared wiring. Change **Edit scope** to work on one step's placement and wires.
-2. Select a device for its label, X/Y (unrotated box origin), rotation, exact pin IDs and settings. Valid edits update the diagram immediately, including expected instrument readings. Use **Save** to persist them. For an ESP32 select the BB830 and the first header hole for J1.1. Default choices b15–b63 and i1–i49 (i15–i63 and b1–b49 with reversed markings) account for the two orientations and 15 columns. Inspect the resulting pin list. For a resistor, enter each lead hole independently of its body. Clear a hole field to leave that lead loose. Drag or rotate the body without moving those ends. For a SH1106 choose the exact VCC hole to mount it. On row i, **Move OLED wires to row J** explicitly relocates direct OLED wire ends to the same columns, clearing their routes and confirmations. The optional carrier remains visual only.
+2. Select a device for its label, X/Y (unrotated box origin), rotation, exact pin IDs and settings. Valid edits update the diagram immediately, including expected instrument readings. Use **Save** to persist them. For an ESP32 select the breadboard and the first header hole for J1.1. Before occupancy checks, the choices are b15–b63 and i1–i49 on the legacy BB830 and PRT-12615. Use i15–i63 and b1–b49 on a BB830 with reversed markings or the MB-102. Inspect the resulting pin list. For a resistor, enter each lead hole independently of its body. Clear a hole field to leave that lead loose. Drag or rotate the body without moving those ends. For a SH1106 choose the exact VCC hole to mount it. On row i, **Move OLED wires to row J** explicitly relocates direct OLED wire ends to the same columns, clearing their routes and confirmations. The optional carrier remains visual only.
 3. In **Select / Move**, clicking two holes only inspects them. Drag an existing colored endpoint directly or select the wire first and drag a white end handle. **Move endpoint** also lets you do this without moving devices. Check the exact ID next to the green target before dropping. A red occupied or covered target cancels the drop. The highlighted strip describes internal connectivity, even if the wire has no measured continuity. Drop on empty canvas in shared wiring to pull a connector free. Escape cancels a drag. Reconnecting can trim bends that double back or create a large detour.
 4. Choose **Add wire**, a color and **Circuit** or **Test leads**. Click two exposed contacts in either order. In shared wiring, click blank canvas for the second end to create a movable `loose` socket instead. Select its body to change the connector. A wire starts straight. Select it to change **From**, **To**, evidence, label or color. Drag a teal midpoint to add a bend, drag a white handle to move it, double-click a bend to remove it. Select **Straighten** to remove all bends. Change the kind in shared wiring and review guide lead membership.
 5. Manual wires and newly seated parts start with `evidence: "unverified"`. Unverified, inferred, observed and loose links do not establish continuity. Physical occupancy still matters. For a proposed topology in a walkthrough, explicitly choose **Planned circuit** to omit evidence on the relevant wires and mounts. Never select verified solely to make a net highlight. Hover over individual holes to inspect the strip. Check rail splits separately.
@@ -259,16 +259,16 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `type` | Yes | Exact catalog key below, or the special `unknown` type. Multiple instances can share one type. |
 | `x`, `y` | Both | Absolute numbers in canvas units. Negative and fractional values are allowed. Origin of the unrotated catalog box, before scaling. |
 | `rotation` | No | Clockwise degrees `0`, `90`, `180` or `270`, default `0`. Pivot is the box center. |
-| `mount` | No | ID of an existing `bb830`. Supported by `esp`, `resistor`, `sh1106` and `post`. Omit for a loose device. This is not a map of pin names to holes. |
+| `mount` | No | ID of an existing `bb830`, `prt12615` or `mb102`. Supported by `esp`, `resistor`, `sh1106` and `post`. Omit for a loose device. This is not a map of pin names to holes. |
 | `usbPower` | No | Only `usb`. Recorded source state `"on"`, `"off"` or `"unknown"` (default). No sensing or control. Independent of diagram and step power instructions. ON during an OFF instruction warns. OFF removes the modeled USB source, unknown retains conservative legacy supply checks. |
 | `clipPosition` | No | Only `probe`. Local absolute contact `[x,y]` before rotation, default `[152,58]`. Drag the clip in Select mode within 100 drawing units of this default. The wire still references `clip`. The control close-up shows the standard position. |
-| `carrier` | No | For `sh1106`, a BB830 instance ID. Moves the drawing with the board without inserting any pins. Absolute x,y remain required. |
-| `leadHoles` | No | Resistor only. Two entries in terminal 1, 2 order. Each is a BB830 hole ID or an absolute floating `[x,y]` pair. Hole IDs must be distinct. Supply `mount` exactly when at least one entry is a hole ID. |
+| `carrier` | No | For `sh1106`, a breadboard instance ID. Moves the drawing with the board without inserting any pins. Absolute x,y remain required. |
+| `leadHoles` | No | Resistor only. Two entries in terminal 1, 2 order. Each is a breadboard hole ID or an absolute floating `[x,y]` pair. Hole IDs must be distinct. Supply `mount` exactly when at least one entry is a hole ID. |
 | `leadVia` | No | Resistor only. Two arrays of absolute finite `[x,y]` bend points, one per lead in order from body to tip. Empty arrays mean no extra bends. |
 | `connector` | No | For `loose` only. One of `unknown` (default), `pin` (Dupont male), `socket` (Dupont female), `bare`, `tip` or `clip`. |
 | `evidence` | No | On `esp`, `sh1106`, `resistor` or `post`, describes all contacts with the mounting board. See evidence rules below. |
 | `reversedMarkings` | No | BB830 only, shared across steps. Boolean, default false. See the BB830 conversion rules below. |
-| `splitRails` | No | Boolean for a `bb830`. False or omitted means four continuous rails. True splits each rail at its midpoint. |
+| `splitRails` | No | Boolean for a breadboard. True splits all four rails after contact 25. False makes them continuous. Omit for the model default, true on `prt12615` and false on `bb830` and `mb102`. |
 | `ohms` | No | Nonnegative number in Ω for a resistor. Use `10000` for 10 kΩ. The editor creates 10 kΩ resistors, but import does not fill a missing value. Only 10000 has the illustrated color bands. |
 | `ratio` | No | Numeric `1` or `10` for a passive probe. Display defaults to 10×. Specify it explicitly. |
 | `mode` | No | Meter setting from the mode list below. The face shows off if absent. Use explicit `"off"` for a meter used only by steps. |
@@ -301,7 +301,7 @@ The blue 1.3-inch `sh1106` artwork follows the [ETT module drawing](https://www.
 | `from`, `to` | Both | Two distinct existing endpoints. Direction controls route order, not conductivity. |
 | `kind` | Yes | `"circuit"` for permanent wiring, `"lead"` for temporary connections. |
 | `color` | Yes | `#` followed by exactly six hexadecimal digits. Examples include `"#161c27"` for black and `"#ff4e59"` for red. Names and shorthand fail. |
-| `fromConnector`, `toConnector` | No | Independent Dupont end types `"pin"` (male) and `"socket"` (female). Omit for unspecified ends. On a loose end the explicit wire style takes priority over its device drawing. A socket at a BB830 hole or male pin directly on the OLED header triggers a warning and excludes the wire from continuity checks. |
+| `fromConnector`, `toConnector` | No | Independent Dupont end types `"pin"` (male) and `"socket"` (female). Omit for unspecified ends. On a loose end the explicit wire style takes priority over its device drawing. A socket at a breadboard hole or male pin directly on the OLED header triggers a warning and excludes the wire from continuity checks. |
 | `placementConfirmed` | No | Boolean. True only when the user has personally checked both physical ends in the depicted positions. Omit for new wiring. |
 | `evidence` | No | `observed`, `inferred`, `unverified` or `verified` for the whole connection. Use the least certain endpoint. |
 | `via` | No | Ordered array of absolute numeric `[x,y]` bend pairs from source to destination. Omit or use `[]` for a straight segment. End coordinates come from the pins. |
@@ -346,7 +346,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 80f2b906442c23891f48f92b39712cd3e5f9af4e7fb0eb24cd606e4ef7efe83e -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 3689769a2512de661d8261cf8ad267c07543e7545f433ee2ff2cb1709d140469 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -357,7 +357,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 - `partial` — Only the listed functions are represented. Verify variant, plug or markings.
 - `unsupported` — No native device type. Do not invent endpoints.
 
-| Type | Manufacturer and model | Category | Level | BB830 support | Supply | Limits |
+| Type | Manufacturer and model | Category | Level | Breadboard support | Supply | Limits |
 |---|---|---|---|---|---|---|
 | `esp` | Espressif ESP32-C3-DevKitM-1-N4X | controller | physical | Contacts J1.1, J1.2, J1.3, J1.4, J1.5, J1.6, J1.7, J1.8, J1.9, J1.10, J1.11, J1.12, J1.13, J1.14, J1.15, J3.1, J3.2, J3.3, J3.4, J3.5, J3.6, J3.7, J3.8, J3.9, J3.10, J3.11, J3.12, J3.13, J3.14, J3.15 | 3.3 V logic. USB, 5V or 3V3 supply. | Use one input. Check strap pins. GPIO5 reserved for pump control. |
 | `meter` | PeakTech P 4390 | measurement | physical | None | Battery | Use COM and the mode-specific socket. No powered resistance tests. |
@@ -365,14 +365,16 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `probe` | AUTOUTLET / RIGOL P6100 kit / passive probe | measurement | partial | None | Passive | Generic tip, BNC and clip. Check markings, rating and ratio. Kit count and RIGOL probe model unknown. |
 | `resistor` | SparkFun COM-10969 assortment | prototyping | functional | Contacts 1, 2 | Passive, ¼ W | Check resistance. Independent axial leads. Reach warning is illustrative. |
 | `usb` | CNC Tech / Delock USB 2.0 A to Micro-B | cable | functional | None | USB 5 V | Whole cable to device. Confirm data support. No individual USB pins. |
-| `bb830` | BusBoard Prototype Systems BB830 | prototyping | physical | None | Passive | Check rail splits. No pump current. |
+| `bb830` | BusBoard Prototype Systems BB830 | prototyping | physical | Continuous rails | Passive | Check rail splits. No pump current. |
+| `prt12615` | SparkFun PRT-12615 | prototyping | physical | Split rails | Passive | Split rails. Opposing printed scales. Use physical hole IDs. |
+| `mb102` | Generic MB-102 | prototyping | physical | Continuous rails | Passive | Representative continuous rails. Check the actual print and rail breaks. |
 | `dfr0845` | DFRobot DFR0845 | communication | functional | None | 3.3–5 V logic, use 3.3 V with ESP | Keep isolated return separate. 12V output up to 2 W. IN+ / IN- are external input. No hot plug. |
 | `sen0601` | DFRobot SEN0601 | sensor | functional | None | 5–30 V DC | Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
 | `fit0737` | DFRobot FIT0737 | communication | functional | None | USB host | Check A/B on unit. No sensor power or assumed isolation. |
 | `dfr0523` | DFRobot DFR0523 | actuator | functional | None | 5–6 V DC, 1.8 A continuous, 2.5 A peak | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
 | `dfr0457` | DFRobot DFR0457 | actuator | partial | None | 5–36 V VIN, 3.3–10 V control | Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver. |
 | `ina260` | Adafruit INA260 #4226 | sensor | functional | None | 2.7–5.5 V logic | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
-| `sh1106` | Binghe 1.3″ SH1106 128×64 | display | partial | Contacts VCC, GND, SCL, SDA | Check PCB and pull-ups | Reported VCC-first variant. Optional four-hole BB830 mount or visual carrier. Verify PCB order and pitch. |
+| `sh1106` | Binghe 1.3″ SH1106 128×64 | display | partial | Contacts VCC, GND, SCL, SDA | Check PCB and pull-ups | Reported VCC-first variant. Optional four-hole breadboard mount or visual carrier. Verify PCB order and pitch. |
 | `loose` | Generic Loose wire end | cable | partial | None | Open | No electrical continuity. Connector illustration only. |
 | `dc12` | Seeed Studio 110061506 | power | partial | None | 12 V DC, 2 A output | DC side only. Verify plug and polarity. Never feed ESP or DFR0523. |
 | `dc595` | GlobTek TR9CB3000LCP-N(R6B) | power | partial | None | 5.95 V DC, 18 W output | DC side only. Verify polarity, voltage, connector and rated wiring. |
@@ -399,7 +401,9 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `probe` | Passive probe | 192 × 64 | `BNC`, `tip`, `clip` |
 | `resistor` | Resistor | 42 × 120 | `1`, `2` |
 | `usb` | USB 2.0 A → Micro-B | 148 × 44 | `USB` |
-| `bb830` | BusBoard BB830 | 1056 × 332 | See BB830 ranges below |
+| `bb830` | BusBoard BB830 | 1056 × 332 | See breadboard ranges below |
+| `prt12615` | SparkFun PRT-12615 | 1040 × 342 | See breadboard ranges below |
+| `mb102` | Generic MB-102 | 1040 × 346 | See breadboard ranges below |
 | `dfr0845` | DFRobot DFR0845 | 250 × 326 | `T`, `R`, `-`, `+`, `12V`, `GND`, `A`, `B`, `IN+`, `IN-` |
 | `sen0601` | DFRobot SEN0601 | 250 × 170 | `VCC`, `GND`, `A`, `B` |
 | `fit0737` | DFRobot FIT0737 | 250 × 144 | `A`, `B`, `USB` |
@@ -662,6 +666,26 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 
 <!-- catalog:end -->
 
+## Breadboard models and physical IDs
+
+Each model has 830 contacts. Use the same ID ranges listed below for all three. A lowercase row letter and a 1-based position identify a socket. Rotation transforms its coordinates and the printed face together. **Never renumber endpoints, rail prefixes or lead holes when rotating.** A socket on another board needs that board's own instance ID even if the labels match.
+
+| Type | Published length × width × height (mm) | Face and numbering | Default electrical rails |
+|---|---|---|---|
+| `bb830` | 165.1 × 54.6 × 8.5 | [BusBoard drawing, page 2](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf#page=2) and [top photo](https://www.busboard.com/images/products/BPS-BB830_Top.jpg). Readable view has A–J on the right, 63 at the left, 1 at the right. Only 1 and multiples of five through 60 are printed. Red + above black − on each edge. | Four continuous conductors of 50 contacts. |
+| `prt12615` | 165.1 × 54.29 × 9.68 | [SparkFun specifications](https://www.sparkfun.com/breadboard-full-size-bare.html) and [top photo](https://www.sparkfun.com/media/catalog/product/1/2/12615-02.jpg). A–J on the left. The right letters and lower scale face the opposite reader. Red + and blue −. | Each of the four conductors breaks at the middle, giving eight segments of 25. |
+| `mb102` | 165 × 55 × 10 | [Representative MB-102 photo and dimensions](https://images.100y.com.tw/pdf_file/26-MB-102.pdf). Lowercase a–j at both ends. With rotation 270 the lettering is upright, position 1 at the top. In local landscape coordinates 1 is on the right. Both scales mark 1 and multiples of five through 60. Red + and blue −. | Four continuous 50-contact conductors in this profile. Verify the specimen. |
+
+**SparkFun scales.** The top scale increases left to right and the bottom decreases. Both show 0, 5, …, 60. Count physical positions 1–63 from the left with A at upper left. Position 32 aligns with 30 on both scales. The artwork centers ticks on positions 2, 7, …, 62, an interpretation of the photograph. Positions 1 and 63 have no number. For example, the top 5 is at `a7`, the lower 5 at `j57`. There is no `a0`. Use the editor's exact hole ID when connecting wires. The printed scale does not number rail contacts.
+
+**MB-102 variants.** The generic name does not specify a single design. The [ME080 kit sheet, page 2](https://cdn-reichelt.de/documents/datenblatt/A300/ME080.pdf#page=2) describes 167 × 57 × 10 mm with 126 five-contact strips and four 50-contact buses. [Another MB-102 sheet](https://cdn-reichelt.de/documents/datenblatt/A300/ST1184.pdf) shows a different rail color order. The editor uses the first photo in the table for the case and lettering and the ME080 topology as a representative choice. Check rail continuity with power removed. If all four rails break at the midpoint set `splitRails:true`. A different print, asymmetric breaks or a different contact count require separate review. No supplier's drawing establishes the wiring of an unidentified board.
+
+**Placement formulas.** Use the catalog box center (W/2,H/2) before rotation. The case outline uses the published metric dimensions at 16 units per 2.54 mm. Boxes are rounded for placement and the BB830 retains its original v1 pivot. Rail offsets and print alignment are drawing conventions based on photographs. These are not manufacturing tolerances.
+
+- For `prt12615` use W = 1040, H = 342 and x = 24 + 16(n − 1). For `mb102` use W = 1040, H = 346 and x = 1016 − 16(n − 1). For both, a–j have y offsets from H/2 of −88, −72, −56, −40, −24, 24, 40, 56, 72, 88. The e–f gap spans three pitches.
+- For both, T+, T−, B+, B− have y offsets from H/2 of −146, −130, 130, 146. Use ASCII minus in IDs. Rail positions count from local left even on MB-102. With j = n − 1, start at x = 56 + 16 × (j + floor(j / 5)). For SparkFun only subtract 8 for n ≤ 25 and add 8 for n ≥ 26. This leaves three pitches between 25 and 26. An electrical override never moves sockets.
+- Center a 90° ESP across b and i with x = X + 397 and y = Y − 39 on SparkFun or Y − 37 on MB-102. J1.1 is at b39 on SparkFun and b25 on MB-102. The same transform and evidence rules below apply to headers, test posts, carriers and resistor legs.
+
 ## BB830 ranges and connectivity
 
 `bb830` has 830 contacts. Use the formulas below to enumerate every valid pin ID. Do not write brackets, leading zeroes, spaces or literal range notation in an endpoint.
@@ -673,11 +697,11 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | Top rails | `T+` or `T-` followed by 1 through 50 | Rail formula below | T+ 20, T- 36 |
 | Bottom rails | `B+` or `B-` followed by 1 through 50 | Rail formula below | B+ 296, B- 312 |
 
-The table and placement recipes use the default marking. With `"reversedMarkings":true`, local y becomes 332 − y for letters. J is at 78 and A at 254. Each rail pair instead swaps signs in place, so T− is at 20, T+ at 36, B− at 296 and B+ at 312 (use ASCII minus in IDs). Column order, numbering, gap and net grouping stay the same. Apply this mapping before board rotation. The catalog exposes default coordinates. With an unrotated board at (0,360) and a 90° ESP at (21,316), GPIO5 is still `esp:J3.10`. It seats at `board:b6` next to `board:a6` in the reversed convention.
+The table and BB830 placement recipes use the original v1 marking. New BB830 placements from the library set `reversedMarkings:true` and `rotation:180` for the manufacturer view. Import never adds these fields. With `"reversedMarkings":true`, local y becomes 332 − y for letters. J is at 78 and A at 254. Each rail pair instead swaps signs in place, so T− is at 20, T+ at 36, B− at 296 and B+ at 312 (use ASCII minus in IDs). Column order, numbering, gap and net grouping stay the same. Apply this mapping before board rotation. The catalog exposes default coordinates. With an unrotated board at (0,360) and a 90° ESP at (21,316), GPIO5 is still `esp:J3.10`. It seats at `board:b6` next to `board:a6` in the reversed convention.
 
 In shared editing, select the board and choose **BB830 markings · top to bottom**. This changes identifiers in wires, required nets, resistor tips and step overrides to preserve socket positions. The pairs are a↔j, b↔i, c↔h, d↔g, e↔f and +↔− on each rail pair. The editor leaves prose and evidence unchanged. Review those manually. Import uses the IDs as supplied. Changing just the flag in JSON can move contacts. Never infer continuity from a marking.
 
-For strips, n is the printed column. For a rail contact numbered n, let j = n − 1. Its local x is `64 + 16 × (j + floor(j / 5))`. The spaces every five holes are visual gaps. Do not treat them as five-hole electrical groups.
+For BB830 strips, n is the physical column, including numbers omitted from the print. For a rail contact numbered n, let j = n − 1. Its local x is `64 + 16 × (j + floor(j / 5))`. The spaces every five holes are visual gaps. Do not treat them as five-hole electrical groups.
 
 - `board:a30` through `board:e30` share one net. `board:f30` through `board:j30` share another. The gap between e and f separates them. Adjacent columns are independent. There are 63 × 2 strips of five holes.
 - The four rail prefixes name separate conductors. `board:T+1` and `board:T+50` ordinarily share a net. With `splitRails: true`, each of the four rails has two independent segments, contacts 1–25 and 26–50. There is no per-rail split setting. Verify the actual board with power removed. A rail marking does not supply power or select a voltage.

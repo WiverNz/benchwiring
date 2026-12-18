@@ -83,8 +83,8 @@
     {
       "id": "rigol",
       "type": "scope",
-      "x": 38,
-      "y": 784,
+      "x": 984,
+      "y": 37,
       "label": {
         "en": "RIGOL DHO814 - CH1 and CH2 plugged",
         "ru": "RIGOL DHO814 - CH1 и CH2 подключены"
@@ -131,7 +131,7 @@
         "en": "USB · power ?",
         "ru": "USB · питание ?"
       },
-      "usbPower": "unknown"
+      "usbPower": "off"
     },
     {
       "id": "black-free",
@@ -143,66 +143,6 @@
         "ru": "Общая GND"
       },
       "rotation": 180
-    },
-    {
-      "id": "oled-brown-free",
-      "type": "loose",
-      "x": 767,
-      "y": 370,
-      "label": {
-        "en": "VCC brown upper connector - exact board hole unknown",
-        "ru": "VCC brown - верхний разъем, точное отверстие неизвестно"
-      },
-      "description": {
-        "en": "Far connector near the upper edge. Exact hole obscured.",
-        "ru": "Дальний конец у верхнего края. Отверстие неразличимо."
-      },
-      "connector": "unknown"
-    },
-    {
-      "id": "oled-red-free",
-      "type": "loose",
-      "x": 747,
-      "y": 370,
-      "label": {
-        "en": "GND red upper connector - exact board hole unknown",
-        "ru": "GND red - верхний разъем, точное отверстие неизвестно"
-      },
-      "description": {
-        "en": "Far connector near the upper edge. Exact hole obscured.",
-        "ru": "Дальний конец у верхнего края. Отверстие неразличимо."
-      },
-      "connector": "unknown"
-    },
-    {
-      "id": "oled-orange-free",
-      "type": "loose",
-      "x": 727,
-      "y": 370,
-      "label": {
-        "en": "SCK orange upper connector - exact board hole unknown",
-        "ru": "SCK orange - верхний разъем, точное отверстие неизвестно"
-      },
-      "description": {
-        "en": "Far connector near the upper edge. Exact hole obscured.",
-        "ru": "Дальний конец у верхнего края. Отверстие неразличимо."
-      },
-      "connector": "unknown"
-    },
-    {
-      "id": "oled-yellow-free",
-      "type": "loose",
-      "x": 707,
-      "y": 370,
-      "label": {
-        "en": "SDA yellow upper connector - exact board hole unknown",
-        "ru": "SDA yellow - верхний разъем, точное отверстие неизвестно"
-      },
-      "description": {
-        "en": "Far connector near the upper edge. Exact hole obscured.",
-        "ru": "Дальний конец у верхнего края. Отверстие неразличимо."
-      },
-      "connector": "unknown"
     }
   ],
   "steps": [],
@@ -320,7 +260,7 @@
     {
       "id": "oled-brown-vcc",
       "from": "board:a10",
-      "to": "oled-brown-free:test",
+      "to": "board:a18",
       "color": "#a56a45",
       "kind": "circuit",
       "via": [
@@ -345,12 +285,13 @@
         "en": "OLED VCC brown, far connector not verified electrically; visible wire, not electrically verified",
         "ru": "OLED VCC коричневый; второй разъем электрически не подтвержден; провод виден, контакт не проверен"
       },
-      "evidence": "observed"
+      "evidence": "inferred",
+      "placementConfirmed": true
     },
     {
       "id": "oled-red-gnd",
       "from": "board:a9",
-      "to": "oled-red-free:test",
+      "to": "board:a16",
       "color": "#e04553",
       "kind": "circuit",
       "via": [
@@ -375,12 +316,13 @@
         "en": "OLED GND red, far connector not verified electrically; visible wire, not electrically verified",
         "ru": "OLED GND красный; второй разъем электрически не подтвержден; провод виден, контакт не проверен"
       },
-      "evidence": "observed"
+      "evidence": "inferred",
+      "placementConfirmed": true
     },
     {
       "id": "oled-orange-sck",
       "from": "board:a8",
-      "to": "oled-orange-free:test",
+      "to": "board:a19",
       "color": "#f59e0b",
       "kind": "circuit",
       "via": [
@@ -405,12 +347,13 @@
         "en": "OLED SCK orange (catalog SCL); far end not verified; visible wire, not electrically verified",
         "ru": "OLED SCK оранжевый (SCL в каталоге); второй конец не подтвержден; провод виден, контакт не проверен"
       },
-      "evidence": "observed"
+      "evidence": "inferred",
+      "placementConfirmed": true
     },
     {
       "id": "oled-yellow-sda",
       "from": "board:a7",
-      "to": "oled-yellow-free:test",
+      "to": "board:a20",
       "color": "#eab308",
       "kind": "circuit",
       "via": [
@@ -435,7 +378,8 @@
         "en": "OLED SDA yellow, far connector not verified electrically; visible wire, not electrically verified",
         "ru": "OLED SDA желтый; второй разъем электрически не подтвержден; провод виден, контакт не проверен"
       },
-      "evidence": "observed"
+      "evidence": "inferred",
+      "placementConfirmed": true
     },
     {
       "id": "rigol-ch1-bnc",
@@ -445,12 +389,12 @@
       "kind": "lead",
       "via": [
         [
-          202,
-          1054
+          1147.929379638954,
+          932.8976350153371
         ],
         [
-          435,
-          1054
+          561.4494090951014,
+          1006.4317826275895
         ]
       ],
       "label": {
@@ -467,8 +411,8 @@
       "kind": "lead",
       "via": [
         [
-          244,
-          1030
+          1192.7673450109169,
+          988.4966687274085
         ],
         [
           587,
@@ -542,5 +486,5 @@
     "ru": "После перестановки на BB830. Положение по описанию владельца и трём фотографиям. Прозвонка не подтверждена."
   },
   "requiredNets": [],
-  "updatedAt": "2026-12-18T09:18:22.704Z"
+  "updatedAt": "2026-12-18T11:49:50.996Z"
 }

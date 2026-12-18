@@ -899,3 +899,233 @@ test("BB830 readable 63 to 1, ESP antenna excludes only its projected holes", ()
   assert.equal(analyze(bad).net("board:e41"),analyze(bad).net("board:a41"));
   assert.throws(()=>checked({...d,steps:[{...d.steps[0],power:"unknown"}]}));
 });
+
+import { boardDefaults, boardHoleIds } from "./src/catalog.ts";
+
+for (const [type, split, dims, firstX, gap] of [
+  ["bb830", false, [165.1, 54.6, 8.5], 32, 32],
+  ["prt12615", true, [165.1, 54.29, 9.68], 24, 48],
+  ["mb102", false, [165, 55, 10], 1016, 32],
+]) {
+  test(
+    type + " breadboard physical grid, independent strips and rail segments",
+    () => {
+      const { pins, placement } = equipmentCatalog[type];
+      assert.deepEqual(placement.dimensionsMm, dims);
+      assert.equal(placement.splitRails, split);
+      assert.deepEqual(new Set(pins.map((p) => p.id)), boardHoleIds);
+      assert.equal(new Set(pins.map((p) => p.x + "," + p.y)).size, 830);
+      const board = { type, id: "b", x: 0, y: 0 };
+      const data = checked({ ...emptyState(), devices: [board] });
+      const xy = coords(data.devices);
+      assert.equal(xy.get("b:a1")[0], firstX);
+      assert.equal(xy.get("b:f1")[1] - xy.get("b:e1")[1], 48);
+      const { net } = analyze(data);
+      const strips = new Set();
+      for (let i = 1; i <= 63; i++) {
+        for (const rows of ["abcde", "fghij"]) {
+          const root = net("b:" + rows[0] + i);
+          for (const row of rows) assert.equal(net("b:" + row + i), root);
+          strips.add(root);
+        }
+      }
+      assert.equal(strips.size, 126);
+      for (const rail of ["T+", "T-", "B+", "B-"]) {
+        const prefix = "b:" + rail;
+        assert.equal(xy.get(prefix + 26)[0] - xy.get(prefix + 25)[0], gap);
+        for (let i = 1; i <= 50; i++)
+          assert.equal(
+            net(prefix + i),
+            net(prefix + (split && i > 25 ? 26 : 1)),
+          );
+        assert.equal(net(prefix + 25) !== net(prefix + 26), split);
+      }
+      assert.equal(
+        new Set(pins.map((p) => net("b:" + p.id))).size,
+        split ? 134 : 130,
+      );
+      const override = checked({
+        ...data,
+        devices: [{ ...board, splitRails: !split }],
+      });
+      const other = analyze(override);
+      assert.equal(other.net("b:T-25") === other.net("b:T-26"), split);
+      if (type !== "bb830")
+        assert.throws(() =>
+          checked({ ...data, devices: [{ ...board, reversedMarkings: true }] }),
+        );
+    },
+  );
+
+  test(
+    type +
+      " breadboard mounting, blocked drops and all socket IDs through rotation",
+    () => {
+      const fixture = clearanceFixture(type);
+      const [board, esp, resistor] = fixture.devices;
+      assert.deepEqual({ ...board, ...boardDefaults(type) }, board);
+      const spark = type === "prt12615";
+      const first = spark ? "i11" : "i53";
+      const blocked = spark ? "board:e22" : "board:e42";
+      const oled = oledSeat(
+        { id: "lcd", type: "sh1106", x: 0, y: 0 },
+        board,
+        spark ? "b54" : "b10",
+      );
+      const data = checked({ ...fixture, devices: [...fixture.devices, oled] });
+      const initial = analyze(data);
+      assert.equal(initial.mounts.get("esp:J3.10"), "board:" + first);
+      assert.equal(
+        initial.mounts.get("lcd:SDA"),
+        spark ? "board:b57" : "board:b7",
+      );
+      assert.equal(initial.mounts.size, 36);
+      assert.equal(
+        initial.mounts.get("R1:1"),
+        "board:" + resistor.leadHoles[0],
+      );
+      const [wire] = data.wires;
+      const planned = analyze({
+        ...data,
+        wires: [{ ...wire, evidence: "verified" }],
+      });
+      assert.equal(planned.net("R1:1"), planned.net("esp:J3.10"));
+      assert.notEqual(planned.net("R1:2"), planned.net("esp:J3.10"));
+      const wrong = analyze({
+        ...data,
+        wires: [{ ...wire, fromConnector: "socket", evidence: "verified" }],
+      });
+      assert.notEqual(wrong.net(wire.from), wrong.net(wire.to));
+      assert.match(wrong.warnings.join(), /male pin/);
+      const base = coords(data.devices);
+      let view = data;
+      for (const angle of [90, 180, 270, 360]) {
+        const next = {
+          ...board,
+          rotation: ((board.rotation || 0) + angle) % 360,
+        };
+        view = place(view, next);
+        const saved = JSON.stringify(view);
+        view = checked(importFile(JSON.parse(saved)));
+        assert.equal(JSON.stringify(view), saved);
+        const a = analyze(view),
+          points = coords(view.devices);
+        assert.deepEqual(a.mounts, initial.mounts);
+        assert.equal(view.wires[0].from, wire.from);
+        assert.equal(view.wires[0].to, wire.to);
+        const part = view.devices.find((x) => x.id === esp.id);
+        const snapped = snap(
+          { ...part, mount: undefined, x: part.x + 2 },
+          view.devices,
+        );
+        assert.equal(snapped.mount, "board");
+        assert.equal(
+          contacts(snapped, next).get("esp:J3.10"),
+          "board:" + first,
+        );
+        for (const id of boardHoleIds) {
+          const key = "board:" + id;
+          const [x, y] = base.get(key);
+          const dx = x - 528,
+            dy = y - 526;
+          const [u, v] = [
+            [-dy, dx],
+            [-dx, -dy],
+            [dy, -dx],
+            [dx, dy],
+          ][angle / 90 - 1];
+          assert.deepEqual(points.get(key), [528 + u, 526 + v], key);
+        }
+        for (const key of [
+          blocked,
+          "board:" + resistor.leadHoles[0],
+          "board:a32",
+        ]) {
+          const p = points.get(key);
+          const drop = dropTarget(
+            p,
+            points,
+            view,
+            view.wires,
+            wire,
+            "from",
+            a,
+            true,
+          );
+          const lead = leadDrop(p, points, view, view.wires, "R1:2", a);
+          for (const result of [drop, lead]) {
+            assert.equal(a.mounts.get(result.key) ?? result.key, key);
+            assert.equal(!!result.problem, key !== "board:a32");
+          }
+        }
+        for (const key of [
+          wire.from,
+          "board:" + resistor.leadHoles[0],
+          blocked,
+        ]) {
+          const [u, v] = points.get(key);
+          const post = { type: "post", id: "tp", x: u - 8, y: v - 28 };
+          assert.equal(snap(post, view.devices, view.wires).mount, undefined);
+        }
+        const [x, y] = points.get("board:a32");
+        const post = snap(
+          { type: "post", id: "post", x: x - 8, y: y - 28 },
+          view.devices,
+        );
+        assert.equal(contacts(post, next).get("post:leg"), "board:a32");
+      }
+      assert.deepEqual(view.wires, data.wires);
+      const bad = { ...data, wires: [{ ...wire, to: blocked }] };
+      assert.ok(
+        reviewLayout(bad).warnings.some((w) => w.code === "blocked-hole"),
+      );
+    },
+  );
+}
+
+test("Mixed breadboards isolate sockets and step-specific rail overrides", () => {
+  const view = clearanceFixture("prt12615");
+  const board = view.devices[0];
+  const base = checked({
+    ...view,
+    devices: [
+      board,
+      { id: "other", type: "mb102", x: 1200, y: 0 },
+      { id: "oled", type: "sh1106", carrier: "other", x: 1400, y: 50 },
+    ],
+    wires: [
+      {
+        ...view.wires[0],
+        from: "board:T+1",
+        to: "other:T+1",
+        evidence: "verified",
+      },
+    ],
+  });
+  const a = analyze(base);
+  assert.equal(a.mounts.size, 0);
+  assert.notEqual(a.net("board:a1"), a.net("other:a1"));
+  assert.equal(a.net("board:T+1"), a.net("other:T+50"));
+  assert.notEqual(a.net("board:T+26"), a.net("other:T+50"));
+  const step = {
+    power: "off",
+    leads: [],
+    layout: {
+      devices: [
+        { id: "board", splitRails: false },
+        { id: "other", splitRails: true },
+      ],
+    },
+  };
+  const b = analyze(base, step);
+  assert.equal(b.net("board:T+26"), b.net("other:T+25"));
+  assert.notEqual(b.net("board:T+26"), b.net("other:T+26"));
+  for (const id of ["board", "other"])
+    assert.equal(
+      b.pins.get(id + ":T+1").group === b.pins.get(id + ":T+50").group,
+      id === "board",
+    );
+  assert.throws(() =>
+    checked({ ...base, wires: [{ ...base.wires[0], from: "board:a0" }] }),
+  );
+});

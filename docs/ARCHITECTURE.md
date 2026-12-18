@@ -40,6 +40,14 @@ flowchart LR
 
 **Tests** — `Every catalog contact`, `mounted contacts`, `Independent axial tips`, `OLED occupies`, `Recorded USB state` and `Layout review`. A screenshot is still needed for occlusion, artwork and readability.
 
+## Breadboard geometry and print
+
+`src/catalog.ts` defines `breadboards`, the shared 830-socket ID set and per-model pin coordinates. `isBoard` selects boards throughout mounting, endpoint lookup, diagnostics and the canvas. `railsSplit` resolves a device or step override before the profile default. `contactGroup` supplies the analyzer and endpoint suggestions with the same segment identity. The catalog publishes default groups and placement metadata. The PRT-12615 has a wider center rail gap, the MB-102 reverses column x, and the original BB830 box and pivot remain stable.
+
+`src/Breadboard.tsx` draws a centered metric outline and model-specific scales from the local pin grid. The board and its sockets share a single SVG rotation. SparkFun's opposed scales are visual references. `boardDefaults` sets the readable manufacturer view for newly placed BB830s only. Import keeps literal settings. Rotation carries mounted devices and bends without changing socket IDs. The separate BB830 print conversion still translates IDs. `reservedHoles` excludes other inserted contacts, occupied wire ends and ESP body clearance while editing. Existing overlaps can still be imported for diagnostics.
+
+See [model sources and coordinate formulas](JSON_AUTHORING_GUIDE.md#breadboard-models-and-physical-ids). Run the `breadboard physical grid` and `breadboard mounting` tests and the isolated Chromium smoke checks after changes.
+
 ## Editing a wire
 
 `App.pick` distinguishes inspection, an explicit reconnect and Add wire. `connect` allocates a stable ID. A free end uses a `loose` device with a `test` contact. `src/Endpoints.tsx` names suggested contacts using permanent paths without the edited wire, so a lead cannot identify its own destination as ground.
