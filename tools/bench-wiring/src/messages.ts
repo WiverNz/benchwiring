@@ -5,6 +5,11 @@ export const messages:Record<string,[string,string,string]>={
   "Previous action": ["Предыдущее действие", "Vorherige Aktion", "Acción anterior"],
   "Instrument preview": ["Предпросмотр прибора", "Gerätevorschau", "Vista del instrumento"],
   "Wiring details": ["Подробности монтажа", "Verdrahtungsdetails", "Detalles del cableado"],
+  "Continuity symbol at the top of the display": [
+    "Значок прозвонки вверху дисплея",
+    "Durchgangssymbol oben im Display",
+    "Símbolo de continuidad en la parte superior de la pantalla",
+  ],
   "Appearance": ["Оформление", "Darstellung", "Apariencia"],
   "Help": ["Справка", "Hilfe", "Ayuda"],
   "Theme": ["Тема интерфейса", "Design", "Tema"],

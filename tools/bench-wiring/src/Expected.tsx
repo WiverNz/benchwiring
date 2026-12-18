@@ -213,6 +213,19 @@ export function SoundMark({
     </g>
   );
 }
+// Mode indicator only. It does not imply a measured tone or a closed circuit.
+export function ContinuityIndicator() {
+  const label = ui("Continuity symbol at the top of the display");
+  return (
+    <span title={label}>
+      <svg className="continuityIndicator" role="img" aria-label={label} viewBox="0 0 42 32">
+        <rect width="42" height="32" rx="4" fill="#c2c6bb" />
+        <SoundMark x={14} y={16} color="#1f251f" />
+      </svg>
+    </span>
+  );
+}
+
 // Compact reading and pass criterion shown on the meter, so a wrong reading
 // stands out. Illustrative only; nothing compares real measurements.
 export function expectedText(p: Reading) {

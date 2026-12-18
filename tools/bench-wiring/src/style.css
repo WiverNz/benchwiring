@@ -2155,3 +2155,10 @@ main:not(.folded) .guide {
     gap: 0;
   }
 }
+
+.guideBody .continuityIndicator {
+  width: 48px;
+  height: 36px;
+  vertical-align: middle;
+  margin-inline-start: 6px;
+}

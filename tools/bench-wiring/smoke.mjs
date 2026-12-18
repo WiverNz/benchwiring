@@ -376,12 +376,46 @@ async function checkSavedProgress(page, fixture) {
     if (value) expected.steps[2].completed = true;
     assert.deepEqual(saved, expected);
     await page.reload();
+    assert.equal(await steps.inputValue(), "0");
     await steps.selectOption("2");
     await checkMarker(false);
     assert.equal(await done.isChecked(), value);
     assert.equal((await steps.locator("option:checked").textContent()).includes("✓"), value);
   }
-  console.log("Preview completion and clearing survive Save and reload");
+  // Steps 1 and 3 are complete. Resume at the gap, regardless of the last selection.
+  await done.check();
+  await steps.selectOption("0");
+  await done.check();
+  assert.equal(await steps.inputValue(), "0");
+  await save.click();
+  await page.locator("header .dirty").waitFor({ state: "detached" });
+  await page.reload();
+  assert.equal(await steps.inputValue(), "1");
+  assert.equal(await done.isChecked(), false);
+  assert.equal(await page.locator(".guidePanel .instruction").textContent(),
+    fixture.steps[1].actions[0].instruction.en);
+  await checkMarker(false);
+
+  // Complete step 2 and reopen step 3 so only steps 1 and 2 are done.
+  await done.check();
+  await steps.selectOption("2");
+  await done.uncheck();
+  await save.click();
+  await page.locator("header .dirty").waitFor({ state: "detached" });
+  await steps.selectOption("0");
+  await page.reload();
+  assert.equal(await steps.inputValue(), "2");
+  assert.equal(await done.isChecked(), false);
+  assert.equal(await page.locator(".guidePanel .instruction").textContent(),
+    fixture.steps[2].actions[0].instruction.en);
+  await checkMarker(false);
+
+  for (const step of saved.steps) step.completed = true;
+  revision++;
+  await page.reload();
+  assert.equal(await steps.inputValue(), "0");
+  assert.ok(await done.isChecked());
+  console.log("Preview progress persists and resumes at the first incomplete step");
 }
 
 // Exercise a long guide without touching the preview store or any bench files.
@@ -422,6 +456,13 @@ await reviewInBrowser(guide, {
       assert.equal(await body.locator(".stop div").textContent(), step.stop.en);
       for (const [j, item] of step.actions.entries()) {
         assert.equal(await action.locator(".instruction").textContent(), item.instruction.en);
+        const mark = action.locator('.instruction [data-mark="continuity"]');
+        const selecting = step.mode === "continuity" && item.control === "select";
+        assert.equal(await mark.isVisible(), selecting);
+        if (selecting) {
+          assert.equal(await mark.locator("path").count(), 3);
+          assert.ok(await body.locator('.expect [data-mark="continuity"]').isVisible());
+        }
         if (j + 1 < step.actions.length)
           await action.getByRole("button", {name:"Next action"}).click();
       }

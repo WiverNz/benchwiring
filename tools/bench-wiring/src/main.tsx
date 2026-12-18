@@ -41,7 +41,7 @@ import {
   errorText,
 } from "./i18n.ts";
 import { languages, resolveText, type LocalText } from "./language.ts";
-import { ExpectedResult } from "./Expected";
+import { ContinuityIndicator, ExpectedResult } from "./Expected";
 import { activeOutput, outputDevice, checkOutput } from "./outputs.ts";
 import { PanelEditor, GuidePanel, Lens, panelState } from "./Instruments";
 import { control } from "./controls.ts";
@@ -365,7 +365,7 @@ function App() {
     back([]);
     forward([]);
     end(null);
-    jump(0);
+    jump(Math.max(0, data.steps.findIndex((step) => !step.completed)));
     actionGo(0);
     choose(["", ""]);
     select(["", ""]);
@@ -2142,6 +2142,10 @@ function App() {
                   <div className="expect">
                     <strong>{ui("Expected result")}</strong>
                     {local(step.expected)}
+                    {step.mode === "continuity" && !step.preview &&
+                      step.actions?.some(a => a.device === step.meter && a.control === "select") && (
+                        <ContinuityIndicator />
+                      )}
                   </div>
                 )}
                 <div className="stop">

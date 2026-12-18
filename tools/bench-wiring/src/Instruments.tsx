@@ -6,6 +6,7 @@ import {
   criterion,
   rangeLabel,
   SoundMark,
+  ContinuityIndicator,
 } from "./Expected";
 import {
   activeOutput,
@@ -1232,6 +1233,9 @@ export function GuidePanel({
       </strong>
       <p className="instruction" aria-live="polite">
         {local(a.instruction)}
+        {step.mode === "continuity" && step.meter === a.device && a.control === "select" && (
+          <ContinuityIndicator />
+        )}
       </p>
       {children}
       <Lens
