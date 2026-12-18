@@ -21,7 +21,9 @@ import {
   type Wire,
 } from "./model.ts";
 import {
-  antennaHoles,
+  espObstructions,
+  clearanceReason,
+  usbAttached,
   coords,
   turn,
   leadPath,
@@ -130,8 +132,7 @@ export default function Canvas({
   }, []);
   const scene = preview || d;
   const points = coords(scene.devices);
-  const blocked = antennaHoles(scene.devices);
-  const obstruction = ui("ESP32 antenna blocks this hole");
+
   const latest = useRef(d);
   latest.current = d;
   const manual = useRef(false);
@@ -244,6 +245,8 @@ export default function Canvas({
   const colors = new Map<string, string>();
   const active = new Set<string>();
   const shown = wires.map((w) => scene.wires.find((a) => a.id === w.id)!);
+  const blocked = espObstructions(scene.devices, shown);
+  const obstruction = (key: string) => ui(clearanceReason[blocked.get(key)!]);
   for (const w of shown) {
     for (const k of [w.from, w.to]) {
       colors.set(k, w.color);
@@ -501,10 +504,22 @@ export default function Canvas({
           const a = drag.current;
           if (!a) {
             const h = target(e.target as Element);
+            if (h.t === "device") {
+              const [u, v] = world(e.clientX, e.clientY);
+              for (const [key, reason] of blocked) {
+                if (reason !== "pcb") continue;
+                const [x, y] = points.get(key)!;
+                if (Math.hypot(u - x, v - y) < 7) {
+                  hint(key + " · " + obstruction(key));
+                  trace("");
+                  return;
+                }
+              }
+            }
             trace(h.t === "pin" ? h.id : "");
             hint(
               h.t === "blocked"
-                ? h.id + " · " + obstruction
+                ? h.id + " · " + obstruction(h.id)
                 : h.t === "pin"
                   ? describe(h.id)
                   : "",
@@ -722,6 +737,7 @@ export default function Canvas({
                               }
                             : x
                         }
+                        plugged={x.type === "esp" && usbAttached(x, shown)}
                         contacts={contacts}
                         active={sel ? selectedControl : undefined}
                       />
@@ -858,17 +874,27 @@ export default function Canvas({
                 </g>
               );
             })}
-          {[...blocked].map((k) => {
+          {[...blocked].map(([k, region]) => {
+            // Keep the PCB artwork, controls and device drag area usable in Select.
+            if (region === "pcb" && !(drawing || moving || reconnect || snap))
+              return null;
+            const color = {
+              pcb: "#b4c6cf",
+              antenna: "#ffd28a",
+              usb: "#72e6ff",
+              margin: "#ff9376",
+            }[region];
             const [x, y] = points.get(k)!;
             return (
               <g
                 key={k}
                 transform={`translate(${x} ${y})`}
                 data-t="blocked"
+                data-region={region}
                 data-id={k}
                 style={{ cursor: "not-allowed" }}
               >
-                <title>{k + " · " + obstruction}</title>
+                <title>{k + " · " + obstruction(k)}</title>
                 <circle r={7} fill="transparent" />
                 <path
                   d="M-3 -3L3 3M-3 3L3 -3"
@@ -877,7 +903,7 @@ export default function Canvas({
                 />
                 <path
                   d="M-3 -3L3 3M-3 3L3 -3"
-                  stroke="#ffd28a"
+                  stroke={color}
                   strokeWidth={1.6}
                 />
               </g>
@@ -1371,7 +1397,7 @@ export default function Canvas({
         >
           {ui("Move endpoint")} · {snap.key || ui("Loose end")} ·{" "}
           {snap.key && blocked.has(snap.key)
-            ? obstruction
+            ? obstruction(snap.key)
             : ui(
                 snap.problem ||
                   (snap.key ? "Release to insert" : "Release to detach"),

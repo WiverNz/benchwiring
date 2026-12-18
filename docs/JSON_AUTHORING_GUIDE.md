@@ -346,7 +346,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 3689769a2512de661d8261cf8ad267c07543e7545f433ee2ff2cb1709d140469 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 03ee18a48b39e6a0defb23120a93338399c6e47369598f9cb87eb884d880785f -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -463,7 +463,7 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `esp` | `J3.13` | IO18 | 231, 330 | GPIO18 · 3.3 V USB D− | logic |
 | `esp` | `J3.14` | IO19 | 231, 354 | GPIO19 · 3.3 V USB D+ | logic |
 | `esp` | `J3.15` | GND | 231, 378 | Logic GND | logic |
-| `esp` | `USB` | USB | 123, 414 | Micro-B · 5 V USB input | logic |
+| `esp` | `USB` | USB | 123, 394 | Micro-B · 5 V USB input | logic |
 | `meter` | `10A` | 10A | 54.864, 294.31111111111113 | 10 A input | — |
 | `meter` | `mA` | mA | 90.72, 294.31111111111113 | µA / mA input | — |
 | `meter` | `COM` | COM | 126.576, 294.31111111111113 | Black lead | — |
@@ -715,11 +715,23 @@ For BB830 strips, n is the physical column, including numbers omitted from the p
 
 Use `"reversedMarkings":true,"rotation":180` on the board. The alternate physical print is upside down at zero rotation. After turning, A is above J and the plus rail is above minus. Keep the actual IDs. For board origin (0,360), column n is at x = 32 + 16 × (63 − n). A, B, I and J are at y = 438, 454, 598 and 614. An ESP at (101,316), rotation 90, mounted across columns 58–44 has USB left, J3.10 at i53, J3.7 at i50 and J1.2 at b45. An OLED seated with VCC at b10 continues through b9, b8 and b7.
 
-**Mechanical clearance.** Keep jumpers, leads and header pins out of the PCB and antenna footprint. In unscaled ESP coordinates the main PCB starts at y = 25. The antenna projects over x = 59…187, y = −35…25. Apply the same transform as the pins. This photo-based estimate includes edge clearance. In the placement above, reserve d/e/f/g in columns 41–43, leaving c and h accessible. Do not hardcode this list for another placement. The catalog exposes `placement.clearance`. Resolve `blocked-hole` diagnostics against the photo. The obstruction does not interrupt an internal breadboard strip.
+**Mechanical clearance.** The ESP pivot and all 30 electrical header pins stay fixed. For the BB830 placement above:
+
+| Occupancy or clearance | Hole IDs |
+|---|---|
+| Inserted header pins | b44–b58 and i44–i58 |
+| PCB interior | c through h at 44–58 |
+| Antenna overhang | d through g at 41–43 |
+| Conservative USB edge margin, even unplugged | a59 and e59 |
+| Additional clearance with plug present | f59 and e/f/g at 60–63 |
+
+With the cable fitted, b59–d59 and g59–j59 remain accessible to the model. Check g59 against the actual plug housing. The grip estimate is specific to the photographed cable. A visible wire with either endpoint at `esp:USB` (substitute the actual instance ID) implies a plug, including observed or unpowered cables. Omitting that wire from an active step removes its additional clearance. A USB device alone does not insert a plug.
+
+For other placements use the inverse pin transform on each hole center. The catalog exposes `placement.clearance` in ESP local coordinates. The PCB spans x = 0…246, y = 25…392. The antenna spans x = 59…187, y = −35…25. Reserve points within 8 local units of (−9,402) and (87,402). With a cable include the neck x = 84…162, y = 395…412 and grip x = 68…188, y = 412…512. These are drawing estimates. Do not infer blocked sockets from the bounding box or an arbitrary wire route. Resolve `blocked-hole` diagnostics before suggesting a placement. Covered sockets retain their electrical groups.
 
 ### General coordinate rule
 
-Canvas x increases rightward and y downward. Given the catalog width W, height H, pin coordinates (u,v), and instance (x,y), compute the center `C = (x + W/2, y + H/2)`. Set `q = (u − W/2, v − H/2)`. Rotate q using the table. The world pin position is `C + scale × rotated(q)`. Scale is 2/3 for `esp` and 1 for every other type. The ESP's displayed box is therefore 164 × 280 before rotation, while the pivot still uses 246 × 420.
+Canvas x increases rightward and y downward. Given the catalog width W, height H, pin coordinates (u,v), and instance (x,y), compute the center `C = (x + W/2, y + H/2)`. Set `q = (u − W/2, v − H/2)`. Rotate q using the table. The world pin position is `C + scale × rotated(q)`. Scale is 2/3 for `esp` and 1 for every other type. The ESP reference box scales to 164 × 280 before rotation. Its pivot uses 246 × 420. Artwork and clearance extend beyond that box.
 
 | Rotation | Rotated vector for (a,b) |
 |---|---|

@@ -34,6 +34,12 @@ const headers = [
 // Photo-based clearance envelope in unscaled ESP coordinates, not a dimensioned part drawing.
 export const espClearance = {
   bodyStart: 25,
+  bodyEnd: 392,
+  // Local hole centers one pitch past the last header. Keep a safety
+  // margin at the corner and alongside the fixed receptacle.
+  keepouts: [{ x: -9, y: 402 }, { x: 87, y: 402 }],
+  usbNeck: { x: 84, y: 395, w: 78, h: 17 },
+  usbGrip: { x: 68, y: 412, w: 120, h: 100 },
   antenna: { x: 59, y: -35, w: 128, h: 60 },
 };
 const esp = headers.flatMap((row, i) =>
@@ -73,7 +79,7 @@ const esp = headers.flatMap((row, i) =>
   }),
 );
 esp.push(
-  p("USB", 123, 414, "Micro-B · 5 V USB input", "USB", {
+  p("USB", 123, 394, "Micro-B · 5 V USB input", "USB", {
     volts: 5,
     domain: "logic",
   }),

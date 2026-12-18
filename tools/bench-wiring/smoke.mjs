@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { reviewInBrowser } from "./browser-review.mjs";
-import { clearanceFixture } from "./clearance-fixture.mjs";
+import { clearanceFixture, usbFixture } from "./clearance-fixture.mjs";
 import { empty } from "./src/model.ts";
 
 
@@ -125,7 +125,7 @@ async function inspect(page, download, exported, fixture) {
   assert.equal(rotated.wires[0].to, fixture.wires[0].to);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await exported();
-  const markers = page.locator('[data-t="blocked"]');
+  const markers = page.locator('[data-region="antenna"]');
   const ids = await markers.evaluateAll((nodes) =>
     nodes.map((n) => n.dataset.id),
   );
@@ -133,12 +133,12 @@ async function inspect(page, download, exported, fixture) {
     (spark ? [21, 22, 23] : [41, 42, 43]).map((col) => "board:" + row + col),
   );
   assert.deepEqual(ids.sort(), expected);
-  const hole = spark ? "board:e22" : "board:e42";
-  const target = page.locator(`[data-t="blocked"][data-id="${hole}"]`);
+  let hole = spark ? "board:e22" : "board:e42";
+  const target = () => page.locator(`[data-t="blocked"][data-id="${hole}"]`);
   async function drag(source) {
     await source.hover();
     await page.mouse.down();
-    const { x, y, width, height } = await target.boundingBox();
+    const { x, y, width, height } = await target().boundingBox();
     await page.mouse.move(x + width / 2, y + height / 2, { steps: 10 });
     const blocked = page.locator(`[data-snap="${hole}"][data-blocked="true"]`);
     await blocked.waitFor();
@@ -154,11 +154,32 @@ async function inspect(page, download, exported, fixture) {
   await drag(page.locator('[data-t="leadTip"]').first());
   await exported();
   console.log("Blocked resistor drop preserved JSON");
+  if (type === "bb830") {
+    assert.equal(await page.locator('[data-region="usb"]').count(), 13);
+    hole = "board:f59";
+    await target().hover();
+    await page.locator(".tooltip").filter({hasText:"Micro-USB"}).waitFor();
+    await drag(page.locator('[data-t="leadTip"]').first());
+    await drag(page.locator('.plug[data-t="pin"][data-id="board:j53"]'));
+    await exported();
+    const available = page.locator('[data-t="pin"][data-id="board:b59"]').first();
+    const source = page.locator('[data-t="from"]');
+    await source.hover();
+    await page.mouse.down();
+    const box = await available.boundingBox();
+    await page.mouse.move(box.x + box.width/2, box.y + box.height/2, {steps: 8});
+    await page.locator('[data-snap="board:b59"][data-blocked="false"]').waitFor();
+    await page.mouse.up();
+    assert.equal(JSON.parse(await download("JSON")).wires[0].from, "board:b59");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await exported();
+    console.log("USB tooltip, rejected f59, available b59 and undo verified");
+  }
   await checkImages(page, download, fixture);
 }
 
 for (const type of ["bb830", "prt12615", "mb102"]) {
-  const fixture = clearanceFixture(type);
+  const fixture = type === "bb830" ? usbFixture() : clearanceFixture(type);
   console.log(type);
   await reviewInBrowser(fixture, {
     url,

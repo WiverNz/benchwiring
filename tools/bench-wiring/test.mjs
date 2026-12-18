@@ -858,7 +858,7 @@ test("BB830 alternate markings preserve all coordinates, step wiring and strip m
   assert.throws(()=>checked({...example, devices:[{...esp,reversedMarkings:true},board]}));
 });
 
-import { antennaHoles, covered, snap } from "./src/layout.ts";
+import { espObstructions, covered, snap, reservedHoles } from "./src/layout.ts";
 import { leadDrop } from "./src/wireMove.ts";
 import { clearanceFixture } from "./clearance-fixture.mjs";
 test("Antenna fixture keeps observed wire separate and resistor tips independent", () => {
@@ -881,6 +881,7 @@ test("BB830 readable 63 to 1, ESP antenna excludes only its projected holes", ()
   const a=analyze(base), points=coords(devices);
   for(const [key,hole] of Object.entries({"esp:J3.10":"i53","esp:J3.7":"i50","esp:J1.2":"b45","oled:VCC":"b10","oled:GND":"b9","oled:SCL":"b8","oled:SDA":"b7"}))
     assert.equal(a.mounts.get(key),"board:"+hole);
+  const antennaHoles = parts => new Set([...espObstructions(parts, [])].filter(([,r])=>r==="antenna").map(([k])=>k));
   const mask=antennaHoles(devices);
   assert.equal(mask.size,12);
   for(const col of [41,42,43]) for(const row of "cdefgh") {
@@ -1128,4 +1129,47 @@ test("Mixed breadboards isolate sockets and step-specific rail overrides", () =>
   assert.throws(() =>
     checked({ ...base, wires: [{ ...base.wires[0], from: "board:a0" }] }),
   );
+});
+
+import { usbFixture } from "./clearance-fixture.mjs";
+test("USB clearance follows the physical plug, without changing sockets or nets", () => {
+  const d = usbFixture(), [board, esp] = d.devices;
+  const mask = espObstructions(d.devices, d.wires);
+  const loose = espObstructions(d.devices, []);
+  const a = analyze(d), points = coords(d.devices);
+  const reserved = reservedHoles(d.devices, "", d.wires);
+  assert.equal(a.mounts.get("esp:J1.15"), "board:b58");
+  assert.equal(a.mounts.get("esp:J3.1"), "board:i44");
+  assert.equal(a.net("board:e62"), a.net("board:a62"));
+  assert.notEqual(a.net("board:e62"), a.net("board:f62"));
+  assert.equal([...mask.values()].filter(r=>r==="pcb").length, 90);
+  assert.equal([...mask.values()].filter(r=>r==="usb").length, 13);
+  assert.equal(mask.get("board:e58"), "pcb");
+  assert.equal(mask.has("board:b58"), false);
+  for (let col = 59; col <= 63; col++) for (const row of "abcdefghij") {
+    const k = "board:" + row + col, p = points.get(k);
+    const margin = col === 59 && "ae".includes(row);
+    const usb = col === 59 ? row === "f" : "efg".includes(row);
+    assert.equal(mask.get(k), margin ? "margin" : usb ? "usb" : undefined,k);
+    assert.equal(loose.has(k), margin,k);
+    assert.equal(reserved.has(k), margin || usb,k);
+    assert.equal(!!dropTarget(p,points,d,d.wires,d.wires[0],"to",a,true).problem,margin || usb,k);
+    assert.equal(!!leadDrop(p,points,d,d.wires,"R1:1",a).problem,margin || usb,k);
+    assert.equal(!!snap({type:"post",id:"tp",x:p[0]-8,y:p[1]-28},d.devices,d.wires).mount,!(margin || usb),k);
+  }
+  for(const rotation of [0,90,270]){
+    const view=place(d,{...board,rotation});
+    assert.deepEqual(espObstructions(view.devices,view.wires),mask);
+  }
+  const moved=espObstructions([board,{...esp,x:esp.x+96}],d.wires);
+  assert.equal(moved.get("board:f53"),"usb");
+  assert.equal(moved.has("board:f59"),false);
+  const rotated=espObstructions([board,{...esp,rotation:270}],d.wires);
+  assert.equal(rotated.get("board:e43"),"usb");
+  assert.equal(rotated.get("board:f59"),"antenna");
+  const bad={...d,wires:[...d.wires,{...d.wires[0],id:"conflict",from:"board:e62",to:"board:a12"}]};
+  assert.ok(reviewLayout(bad).warnings.some(w=>w.code==="blocked-hole" && w.message.includes("Micro-USB")));
+  assert.ok(analyze(bad).warnings.some(w=>String(w).includes("Micro-USB")));
+  const guide={...bad,steps:[{leads:[]},{leads:["plug"]}]};
+  assert.deepEqual(reviewLayout(guide).warnings.filter(w=>w.code==="blocked-hole").map(w=>w.step),[2]);
 });

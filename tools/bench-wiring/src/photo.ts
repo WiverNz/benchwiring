@@ -1,6 +1,7 @@
 import { isBoard } from "./catalog.ts";
 import {
-  antennaHoles,
+  espObstructions,
+  clearanceReason,
   leadPath,
   contacts,
   coords,
@@ -61,10 +62,11 @@ export function reviewLayout(base: Diagram) {
     const inserted = new Set<string>();
     const wires = visible(d, s);
     const used = new Set(wires.flatMap((w) => [w.from, w.to]));
-    const blocked = antennaHoles(d.devices);
+    const blocked = espObstructions(d.devices, wires);
     function occupy(hole: string, owner: string) {
-      if (blocked.has(hole))
-        warn("blocked-hole", owner, hole + " under ESP32 antenna");
+      const reason = blocked.get(hole);
+      if (reason)
+        warn("blocked-hole", owner, hole + " · " + clearanceReason[reason]);
       const other = holes.get(hole);
       if (other)
         warn("hole-conflict", owner, hole + " also occupied by " + other);

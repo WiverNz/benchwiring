@@ -8,7 +8,7 @@ import {
   type Action,
   type Settings,
 } from "./controls.ts";
-import { contacts, footprint, covered } from "./layout.ts";
+import { contacts, footprint, espObstructions, clearanceReason } from "./layout.ts";
 import {
   catalog,
   reversedBoard,
@@ -564,14 +564,14 @@ export function analyze(base: Diagram, s?: Step) {
   }
   const mounts = new Map<string, string>();
   const occupied = new Set<string>();
-  const covers = d.devices.filter((x) => x.type === "esp" && x.mount);
+  const blocked = espObstructions(d.devices, visible(d,s));
   function checkHole(key: string) {
     const b = d.devices.find(
       (x) => isBoard(x.type) && key.startsWith(x.id + ":"),
     );
     if (!b) return false;
-    if (covered(b, pins.get(key)!, covers))
-      warnings.add(key + " · Hole under ESP32");
+    const reason = blocked.get(key);
+    if (reason) warnings.add(key + " · " + clearanceReason[reason]);
     return true;
   }
   for (const x of d.devices) {

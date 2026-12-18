@@ -54,6 +54,7 @@ export function dropTarget(
       d.devices
         .filter((x) => x.mount === board.id || x.carrier === board.id)
         .map((x) => ({ ...x, mount: board.id })),
+      wires,
     )
   )
     return { ...result, problem: "Covered hole" };
@@ -132,6 +133,7 @@ export function leadDrop(
       d.devices
         .filter((x) => x.mount === board.id || x.carrier === board.id)
         .map((x) => ({ ...x, mount: board.id })),
+      wires,
     )
   )
     return { ...result, problem: "Covered hole" };

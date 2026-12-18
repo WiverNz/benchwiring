@@ -9,10 +9,12 @@ export function Face({
   d,
   active,
   contacts,
+  plugged,
 }: {
   d: Device;
   active?: string;
   contacts?: Pin[];
+  plugged?: boolean;
 }) {
   const { w, h, name, pins } = model(d);
   const box = (fill: string, r = 10) => (
@@ -32,7 +34,7 @@ export function Face({
           <rect
             y={espClearance.bodyStart}
             width={w}
-            height={h - espClearance.bodyStart}
+            height={espClearance.bodyEnd - espClearance.bodyStart}
             rx={8}
             fill="#203339"
             stroke="#51636a"
@@ -82,33 +84,75 @@ export function Face({
             CP2102N
           </text>
           <rect
-            x="94"
-            y="375"
-            width="58"
-            height="46"
+            x="85"
+            y="327"
+            width="76"
+            height="69"
             rx="4"
             fill="url(#metal)"
+            stroke="#87999b"
           />
-          <rect x="100" y="405" width="46" height="9" fill="#111" />
-          {[74, 172].map((x, i) => (
+          <path
+            d="M92 342h12m38 0h12M92 373h12m38 0h12"
+            stroke="#525961"
+            strokeWidth="5"
+          />
+          <rect x="90" y="389" width="66" height="8" fill="#111" />
+          {plugged && (
+            <g pointerEvents="none">
+              <rect
+                x={espClearance.usbNeck.x}
+                y={espClearance.usbNeck.y}
+                width={espClearance.usbNeck.w}
+                height={espClearance.usbNeck.h}
+                fill="url(#metal)"
+              />
+              <rect
+                x={espClearance.usbGrip.x}
+                y={espClearance.usbGrip.y}
+                width={espClearance.usbGrip.w}
+                height={espClearance.usbGrip.h}
+                rx="10"
+                fill="#96a6b6"
+                stroke="#536779"
+                strokeWidth="2"
+              />
+              <rect
+                x="87"
+                y="423"
+                width="72"
+                height="77"
+                rx="12"
+                fill="#627284"
+                stroke="#b8c5ce"
+                strokeWidth="3"
+              />
+              <path
+                d="M73 422h110M73 498h110"
+                stroke="#d1dce4"
+                strokeWidth="3"
+              />
+            </g>
+          )}
+          {[73, 173].map((x, i) => (
             <g key={x}>
-              <text x={x} y="344" textAnchor="middle" fontSize="11">
+              <text x={x} y="329" textAnchor="middle" fontSize="11">
                 {i ? "RST" : "BOOT"}
               </text>
               <rect
-                x={x - 15}
-                y="353"
-                width="30"
+                x={x - 11}
+                y="337"
+                width="22"
                 height="40"
                 rx="4"
                 fill="#bec3c4"
               />
-              <circle cx={x} cy="373" r="11" fill="#151a20" />
+              <circle cx={x} cy="357" r="9" fill="#151a20" />
               <rect
                 x={x - 21}
-                y="329"
+                y="314"
                 width="42"
-                height="67"
+                height="68"
                 rx="6"
                 fill="transparent"
                 data-control={i ? "RST" : "BOOT"}
@@ -125,7 +169,7 @@ export function Face({
               key={p.id}
               x={p.x < 100 ? 26 : 220}
               y={p.y + 5}
-              fontSize="14"
+              fontSize={p.y > 305 ? 12 : 14}
               fontWeight="bold"
               textAnchor={p.x < 100 ? "start" : "end"}
               fill={

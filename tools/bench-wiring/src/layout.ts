@@ -125,27 +125,48 @@ export function contacts(x: Device, b: Device) {
   }
   return pairs;
 }
-function espRegion(a: Device, point: number[]) {
+export const clearanceReason = {
+  antenna: "ESP32 antenna blocks this hole",
+  pcb: "Hole under ESP32",
+  margin: "Reserved clearance at ESP32 USB edge",
+  usb: "Micro-USB plug blocks this hole",
+};
+
+// Physical presence follows the visible cable, even with no power or continuity evidence.
+export function usbAttached(part: Device, wires: Diagram["wires"]) {
+  const port = part.id + ":USB";
+  return wires.some(w => w.from === port || w.to === port);
+}
+
+function espRegion(a: Device, point: number[], plugged: boolean) {
   const [cx, cy] = center(a);
   const [dx, dy] = turn(point[0] - cx, point[1] - cy, -(a.rotation || 0));
   const m = model(a),
     x = dx / scale(a) + m.w / 2,
     y = dy / scale(a) + m.h / 2;
-  const r = espClearance.antenna;
-  if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)
-    return "antenna";
-  if (x > 0 && x < m.w && y >= espClearance.bodyStart && y < m.h) return "pcb";
+  const c = espClearance;
+  const inside = (r: typeof c.antenna) =>
+    x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  if (inside(c.antenna)) return "antenna";
+  if (x > 0 && x < m.w && y >= c.bodyStart && y < c.bodyEnd) return "pcb";
+  if (c.keepouts.some(p => Math.hypot(x-p.x,y-p.y)<8)) return "margin";
+  if (plugged && (inside(c.usbNeck) || inside(c.usbGrip))) return "usb";
 }
 
-export function antennaHoles(devices: Device[]) {
-  const holes = new Set<string>();
+export function espObstructions(devices: Device[], wires: Diagram["wires"]) {
+  const holes = new Map<string, keyof typeof clearanceReason>();
   for (const part of devices) {
     if (part.type !== "esp" || !part.mount) continue;
     const board = devices.find((b) => b.id === part.mount);
-    if (board)
-      for (const p of model(board).pins)
-        if (espRegion(part, position(board, p)) === "antenna")
-          holes.add(endpoint(board, p));
+    if (!board) continue;
+    const plugged = usbAttached(part,wires);
+    const header = new Set(contacts(part,board).values());
+    for (const p of model(board).pins) {
+      const key = endpoint(board,p);
+      if (header.has(key)) continue; // inserted pins are occupied, not clearance markers
+      const region = espRegion(part,position(board,p),plugged);
+      if (region) holes.set(key,region);
+    }
   }
   return holes;
 }
@@ -154,11 +175,12 @@ export function covered(
   board: Device,
   p: { x: number; y: number },
   covers: Device[],
+  wires: Diagram["wires"] = [],
 ) {
   const [x, y] = position(board, p);
   return covers.some((a) => {
     if (a.mount !== board.id || a.type === "resistor") return false;
-    if (a.type === "esp") return !!espRegion(a, [x, y]);
+    if (a.type === "esp") return !!espRegion(a, [x, y], usbAttached(a,wires));
     const [cx, cy] = center(a);
     const [u, v] = turn(x - cx, y - cy, -(a.rotation || 0));
     return (
@@ -192,7 +214,7 @@ export function reservedHoles(devices: Device[], moving: string, wires: Diagram[
     for (const hole of contacts(part, board).values()) occupied.add(hole);
     if (part.type === "esp")
       for (const pin of model(board).pins)
-        if (covered(board, pin, [part])) occupied.add(endpoint(board, pin));
+        if (covered(board, pin, [part], wires)) occupied.add(endpoint(board, pin));
   }
   return occupied;
 }

@@ -30,7 +30,7 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
     for (const pin of model(b).pins) {
       const key = endpoint(b, pin);
       if (occupied.has(key)) continue;
-      if (covered(b, pin, covers)) continue;
+      if (covered(b, pin, covers, visible)) continue;
       const group = strip(key);
       if (!free.has(group)) free.set(group, []);
       free.get(group)!.push(key);

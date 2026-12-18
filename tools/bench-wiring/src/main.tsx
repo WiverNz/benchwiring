@@ -83,7 +83,7 @@ import {
   type Wire,
 } from "./model.ts";
 import {
-  antennaHoles,
+  espObstructions,
   reservedHoles,
   coords,
   place,
@@ -848,7 +848,7 @@ function App() {
     if (
       !guide &&
       t === "pin" &&
-      (analysis.mounts.has(k) || antennaHoles(d.devices).has(k))
+      (analysis.mounts.has(k) || espObstructions(d.devices, wires).has(k))
     )
       return;
     if (

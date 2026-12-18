@@ -39,3 +39,13 @@ export function clearanceFixture(type = "bb830") {
     ],
   });
 }
+
+export function usbFixture() {
+  const d = clearanceFixture();
+  d.devices.push({ id: "cable", type: "usb", x: -180, y: 504, usbPower: "off" });
+  d.wires.push({
+    id: "plug", kind: "lead", from: "cable:USB", to: "esp:USB",
+    color: "#94a3b8", evidence: "observed",
+  });
+  return checked(d);
+}

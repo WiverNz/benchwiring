@@ -37,6 +37,8 @@ export const messages:Record<string,[string,string,string]>={
   "Release to detach": ["Отпустите, чтобы отсоединить", "Zum Lösen loslassen", "Suelta para desconectar"],
   "Release to insert": ["Отпустите, чтобы вставить", "Zum Einstecken loslassen", "Suelta para insertar"],
   "Drop on a contact": ["Перетащите на контакт", "Auf Kontakt ablegen", "Suelta sobre un contacto"],
+  "Reserved clearance at ESP32 USB edge": ["Запас у края ESP32 со стороны USB", "Freiraum an der USB-Kante des ESP32", "Margen reservado en el borde USB del ESP32"],
+  "Micro-USB plug blocks this hole": ["Отверстие перекрыто штекером Micro-USB", "Micro-USB-Stecker verdeckt dieses Steckloch", "El conector Micro-USB bloquea este orificio"],
   "ESP32 antenna blocks this hole": ["Отверстие перекрыто антенной ESP32", "ESP32-Antenne verdeckt dieses Steckloch", "La antena del ESP32 bloquea este orificio"],
   "Covered hole": ["Отверстие перекрыто", "Steckloch verdeckt", "Orificio cubierto"],
   "Occupied contact": ["Контакт занят", "Kontakt belegt", "Contacto ocupado"],

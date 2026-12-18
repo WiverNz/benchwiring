@@ -62,4 +62,4 @@ Image export must preserve wire colors, free contacts and evidence, omit editor 
 
 ## ESP clearance and snapshot power
 
-Treat the ESP antenna overhang as mechanical clearance independent of electrical occupancy. Keep covered holes in their original strips. Reject drops and diagnose existing conflicts without rewriting imported coordinates. Test with `BB830 readable 63 to 1`. Unknown root power never establishes an unpowered circuit.
+Treat ESP PCB, antenna, USB margin and attached plug clearance independently of electrical occupancy. Removing the active USB connection releases only the plug footprint. Power and evidence changes must not release it. Test with `USB clearance follows`. Keep covered holes in their original strips. Reject drops and diagnose existing conflicts without rewriting imported coordinates. Test with `BB830 readable 63 to 1`. Unknown root power never establishes an unpowered circuit.
