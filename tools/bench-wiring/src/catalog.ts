@@ -35,9 +35,8 @@ const headers = [
 export const espClearance = {
   bodyStart: 25,
   bodyEnd: 392,
-  // Local hole centers one pitch past the last header. Keep a safety
-  // margin at the corner and alongside the fixed receptacle.
-  keepouts: [{ x: -9, y: 402 }, { x: 87, y: 402 }],
+  // Reserve only the fixed receptacle edge. The outer PCB corner is clear.
+  keepouts: [{ x: 87, y: 402 }],
   usbNeck: { x: 84, y: 395, w: 78, h: 17 },
   // Center the grip on the USB port. The bench cable leaves the sockets
   // beside the center two rows accessible on both sides.

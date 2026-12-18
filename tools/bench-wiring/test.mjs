@@ -1148,7 +1148,7 @@ test("USB clearance follows the physical plug, without changing sockets or nets"
   assert.equal(mask.has("board:b58"), false);
   for (let col = 59; col <= 63; col++) for (const row of "abcdefghij") {
     const k = "board:" + row + col, p = points.get(k);
-    const margin = col === 59 && "ae".includes(row);
+    const margin = col === 59 && row === "e";
     const usb = col === 59 ? row === "f" : "ef".includes(row);
     assert.equal(mask.get(k), margin ? "margin" : usb ? "usb" : undefined,k);
     assert.equal(loose.has(k), margin,k);
