@@ -13,8 +13,8 @@ const start = "<!-- catalog:start -->",
   end = "<!-- catalog:end -->";
 const code = (s) => "`" + s + "`";
 const table = [
-  "| Type | Model | Box (W × H) | Valid pin IDs |",
-  "|---|---|---|---|",
+  "| Type | Model | Box (W × H) | Real size, mm | Size basis | Valid pin IDs |",
+  "|---|---|---|---|---|---|",
 ];
 const pins = [
   "| Type | Pin ID | Label | Local (u, v) | Signal | Domain |",
@@ -29,7 +29,7 @@ for (const [type, m] of Object.entries(catalog)) {
   const ids = isBoard(type)
     ? "See breadboard ranges below"
     : m.pins.map((p) => code(p.id)).join(", ");
-  table.push(`| ${code(type)} | ${m.name} | ${m.w} × ${m.h} | ${ids} |`);
+  table.push(`| ${code(type)} | ${m.name} | ${m.w} × ${m.h} | ${m.size.mm.join(" × ")} | ${m.size.source} | ${ids} |`);
   for (const [id, t] of Object.entries(m.panel?.controls || {}))
     controls.push(
       `| ${code(type)} | ${code(id)} | ${t.label} | ${t.options?.map(code).join(", ") || "Free text"} |`,
@@ -128,7 +128,7 @@ const report =
       coverage.unsupported.length +
       " items have no supported low-voltage wiring role.",
     legend,
-    "All sizes are illustrative canvas units. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed mount contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.",
+    "Physical sizes and their basis are listed below. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed mount contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.",
     [
       "| Inventory | Model | Owned | Type | Level | Physical representation | Terminal status | JSON | Limitations |",
       "|---|---|---|---|---|---|---|---|---|",
@@ -173,6 +173,15 @@ const report =
     "## Scope and evidence",
     "The DHO814 is primary. A RIGOL passive probe is documented in the later compensation check. Use probe for this accessory too, without assuming its SKU, kit size or interchangeability with the P6100 kit. PicoScope is the backup. Meter leads use lead wires. The supplemental equipment list in the hardware roadmap is a procurement plan, not ownership evidence.",
     "No compatible cell, solar plug adapter, rated pump harness, separate power inhibit, I²C multiplexer or USB-C data cable was confirmed by the inventory. No quantity is inferred for those items. Connector packs, terminations and board variants need inspection. No mains terminals are exposed.",
+    "## Physical size",
+    "Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the compact ones is drawn at that scale, so parts can be compared by eye. `verified` follows a maker's drawing or specification. `estimated` follows a photo or a typical part and needs a ruler before any mechanical use. `compact` is deliberately not to scale. Cables are shortened everywhere.",
+    [
+      "| Type | Real size, mm | Basis | Source or reason |",
+      "|---|---|---|---|",
+      ...Object.entries(catalog).map(
+        ([type, m]) => "| " + [code(type), m.size.mm.join(" × "), m.size.source, m.size.ref].join(" | ") + " |",
+      ),
+    ].join("\n"),
     "## Artwork sources",
     "Faces in `src/EquipmentArt.tsx` are simplified drawings. Silhouette, connector type and contact order follow these manufacturer images. Small components and colors are decorative.",
     [

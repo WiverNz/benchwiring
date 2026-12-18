@@ -1,12 +1,13 @@
 import { LiveInput } from "./LiveInput";
 import { useState } from "react";
 import { X } from "lucide-react";
-import { catalog, isBoard, boardDefaults, breadboards } from "./catalog.ts";
+import { catalog, isBoard, boardDefaults } from "./catalog.ts";
 import { equipment, descriptions } from "./equipment";
 import { ui, technical } from "./i18n";
 import { Face } from "./Faces";
 import { Instrument } from "./Instruments";
 import { model, type Device } from "./model";
+import { extent } from "./layout.ts";
 
 const sections: Record<string, string> = {
   controller: "Microcontrollers",
@@ -31,7 +32,9 @@ function category(type: string) {
 
 export function Thumbnail({ type }: { type: string }) {
   const m = catalog[type],
-    d = { type, id: type, x: 0, y: 0, ...boardDefaults(type) };
+    d = { type, id: type, x: 0, y: 0, ...boardDefaults(type) },
+    e = extent(d),
+    dot = Math.max(e.w / 40, 3);
   return (
     <svg
       className="thumb"
@@ -39,7 +42,7 @@ export function Thumbnail({ type }: { type: string }) {
       viewBox={
         m.panel
           ? [0, 0, m.panel.w, m.panel.h].join(" ")
-          : [0, 0, m.w, m.h].join(" ")
+          : [e.x, e.y, e.w, e.h].join(" ")
       }
     >
       {m.panel ? (
@@ -57,7 +60,7 @@ export function Thumbnail({ type }: { type: string }) {
                 key={p.id}
                 cx={p.x}
                 cy={p.y}
-                r={isBoard(type) ? 4 : p.contact ? 7 : 3}
+                r={isBoard(type) ? 4 : p.contact ? dot : 3}
                 fill={p.contact ? "none" : "#152938"}
                 stroke="#fdc867"
               />
@@ -208,8 +211,17 @@ export function PartProperties({
           ))}
         </select>
       </div>
-      {isBoard(device.type) && (
-        <small>{breadboards[device.type].dimensionsMm.join(" × ")} mm</small>
+      {model(device).size && (
+        <small data-size={model(device).size!.source} title={model(device).size!.ref}>
+          {model(device).size!.mm.join(" × ")} mm ·{" "}
+          {ui(
+            {
+              verified: "Size from the maker",
+              estimated: "Estimated size",
+              compact: "Not drawn to scale",
+            }[model(device).size!.source],
+          )}
+        </small>
       )}
       {device.type === "prt12615" && (
         <small>

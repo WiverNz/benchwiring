@@ -14,6 +14,8 @@ Treat these as review criteria. **Code** describes the present guard or behavior
 | A barrel plug is two conductors in one part. One wire joins both poles only between a plug and a jack of the same size. | `connector` in `src/catalog.ts`, `mated` and `connect` in `src/model.ts`. Other uses warn and join nothing. Evidence rules still apply. Each way of `terminalBlock` is a separate group. | **Test** `Barrel plugs`. **Manual** measure polarity at the screws. |
 | A Gravity plug joins four conductors by position. Colors never define a function. | `gravitySockets`, `hosts` and the cable branch of `contacts`. All four contacts must align in the keyed orientation. `src/cable.ts` keeps the crimped end fixed. Plugging in a planned diagram omits evidence. A current state marks it unverified. | **Test** `Gravity cable`. **Manual** read the silkscreen and test continuity. |
 | Both DFR0845 12 V pairs are one isolated rail with a diode-fed internal source. | `12V_1` and `PGND` groups and `diode` in `src/catalog.ts`, from the V1.0 schematic. | **Test** `DFR0845 rails`. |
+| Chain highlighting, wire labels and Tidy are reading aids. They never change or imply continuity. | `src/chain.ts` ignores evidence and is not used by `analyze`. `tidy` may change only `x`, `y` and `via`. | **Test** `Signal chain`, `Tidy changes`. |
+| Resizing a drawing keeps published contact positions of parts that a cable mounts on. | `dfr0845` socket contacts and `sen0601` lead ends are fixed. | **Test** `Resized parts`. |
 
 ### Evidence is part of topology
 

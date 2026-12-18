@@ -1299,7 +1299,8 @@ test("Drawn contacts keep legacy IDs, stay inside the part and can be clicked se
       assert.ok(p.contact, type + ":" + p.id);
       assert.ok(p.x >= 7 && p.x <= m.w - 7 && p.y >= 7 && p.y <= m.h - 7, type + ":" + p.id);
       for (const q of m.pins.slice(i + 1))
-        assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= 22, type + ":" + p.id + "/" + q.id);
+        // One breadboard pitch, as for neighbouring holes.
+        assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= 15.5, type + ":" + p.id + "/" + q.id);
     }
   }
   // The recorded bench uses this cable. Its box and contact must not move.
@@ -1468,4 +1469,121 @@ test("Saved dates belong to the server and completion needs every step", (t) => 
   assert.equal(finished(steps([true, true])), true);
   assert.equal(finished(steps([true, undefined])), false);
   assert.equal(finished({ steps: [] }), false);
+});
+
+import { unitsPerMm } from "./src/catalog.ts";
+import { extent, worldBox } from "./src/layout.ts";
+test("Parts are drawn at their real size next to the breadboard pitch", () => {
+  assert.ok(Math.abs(unitsPerMm * 2.54 - 16) < 1e-9);
+  for (const [type, m] of Object.entries(catalog)) {
+    assert.ok(m.size?.ref, type + " size source");
+    if (m.size.source === "compact") continue;
+    const k = type === "esp" ? 2 / 3 : 1;
+    m.size.mm.forEach((mm, i) => {
+      const ratio = (m.size.at[i + 2] * k) / (mm * unitsPerMm);
+      assert.ok(ratio > 0.93 && ratio < 1.08, type + " axis " + i + " " + ratio.toFixed(2));
+    });
+  }
+  // Only reduced instruments and connectors that must stay selectable are exempt.
+  assert.deepEqual(Object.keys(catalog).filter((t) => catalog[t].size.source === "compact").sort(),
+    ["gravityCable", "loose", "meter", "post", "probe", "scope"]);
+});
+test("Resized parts keep saved connector positions and mounted cables", () => {
+  const at = (type, id) => { const p = catalog[type].pins.find((p) => p.id === id); return [p.x, p.y]; };
+  assert.deepEqual(["T", "R", "-", "+"].map((id) => at("dfr0845", id)), [[126, 242], [150, 242], [174, 242], [198, 242]]);
+  assert.deepEqual(["VCC", "GND", "A", "B"].map((id) => at("sen0601", id)), [[420, 23], [420, 53], [420, 83], [420, 113]]);
+  assert.deepEqual([catalog.dfr0845.w, catalog.dfr0845.h, catalog.sen0601.w, catalog.sen0601.h], [320, 256, 430, 136]);
+  for (const rotation of [0, 90, 180, 270]) {
+    const soil = { id: "s", type: "sen0601", x: 100, y: 50, rotation };
+    const e = extent(soil), b = worldBox(soil);
+    assert.ok(Math.abs(Math.max(b.r - b.l, b.b - b.t) - e.w) < 1e-6 && e.x < 0);
+  }
+});
+import { chain, drawn, pinRole, proof, wireRole } from "./src/chain.ts";
+const rolesOf = (d) => {
+  const g = drawn(d, d.wires);
+  return Object.fromEntries(d.wires.map((w) => [w.id, wireRole(g, w).join(" · ")]));
+};
+test("Wire roles name the function instead of the color", () => {
+  const cable = rolesOf(gravity());
+  assert.deepEqual(cable, {
+    "cable-green": "UART TX · GPIO18", "cable-blue": "UART RX · GPIO19",
+    "cable-black": "GND", "cable-red": "3.3 V",
+  });
+  const recolored = gravity();
+  recolored.wires.forEach((w) => (w.color = "#ffffff"));
+  assert.deepEqual(rolesOf(recolored), cable);
+  const tag = (id) => pinRole("dfr0845", catalog.dfr0845.pins.find((p) => p.id === id));
+  // The module prints 12V and GND twice and has a third ground on the logic side.
+  assert.equal(new Set(["12V", "IN+", "GND", "IN-", "-"].map(tag)).size, 5);
+  const flow = JSON.parse(readFileSync("fixtures/screw-terminal-flow.json"));
+  assert.equal(rolesOf(flow).busA, "RS485 A");
+  // Meter leads of separate tests share a socket without joining nets.
+  const d = gravity();
+  d.devices.push({ id: "DMM", type: "meter", x: 1200, y: 0 });
+  for (const to of ["v33:test", "gnd:test"])
+    d.wires.push({ id: "m" + to[0], kind: "lead", from: "DMM:COM", to, color: "#000000" });
+  assert.equal(rolesOf(d)["cable-red"], "3.3 V");
+  assert.equal(rolesOf(d).mg, "COM · GND");
+});
+test("Signal chain crosses modules but leaves unrelated parts out", () => {
+  const d = gravity();
+  d.devices.push({ id: "soil", type: "sen0601", x: -900, y: -60 }, { id: "oled", type: "sh1106", x: 1400, y: 0 });
+  for (const [from, to] of [["iso:A", "soil:A"], ["iso:B", "soil:B"], ["iso:12V", "soil:VCC"], ["iso:GND", "soil:GND"], ["oled:SDA", "board:a11"], ["oled:GND", "board:b40"]])
+    d.wires.push({ id: from.replace(":", "-"), from, to, kind: "circuit", color: "#ffffff" });
+  const g = drawn(d, d.wires);
+  for (const device of ["iso", "soil"]) {
+    const c = chain(g, { device });
+    assert.deepEqual(c.order.map((l) => l.map((x) => x.id)), [["esp"], ["iso"], ["soil"]], device);
+    assert.ok(!c.devices.has("oled") && !c.wires.has("oled-SDA"));
+  }
+  const one = chain(g, { pins: ["cable:green", "tx:test"] });
+  assert.ok(one.wires.has("cable-green") && one.wires.has("iso-A") && !one.wires.has("cable-red"));
+  assert.equal(chain(g, { device: "board" }), undefined);
+  // Focus follows the drawing. It must not look like continuity.
+  d.wires[0].evidence = "unverified";
+  assert.ok(chain(drawn(d, d.wires), { device: "iso" }).wires.has("cable-green"));
+  assert.notEqual(analyze(d).net("cable:green"), analyze(d).net("tx:test"));
+  assert.deepEqual(proof({ evidence: "inferred" }), { electrical: false, physical: false, photo: false, drawn: true });
+  assert.equal(proof({ evidence: "inferred", placementConfirmed: true }).drawn, false);
+});
+import { crossings, tidy, wireLength } from "./src/tidy.ts";
+test("Tidy changes free geometry only and shortens an untidy layout", () => {
+  for (const file of ["photo-reconstruction", "gravity-cable", "screw-terminal-flow", "peaktech-gpio5", "gpio5-boot-check"]) {
+    const d = checked(JSON.parse(readFileSync("fixtures/" + file + ".json")));
+    const before = structuredClone(d);
+    for (const move of [false, true]) {
+      const e = checked(tidy(d, d.wires, { move, jumpers: false }));
+      assert.deepEqual(d, before, "input untouched");
+      const bare = (x) => ({
+        ...x,
+        devices: x.devices.map(({ x, y, ...rest }) => rest),
+        wires: x.wires.map(({ via, ...rest }) => rest),
+        steps: x.steps.map(({ layout, ...rest }) => rest),
+      });
+      assert.deepEqual(bare(e), bare(d), file);
+      assert.deepEqual([...analyze(e, e.steps[0]).mounts], [...analyze(d, d.steps[0]).mounts]);
+      for (const [i, x] of d.devices.entries())
+        if (!move || x.mount === "board" || x.type === "bb830" || ["probe", "post"].includes(x.type))
+          assert.deepEqual([e.devices[i].x, e.devices[i].y], [x.x, x.y], file + " " + x.id);
+      for (const [i, w] of d.wires.entries())
+        if (w.from.startsWith("board:") && w.to.startsWith("board:")) assert.deepEqual(e.wires[i].via, w.via);
+    }
+  }
+  const mess = gravity();
+  mess.wires.forEach((w, i) => (w.via = [[900 - i * 90, -300 + i * 40], [1400 + i * 50, 900 - i * 60], [-300 + i * 80, 900 - i * 30]]));
+  const clean = tidy(mess, mess.wires, { move: false, jumpers: false });
+  assert.ok(wireLength(clean, clean.wires) < wireLength(mess, mess.wires) / 2);
+  assert.ok(crossings(clean, clean.wires) < crossings(mess, mess.wires));
+  // Absolute step positions travel with their moved module.
+  const guide = gravity();
+  guide.devices.find((x) => x.id === "iso").x += 2000;
+  guide.devices.find((x) => x.id === "cable").x += 2000;
+  const cable = guide.devices.find((x) => x.id === "cable");
+  guide.steps = [{ title: "a", instruction: "a", expected: "a", stop: "a", power: "off", leads: [],
+    layout: { devices: [{ id: "cable", mount: null, x: cable.x, y: cable.y + 70 }] } }];
+  const moved = checked(tidy(checked(guide), guide.wires, { move: true, jumpers: false }));
+  const now = moved.devices.find((x) => x.id === "cable");
+  assert.notEqual(now.x, cable.x);
+  assert.deepEqual([moved.steps[0].layout.devices[0].x, moved.steps[0].layout.devices[0].y], [now.x, now.y + 70]);
 });

@@ -40,6 +40,16 @@ flowchart LR
 
 **Tests** - `Every catalog contact`, `mounted contacts`, `Independent axial tips`, `OLED occupies`, `Recorded USB state` and `Layout review`. A screenshot is still needed for occlusion, artwork and readability.
 
+
+### Reading aids
+
+- `size` in `src/catalog.ts` ties each drawing to millimeters. `art` maps a face's own drawing grid to local coordinates, so `src/EquipmentArt.tsx` can be resized without touching its paths. `extent` and `worldBox` in `src/layout.ts` include a body that reaches past the v1 box. Selection, fit, names and layout review use them.
+- `src/chain.ts` builds a graph of everything drawn, whatever its evidence. `chain` follows signals through modules with the `through` table and follows a rail only to its nearest source. `wireRole` names the function of a wire. Meter leads observe a net and never join two. None of this feeds `analyze`, and the inspector says so.
+- `src/tidy.ts` proposes a layout. `routeWires` searches a 16-unit lane grid with costs for bodies, names, bends, shared lanes and crossings, tries four wire orders and keeps a hand-shaped route that is already as good. `arrange` moves unmounted parts only. `tidy` also shifts absolute positions stored in steps. `App` shows the result as a proposal and records one undo step on Apply.
+- `src/prefs.ts` keeps the Focus and Labels switches in the browser. Labels are part of image export, focus is not.
+
+**Tests** - `real size`, `Resized parts`, `Wire roles`, `Signal chain` and `Tidy changes`.
+
 ## Breadboard geometry and print
 
 `src/catalog.ts` defines `breadboards`, the shared 830-socket ID set and per-model pin coordinates. `isBoard` selects boards throughout mounting, endpoint lookup, diagnostics and the canvas. `railsSplit` resolves a device or step override before the profile default. `contactGroup` supplies the analyzer and endpoint suggestions with the same segment identity. The catalog publishes default groups and placement metadata. The PRT-12615 has a wider center rail gap, the MB-102 reverses column x, and the original BB830 box and pivot remain stable.

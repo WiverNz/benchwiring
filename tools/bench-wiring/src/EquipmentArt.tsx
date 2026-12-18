@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { gravityConductors, type Pin } from "./catalog.ts";
+import { catalog, gravityConductors, type Pin } from "./catalog.ts";
 
 // Full-size equipment faces in catalog coordinates. Contacts come from the
 // catalog, so connectors are drawn around them and cannot drift from the
@@ -66,8 +66,8 @@ function Lead({ from: [x, y], pin, color }: { from: Point; pin: Pin; color: stri
     <g fill="none">
       <path d={`M${end} ${pin.y}H${pin.x + s * 4}`} stroke="#8a4b22" strokeWidth="5" />
       <path d={`M${end} ${pin.y}H${pin.x + s * 4}`} stroke="#e59a5f" strokeWidth="3" strokeDasharray="3 1" />
-      <path d={d} stroke="#8592a0" strokeWidth="8" />
-      <path d={d} stroke={color} strokeWidth="6" />
+      <path d={d} stroke="#8592a0" strokeWidth="10" />
+      <path d={d} stroke={color} strokeWidth="8" />
     </g>
   );
 }
@@ -76,7 +76,7 @@ function LeadMark({ pin, below, children }: { pin: Pin; below?: boolean; childre
   return (
     <text
       x={pin.x + (right ? -22 : 22)}
-      y={pin.y + (below ? 15 : -7)}
+      y={pin.y + (below ? 17 : -8)}
       textAnchor={right ? "end" : "start"}
       fontSize="11"
       fontWeight="bold"
@@ -162,25 +162,25 @@ function Poles({ pins, plug, verify }: { pins: Pin[]; plug: Pin; verify?: boolea
   return (
     <g fill="none">
       <path
-        d={`M${plug.x} ${plug.y + 12}L${plus.x} ${y - 14}M${plug.x - 26} ${plug.y + 12}L${minus.x} ${y - 14}`}
+        d={`M${plug.x - 4} ${plug.y + 22}L${plus.x} ${y - 30}M${plug.x - 60} ${plug.y + 22}L${minus.x} ${y - 30}`}
         stroke="#8fa0b0"
         strokeWidth="1.5"
         strokeDasharray="4 4"
       />
-      <rect x={minus.x - 20} y={y - 25} width={plus.x - minus.x + 40} height="50" rx="8" fill="#1a2631" stroke="#8fa0b0" />
-      <path d={`M${minus.x + 10} ${y}H${c - 14}M${c} ${y}H${plus.x - 10}`} stroke="#eef3f7" strokeWidth="2.5" />
-      <path d={`M${c + 9} ${y - 11}A14 14 0 1 0 ${c + 9} ${y + 11}`} stroke="#eef3f7" strokeWidth="3" />
-      <circle cx={c} cy={y} r="4.5" fill="#eef3f7" />
-      <Mark x={minus.x} y={y - 12} size={13}>−</Mark>
-      <Mark x={plus.x} y={y - 12} size={13}>+</Mark>
-      {verify && <Mark x={c} y={y + 22} size={11} fill="#ffcf83">?</Mark>}
+      <rect x={minus.x - 26} y={y - 32} width={plus.x - minus.x + 52} height="60" rx="10" fill="#1a2631" stroke="#8fa0b0" />
+      <path d={`M${minus.x + 10} ${y}H${c - 16}M${c} ${y}H${plus.x - 10}`} stroke="#eef3f7" strokeWidth="3" />
+      <path d={`M${c + 10} ${y - 12}A16 16 0 1 0 ${c + 10} ${y + 12}`} stroke="#eef3f7" strokeWidth="3.5" />
+      <circle cx={c} cy={y} r="5" fill="#eef3f7" />
+      <Mark x={minus.x} y={y - 14} size={16}>−</Mark>
+      <Mark x={plus.x} y={y - 14} size={16}>+</Mark>
+      {verify && <Mark x={c} y={y + 25} size={13} fill="#ffcf83">?</Mark>}
     </g>
   );
 }
 // USB-A shell facing left at the origin. A socket shows its open mouth.
-function UsbA({ x, y, socket, blue, flip }: { x: number; y: number; socket?: boolean; blue?: boolean; flip?: boolean }) {
+export function UsbA({ x, y, socket, blue, flip, k = 1 }: { x: number; y: number; k?: number; socket?: boolean; blue?: boolean; flip?: boolean }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${flip ? -1 : 1} 1)`}>
+    <g transform={`translate(${x} ${y}) scale(${flip ? -k : k} ${k})`}>
       <rect x="32" y="-21" width="46" height="42" rx="6" fill={ink} stroke={edge} strokeWidth="1.5" />
       {socket ? (
         <>
@@ -212,7 +212,20 @@ function Bnc({ x, y }: { x: number; y: number }) {
   );
 }
 
+// Faces drawn on their own grid get contacts in that grid. The catalog owns
+// the transform, so a resized part keeps its terminals under the contacts.
 export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[]; plugged?: boolean }) {
+  const art = catalog[type]?.art;
+  if (!art) return <Drawing type={type} pins={pins} plugged={plugged} />;
+  const { k, x, y } = art;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${k})`}>
+      <Drawing type={type} plugged={plugged}
+        pins={pins.map((p) => ({ ...p, x: (p.x - x) / k, y: (p.y - y) / k }))} />
+    </g>
+  );
+}
+function Drawing({ type, pins, plugged }: { type: string; pins: Pin[]; plugged?: boolean }) {
   const pin = (id: string) => pins.find((p) => p.id === id)!;
   const some = (...ids: string[]) => ids.map(pin);
   switch (type) {
@@ -325,12 +338,12 @@ export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[
     case "sen0601":
       return (
         <>
+          {/* 123 × 45 mm. The lead ends keep their v1 position. */}
+          <g transform="translate(-459.8 -110.2) scale(2.62)">
           {[40, 68, 96].map((y) => (
             <path key={y} d={`M152 ${y - 4}H24L2 ${y}L24 ${y + 4}H152Z`} fill="#c9cfd4" stroke="#7d8790" />
           ))}
           <path d="M24 38H150M24 66H150M24 94H150" stroke="#fff" opacity=".7" />
-          <Cable d="M300 68H330" w={14} />
-          <path d="M288 54L318 60V76L288 82Z" fill={ink} stroke={edge} />
           <rect x="148" y="14" width="142" height="108" rx="16" fill="#20252a" stroke={edge} strokeWidth="2" />
           <rect x="162" y="27" width="112" height="82" rx="6" fill="#ef7d1a" />
           <Mark x={218} y={46} size={13}>Soil Sensor</Mark>
@@ -338,6 +351,8 @@ export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[
           <Mark x={168} y={68} size={9} anchor="start">POWER 5-30V</Mark>
           <Mark x={168} y={82} size={9} anchor="start">OUTPUT RS485</Mark>
           <Mark x={168} y={96} size={9} anchor="start">TEMP · HUM · EC</Mark>
+          </g>
+          <path d="M298 40L330 54V82L298 96Z" fill={ink} stroke={edge} strokeWidth="1.5" />
           {(["VCC", "GND", "A", "B"] as const).map((id, i) => (
             <g key={id}>
               <Lead from={[330, 62 + i * 4]} pin={pin(id)} color={["#8a5630", "#15181c", "#f2cf2c", "#2b6fd6"][i]} />
@@ -373,39 +388,46 @@ export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[
         </>
       );
     case "dfr0523":
+      // Left: driver board seen from the rear of the motor. Right: side view.
       return (
         <>
-          <path d="M70 78H12M70 130H12" stroke="#a98b4e" strokeWidth="18" strokeLinecap="round" />
-          <path d="M70 78H12M70 130H12" stroke="#f3e3b3" strokeWidth="14" strokeLinecap="round" />
-          <circle cx="10" cy="78" r="5" fill="#867447" />
-          <circle cx="10" cy="130" r="5" fill="#867447" />
-          <rect x="40" y="56" width="74" height="96" rx="10" fill="#24292e" stroke={edge} strokeWidth="2" />
-          <path d="M52 78Q98 80 98 104Q98 128 52 130" stroke="#f3e3b3" strokeWidth="9" fill="none" />
-          <circle cx="70" cy="104" r="15" fill="#4d8f5b" stroke="#17351f" strokeWidth="2" />
-          <path d="M112 30L128 22V186L112 178Z" fill="#1d2226" stroke={edge} />
-          <circle cx="120" cy="38" r="4" fill="#59646d" />
-          <circle cx="120" cy="170" r="4" fill="#59646d" />
-          <rect x="128" y="52" width="112" height="104" rx="5" fill="#b9c1c8" stroke="#59646d" strokeWidth="2" />
-          <path d="M130 64H238" stroke="#fff" strokeWidth="8" opacity=".6" />
-          <path d="M214 53V155" stroke="#7c8790" strokeWidth="2" />
-          <Mark x={172} y={94} size={13} fill="#262d33">DFROBOT</Mark>
-          <Mark x={172} y={112} size={12} fill="#262d33">DFR0523</Mark>
-          <Mark x={172} y={128} size={10} fill="#262d33">6V 5W</Mark>
-          <path d="M240 60L296 72M240 150L296 176" stroke="#8fa0b0" strokeDasharray="4 4" />
-          <circle cx="342" cy="124" r="76" fill="#15191d" stroke="#d8ccb0" strokeWidth="4" />
-          <circle cx="342" cy="124" r="25" fill="#a7b0b8" stroke="#59646d" strokeWidth="2" />
+          <path d="M112 86L236 82M112 254L236 258" stroke="#8fa0b0" strokeDasharray="5 5" />
+          <g transform="translate(-292.2 29.3) scale(1.135)">
+            <circle cx="342" cy="124" r="76" fill="#15191d" stroke="#d8ccb0" strokeWidth="4" />
+            <circle cx="342" cy="124" r="29" fill="#a7b0b8" stroke="#59646d" strokeWidth="2" />
+            <Chip x={330} y={163} w={24} h={22} />
+            <Parts at={[[300, 96], [372, 96], [304, 162], [366, 162]]} />
+          </g>
           <Jst pins={some("D", "+", "-")} up />
           {some("D", "+", "-").map((p) => (
-            <Mark key={p.id} x={p.x} y={82} size={14}>{p.id}</Mark>
+            <Mark key={p.id} x={p.x} y={120} size={15}>{p.id === "-" ? "−" : p.id}</Mark>
           ))}
           {some("M+", "M-").map((p) => (
             <g key={p.id}>
-              <rect x={p.x - 8} y={p.y - 15} width="16" height="30" rx="8" fill={silver} stroke="#efe23c" strokeWidth="3" />
-              <Mark x={p.x + (p.id === "M+" ? 4 : -4)} y={p.y + 30} size={12}>{p.id}</Mark>
+              <rect x={p.x - 8} y={p.y - 16} width="16" height="32" rx="8" fill={silver} stroke="#efe23c" strokeWidth="3" />
+              <Mark x={p.x + (p.id === "M+" ? 8 : -8)} y={p.y + 34} size={13}>{p.id}</Mark>
             </g>
           ))}
-          <Chip x={330} y={160} w={24} h={22} />
-          <Parts at={[[300, 96], [372, 96], [304, 162], [366, 162]]} />
+          {/* Motor 44 mm long and 29 mm wide, head 23.5 mm deep and 40.3 mm high */}
+          <path d="M230 152H250V188H230Z" fill={silver} stroke="#59646d" />
+          <rect x="248" y="79" width="262" height="183" rx="8" fill="#b9c1c8" stroke="#59646d" strokeWidth="2" />
+          <path d="M252 98H506" stroke="#fff" strokeWidth="14" opacity=".6" />
+          <path d="M286 80V261" stroke="#7c8790" strokeWidth="3" />
+          <Mark x={398} y={156} size={26} fill="#262d33">DFROBOT</Mark>
+          <Mark x={398} y={186} size={21} fill="#262d33">DFR0523</Mark>
+          <Mark x={398} y={212} size={17} fill="#262d33">6V 5W</Mark>
+          {[574, 606].map((x) => (
+            <g key={x}>
+              <path d={`M${x} 64V8`} stroke="#a98b4e" strokeWidth="28" />
+              <path d={`M${x} 64V8`} stroke="#f3e3b3" strokeWidth="23" />
+              <ellipse cx={x} cy="8" rx="9" ry="4" fill="#867447" />
+            </g>
+          ))}
+          <path d="M532 56H636L655 78V262L636 284H532Z" fill="#24292e" stroke={edge} strokeWidth="2" />
+          <rect x="507" y="43" width="26" height="254" rx="3" fill="#1d2226" stroke={edge} strokeWidth="2" />
+          <path d="M560 60V280M628 74V266" stroke="#48525b" strokeWidth="4" />
+          <rect x="578" y="150" width="34" height="42" rx="4" fill="#39424a" stroke={edge} />
+          <path d="M636 100V240" stroke="#4d8f5b" strokeWidth="7" />
         </>
       );
     case "dfr0457":
@@ -532,45 +554,54 @@ export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[
     case "dc12":
       return (
         <>
-          <Cable color="#f1f3f5" w={8} d="M150 84C186 84 152 18 190 18S176 46 224 46" />
-          <path d="M2 52H24M2 84H24" stroke="#f1f3f5" strokeWidth="9" />
-          <path d="M2 52H13M2 84H13" stroke="#aab4bd" strokeWidth="8" strokeLinecap="round" />
-          <path d="M20 40H44V96H20L16 88V48Z" fill="#f1f3f5" stroke="#9aa5af" strokeWidth="2" />
-          <rect x="40" y="20" width="98" height="96" rx="12" fill="#f1f3f5" stroke="#9aa5af" strokeWidth="2" />
-          <path d="M136 76L156 80V88L136 92Z" fill="#f1f3f5" stroke="#9aa5af" />
-          <Mark x={89} y={44} size={7.5} fill="#68737d">SWITCHING ADAPTER</Mark>
-          <Mark x={89} y={70} size={19} fill="#39434c">12 V ⎓</Mark>
-          <Mark x={89} y={87} size={13} fill="#39434c">2 A</Mark>
-          <Mark x={89} y={105} size={10} fill="#68737d">CE</Mark>
-          <Plug x={320} y={46} color="#f1f3f5" />
+          <Cable color="#f1f3f5" w={20} d="M552 190C650 190 560 70 648 70" />
+          {[70, 190].map((y) => (
+            <g key={y}>
+              <rect x="0" y={y - 12} width="104" height="24" rx="12" fill="#f1f3f5" stroke="#9aa5af" strokeWidth="2" />
+              <rect x="0" y={y - 12} width="56" height="24" rx="12" fill="#b9c2ca" stroke="#77828c" strokeWidth="2" />
+            </g>
+          ))}
+          <path d="M96 40H120V220H96L88 206V54Z" fill="#f1f3f5" stroke="#9aa5af" strokeWidth="2" />
+          <rect x="118" y="0" width="437" height="261" rx="34" fill="#f1f3f5" stroke="#9aa5af" strokeWidth="2.5" />
+          <path d="M124 222H549" stroke="#d3d9de" strokeWidth="3" />
+          <Mark x={336} y={52} size={22} fill="#68737d">SWITCHING ADAPTER</Mark>
+          <Mark x={336} y={122} size={58} fill="#39434c">12 V ⎓ 2 A</Mark>
+          <Mark x={336} y={164} size={22} fill="#68737d">Seeed 110061506</Mark>
+          <Mark x={336} y={200} size={24} fill="#68737d">CE</Mark>
+          <Plug x={820} y={70} color="#f1f3f5" scale={1.75} />
           <Poles pins={pins} plug={pin("plug")} />
         </>
       );
     case "dc595":
       return (
         <>
-          <Cable w={8} d="M150 76C190 76 154 18 192 18S182 46 224 46" />
-          <rect x="16" y="28" width="132" height="92" rx="9" fill="#1b2025" stroke={edge} strokeWidth="2" />
-          <path d="M6 52H20V100H6L2 94V58Z" fill="#0a0e12" stroke={edge} strokeWidth="2" />
-          <path d="M9 64H17M9 76H17M9 88H17" stroke={silver} strokeWidth="3" />
-          <rect x="34" y="44" width="96" height="60" rx="3" fill="#dfe4e8" />
-          <Mark x={82} y={58} size={11} fill="#22303d">GlobTek</Mark>
-          <Mark x={82} y={78} size={16} fill="#22303d">5.95 V ⎓</Mark>
-          <Mark x={82} y={95} size={12} fill="#22303d">3 A</Mark>
-          <rect x="172" y="8" width="38" height="20" rx="5" fill="#1b2025" stroke={edge} strokeWidth="2" />
-          <Plug x={320} y={46} color="#1b2025" />
+          <Cable w={20} d="M524 158C560 158 540 90 590 90H790" />
+          <path d="M8 70H26V246H8L0 230V86Z" fill="#0a0e12" stroke={edge} strokeWidth="2" />
+          <path d="M4 118H18M4 158H18M4 198H18" stroke={silver} strokeWidth="9" />
+          <rect x="20" y="0" width="508" height="315" rx="22" fill="#1b2025" stroke={edge} strokeWidth="2.5" />
+          {Array.from({ length: 7 }, (_, i) => (
+            <path key={i} d={`M${62 + i * 18} 30V66M${62 + i * 18} 250V286`} stroke="#0a0d10" strokeWidth="7" strokeLinecap="round" />
+          ))}
+          <rect x="86" y="84" width="376" height="148" rx="8" fill="#dfe4e8" />
+          <Mark x={274} y={122} size={28} fill="#22303d">GlobTek</Mark>
+          <Mark x={274} y={176} size={46} fill="#22303d">5.95 V ⎓ 3 A</Mark>
+          <Mark x={274} y={214} size={20} fill="#22303d">TR9CB3000LCP-N</Mark>
+          {/* Ferrite 28.5 × 14.2 mm */}
+          <rect x="574" y="45" width="180" height="90" rx="16" fill="#1b2025" stroke={edge} strokeWidth="2.5" />
+          <path d="M582 90H746" stroke="#3a434b" strokeWidth="3" />
+          <Plug x={952} y={90} color="#1b2025" scale={1.75} />
           <Poles pins={pins} plug={pin("plug")} />
         </>
       );
     case "dc5":
       return (
         <>
-          <Cable w={9} d="M128 55H176" />
-          <rect x="6" y="10" width="124" height="90" rx="9" fill="#1b2025" stroke={edge} strokeWidth="2" />
-          <Mark x={68} y={52} size={22}>5 V ⎓</Mark>
-          <Mark x={68} y={74} size={11} fill="#ffcf83">? A</Mark>
-          <Lead from={[176, 53]} pin={pin("+")} color="#d73b3b" />
-          <Lead from={[176, 57]} pin={pin("-")} color="#15181c" />
+          <Cable w={22} d="M370 126H414" />
+          <rect x="1" y="1" width="376" height="250" rx="20" fill="#1b2025" stroke={edge} strokeWidth="2.5" />
+          <Mark x={188} y={130} size={62}>5 V ⎓</Mark>
+          <Mark x={188} y={174} size={28} fill="#ffcf83">? A</Mark>
+          <Lead from={[412, 122]} pin={pin("+")} color="#d73b3b" />
+          <Lead from={[412, 130]} pin={pin("-")} color="#15181c" />
           <LeadMark pin={pin("+")}>+</LeadMark>
           <LeadMark pin={pin("-")} below>−</LeadMark>
         </>
@@ -579,28 +610,28 @@ export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[
       return (
         <>
           <rect x="2" y="28" width="22" height="32" rx="3" fill="#c7cdd2" stroke="#6b757e" strokeWidth="2" />
-          <path d="M16 22H68L78 18H128L136 8H178V80H136L128 70H78L68 66H16Z" fill="#1d2226" stroke={edge} strokeWidth="2" />
-          <path d="M78 19V69M88 18V70M98 17V71M108 17V71M118 16V72M128 14V74" stroke="#48525b" strokeWidth="3.5" />
+          <path d="M16 22H74L84 18H142L150 4H194V84H150L142 70H84L74 66H16Z" fill="#1d2226" stroke={edge} strokeWidth="2" />
+          <path d="M84 19V69M95 18V70M106 17V71M117 17V71M128 16V72M139 14V74" stroke="#48525b" strokeWidth="3.5" />
           <rect x="4" y="33" width="13" height="22" rx="6" fill="#080b0e" />
           <path d="M4 44H16" stroke={silver} strokeWidth="4" />
           <ScrewBlock pins={some("+", "-")} dir="right" fill="#55b98a" depth={48} pitch={32} />
-          <Mark x={156} y={34} size={18}>+</Mark>
-          <Mark x={156} y={65} size={18}>−</Mark>
+          <Mark x={172} y={34} size={18}>+</Mark>
+          <Mark x={172} y={65} size={18}>−</Mark>
           <Mark x={44} y={48} size={10} fill="#b9c4ce">5.5×2.1</Mark>
         </>
       );
     case "terminalBlock":
       return (
         <>
-          <rect x="1" y="1" width="150" height="106" rx="5" fill="#dfe3df" stroke="#828c87" strokeWidth="2" />
+          <rect x="1" y="1" width="206" height="106" rx="5" fill="#dfe3df" stroke="#828c87" strokeWidth="2" />
           {[1, 2, 3, 4].map((n) => (
             <g key={n} transform={`translate(${pin(n + "a").x} 0)`}>
-              <rect x="-14" y="3" width="28" height="102" rx="5" fill="#f4f6f3" stroke="#a4ada8" />
-              <rect x="-10" y="4" width="20" height="19" rx="2" fill="#141a1f" />
-              <rect x="-10" y="85" width="20" height="19" rx="2" fill="#141a1f" />
-              <path d="M0 26V82" stroke="#b79a54" strokeWidth="12" />
-              <Screw x={0} y={36} r={9} />
-              <Screw x={0} y={72} r={9} />
+              <rect x="-21" y="3" width="42" height="102" rx="7" fill="#f4f6f3" stroke="#a4ada8" />
+              <rect x="-12" y="4" width="24" height="19" rx="2" fill="#141a1f" />
+              <rect x="-12" y="85" width="24" height="19" rx="2" fill="#141a1f" />
+              <path d="M0 26V82" stroke="#b79a54" strokeWidth="16" />
+              <Screw x={0} y={36} r={10} />
+              <Screw x={0} y={72} r={10} />
               <Mark x={0} y={58} size={11} fill="#22303d">{n}</Mark>
             </g>
           ))}
@@ -609,29 +640,32 @@ export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[
     case "float":
       return (
         <>
-          <Cable w={12} d="M76 52H120" />
-          <Lead from={[78, 49]} pin={pin("1")} color="#15181c" />
-          <Lead from={[78, 55]} pin={pin("2")} color="#15181c" />
+          <Cable w={22} d="M84 80H150" />
+          <Lead from={[84, 75]} pin={pin("1")} color="#15181c" />
+          <Lead from={[84, 85]} pin={pin("2")} color="#15181c" />
           <LeadMark pin={pin("1")}>1</LeadMark>
           <LeadMark pin={pin("2")} below>2</LeadMark>
+          <g transform="translate(-76.1 -15.7) scale(1.84)">
           <rect x="112" y="32" width="62" height="40" fill="#23282d" stroke={edge} strokeWidth="2" />
           <path d="M120 32V72M128 32V72M136 32V72M144 32V72M152 32V72M160 32V72M168 32V72" stroke="#56616b" strokeWidth="3" />
-          <rect x="132" y="22" width="20" height="60" rx="3" fill="#2c3238" stroke="#77828c" strokeWidth="2" />
+          <rect x="132" y="11" width="20" height="82" rx="3" fill="#2c3238" stroke="#77828c" strokeWidth="2" />
           <path d="M132 42H152M132 62H152" stroke="#77828c" />
-          <rect x="172" y="20" width="18" height="64" rx="3" fill="#2c3238" stroke="#77828c" strokeWidth="2" />
+          <rect x="172" y="15" width="18" height="74" rx="3" fill="#2c3238" stroke="#77828c" strokeWidth="2" />
           <rect x="168" y="27" width="6" height="50" fill="#090c0f" />
           <path d="M190 38H246V48H276V58H232L224 66H190Z" fill="#23282d" stroke={edge} strokeWidth="2" />
           <path d="M256 34H292V28H390Q396 28 396 34V70Q396 76 390 76H292V64H268L256 58Z" fill="#1b2025" stroke="#77828c" strokeWidth="2" />
           <path d="M296 36H388" stroke="#5f6b76" strokeWidth="4" />
           <circle cx="264" cy="50" r="6" fill="#9aa5af" stroke="#39424a" strokeWidth="2" />
           <Mark x={342} y={59} size={12} fill="#aeb9c3">PA FLOAT</Mark>
-          <Mark x={142} y={98} size={10} fill="#8fa0b0">M16</Mark>
+          <Mark x={122} y={84} size={8} fill="#8fa0b0">M16</Mark>
+          </g>
         </>
       );
     case "sen0454":
       return (
         <>
-          <Cable w={12} d="M110 80H254" />
+          <Cable w={28} d="M270 150H346" />
+          <g transform="translate(-8.2 -14.4) scale(2.055)">
           <circle cx="76" cy="80" r="72" fill="#edeadf" stroke="#a7a393" strokeWidth="2" />
           {[45, 135, 225, 315].map((a) => (
             <path key={a} d="M-9 -72H9L7 -58H-7Z" fill="#c7c3b4" transform={`translate(76 80) rotate(${a})`} />
@@ -646,9 +680,10 @@ export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[
               <circle cx={x} cy="82" r="6.5" fill="#d8dde1" stroke="#77828c" />
             </g>
           ))}
+          </g>
           {(["V+", "GND", "COM", "NO", "NC"] as const).map((id, i) => (
             <g key={id}>
-              <Lead from={[254, 72 + i * 4]} pin={pin(id)} color={["#d73b3b", "#15181c", "#2b6fd6", "#2fa65a", "#f2cf2c"][i]} />
+              <Lead from={[346, 140 + i * 5]} pin={pin(id)} color={["#d73b3b", "#15181c", "#2b6fd6", "#2fa65a", "#f2cf2c"][i]} />
             </g>
           ))}
           {(["V+", "GND", "COM", "NO", "NC"] as const).map((id, i) => (
@@ -659,8 +694,9 @@ export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[
     case "solar":
       return (
         <>
-          <Cable color="#f0592a" w={8} d="M128 8C190 -10 214 46 262 46" />
-          <rect x="2" y="6" width="172" height="206" rx="10" fill="#4a545c" stroke="#b4bec6" strokeWidth="2" />
+          <Cable color="#f0592a" w={22} d="M540 14C700 -20 690 110 790 110" />
+          <g transform="translate(-8 -24.7) scale(4.1 4.16)">
+          <rect x="2" y="6" width="172" height="206" rx="10" fill="#4a545c" stroke="#b4bec6" strokeWidth="1" />
           <rect x="14" y="28" width="148" height="170" fill="#152a48" />
           <path
             d="M14 40H162M14 52H162M14 64H162M14 76H162M14 88H162M14 100H162M14 112H162M14 124H162M14 136H162M14 148H162M14 160H162M14 172H162M14 184H162"
@@ -671,7 +707,8 @@ export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[
           <circle cx="15" cy="18" r="5" fill="#111a22" stroke="#b4bec6" />
           <circle cx="161" cy="18" r="5" fill="#111a22" stroke="#b4bec6" />
           <Mark x={88} y={208} size={9}>P126 · 6 V · 2 W</Mark>
-          <Plug x={350} y={46} color="#1b2025" scale={0.85} />
+          </g>
+          <Plug x={894} y={110} color="#1b2025" scale={1.1} />
           <Poles pins={pins} plug={pin("plug")} verify />
         </>
       );
@@ -727,10 +764,10 @@ export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[
     case "usbExtension":
       return (
         <>
-          <Cable d="M102 40C150 40 106 84 150 84S150 40 198 40" w={9} />
-          <UsbA x={8} y={40} blue={type === "usb3"} />
+          <Cable w={24} d={type === "usb3" ? "M240 56C300 56 270 84 300 84S310 56 350 56" : "M240 56C300 56 264 84 295 84S290 56 350 56"} />
+          <UsbA x={10} y={56} k={2.5} blue={type === "usb3"} />
           {type === "usb3" ? (
-            <g transform="translate(292 40)">
+            <g transform="translate(488 56) scale(1.5)">
               <path d="M-78 -9L-96 -6V6L-78 9Z" fill={ink} stroke={edge} />
               <path d="M-78 -18L-66 -30H-26V30H-66L-78 18Z" fill={ink} stroke={edge} strokeWidth="1.5" />
               {/* Micro-B section and the separate SuperSpeed section */}
@@ -739,22 +776,24 @@ export function EquipmentArt({ type, pins, plugged }: { type: string; pins: Pin[
               <Mark x={-48} y={5} size={13} fill="#8fb9ee">SS</Mark>
             </g>
           ) : (
-            <UsbA x={292} y={40} socket flip />
+            <UsbA x={580} y={56} k={2.5} socket flip />
           )}
         </>
       );
     case "jumper":
       return (
         <>
-          <path d="M64 30C92 30 88 50 115 50S138 30 166 30" stroke="#0a1422" strokeWidth="8" fill="none" />
-          <path d="M64 30C92 30 88 50 115 50S138 30 166 30" stroke="#8b5cf6" strokeWidth="5.5" fill="none" />
-          <path d="M4 30H32" stroke="#8f6a24" strokeWidth="6" />
-          <path d="M4 30H32" stroke="#efc463" strokeWidth="3.5" />
-          <rect x="30" y="20" width="38" height="20" rx="3" fill="#1b2025" stroke="#8795a2" strokeWidth="1.5" />
-          <rect x="44" y="25" width="10" height="9" fill="#d9a441" />
-          <rect x="162" y="20" width="64" height="20" rx="3" fill="#1b2025" stroke="#8795a2" strokeWidth="1.5" />
-          <rect x="178" y="25" width="10" height="9" fill="#d9a441" />
-          <rect x="214" y="23" width="12" height="14" fill="#05080a" stroke="#d9a441" strokeWidth="2" />
+          <path d="M128 18C150 18 146 36 170 36S192 18 212 18" stroke="#0a1422" strokeWidth="9" fill="none" />
+          <path d="M128 18C150 18 146 36 170 36S192 18 212 18" stroke="#8b5cf6" strokeWidth="6.5" fill="none" />
+          <path d="M4 18H48" stroke="#8f6a24" strokeWidth="5.5" />
+          <path d="M4 18H48" stroke="#efc463" strokeWidth="3.5" />
+          {[44, 208].map((x) => (
+            <g key={x}>
+              <rect x={x} y="10" width="88" height="16" rx="2" fill="#1b2025" stroke="#8795a2" strokeWidth="1.3" />
+              <rect x={x + 30} y="14" width="16" height="8" fill="#d9a441" />
+            </g>
+          ))}
+          <rect x="284" y="12" width="12" height="12" fill="#05080a" stroke="#d9a441" strokeWidth="2" />
         </>
       );
     default:

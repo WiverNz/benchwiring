@@ -1,6 +1,6 @@
 import { Breadboard } from "./Breadboard";
 import { localPoint } from "./layout.ts";
-import { EquipmentArt } from "./EquipmentArt";
+import { EquipmentArt, UsbA } from "./EquipmentArt";
 import { local, ui, technical, num } from "./i18n.ts";
 import { espClearance, type Pin } from "./catalog.ts";
 import { model, type Device } from "./model.ts";
@@ -357,21 +357,19 @@ export function Face({
     case "usb":
       return (
         <>
-          <path d="M34 22H114" stroke="#6f7d8a" strokeWidth="11" />
-          <path d="M34 22H114" stroke="#161b21" strokeWidth="8" />
-          <rect x="0" y="9" width="19" height="26" fill="url(#metal)" stroke="#77828c" />
-          <path d="M6 13H12V19H6ZM6 25H12V31H6Z" fill="#2c343b" />
-          <rect x="18" y="4" width="24" height="36" rx="4" fill="#161b21" stroke="#6f7d8a" />
-          <path d="M108 8H128L133 12V32L128 36H108Z" fill="#161b21" stroke="#6f7d8a" />
-          <path d="M132 14H146L148 18V26L146 30H132Z" fill="url(#metal)" stroke="#77828c" />
-          <path d="M30 29V16M26 20L30 15L34 20" stroke="#8794a0" strokeWidth="1.8" fill="none" />
+          {/* Only the contact and the switch keep their v1 place. */}
+          <path d="M-90 22H60" stroke="#6f7d8a" strokeWidth="26" />
+          <path d="M-90 22H60" stroke="#161b21" strokeWidth="23" />
+          <UsbA x={-312} y={22} k={2.5} />
+          <path d="M6 -12H92L112 -6V50L92 56H6L-4 44V0Z" fill="#161b21" stroke="#6f7d8a" strokeWidth="1.5" />
+          <path d="M110 1H142L148 8V36L142 43H110Z" fill="url(#metal)" stroke="#77828c" />
           <g
             data-usb-power={d.usbPower || "unknown"}
             style={{ cursor: "pointer" }}
           >
             <title>{ui("USB power · manual")}</title>
             <rect
-              x="44"
+              x="22"
               y="11"
               width="62"
               height="22"
@@ -385,13 +383,13 @@ export function Face({
               }
             />
             <circle
-              cx={d.usbPower === "on" ? 95 : 55}
+              cx={d.usbPower === "on" ? 73 : 33}
               cy="22"
               r="7"
               fill={d.usbPower === "on" ? "#65ffbd" : "#eee"}
             />
             <text
-              x={d.usbPower === "on" ? 68 : 81}
+              x={d.usbPower === "on" ? 46 : 59}
               y="27"
               textAnchor="middle"
               fill="white"

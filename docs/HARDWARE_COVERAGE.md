@@ -9,7 +9,7 @@ Before this audit, 26 catalog types represented 28 inventory rows. The new ReSpe
 - `partial` - Only the listed functions are represented. Verify variant, plug or markings.
 - `unsupported` - No native device type. Do not invent endpoints.
 
-All sizes are illustrative canvas units. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed mount contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.
+Physical sizes and their basis are listed below. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed mount contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.
 
 | Inventory | Model | Owned | Type | Level | Physical representation | Terminal status | JSON | Limitations |
 |---|---|---|---|---|---|---|---|---|
@@ -56,6 +56,47 @@ All sizes are illustrative canvas units. Reference means documented contact orde
 The DHO814 is primary. A RIGOL passive probe is documented in the later compensation check. Use probe for this accessory too, without assuming its SKU, kit size or interchangeability with the P6100 kit. PicoScope is the backup. Meter leads use lead wires. The supplemental equipment list in the hardware roadmap is a procurement plan, not ownership evidence.
 
 No compatible cell, solar plug adapter, rated pump harness, separate power inhibit, I²C multiplexer or USB-C data cable was confirmed by the inventory. No quantity is inferred for those items. Connector packs, terminations and board variants need inspection. No mains terminals are exposed.
+
+## Physical size
+
+Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the compact ones is drawn at that scale, so parts can be compared by eye. `verified` follows a maker's drawing or specification. `estimated` follows a photo or a typical part and needs a ruler before any mechanical use. `compact` is deliberately not to scale. Cables are shortened everywhere.
+
+| Type | Real size, mm | Basis | Source or reason |
+|---|---|---|---|
+| `esp` | 25.4 × 38.91 | verified | Espressif dimension drawing V1 |
+| `meter` | 90 × 187 | compact | Reduced by design |
+| `scope` | 265 × 161 | compact | Reduced by design |
+| `probe` | 130 × 14 | compact | Scope accessory drawn at the oscilloscope's reduced scale |
+| `resistor` | 2.4 × 6.3 | estimated | Typical 1/4 W axial body |
+| `usb` | 38 × 17 | estimated | Typical USB-A plug with overmold. Cable shortened |
+| `bb830` | 165.1 × 54.6 | verified | BusBoard BB830 datasheet |
+| `prt12615` | 165.1 × 54.29 | verified | SparkFun PRT-12615 page |
+| `mb102` | 165 × 55 | estimated | Representative MB-102 drawing |
+| `dfr0845` | 47 × 37 | verified | DFRobot dimension drawing V1.0. Gravity socket pitch enlarged |
+| `gravityCable` | 9.9 × 6 | compact | PH2.0 plug enlarged about 1.6 times so its contacts can be selected |
+| `sen0601` | 123 × 45 | verified | DFRobot dimension drawing V1.0 |
+| `fit0737` | 83 × 26 | verified | DFRobot product page |
+| `dfr0523` | 67.5 × 40.3 | verified | DFRobot pump drawing. Driver 27.4 × 28.7 mm shown separately |
+| `dfr0457` | 44 × 32 | verified | DFRobot wiki |
+| `ina260` | 22.9 × 22.8 | verified | Adafruit INA260 pinout sheet |
+| `sh1106` | 35.4 × 33.5 | estimated | DisplayModule DM-OLED13-637, same format. Actual PCB maker unconfirmed |
+| `loose` | 2.54 × 14 | compact | Dupont housing shortened to keep nearby holes visible |
+| `dc12` | 69.3 × 41.45 | verified | Seeed product page |
+| `dc595` | 80.6 × 50 | verified | GlobTek specification |
+| `dc5` | 60 × 40 | estimated | Generic supply, no specific part |
+| `dcJackScrew` | 38 × 14 | estimated | Measured from the Adafruit 368 photo with a US quarter |
+| `terminalBlock` | 33 × 17 | estimated | Typical 8 mm pitch strip |
+| `float` | 83 × 24 | verified | Standex LS03 series datasheet, distributor copy |
+| `jumper` | 14 × 2.54 | estimated | Typical Dupont housing. Cable shortened |
+| `sen0454` | 47 × 47 | verified | DFRobot product page |
+| `tps63070` | 31.75 × 31.75 | verified | SparkFun board file |
+| `bq25185` | 32 × 26.3 | verified | Adafruit product page |
+| `solar` | 112 × 136 | verified | Adafruit product page |
+| `pico` | 142 × 92 | verified | PicoScope 2200A guide, including connectors |
+| `xvf3800` | 102 × 102 | verified | Seeed product page, version with case |
+| `usb3` | 38 × 17 | estimated | Typical USB-A plug with overmold. Cable shortened |
+| `usbExtension` | 38 × 17 | estimated | Typical USB-A plug with overmold. Cable shortened |
+| `post` | 2.54 × 14 | compact | Dupont housing shortened to keep nearby holes visible |
 
 ## Artwork sources
 

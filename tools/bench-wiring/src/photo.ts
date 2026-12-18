@@ -8,23 +8,14 @@ import {
   footprint,
   position,
   center,
+  worldBox,
 } from "./layout.ts";
 import { model, visible, handheld, type Device, type Diagram } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
 
 type Point = number[];
 const distance = ([x, y]: Point, [u, v]: Point) => Math.hypot(u - x, v - y);
-function box(d: Device) {
-  const { w, h } = model(d);
-  const [x, y] = position(d, { x: 0, y: 0 }),
-    [u, v] = position(d, { x: w, y: h });
-  return {
-    l: Math.min(x, u),
-    r: Math.max(x, u),
-    t: Math.min(y, v),
-    b: Math.max(y, v),
-  };
-}
+const box = worldBox;
 function bounds(devices: Device[]) {
   const area = box(devices[0]);
   for (const d of devices.slice(1)) {

@@ -21,11 +21,26 @@ export type Pin = {
     sleeve: string;
   };
 };
+// Breadboard pitch anchors every physical size: 16 units are 2.54 mm.
+export const unitsPerMm = 16 / 2.54;
+export type Size = {
+  // Real width and height of the part itself, without its flexible cable.
+  mm: [number, number];
+  // verified: maker's drawing or specification. estimated: photo or typical part.
+  // compact: deliberately shortened or enlarged, see the reason in ref.
+  source: "verified" | "estimated" | "compact";
+  ref: string;
+  // Where that part is drawn, in local coordinates. May reach outside the box.
+  at: [x: number, y: number, w: number, h: number];
+};
 export type Model = {
   name: string;
   w: number;
   h: number;
   pins: Pin[];
+  size?: Size;
+  // Transform from the face's own drawing grid to local coordinates.
+  art?: { k: number; x: number; y: number };
   panel?: (typeof panels)[string];
   note?: string;
   url?: string;
@@ -263,15 +278,18 @@ function partDef(
   terms: Terminal[],
   url?: string,
   note = photoOrder,
+  k = 1,
 ) {
+  const r = (n: number) => Math.round(n * k);
   catalog[type] = {
     name,
-    w,
-    h,
+    w: r(w),
+    h: r(h),
     url,
     note,
+    ...(k !== 1 && { art: { k, x: 0, y: 0 } }),
     pins: terms.map(([id, x, y, contact, signal, attrs]) =>
-      p(id, x, y, signal, id, { contact, ...attrs }),
+      p(id, r(x), r(y), signal, id, { contact, ...attrs }),
     ),
   };
 }
@@ -299,12 +317,12 @@ partDef(
     ["R", 150, 242, "port", "UART R · to controller RX", { domain: "logic" }],
     ["-", 174, 242, "port", "Logic GND", ret("logic")],
     ["+", 198, 242, "port", "3.3–5 V", { domain: "logic" }],
-    ["12V", 250, 14, "screw", "12 V out · 2 W", { volts: 12, domain: "isolated", source: true, diode: true, group: "12V_1" }],
-    ["GND", 214, 14, "screw", "RS485 GND", { ...ret("isolated"), group: "PGND" }],
-    ["A", 178, 14, "screw", "485 A", { domain: "isolated" }],
-    ["B", 142, 14, "screw", "485 B", { domain: "isolated" }],
-    ["IN+", 106, 14, "screw", "12 V IN", { volts: 12, domain: "external", group: "12V_1" }],
-    ["IN-", 70, 14, "screw", "Input return", { ...ret("external"), group: "PGND" }],
+    ["12V", 243, 32, "screw", "12 V out · 2 W", { volts: 12, domain: "isolated", source: true, diode: true, group: "12V_1", label: "12V OUT" }],
+    ["GND", 210, 32, "screw", "RS485 GND", { ...ret("isolated"), group: "PGND", label: "ISO GND" }],
+    ["A", 177, 32, "screw", "485 A", { domain: "isolated" }],
+    ["B", 143, 32, "screw", "485 B", { domain: "isolated" }],
+    ["IN+", 110, 32, "screw", "12 V IN", { volts: 12, domain: "external", group: "12V_1", label: "12V IN" }],
+    ["IN-", 77, 32, "screw", "Input return", { ...ret("external"), group: "PGND", label: "12V IN GND" }],
   ],
   df("dfr0845"),
 );
@@ -344,17 +362,19 @@ partDef(
     ["5V", 378, 106, "screw", "5 V from USB host", { volts: 5, domain: "pc", source: true }],
   ],
   "https://www.dfrobot.com/product-2189.html",
+  undefined,
+  1.34,
 );
 partDef(
   "dfr0523",
   "DFRobot DFR0523",
-  [430, 210],
+  [664, 306],
   [
-    ["D", 318, 32, "port", "PPM"],
-    ["+", 342, 32, "port", "5–6 V", { domain: "pump" }],
-    ["-", 366, 32, "port", "Pump return", ret("pump")],
-    ["M+", 284, 124, "pad", "Motor +"],
-    ["M-", 400, 124, "pad", "Motor −"],
+    ["D", 69, 66, "port", "PPM"],
+    ["+", 96, 66, "port", "5–6 V", { domain: "pump" }],
+    ["-", 123, 66, "port", "Pump return", ret("pump")],
+    ["M+", 30, 170, "pad", "Motor +"],
+    ["M-", 162, 170, "pad", "Motor −"],
   ],
   df("dfr0523"),
   "Verify driver labels. Keep pump disconnected until startup safety is proven. Never use breadboard power.",
@@ -370,6 +390,8 @@ partDef(
     ["control", 286, 111, "port", "3.3–10 V"],
   ],
   df("dfr0457"),
+  undefined,
+  0.923,
 );
 partDef(
   "ina260",
@@ -386,6 +408,8 @@ partDef(
     ["VBus", 159, 226, "pad", "Bus sense · check VB"],
   ],
   "https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts",
+  undefined,
+  0.61,
 );
 // Reference artwork only. The controller does not define a breakout footprint.
 catalog.sh1106 = {
@@ -417,11 +441,11 @@ const plugNote = "Unverified plug. Measure voltage and polarity before use.";
 partDef(
   "dc12",
   "Seeed 110061506",
-  [340, 164],
+  [852, 262],
   [
-    ["+", 318, 136, "port", "12 V nominal", { volts: 12, domain: "supply", source: true }],
-    ["-", 230, 136, "port", "Return", ret("supply")],
-    ["plug", 328, 46, "port", "5.5 × 2.1 mm barrel plug", barrel("5.5x2.1", "plug")],
+    ["+", 806, 206, "port", "12 V nominal", { volts: 12, domain: "supply", source: true }],
+    ["-", 690, 206, "port", "Return", ret("supply")],
+    ["plug", 838, 70, "port", "5.5 × 2.1 mm barrel plug", barrel("5.5x2.1", "plug")],
   ],
   "https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html",
   plugNote,
@@ -429,11 +453,11 @@ partDef(
 partDef(
   "dc595",
   "GlobTek TR9CB3000LCP-N(R6B)",
-  [340, 164],
+  [984, 316],
   [
-    ["+", 318, 136, "port", "5.95 V nominal", { volts: 5.95, domain: "supply", source: true }],
-    ["-", 230, 136, "port", "Return", ret("supply")],
-    ["plug", 328, 46, "port", "5.5 × 2.5 mm barrel plug", barrel("5.5x2.5", "plug")],
+    ["+", 938, 226, "port", "5.95 V nominal", { volts: 5.95, domain: "supply", source: true }],
+    ["-", 822, 226, "port", "Return", ret("supply")],
+    ["plug", 970, 90, "port", "5.5 × 2.5 mm barrel plug", barrel("5.5x2.5", "plug")],
   ],
   "https://www.digikey.ro/ro/products/detail/globtek-inc/TR9CB3000LCP-N-R6B/8598020",
   plugNote,
@@ -441,10 +465,10 @@ partDef(
 partDef(
   "dc5",
   "5 V DC source",
-  [270, 110],
+  [516, 252],
   [
-    ["+", 260, 36, "lead", "5 V nominal", { volts: 5, domain: "supply", source: true }],
-    ["-", 260, 74, "lead", "Return", ret("supply")],
+    ["+", 504, 96, "lead", "5 V nominal", { volts: 5, domain: "supply", source: true }],
+    ["-", 504, 156, "lead", "Return", ret("supply")],
   ],
   undefined,
   plugNote,
@@ -452,11 +476,11 @@ partDef(
 partDef(
   "dcJackScrew",
   "DC female to screw terminal",
-  [224, 88],
+  [240, 88],
   [
     ["jack", 10, 44, "port", "5.5 × 2.1 mm barrel jack", barrel("5.5x2.1", "jack")],
-    ["+", 212, 28, "screw", "Screw terminal + · jack center"],
-    ["-", 212, 60, "screw", "Screw terminal − · jack sleeve"],
+    ["+", 228, 28, "screw", "Screw terminal + · jack center"],
+    ["-", 228, 60, "screw", "Screw terminal − · jack sleeve"],
   ],
   "https://www.adafruit.com/product/368",
   "Markings assume a center-positive plug. Measure polarity at the screws before connecting a load.",
@@ -464,12 +488,12 @@ partDef(
 partDef(
   "terminalBlock",
   "4-way screw terminal block",
-  [152, 108],
+  [208, 108],
   [1, 2, 3, 4].flatMap((n) =>
     (["a", "b"] as const).map(
       (side): Terminal => [
         n + side,
-        25 + (n - 1) * 34,
+        29 + (n - 1) * 50,
         side === "a" ? 14 : 94,
         "screw",
         "Screw terminal",
@@ -483,10 +507,10 @@ partDef(
 partDef(
   "float",
   "LS03-1A66-PA-500W",
-  [400, 104],
+  [664, 160],
   [
-    ["1", 12, 34, "lead", "Contact"],
-    ["2", 12, 70, "lead", "Contact"],
+    ["1", 12, 50, "lead", "Contact"],
+    ["2", 12, 110, "lead", "Contact"],
   ],
   "https://www.digikey.com/en/products/detail/standex-meder-electronics/LS03-1A66-PA-500W/385416",
   "Verify contact state and orientation.",
@@ -494,10 +518,10 @@ partDef(
 partDef(
   "jumper",
   "Jumper cable",
-  [230, 60],
+  [304, 44],
   [
-    ["1", 8, 30, "port", "End A", { group: "link" }],
-    ["2", 222, 30, "port", "End B", { group: "link" }],
+    ["1", 8, 18, "port", "End A", { group: "link" }],
+    ["2", 294, 18, "port", "End B", { group: "link" }],
   ],
   undefined,
   "Verify continuity. Signal only.",
@@ -505,13 +529,13 @@ partDef(
 partDef(
   "sen0454",
   "DFRobot SEN0454",
-  [370, 160],
+  [490, 300],
   [
-    ["V+", 360, 20, "lead", "Red · 7–18 V", { domain: "leak" }],
-    ["GND", 360, 50, "lead", "Black · return", ret("leak")],
-    ["COM", 360, 80, "lead", "Blue", { domain: "relay" }],
-    ["NO", 360, 110, "lead", "Green", { domain: "relay" }],
-    ["NC", 360, 140, "lead", "Yellow", { domain: "relay" }],
+    ["V+", 480, 60, "lead", "Red · 7–18 V", { domain: "leak" }],
+    ["GND", 480, 105, "lead", "Black · return", ret("leak")],
+    ["COM", 480, 150, "lead", "Blue", { domain: "relay" }],
+    ["NO", 480, 195, "lead", "Green", { domain: "relay" }],
+    ["NC", 480, 240, "lead", "Yellow", { domain: "relay" }],
   ],
   "https://www.dfrobot.com/product-2316.html",
   "Verify relay isolation before wiring.",
@@ -530,6 +554,7 @@ partDef(
   ],
   "https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all",
   "Verify terminals and measure output before connecting a load.",
+  0.667,
 );
 partDef(
   "bq25185",
@@ -546,15 +571,16 @@ partDef(
   ],
   "https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts",
   "Verify cell compatibility and JST polarity with a meter. Connectors are not keyed to a standard.",
+  0.696,
 );
 partDef(
   "solar",
   "Voltaic P126",
-  [370, 216],
+  [924, 857],
   [
-    ["+", 348, 136, "port", "Unregulated"],
-    ["-", 260, 136, "port", "Return", ret("solar")],
-    ["plug", 358, 46, "port", "3.5 × 1.1 mm barrel plug", barrel("3.5x1.1", "plug")],
+    ["+", 882, 246, "port", "Unregulated"],
+    ["-", 782, 246, "port", "Return", ret("solar")],
+    ["plug", 906, 110, "port", "3.5 × 1.1 mm barrel plug", barrel("3.5x1.1", "plug")],
   ],
   "https://www.adafruit.com/product/5366",
   "Verify plug and open-circuit voltage. No direct GPIO connection.",
@@ -572,6 +598,7 @@ partDef(
   ],
   "https://www.picotech.com/oscilloscope/2000/picoscope-2205a",
   "Verify common PC ground. Logical ports only.",
+  2.71,
 );
 partDef(
   "xvf3800",
@@ -584,14 +611,15 @@ partDef(
   ],
   "https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/",
   "Check revision, firmware and accessible ports.",
+  2.725,
 );
 partDef(
   "usb3",
   "USB 3.0 A → Micro-B",
-  [300, 96],
+  [500, 112],
   [
-    ["A", 8, 40, "port", "USB-A plug", { group: "cable" }],
-    ["MicroB3", 292, 40, "port", "Wide Micro-B", { group: "cable" }],
+    ["A", 10, 56, "port", "USB-A plug", { group: "cable" }],
+    ["MicroB3", 488, 56, "port", "Wide Micro-B", { group: "cable" }],
   ],
   "https://www.sparkfun.com/usb-3-0-micro-b-cable-1m.html",
   "Wide USB 3.0 Micro-B only.",
@@ -599,10 +627,10 @@ partDef(
 partDef(
   "usbExtension",
   "USB-A extension",
-  [300, 96],
+  [590, 112],
   [
-    ["A", 8, 40, "port", "USB-A plug", { group: "cable" }],
-    ["socket", 292, 40, "port", "USB-A socket", { group: "cable" }],
+    ["A", 10, 56, "port", "USB-A plug", { group: "cable" }],
+    ["socket", 580, 56, "port", "USB-A socket", { group: "cable" }],
   ],
   undefined,
   "Verify cable type and rating.",
@@ -616,6 +644,50 @@ catalog.post = {
     p("test", 8, 4, "Exposed jumper end", "test", { group: "link" }),
   ],
 };
+
+catalog.dfr0845.art = { k: 0.925, x: 12, y: 19.2 };
+// [type, mm, source, reference, drawn rectangle]. Without a rectangle the part
+// fills its box. Distances are checked against unitsPerMm in test.mjs.
+const sizes: [string, [number, number], Size["source"], string, Size["at"]?][] = [
+  ["bb830", [165.1, 54.6], "verified", "BusBoard BB830 datasheet", [8, -6, 1040, 344]],
+  ["prt12615", [165.1, 54.29], "verified", "SparkFun PRT-12615 page"],
+  ["mb102", [165, 55], "estimated", "Representative MB-102 drawing"],
+  ["esp", [25.4, 38.91], "verified", "Espressif dimension drawing V1", [0, 25, 246, 367]],
+  ["sh1106", [35.4, 33.5], "estimated", "DisplayModule DM-OLED13-637, same format. Actual PCB maker unconfirmed"],
+  ["resistor", [2.4, 6.3], "estimated", "Typical 1/4 W axial body", [13, 40, 16, 40]],
+  ["dfr0845", [47, 37], "verified", "DFRobot dimension drawing V1.0. Gravity socket pitch enlarged", [12, 19, 296, 237]],
+  ["sen0601", [123, 45], "verified", "DFRobot dimension drawing V1.0", [-460, -74, 760, 284]],
+  ["fit0737", [83, 26], "verified", "DFRobot product page"],
+  ["dfr0523", [67.5, 40.3], "verified", "DFRobot pump drawing. Driver 27.4 × 28.7 mm shown separately", [230, 43, 425, 254]],
+  ["dfr0457", [44, 32], "verified", "DFRobot wiki"],
+  ["ina260", [22.9, 22.8], "verified", "Adafruit INA260 pinout sheet"],
+  ["tps63070", [31.75, 31.75], "verified", "SparkFun board file"],
+  ["bq25185", [32, 26.3], "verified", "Adafruit product page"],
+  ["dc12", [69.3, 41.45], "verified", "Seeed product page", [118, 0, 437, 261]],
+  ["dc595", [80.6, 50], "verified", "GlobTek specification", [20, 0, 508, 315]],
+  ["dc5", [60, 40], "estimated", "Generic supply, no specific part", [0, 0, 378, 252]],
+  ["dcJackScrew", [38, 14], "estimated", "Measured from the Adafruit 368 photo with a US quarter"],
+  ["terminalBlock", [33, 17], "estimated", "Typical 8 mm pitch strip"],
+  ["float", [83, 24], "verified", "Standex LS03 series datasheet, distributor copy", [130, 4, 523, 152]],
+  ["sen0454", [47, 47], "verified", "DFRobot product page", [0, 2, 296, 296]],
+  ["solar", [112, 136], "verified", "Adafruit product page", [0, 0, 705, 857]],
+  ["pico", [142, 92], "verified", "PicoScope 2200A guide, including connectors"],
+  ["xvf3800", [102, 102], "verified", "Seeed product page, version with case", [33, 16, 643, 643]],
+  ["usb", [38, 17], "estimated", "Typical USB-A plug with overmold. Cable shortened", [-322, -30, 240, 105]],
+  ["usb3", [38, 17], "estimated", "Typical USB-A plug with overmold. Cable shortened", [0, 3, 240, 105]],
+  ["usbExtension", [38, 17], "estimated", "Typical USB-A plug with overmold. Cable shortened", [0, 3, 240, 105]],
+  ["jumper", [14, 2.54], "estimated", "Typical Dupont housing. Cable shortened", [44, 10, 88, 16]],
+  ["gravityCable", [9.9, 6], "compact", "PH2.0 plug enlarged about 1.6 times so its contacts can be selected"],
+  ["loose", [2.54, 14], "compact", "Dupont housing shortened to keep nearby holes visible"],
+  ["post", [2.54, 14], "compact", "Dupont housing shortened to keep nearby holes visible"],
+  ["probe", [130, 14], "compact", "Scope accessory drawn at the oscilloscope's reduced scale"],
+  ["scope", [265, 161], "compact", "Reduced by design"],
+  ["meter", [90, 187], "compact", "Reduced by design"],
+];
+for (const [type, mm, source, ref, at] of sizes) {
+  const m = catalog[type];
+  m.size = { mm, source, ref, at: at ?? [0, 0, m.w, m.h] };
+}
 
 // Keep endpoint IDs stable while matching the socket centres in the new faces.
 for (const [key, panel] of Object.entries(panels)) {

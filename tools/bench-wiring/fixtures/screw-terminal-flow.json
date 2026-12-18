@@ -7,21 +7,21 @@
   "warnings": [{"en": "Keep the adapter out of the wall socket and the USB stick unplugged. Measure 12 V polarity at the adapter screws before connecting the sensor. FIT0737 GND is open here. Check the RS485 reference and isolation first.", "ru": "Не включайте адаптер в розетку и не вставляйте USB-модуль. До подключения датчика измерьте полярность 12 В на винтах переходника. GND модуля FIT0737 здесь не подключён. Сначала проверьте общий провод RS485 и развязку."}],
   "devices": [
     {"id": "supply", "type": "dc12", "x": 0, "y": 0},
-    {"id": "adapter", "type": "dcJackScrew", "x": 400, "y": 2},
-    {"id": "soil", "type": "sen0601", "x": 0, "y": 230},
-    {"id": "splice", "type": "terminalBlock", "x": 484, "y": 244, "rotation": 270},
-    {"id": "dongle", "type": "fit0737", "x": 0, "y": 420}
+    {"id": "adapter", "type": "dcJackScrew", "x": 896, "y": 26},
+    {"id": "soil", "type": "sen0601", "x": 512, "y": 398},
+    {"id": "splice", "type": "terminalBlock", "x": 956, "y": 228, "rotation": 270},
+    {"id": "dongle", "type": "fit0737", "x": 568, "y": 652}
   ],
   "wires": [
     {"id": "mate", "kind": "circuit", "from": "supply:plug", "to": "adapter:jack", "color": "#c7cdd2"},
-    {"id": "brown", "kind": "circuit", "from": "soil:VCC", "to": "splice:4a", "color": "#8a5630"},
-    {"id": "black", "kind": "circuit", "from": "soil:GND", "to": "splice:3a", "color": "#161c27"},
-    {"id": "yellow", "kind": "circuit", "from": "soil:A", "to": "splice:2a", "color": "#f2cf2c"},
-    {"id": "blue", "kind": "circuit", "from": "soil:B", "to": "splice:1a", "color": "#2b6fd6"},
-    {"id": "plus", "kind": "circuit", "from": "adapter:+", "to": "splice:4b", "color": "#d73b3b", "via": [[720, 30], [720, 247]]},
-    {"id": "minus", "kind": "circuit", "from": "adapter:-", "to": "splice:3b", "color": "#161c27", "via": [[700, 62], [700, 281]]},
-    {"id": "busA", "kind": "circuit", "from": "splice:2b", "to": "dongle:A", "color": "#f2cf2c", "via": [[640, 315], [640, 498]]},
-    {"id": "busB", "kind": "circuit", "from": "splice:1b", "to": "dongle:B", "color": "#2b6fd6", "via": [[620, 349], [620, 470]]}
+    {"id": "brown", "kind": "circuit", "from": "soil:VCC", "to": "splice:4a", "color": "#8a5630", "via": [[984, 421], [984, 207]]},
+    {"id": "black", "kind": "circuit", "from": "soil:GND", "to": "splice:3a", "color": "#161c27", "via": [[968, 451], [968, 257]]},
+    {"id": "yellow", "kind": "circuit", "from": "soil:A", "to": "splice:2a", "color": "#f2cf2c", "via": [[1000, 481], [1000, 307]]},
+    {"id": "blue", "kind": "circuit", "from": "soil:B", "to": "splice:1a", "color": "#2b6fd6", "via": [[1020, 511]]},
+    {"id": "plus", "kind": "circuit", "from": "adapter:+", "to": "splice:4b", "color": "#d73b3b", "via": [[1176, 54], [1176, 207]]},
+    {"id": "minus", "kind": "circuit", "from": "adapter:-", "to": "splice:3b", "color": "#161c27", "via": [[1160, 86], [1160, 257]]},
+    {"id": "busA", "kind": "circuit", "from": "splice:2b", "to": "dongle:A", "color": "#f2cf2c", "via": [[1128, 307], [1128, 757]]},
+    {"id": "busB", "kind": "circuit", "from": "splice:1b", "to": "dongle:B", "color": "#2b6fd6", "via": [[1100, 719]]}
   ],
   "requiredNets": [["supply:+", "soil:VCC"], ["supply:-", "soil:GND"], ["soil:A", "dongle:A"], ["soil:B", "dongle:B"]],
   "steps": []

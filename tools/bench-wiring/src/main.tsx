@@ -4,8 +4,7 @@ import { LiveInput } from "./LiveInput";
 import { hasDupontEnds, movedRoute, type Drop, type Side } from "./wireMove";
 import { reviewLayout } from "./photo.ts";
 import { Library, PartProperties } from "./Library";
-import {
-  PanelRightOpen,
+import { Sparkles, PanelRightOpen,
   PanelRightClose,
   SaveAll,
   ShieldCheck,
@@ -65,6 +64,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { PhysicalPlacement, EvidenceField } from "./Physical";
+import { chain, drawn, pinRole, proof, wireRole } from "./chain.ts";
+import { crossings, tidy, wireLength, type TidyOptions } from "./tidy.ts";
 import { cableEnds, cableKit, crimped, crimpEnd, seatCable } from "./cable.ts";
 import { catalog, isBoard, boardDefaults, railsSplit, gravitySockets } from "./catalog.ts";
 import {
@@ -736,6 +737,17 @@ function App() {
   const wire = type === "wire" ? wires.find((w) => w.id === target) : undefined;
   const pin = type === "pin" ? analysis.pins.get(target) : undefined;
   const device = d.devices.find((x) => type === "device" && x.id === target);
+  // Follows the drawing for the eye. Continuity stays with the analyzer.
+  const graph = drawn(d, wires);
+  const trail = chain(graph, {
+    device: device?.id,
+    pins: wire ? [wire.from, wire.to] : pin ? [target] : undefined,
+  });
+  const [plan, setPlan] = useState<TidyOptions>();
+  const tidied = plan && tidy(editing ? { ...d, steps: [] } : base, wires, plan);
+  const proposal = tidied && forStep(tidied, editing ? undefined : active);
+  // Another edit makes the proposal outdated.
+  useEffect(() => setPlan(undefined), [base, index, guide, shared]);
   const label = (k: string) => {
     const p = analysis.pins.get(k);
     const hole = analysis.mounts.get(k.split(":")[0] + ":leg");
@@ -1261,6 +1273,48 @@ function App() {
     choose([id, key]);
   }
   const discard = () => !dirty || confirm(ui("Discard unsaved edits?"));
+  const role = (w: Wire) => wireRole(graph, w).map((v) => ui(v)).join(" · ");
+  const part = (x: Device) => {
+    const text = local(x.label);
+    return text && text.length <= 26 ? text : ui(model(x).name);
+  };
+  const path = trail && trail.order.length > 1 && (
+    <div className="chain" data-chain>
+      <strong>{ui("Signal chain")}</strong>
+      <span>
+        {trail.order.map((level, i) => (
+          <span key={i}>
+            {i > 0 && " → "}
+            {level.map((x, j) => (
+              <span key={x.id}>
+                {j > 0 && " + "}
+                <button onClick={() => select(["device", x.id])}>{part(x)}</button>
+              </span>
+            ))}
+          </span>
+        ))}
+      </span>
+      <small>{ui("Follows the drawing. Not a continuity check.")}</small>
+    </div>
+  );
+  const proofs = wires.map(proof);
+  const tally = (test: (p: ReturnType<typeof proof>) => boolean) => proofs.filter(test).length;
+  const standing = wires.length > 0 && (
+    <div className="proofs" data-proofs>
+      <span title={ui("Planned or assumed. Nobody confirmed these on the bench.")}>
+        <CircleDashed /> {tally((p) => p.drawn)} {ui("only drawn")}
+      </span>
+      <span title={ui("Visible in a photo. The contact itself was not tested.")}>
+        <Eye /> {tally((p) => p.photo)} {ui("seen in a photo")}
+      </span>
+      <span title={ui("Physical placement only. Continuity requires a separate test.")}>
+        <BadgeCheck /> {tally((p) => p.physical)} {ui("checked by hand")}
+      </span>
+      <span title={ui("Somebody recorded an electrical test.")}>
+        <ShieldCheck /> {tally((p) => p.electrical)} {ui("measured")}
+      </span>
+    </div>
+  );
   const rows = (items: Wire[]) =>
     items.map((w) => {
       const evidence = w.evidence || "unverified";
@@ -1302,6 +1356,7 @@ function App() {
             {w.placementConfirmed && <BadgeCheck />}
             <Icon />
           </span>
+          {role(w) && <em data-role={w.id}>{role(w)}</em>}
           {caption && (
             <span className={guide ? "caption" : "srOnly"}>{caption}</span>
           )}
@@ -1954,6 +2009,20 @@ function App() {
                   {ui("Duplicate")}
                 </button>
                 <button
+                  aria-label={ui("Tidy layout")}
+                  aria-pressed={!!plan}
+                  disabled={!d.wires.length}
+                  title={ui("Preview a cleaner layout. Holes and connections stay the same.")}
+                  onClick={() => {
+                    startTool();
+                    setPlan(plan ? undefined : { move: !editing, jumpers: false });
+                    fitNow((n) => n + 1);
+                  }}
+                >
+                  <Sparkles />
+                  {ui("Tidy")}
+                </button>
+                <button
                   aria-label={ui("Fit")}
                   title={ui("Fit to view")}
                   onClick={() => fitNow((n) => n + 1)}
@@ -2039,7 +2108,51 @@ function App() {
               <span>{warningText(alerts[0] ?? notes[0])}</span>
             </button>
           )}
-          <div className="workspace">
+          {proposal && plan && (
+            <div className="tidy" role="region" aria-label={ui("Tidy layout")}>
+              <strong>{ui("Tidy layout")}</strong>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={plan.move}
+                  onChange={(e) => setPlan({ ...plan, move: e.target.checked })}
+                />
+                {ui("Move parts outside the breadboard")}
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={plan.jumpers}
+                  onChange={(e) => setPlan({ ...plan, jumpers: e.target.checked })}
+                />
+                {ui("Also reroute jumpers on the breadboard")}
+              </label>
+              <small data-tidy>
+                {ui("Wire length")} {wireLength(d, wires)} →{" "}
+                {wireLength(proposal, proposal.wires.filter((w) => wires.some((a) => a.id === w.id)))}
+                {" · "}
+                {ui("Crossings")} {crossings(d, wires)} →{" "}
+                {crossings(proposal, proposal.wires.filter((w) => wires.some((a) => a.id === w.id)))}
+              </small>
+              <span className="space" />
+              <button onClick={() => setPlan(undefined)}>{ui("Cancel")}</button>
+              <button
+                className="primary"
+                onClick={() => {
+                  if (editing) edit({ devices: proposal.devices, wires: [...proposal.wires] });
+                  else {
+                    // Geometry only. Contacts, evidence and step marks survive.
+                    record({ ...base, devices: tidied!.devices, wires: tidied!.wires, steps: tidied!.steps });
+                  }
+                  setPlan(undefined);
+                  fitNow((n) => n + 1);
+                }}
+              >
+                {ui("Apply")}
+              </button>
+            </div>
+          )}
+          <div className={"workspace" + (proposal ? " proposing" : "")}>
             {library && !guide && (
               <Library choose={startTool} close={() => setLibrary(false)} />
             )}
@@ -2053,9 +2166,14 @@ function App() {
               add={addPart}
               floating={!editing && pin ? floatAt : undefined}
               key={key}
-              d={d}
-              wires={wires}
+              d={proposal || d}
+              wires={
+                proposal
+                  ? wires.map((w) => proposal.wires.find((a) => a.id === w.id)!)
+                  : wires
+              }
               analysis={analysis}
+              chain={proposal ? undefined : trail}
               focus={pin ? target : wire?.from || ""}
               selected={device?.id || ""}
               step={active}
@@ -2676,6 +2794,16 @@ function App() {
               {wire && (
                 <div className="wireEdit">
                   {wire.label && <strong>{local(wire.label)}</strong>}
+                  {role(wire) && <strong data-wire-role>{role(wire)}</strong>}
+                  {[wire.from, wire.to].map((k) => {
+                    const e = graph.pins.get(k)!;
+                    const name = pinRole(e.device.type, e.pin);
+                    return name ? (
+                      <small key={k}>
+                        {k.replace(":", " · ")} · {ui(name)}
+                      </small>
+                    ) : null;
+                  })}
                   {hasDupontEnds(d.devices, wire) &&
                     (["from", "to"] as const).map((side) => {
                       const field =
@@ -2921,9 +3049,11 @@ function App() {
                   {ui(pin.domain || "")}
                 </p>
               )}
+              {path}
               <h3>
                 {ui("Connections")} ({wires.length})
               </h3>
+              {standing}
               {rows(wires)}
             </>
           )}

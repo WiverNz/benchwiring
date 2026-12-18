@@ -382,7 +382,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 4eb45b0c6f4a7050da934e736bb775a807b77636451573f723aeb55477f12e9d -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 08c17ae7224c4946c1ccb59cba65da9600ca9690b0ce20e918384e72245d3e9f -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -432,42 +432,42 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 
 ### Types and canvas dimensions
 
-| Type | Model | Box (W × H) | Valid pin IDs |
-|---|---|---|---|
-| `esp` | ESP32-C3-DevKitM-1-N4X | 246 × 420 | `J1.1`, `J1.2`, `J1.3`, `J1.4`, `J1.5`, `J1.6`, `J1.7`, `J1.8`, `J1.9`, `J1.10`, `J1.11`, `J1.12`, `J1.13`, `J1.14`, `J1.15`, `J3.1`, `J3.2`, `J3.3`, `J3.4`, `J3.5`, `J3.6`, `J3.7`, `J3.8`, `J3.9`, `J3.10`, `J3.11`, `J3.12`, `J3.13`, `J3.14`, `J3.15`, `USB` |
-| `meter` | PeakTech P4390 | 216 × 344 | `10A`, `mA`, `COM`, `VΩ` |
-| `scope` | RIGOL DHO814 | 328 × 206 | `CH1`, `CH2`, `CH3`, `CH4`, `COMP`, `GND` |
-| `probe` | Passive probe | 192 × 64 | `BNC`, `tip`, `clip` |
-| `resistor` | Resistor | 42 × 120 | `1`, `2` |
-| `usb` | USB 2.0 A → Micro-B | 148 × 44 | `USB` |
-| `bb830` | BusBoard BB830 | 1056 × 332 | See breadboard ranges below |
-| `prt12615` | SparkFun PRT-12615 | 1040 × 342 | See breadboard ranges below |
-| `mb102` | Generic MB-102 | 1040 × 346 | See breadboard ranges below |
-| `dfr0845` | DFRobot DFR0845 | 320 × 256 | `T`, `R`, `-`, `+`, `12V`, `GND`, `A`, `B`, `IN+`, `IN-` |
-| `gravityCable` | Gravity 4-pin cable | 104 × 60 | `1`, `green`, `2`, `blue`, `3`, `black`, `4`, `red` |
-| `sen0601` | DFRobot SEN0601 | 430 × 136 | `VCC`, `GND`, `A`, `B` |
-| `fit0737` | DFRobot FIT0737 | 390 × 128 | `A`, `B`, `USB`, `GND`, `5V` |
-| `dfr0523` | DFRobot DFR0523 | 430 × 210 | `D`, `+`, `-`, `M+`, `M-` |
-| `dfr0457` | DFRobot DFR0457 | 300 × 222 | `VIN`, `GND`, `VOUT`, `control` |
-| `ina260` | Adafruit INA260 #4226 | 236 × 244 | `VCC`, `GND`, `SDA`, `SCL`, `VIN+`, `VIN-`, `Alert`, `VBus` |
-| `sh1106` | SH1106 OLED | 224 × 212 | `VCC`, `GND`, `SCL`, `SDA` |
-| `loose` | Loose end | 18 × 46 | `test` |
-| `dc12` | Seeed 110061506 | 340 × 164 | `+`, `-`, `plug` |
-| `dc595` | GlobTek TR9CB3000LCP-N(R6B) | 340 × 164 | `+`, `-`, `plug` |
-| `dc5` | 5 V DC source | 270 × 110 | `+`, `-` |
-| `dcJackScrew` | DC female to screw terminal | 224 × 88 | `jack`, `+`, `-` |
-| `terminalBlock` | 4-way screw terminal block | 152 × 108 | `1a`, `1b`, `2a`, `2b`, `3a`, `3b`, `4a`, `4b` |
-| `float` | LS03-1A66-PA-500W | 400 × 104 | `1`, `2` |
-| `jumper` | Jumper cable | 230 × 60 | `1`, `2` |
-| `sen0454` | DFRobot SEN0454 | 370 × 160 | `V+`, `GND`, `COM`, `NO`, `NC` |
-| `tps63070` | SparkFun COM-15208 | 300 × 300 | `IN`, `OUT`, `GND`, `EN`, `PG`, `GND2` |
-| `bq25185` | Adafruit #6091 | 290 × 246 | `DCIN`, `BATT`, `LOAD`, `GND`, `USB`, `BATT-`, `LOAD-` |
-| `solar` | Voltaic P126 | 370 × 216 | `+`, `-`, `plug` |
-| `pico` | PicoScope 2205A | 330 × 226 | `A`, `B`, `AWG`, `USB`, `GND` |
-| `xvf3800` | ReSpeaker XVF3800 | 260 × 276 | `USB`, `AUX`, `SPK` |
-| `usb3` | USB 3.0 A → Micro-B | 300 × 96 | `A`, `MicroB3` |
-| `usbExtension` | USB-A extension | 300 × 96 | `A`, `socket` |
-| `post` | Jumper test point | 16 × 32 | `leg`, `test` |
+| Type | Model | Box (W × H) | Real size, mm | Size basis | Valid pin IDs |
+|---|---|---|---|---|---|
+| `esp` | ESP32-C3-DevKitM-1-N4X | 246 × 420 | 25.4 × 38.91 | verified | `J1.1`, `J1.2`, `J1.3`, `J1.4`, `J1.5`, `J1.6`, `J1.7`, `J1.8`, `J1.9`, `J1.10`, `J1.11`, `J1.12`, `J1.13`, `J1.14`, `J1.15`, `J3.1`, `J3.2`, `J3.3`, `J3.4`, `J3.5`, `J3.6`, `J3.7`, `J3.8`, `J3.9`, `J3.10`, `J3.11`, `J3.12`, `J3.13`, `J3.14`, `J3.15`, `USB` |
+| `meter` | PeakTech P4390 | 216 × 344 | 90 × 187 | compact | `10A`, `mA`, `COM`, `VΩ` |
+| `scope` | RIGOL DHO814 | 328 × 206 | 265 × 161 | compact | `CH1`, `CH2`, `CH3`, `CH4`, `COMP`, `GND` |
+| `probe` | Passive probe | 192 × 64 | 130 × 14 | compact | `BNC`, `tip`, `clip` |
+| `resistor` | Resistor | 42 × 120 | 2.4 × 6.3 | estimated | `1`, `2` |
+| `usb` | USB 2.0 A → Micro-B | 148 × 44 | 38 × 17 | estimated | `USB` |
+| `bb830` | BusBoard BB830 | 1056 × 332 | 165.1 × 54.6 | verified | See breadboard ranges below |
+| `prt12615` | SparkFun PRT-12615 | 1040 × 342 | 165.1 × 54.29 | verified | See breadboard ranges below |
+| `mb102` | Generic MB-102 | 1040 × 346 | 165 × 55 | estimated | See breadboard ranges below |
+| `dfr0845` | DFRobot DFR0845 | 320 × 256 | 47 × 37 | verified | `T`, `R`, `-`, `+`, `12V`, `GND`, `A`, `B`, `IN+`, `IN-` |
+| `gravityCable` | Gravity 4-pin cable | 104 × 60 | 9.9 × 6 | compact | `1`, `green`, `2`, `blue`, `3`, `black`, `4`, `red` |
+| `sen0601` | DFRobot SEN0601 | 430 × 136 | 123 × 45 | verified | `VCC`, `GND`, `A`, `B` |
+| `fit0737` | DFRobot FIT0737 | 523 × 172 | 83 × 26 | verified | `A`, `B`, `USB`, `GND`, `5V` |
+| `dfr0523` | DFRobot DFR0523 | 664 × 306 | 67.5 × 40.3 | verified | `D`, `+`, `-`, `M+`, `M-` |
+| `dfr0457` | DFRobot DFR0457 | 277 × 205 | 44 × 32 | verified | `VIN`, `GND`, `VOUT`, `control` |
+| `ina260` | Adafruit INA260 #4226 | 144 × 149 | 22.9 × 22.8 | verified | `VCC`, `GND`, `SDA`, `SCL`, `VIN+`, `VIN-`, `Alert`, `VBus` |
+| `sh1106` | SH1106 OLED | 224 × 212 | 35.4 × 33.5 | estimated | `VCC`, `GND`, `SCL`, `SDA` |
+| `loose` | Loose end | 18 × 46 | 2.54 × 14 | compact | `test` |
+| `dc12` | Seeed 110061506 | 852 × 262 | 69.3 × 41.45 | verified | `+`, `-`, `plug` |
+| `dc595` | GlobTek TR9CB3000LCP-N(R6B) | 984 × 316 | 80.6 × 50 | verified | `+`, `-`, `plug` |
+| `dc5` | 5 V DC source | 516 × 252 | 60 × 40 | estimated | `+`, `-` |
+| `dcJackScrew` | DC female to screw terminal | 240 × 88 | 38 × 14 | estimated | `jack`, `+`, `-` |
+| `terminalBlock` | 4-way screw terminal block | 208 × 108 | 33 × 17 | estimated | `1a`, `1b`, `2a`, `2b`, `3a`, `3b`, `4a`, `4b` |
+| `float` | LS03-1A66-PA-500W | 664 × 160 | 83 × 24 | verified | `1`, `2` |
+| `jumper` | Jumper cable | 304 × 44 | 14 × 2.54 | estimated | `1`, `2` |
+| `sen0454` | DFRobot SEN0454 | 490 × 300 | 47 × 47 | verified | `V+`, `GND`, `COM`, `NO`, `NC` |
+| `tps63070` | SparkFun COM-15208 | 200 × 200 | 31.75 × 31.75 | verified | `IN`, `OUT`, `GND`, `EN`, `PG`, `GND2` |
+| `bq25185` | Adafruit #6091 | 202 × 171 | 32 × 26.3 | verified | `DCIN`, `BATT`, `LOAD`, `GND`, `USB`, `BATT-`, `LOAD-` |
+| `solar` | Voltaic P126 | 924 × 857 | 112 × 136 | verified | `+`, `-`, `plug` |
+| `pico` | PicoScope 2205A | 894 × 612 | 142 × 92 | verified | `A`, `B`, `AWG`, `USB`, `GND` |
+| `xvf3800` | ReSpeaker XVF3800 | 709 × 752 | 102 × 102 | verified | `USB`, `AUX`, `SPK` |
+| `usb3` | USB 3.0 A → Micro-B | 500 × 112 | 38 × 17 | estimated | `A`, `MicroB3` |
+| `usbExtension` | USB-A extension | 590 × 112 | 38 × 17 | estimated | `A`, `socket` |
+| `post` | Jumper test point | 16 × 32 | 2.54 × 14 | compact | `leg`, `test` |
 
 ### Pin coordinates and signals
 
@@ -526,12 +526,12 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dfr0845` | `R` | R | 150, 242 | UART R · to controller RX | logic |
 | `dfr0845` | `-` | - | 174, 242 | Logic GND | logic |
 | `dfr0845` | `+` | + | 198, 242 | 3.3–5 V | logic |
-| `dfr0845` | `12V` | 12V | 250, 14 | 12 V out · 2 W (source) | isolated |
-| `dfr0845` | `GND` | GND | 214, 14 | RS485 GND | isolated |
-| `dfr0845` | `A` | A | 178, 14 | 485 A | isolated |
-| `dfr0845` | `B` | B | 142, 14 | 485 B | isolated |
-| `dfr0845` | `IN+` | IN+ | 106, 14 | 12 V IN | external |
-| `dfr0845` | `IN-` | IN- | 70, 14 | Input return | external |
+| `dfr0845` | `12V` | 12V OUT | 243, 32 | 12 V out · 2 W (source) | isolated |
+| `dfr0845` | `GND` | ISO GND | 210, 32 | RS485 GND | isolated |
+| `dfr0845` | `A` | A | 177, 32 | 485 A | isolated |
+| `dfr0845` | `B` | B | 143, 32 | 485 B | isolated |
+| `dfr0845` | `IN+` | 12V IN | 110, 32 | 12 V IN | external |
+| `dfr0845` | `IN-` | 12V IN GND | 77, 32 | Input return | external |
 | `gravityCable` | `1` | 1 | 16, 12 | Plug position 1 | - |
 | `gravityCable` | `green` | green | 16, 50 | Crimped conductor · green | - |
 | `gravityCable` | `2` | 2 | 40, 12 | Plug position 2 | - |
@@ -544,89 +544,89 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `sen0601` | `GND` | GND | 420, 53 | Black · return | sensor |
 | `sen0601` | `A` | A | 420, 83 | Yellow · 485 A | - |
 | `sen0601` | `B` | B | 420, 113 | Blue · 485 B | - |
-| `fit0737` | `A` | A+ | 378, 78 | 485 A | - |
-| `fit0737` | `B` | B- | 378, 50 | 485 B | - |
-| `fit0737` | `USB` | USB | 8, 64 | Host | - |
-| `fit0737` | `GND` | GND | 378, 22 | RS485 ground · isolation unverified | pc |
-| `fit0737` | `5V` | 5V | 378, 106 | 5 V from USB host (source) | pc |
-| `dfr0523` | `D` | D | 318, 32 | PPM | - |
-| `dfr0523` | `+` | + | 342, 32 | 5–6 V | pump |
-| `dfr0523` | `-` | - | 366, 32 | Pump return | pump |
-| `dfr0523` | `M+` | M+ | 284, 124 | Motor + | - |
-| `dfr0523` | `M-` | M- | 400, 124 | Motor − | - |
-| `dfr0457` | `VIN` | VIN | 14, 56 | 5–36 V | - |
-| `dfr0457` | `GND` | GND | 14, 111 | Return | load |
-| `dfr0457` | `VOUT` | VOUT | 14, 166 | Switched load | - |
-| `dfr0457` | `control` | control | 286, 111 | 3.3–10 V | - |
-| `ina260` | `VCC` | VCC | 24, 226 | 2.7–5.5 V | - |
-| `ina260` | `GND` | GND | 51, 226 | Return | logic |
-| `ina260` | `SDA` | SDA | 105, 226 | I²C data | - |
-| `ina260` | `SCL` | SCL | 78, 226 | I²C clock | - |
-| `ina260` | `VIN+` | VIN+ | 92, 14 | Source | - |
-| `ina260` | `VIN-` | VIN- | 144, 14 | Load | - |
-| `ina260` | `Alert` | Alert | 132, 226 | Interrupt output | - |
-| `ina260` | `VBus` | VBus | 159, 226 | Bus sense · check VB | - |
+| `fit0737` | `A` | A+ | 507, 105 | 485 A | - |
+| `fit0737` | `B` | B- | 507, 67 | 485 B | - |
+| `fit0737` | `USB` | USB | 11, 86 | Host | - |
+| `fit0737` | `GND` | GND | 507, 29 | RS485 ground · isolation unverified | pc |
+| `fit0737` | `5V` | 5V | 507, 142 | 5 V from USB host (source) | pc |
+| `dfr0523` | `D` | D | 69, 66 | PPM | - |
+| `dfr0523` | `+` | + | 96, 66 | 5–6 V | pump |
+| `dfr0523` | `-` | - | 123, 66 | Pump return | pump |
+| `dfr0523` | `M+` | M+ | 30, 170 | Motor + | - |
+| `dfr0523` | `M-` | M- | 162, 170 | Motor − | - |
+| `dfr0457` | `VIN` | VIN | 13, 52 | 5–36 V | - |
+| `dfr0457` | `GND` | GND | 13, 102 | Return | load |
+| `dfr0457` | `VOUT` | VOUT | 13, 153 | Switched load | - |
+| `dfr0457` | `control` | control | 264, 102 | 3.3–10 V | - |
+| `ina260` | `VCC` | VCC | 15, 138 | 2.7–5.5 V | - |
+| `ina260` | `GND` | GND | 31, 138 | Return | logic |
+| `ina260` | `SDA` | SDA | 64, 138 | I²C data | - |
+| `ina260` | `SCL` | SCL | 48, 138 | I²C clock | - |
+| `ina260` | `VIN+` | VIN+ | 56, 9 | Source | - |
+| `ina260` | `VIN-` | VIN- | 88, 9 | Load | - |
+| `ina260` | `Alert` | Alert | 81, 138 | Interrupt output | - |
+| `ina260` | `VBus` | VBus | 97, 138 | Bus sense · check VB | - |
 | `sh1106` | `VCC` | VCC | 88, 10 | Verify rating | - |
 | `sh1106` | `GND` | GND | 104, 10 | Return | - |
 | `sh1106` | `SCL` | SCK | 120, 10 | I²C clock | - |
 | `sh1106` | `SDA` | SDA | 136, 10 | I²C data | - |
 | `loose` | `test` | test | 9, 5 | Open contact | - |
-| `dc12` | `+` | + | 318, 136 | 12 V nominal (source) | supply |
-| `dc12` | `-` | - | 230, 136 | Return | supply |
-| `dc12` | `plug` | plug | 328, 46 | 5.5 × 2.1 mm barrel plug | - |
-| `dc595` | `+` | + | 318, 136 | 5.95 V nominal (source) | supply |
-| `dc595` | `-` | - | 230, 136 | Return | supply |
-| `dc595` | `plug` | plug | 328, 46 | 5.5 × 2.5 mm barrel plug | - |
-| `dc5` | `+` | + | 260, 36 | 5 V nominal (source) | supply |
-| `dc5` | `-` | - | 260, 74 | Return | supply |
+| `dc12` | `+` | + | 806, 206 | 12 V nominal (source) | supply |
+| `dc12` | `-` | - | 690, 206 | Return | supply |
+| `dc12` | `plug` | plug | 838, 70 | 5.5 × 2.1 mm barrel plug | - |
+| `dc595` | `+` | + | 938, 226 | 5.95 V nominal (source) | supply |
+| `dc595` | `-` | - | 822, 226 | Return | supply |
+| `dc595` | `plug` | plug | 970, 90 | 5.5 × 2.5 mm barrel plug | - |
+| `dc5` | `+` | + | 504, 96 | 5 V nominal (source) | supply |
+| `dc5` | `-` | - | 504, 156 | Return | supply |
 | `dcJackScrew` | `jack` | jack | 10, 44 | 5.5 × 2.1 mm barrel jack | - |
-| `dcJackScrew` | `+` | + | 212, 28 | Screw terminal + · jack center | - |
-| `dcJackScrew` | `-` | - | 212, 60 | Screw terminal − · jack sleeve | - |
-| `terminalBlock` | `1a` | 1a | 25, 14 | Screw terminal | - |
-| `terminalBlock` | `1b` | 1b | 25, 94 | Screw terminal | - |
-| `terminalBlock` | `2a` | 2a | 59, 14 | Screw terminal | - |
-| `terminalBlock` | `2b` | 2b | 59, 94 | Screw terminal | - |
-| `terminalBlock` | `3a` | 3a | 93, 14 | Screw terminal | - |
-| `terminalBlock` | `3b` | 3b | 93, 94 | Screw terminal | - |
-| `terminalBlock` | `4a` | 4a | 127, 14 | Screw terminal | - |
-| `terminalBlock` | `4b` | 4b | 127, 94 | Screw terminal | - |
-| `float` | `1` | 1 | 12, 34 | Contact | - |
-| `float` | `2` | 2 | 12, 70 | Contact | - |
-| `jumper` | `1` | 1 | 8, 30 | End A | - |
-| `jumper` | `2` | 2 | 222, 30 | End B | - |
-| `sen0454` | `V+` | V+ | 360, 20 | Red · 7–18 V | leak |
-| `sen0454` | `GND` | GND | 360, 50 | Black · return | leak |
-| `sen0454` | `COM` | COM | 360, 80 | Blue | relay |
-| `sen0454` | `NO` | NO | 360, 110 | Green | relay |
-| `sen0454` | `NC` | NC | 360, 140 | Yellow | relay |
-| `tps63070` | `IN` | VIN | 26, 132 | 3–16 V | - |
-| `tps63070` | `OUT` | VOUT | 274, 136 | Verify setting | - |
-| `tps63070` | `GND` | GND | 26, 166 | Return | converter |
-| `tps63070` | `EN` | EN | 102, 16 | Enable · VIN pull-up | - |
-| `tps63070` | `PG` | PG | 198, 16 | Power good · open drain | - |
-| `tps63070` | `GND2` | GND | 274, 170 | Return | converter |
-| `bq25185` | `DCIN` | DCIN | 270, 82 | 5–18 V | - |
-| `bq25185` | `BATT` | BATT | 88, 232 | Cell port | - |
-| `bq25185` | `LOAD` | LOAD | 176, 232 | Variable output | - |
-| `bq25185` | `GND` | GND | 270, 56 | Return | charger |
-| `bq25185` | `USB` | USB | 146, 12 | USB-C · 5 V | - |
-| `bq25185` | `BATT-` | BATT- | 116, 232 | Return | charger |
-| `bq25185` | `LOAD-` | LOAD- | 204, 232 | Return | charger |
-| `solar` | `+` | + | 348, 136 | Unregulated | - |
-| `solar` | `-` | - | 260, 136 | Return | solar |
-| `solar` | `plug` | plug | 358, 46 | 3.5 × 1.1 mm barrel plug | - |
-| `pico` | `A` | A | 76, 196 | Analog input | - |
-| `pico` | `B` | B | 165, 196 | Analog input | - |
-| `pico` | `AWG` | AWG | 254, 196 | Generator | - |
-| `pico` | `USB` | USB | 165, 12 | Host | - |
-| `pico` | `GND` | GND | 104, 208 | BNC shells | pc |
-| `xvf3800` | `USB` | USB | 80, 250 | USB-C · data + power | - |
-| `xvf3800` | `AUX` | AUX | 124, 262 | 3.5 mm audio out | - |
-| `xvf3800` | `SPK` | SPK | 204, 234 | JST speaker output | - |
-| `usb3` | `A` | A | 8, 40 | USB-A plug | - |
-| `usb3` | `MicroB3` | MicroB3 | 292, 40 | Wide Micro-B | - |
-| `usbExtension` | `A` | A | 8, 40 | USB-A plug | - |
-| `usbExtension` | `socket` | socket | 292, 40 | USB-A socket | - |
+| `dcJackScrew` | `+` | + | 228, 28 | Screw terminal + · jack center | - |
+| `dcJackScrew` | `-` | - | 228, 60 | Screw terminal − · jack sleeve | - |
+| `terminalBlock` | `1a` | 1a | 29, 14 | Screw terminal | - |
+| `terminalBlock` | `1b` | 1b | 29, 94 | Screw terminal | - |
+| `terminalBlock` | `2a` | 2a | 79, 14 | Screw terminal | - |
+| `terminalBlock` | `2b` | 2b | 79, 94 | Screw terminal | - |
+| `terminalBlock` | `3a` | 3a | 129, 14 | Screw terminal | - |
+| `terminalBlock` | `3b` | 3b | 129, 94 | Screw terminal | - |
+| `terminalBlock` | `4a` | 4a | 179, 14 | Screw terminal | - |
+| `terminalBlock` | `4b` | 4b | 179, 94 | Screw terminal | - |
+| `float` | `1` | 1 | 12, 50 | Contact | - |
+| `float` | `2` | 2 | 12, 110 | Contact | - |
+| `jumper` | `1` | 1 | 8, 18 | End A | - |
+| `jumper` | `2` | 2 | 294, 18 | End B | - |
+| `sen0454` | `V+` | V+ | 480, 60 | Red · 7–18 V | leak |
+| `sen0454` | `GND` | GND | 480, 105 | Black · return | leak |
+| `sen0454` | `COM` | COM | 480, 150 | Blue | relay |
+| `sen0454` | `NO` | NO | 480, 195 | Green | relay |
+| `sen0454` | `NC` | NC | 480, 240 | Yellow | relay |
+| `tps63070` | `IN` | VIN | 17, 88 | 3–16 V | - |
+| `tps63070` | `OUT` | VOUT | 183, 91 | Verify setting | - |
+| `tps63070` | `GND` | GND | 17, 111 | Return | converter |
+| `tps63070` | `EN` | EN | 68, 11 | Enable · VIN pull-up | - |
+| `tps63070` | `PG` | PG | 132, 11 | Power good · open drain | - |
+| `tps63070` | `GND2` | GND | 183, 113 | Return | converter |
+| `bq25185` | `DCIN` | DCIN | 188, 57 | 5–18 V | - |
+| `bq25185` | `BATT` | BATT | 61, 161 | Cell port | - |
+| `bq25185` | `LOAD` | LOAD | 122, 161 | Variable output | - |
+| `bq25185` | `GND` | GND | 188, 39 | Return | charger |
+| `bq25185` | `USB` | USB | 102, 8 | USB-C · 5 V | - |
+| `bq25185` | `BATT-` | BATT- | 81, 161 | Return | charger |
+| `bq25185` | `LOAD-` | LOAD- | 142, 161 | Return | charger |
+| `solar` | `+` | + | 882, 246 | Unregulated | - |
+| `solar` | `-` | - | 782, 246 | Return | solar |
+| `solar` | `plug` | plug | 906, 110 | 3.5 × 1.1 mm barrel plug | - |
+| `pico` | `A` | A | 206, 531 | Analog input | - |
+| `pico` | `B` | B | 447, 531 | Analog input | - |
+| `pico` | `AWG` | AWG | 688, 531 | Generator | - |
+| `pico` | `USB` | USB | 447, 33 | Host | - |
+| `pico` | `GND` | GND | 282, 564 | BNC shells | pc |
+| `xvf3800` | `USB` | USB | 218, 681 | USB-C · data + power | - |
+| `xvf3800` | `AUX` | AUX | 338, 714 | 3.5 mm audio out | - |
+| `xvf3800` | `SPK` | SPK | 556, 638 | JST speaker output | - |
+| `usb3` | `A` | A | 10, 56 | USB-A plug | - |
+| `usb3` | `MicroB3` | MicroB3 | 488, 56 | Wide Micro-B | - |
+| `usbExtension` | `A` | A | 10, 56 | USB-A plug | - |
+| `usbExtension` | `socket` | socket | 580, 56 | USB-A socket | - |
 | `post` | `leg` | leg | 8, 28 | Inserted male end | - |
 | `post` | `test` | test | 8, 4 | Exposed jumper end | - |
 
@@ -816,6 +816,12 @@ Canvas x increases rightward and y downward. Given the catalog width W, height H
 To place a pin on a world hole H₀, solve `(x,y) = H₀ − (W/2,H/2) − scale × rotated(q)`. For a rotated breadboard, transform the hole with the same rule first. Check every other inserted pin using the forward rule. Use literal resulting numbers in JSON.
 
 **Fixed footprints require both `mount` and alignment.** A child stores absolute coordinates even when mounted. Import does not run drag snapping. The analyzer compares each world coordinate after rounding 100 times the coordinate to an integer. If any footprint pin misses a hole, the entire footprint is disconnected. A structurally valid `mount` alone is insufficient. Conversely, overlapping holes without `mount` do not create contacts.
+
+### Physical scale and drawn extent
+
+Sixteen units equal 2.54 mm. Catalog `size` gives the real dimensions, their basis and `at`, the drawn rectangle `[x, y, w, h]` in local coordinates. A body can reach outside the box. `sen0601` extends from local x −460 to 430 and `usb` from −322 to 148. Origin, rotation pivot and contacts still use the box, so older diagrams keep their connections. Plan free space with `at`. Scope, meter, probe, jumper ends and the Gravity plug are not to scale.
+
+The editor's **Tidy** button previews shorter parallel routes and can move parts that are not on a board. It never changes a contact, a hole, a mount, evidence or a probe position. For generated JSON prefer square routes with one lane of 16 units between wires of the same bundle.
 
 ### Exact recipes for an unrotated BB830
 
@@ -2111,22 +2117,22 @@ The reference assignment uses J3.13 GPIO18 TX to T and J3.14 GPIO19 RX from R. T
   "title": {"en": "Isolated soil sensor · UART1", "ru": "Изолированный датчик почвы · UART1"},
   "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
   "power": "off",
-  "warnings": [{"en": "All power removed. Check 3.3 V UART logic, A/B, isolation and the 12 V / 2 W budget before use. No hot plug.", "ru": "Обесточьте схему. Сверьте логику UART 3,3 В, A/B, развязку и предел 12 В / 2 Вт. Не подключайте под напряжением."}],
+  "warnings": [{"en": "All power removed. Check 3.3 V UART logic, A/B, isolation and the 12 V / 2 W budget before use. No hot plug.", "ru": "Обесточьте схему. Сверьте логику UART 3, 3 В, A/B, развязку и предел 12 В / 2 Вт. Не подключайте под напряжением."}],
   "devices": [
     {"id": "board", "type": "bb830", "x": 0, "y": 360},
     {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
-    {"id": "iso", "type": "dfr0845", "x": 470, "y": 20},
-    {"id": "soil1", "type": "sen0601", "x": -20, "y": -100}
+    {"id": "iso", "type": "dfr0845", "x": 22, "y": 4},
+    {"id": "soil1", "type": "sen0601", "x": -468, "y": -47}
   ],
   "wires": [
-    {"id": "tx", "kind": "circuit", "from": "board:j3", "to": "iso:T", "color": "#46afcf", "via": [[64, 740], [596, 740]]},
-    {"id": "rx", "kind": "circuit", "from": "iso:R", "to": "board:j2", "color": "#ba88ed", "via": [[620, 756], [48, 756]]},
-    {"id": "logic", "kind": "circuit", "from": "board:a14", "to": "iso:+", "color": "#da4652", "via": [[240, 296], [668, 296]]},
-    {"id": "return", "kind": "circuit", "from": "board:a15", "to": "iso:-", "color": "#161c27", "via": [[256, 312], [644, 312]]},
-    {"id": "isolated", "kind": "circuit", "from": "iso:12V", "to": "soil1:VCC", "color": "#d0554d", "via": [[720, -77]]},
-    {"id": "field", "kind": "circuit", "from": "iso:GND", "to": "soil1:GND", "color": "#222d41", "via": [[684, -47]]},
-    {"id": "busA", "kind": "circuit", "from": "iso:A", "to": "soil1:A", "color": "#e3bc45", "via": [[648, -17]]},
-    {"id": "busB", "kind": "circuit", "from": "iso:B", "to": "soil1:B", "color": "#347dca", "via": [[612, 13]]}
+    {"id": "tx", "kind": "circuit", "from": "board:j3", "to": "iso:T", "color": "#46afcf", "via": [[-24, 614], [-24, 286], [148, 286]]},
+    {"id": "rx", "kind": "circuit", "from": "iso:R", "to": "board:j2", "color": "#ba88ed", "via": [[172, 302], [-40, 302], [-40, 638], [48, 638]]},
+    {"id": "logic", "kind": "circuit", "from": "board:a14", "to": "iso:+", "color": "#da4652", "via": [[240, 286], [220, 286]]},
+    {"id": "return", "kind": "circuit", "from": "board:a15", "to": "iso:-", "color": "#161c27", "via": [[256, 302], [196, 302]]},
+    {"id": "isolated", "kind": "circuit", "from": "iso:12V", "to": "soil1:VCC", "color": "#d0554d", "via": [[265, -66], [-24, -66], [-24, -24]]},
+    {"id": "field", "kind": "circuit", "from": "iso:GND", "to": "soil1:GND", "color": "#222d41", "via": [[232, -50], [8, -50], [8, 6]]},
+    {"id": "busA", "kind": "circuit", "from": "iso:A", "to": "soil1:A", "color": "#e3bc45", "via": [[199, -34], [-8, -34], [-8, 36]]},
+    {"id": "busB", "kind": "circuit", "from": "iso:B", "to": "soil1:B", "color": "#347dca", "via": [[165, -18], [-24, -18], [-24, 66]]}
   ],
   "requiredNets": [["esp:J3.13", "iso:T"], ["esp:J3.14", "iso:R"], ["esp:J1.2", "iso:+"], ["esp:J1.1", "iso:-"]],
   "steps": []
@@ -2149,13 +2155,13 @@ GPIO5 is J3.10. The D line and signal reference below describe a proposed interf
     {"id": "board", "type": "bb830", "x": 0, "y": 360},
     {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
     {"id": "R1", "type": "resistor", "x": 387, "y": 522, "rotation": 270, "mount": "board", "ohms": 10000},
-    {"id": "pump", "type": "dfr0523", "x": 635, "y": 770}
+    {"id": "pump", "type": "dfr0523", "x": 341, "y": 746}
   ],
   "wires": [
     {"id": "pull", "kind": "circuit", "from": "board:j6", "to": "board:j21", "color": "#45bc8c", "via": [[112, 720], [352, 720]]},
     {"id": "low", "kind": "circuit", "from": "board:j9", "to": "board:j28", "color": "#161c27", "via": [[160, 736], [464, 736]]},
-    {"id": "ppm", "kind": "circuit", "from": "board:g21", "to": "pump:D", "color": "#d39738", "via": [[352, 498], [530, 498], [530, 740], [953, 740]]},
-    {"id": "ref", "kind": "circuit", "from": "board:g28", "to": "pump:-", "color": "#161c27", "via": [[464, 548], [554, 548], [554, 724], [1001, 724]]}
+    {"id": "ppm", "kind": "circuit", "from": "board:g21", "to": "pump:D", "color": "#d39738", "via": [[328, 566], [328, 812]]},
+    {"id": "ref", "kind": "circuit", "from": "board:g28", "to": "pump:-", "color": "#161c27", "via": [[488, 566], [488, 734], [464, 734]]}
   ],
   "requiredNets": [["esp:J3.10", "pump:D"], ["esp:J3.10", "R1:1"], ["esp:J3.12", "R1:2"], ["esp:J3.12", "pump:-"]],
   "steps": []
@@ -2252,21 +2258,21 @@ Each stripped sensor conductor enters its own way of the block. The 12 V plug ma
   "warnings": [{"en": "Keep the adapter out of the wall socket and the USB stick unplugged. Measure 12 V polarity at the adapter screws before connecting the sensor. FIT0737 GND is open here. Check the RS485 reference and isolation first.", "ru": "Не включайте адаптер в розетку и не вставляйте USB-модуль. До подключения датчика измерьте полярность 12 В на винтах переходника. GND модуля FIT0737 здесь не подключён. Сначала проверьте общий провод RS485 и развязку."}],
   "devices": [
     {"id": "supply", "type": "dc12", "x": 0, "y": 0},
-    {"id": "adapter", "type": "dcJackScrew", "x": 400, "y": 2},
-    {"id": "soil", "type": "sen0601", "x": 0, "y": 230},
-    {"id": "splice", "type": "terminalBlock", "x": 484, "y": 244, "rotation": 270},
-    {"id": "dongle", "type": "fit0737", "x": 0, "y": 420}
+    {"id": "adapter", "type": "dcJackScrew", "x": 896, "y": 26},
+    {"id": "soil", "type": "sen0601", "x": 512, "y": 398},
+    {"id": "splice", "type": "terminalBlock", "x": 956, "y": 228, "rotation": 270},
+    {"id": "dongle", "type": "fit0737", "x": 568, "y": 652}
   ],
   "wires": [
     {"id": "mate", "kind": "circuit", "from": "supply:plug", "to": "adapter:jack", "color": "#c7cdd2"},
-    {"id": "brown", "kind": "circuit", "from": "soil:VCC", "to": "splice:4a", "color": "#8a5630"},
-    {"id": "black", "kind": "circuit", "from": "soil:GND", "to": "splice:3a", "color": "#161c27"},
-    {"id": "yellow", "kind": "circuit", "from": "soil:A", "to": "splice:2a", "color": "#f2cf2c"},
-    {"id": "blue", "kind": "circuit", "from": "soil:B", "to": "splice:1a", "color": "#2b6fd6"},
-    {"id": "plus", "kind": "circuit", "from": "adapter:+", "to": "splice:4b", "color": "#d73b3b", "via": [[720, 30], [720, 247]]},
-    {"id": "minus", "kind": "circuit", "from": "adapter:-", "to": "splice:3b", "color": "#161c27", "via": [[700, 62], [700, 281]]},
-    {"id": "busA", "kind": "circuit", "from": "splice:2b", "to": "dongle:A", "color": "#f2cf2c", "via": [[640, 315], [640, 498]]},
-    {"id": "busB", "kind": "circuit", "from": "splice:1b", "to": "dongle:B", "color": "#2b6fd6", "via": [[620, 349], [620, 470]]}
+    {"id": "brown", "kind": "circuit", "from": "soil:VCC", "to": "splice:4a", "color": "#8a5630", "via": [[984, 421], [984, 207]]},
+    {"id": "black", "kind": "circuit", "from": "soil:GND", "to": "splice:3a", "color": "#161c27", "via": [[968, 451], [968, 257]]},
+    {"id": "yellow", "kind": "circuit", "from": "soil:A", "to": "splice:2a", "color": "#f2cf2c", "via": [[1000, 481], [1000, 307]]},
+    {"id": "blue", "kind": "circuit", "from": "soil:B", "to": "splice:1a", "color": "#2b6fd6", "via": [[1020, 511]]},
+    {"id": "plus", "kind": "circuit", "from": "adapter:+", "to": "splice:4b", "color": "#d73b3b", "via": [[1176, 54], [1176, 207]]},
+    {"id": "minus", "kind": "circuit", "from": "adapter:-", "to": "splice:3b", "color": "#161c27", "via": [[1160, 86], [1160, 257]]},
+    {"id": "busA", "kind": "circuit", "from": "splice:2b", "to": "dongle:A", "color": "#f2cf2c", "via": [[1128, 307], [1128, 757]]},
+    {"id": "busB", "kind": "circuit", "from": "splice:1b", "to": "dongle:B", "color": "#2b6fd6", "via": [[1100, 719]]}
   ],
   "requiredNets": [["supply:+", "soil:VCC"], ["supply:-", "soil:GND"], ["soil:A", "dongle:A"], ["soil:B", "dongle:B"]],
   "steps": []
@@ -2284,7 +2290,7 @@ The plug sits in the Gravity socket. Each female Dupont end goes onto the expose
   "title": {"en": "DFR0845 with the supplied cable", "ru": "DFR0845 с кабелем из комплекта"},
   "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
   "power": "off",
-  "warnings": [{"en": "Keep all power off while plugging the cable. Read T, R, - and + on the board. Wire color alone does not set the function. Use 3.3 V at + with the ESP32.", "ru": "Подключайте кабель только без питания. Сверьте T, R, - и + на плате. Цвет провода не определяет функцию. Для ESP32 подавайте на + 3,3 В."}],
+  "warnings": [{"en": "Keep all power off while plugging the cable. Read T, R, - and + on the board. Wire color alone does not set the function. Use 3.3 V at + with the ESP32.", "ru": "Подключайте кабель только без питания. Сверьте T, R, - и + на плате. Цвет провода не определяет функцию. Для ESP32 подавайте на + 3, 3 В."}],
   "devices": [
     {"id": "board", "type": "bb830", "x": 0, "y": 360},
     {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
@@ -2292,14 +2298,14 @@ The plug sits in the Gravity socket. Each female Dupont end goes onto the expose
     {"id": "rx", "type": "post", "x": 40, "y": 610, "rotation": 180, "mount": "board"},
     {"id": "v33", "type": "post", "x": 232, "y": 410, "mount": "board"},
     {"id": "gnd", "type": "post", "x": 248, "y": 410, "mount": "board"},
-    {"id": "iso", "type": "dfr0845", "x": 470, "y": -60},
-    {"id": "cable", "type": "gravityCable", "x": 580, "y": 170, "mount": "iso"}
+    {"id": "iso", "type": "dfr0845", "x": 22, "y": -28},
+    {"id": "cable", "type": "gravityCable", "x": 132, "y": 202, "mount": "iso", "rotation": 0}
   ],
   "wires": [
-    {"id": "cable-green", "kind": "circuit", "from": "cable:green", "to": "tx:test", "toConnector": "socket", "color": "#1c9b5e", "via": [[592, 262], [560, 430], [560, 640], [470, 742], [160, 742], [72, 706]]},
-    {"id": "cable-blue", "kind": "circuit", "from": "cable:blue", "to": "rx:test", "toConnector": "socket", "color": "#2450a4", "via": [[602, 264], [572, 430], [572, 646], [476, 754], [150, 754], [54, 712]]},
-    {"id": "cable-black", "kind": "circuit", "from": "cable:black", "to": "gnd:test", "toConnector": "socket", "color": "#161c27", "via": [[612, 258], [540, 306], [330, 300], [262, 346]]},
-    {"id": "cable-red", "kind": "circuit", "from": "cable:red", "to": "v33:test", "toConnector": "socket", "color": "#d9302c", "via": [[626, 266], [540, 320], [300, 284], [242, 342]]}
+    {"id": "cable-green", "kind": "circuit", "from": "cable:green", "to": "tx:test", "toConnector": "socket", "color": "#1c9b5e", "via": [[148, 334], [-40, 334], [-40, 654], [64, 654]]},
+    {"id": "cable-blue", "kind": "circuit", "from": "cable:blue", "to": "rx:test", "toConnector": "socket", "color": "#2450a4", "via": [[172, 350], [-24, 350], [-24, 638]]},
+    {"id": "cable-black", "kind": "circuit", "from": "cable:black", "to": "gnd:test", "toConnector": "socket", "color": "#161c27", "via": [[196, 350], [256, 350]]},
+    {"id": "cable-red", "kind": "circuit", "from": "cable:red", "to": "v33:test", "toConnector": "socket", "color": "#d9302c", "via": [[220, 334], [240, 334]]}
   ],
   "requiredNets": [["esp:J3.13", "iso:T"], ["esp:J3.14", "iso:R"], ["esp:J1.1", "iso:-"], ["esp:J1.2", "iso:+"]],
   "steps": []

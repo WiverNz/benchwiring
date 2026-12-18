@@ -379,6 +379,46 @@ await reviewInBrowser(gravity, {
     console.log("Gravity cable plug, unplug, selector and free end verified");
   },
 });
+await reviewInBrowser(gravity, {
+  url, prepare,
+  async inspect(page, download, exported) {
+    const part = (id) => page.locator(`[data-t="device"][data-id="${id}"]`);
+    const opacity = (id) => part(id).getAttribute("opacity").then(Number);
+    assert.equal(await page.locator('[data-wire-label="cable-green"] text').textContent(), "UART TX · GPIO18");
+    const bar = page.locator(".zoom");
+    await bar.getByRole("button", { name: "Labels" }).click();
+    assert.equal(await page.locator("[data-wire-label]").count(), 0);
+    await bar.getByRole("button", { name: "Labels" }).click();
+    await bar.getByRole("button", { name: "Focus" }).click();
+    assert.equal(await opacity("board"), 1);
+    await part("iso").locator("text", { hasText: "Gravity" }).first().click();
+    assert.equal(await opacity("esp"), 1);
+    assert.ok(await opacity("board") < 1);
+    assert.match(await page.locator("[data-chain]").textContent(), /ESP32.*DFR0845/);
+    assert.match(await page.locator("[data-proofs]").textContent(), /4 only drawn/);
+    await bar.getByRole("button", { name: "Focus" }).click();
+    await exported();
+    // A preview changes nothing. Applying is a single undo.
+    const tidy = page.getByRole("button", { name: "Tidy layout" });
+    await tidy.click();
+    await page.locator("[data-tidy]").waitFor();
+    await page.getByLabel("Move parts outside the breadboard").uncheck();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.locator("[data-tidy]").waitFor({ state: "detached" });
+    await exported();
+    await tidy.click();
+    await page.getByLabel("Also reroute jumpers on the breadboard").check();
+    await page.getByRole("button", { name: "Apply", exact: true }).click();
+    await page.locator("[data-tidy]").waitFor({ state: "detached" });
+    const out = JSON.parse(await download("JSON"));
+    const ends = (d) => d.wires.map((w) => [w.id, w.from, w.to]);
+    assert.deepEqual(ends(out), ends(gravity));
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    if (await undo.isEnabled()) await undo.click();
+    await exported();
+    console.log("Wire labels, focus, chain summary, tidy preview, apply and undo verified");
+  },
+});
 const module = { ...empty({ en: "Module", ru: "Модуль" }), kind: "temporary", devices: [{ id: "iso", type: "dfr0845", x: 0, y: 0, rotation: 90 }] };
 await reviewInBrowser(module, {
   url, prepare,

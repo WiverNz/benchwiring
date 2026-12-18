@@ -1,4 +1,6 @@
 import { crimpEnd } from "./cable.ts";
+import { drawn, wireRole, type Chain } from "./chain.ts";
+import { useFlag } from "./prefs.ts";
 import {
   leadDrop,
   dropTarget,
@@ -11,7 +13,7 @@ import { local, ui, technical, num, evidenceText } from "./i18n.ts";
 import { Instrument, panelState } from "./Instruments";
 import type { Step } from "./model.ts";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Minus, Plus, Scan, RotateCcw } from "lucide-react";
+import { Focus, Tag, Minus, Plus, Scan, RotateCcw } from "lucide-react";
 import {
   model,
   endpoint,
@@ -22,6 +24,10 @@ import {
   type Wire,
 } from "./model.ts";
 import {
+  extent,
+  worldBox,
+  nameSpot,
+  nameBox,
   espObstructions,
   clearanceReason,
   usbAttached,
@@ -51,6 +57,7 @@ type Props = {
   d: Diagram;
   wires: Wire[];
   analysis: ReturnType<typeof analyze>;
+  chain?: Chain;
   focus: string;
   selected: string;
   wire?: Wire;
@@ -73,6 +80,28 @@ type Drag = {
 };
 const depth = (x: Device) =>
   isBoard(x.type) ? 0 : x.type === "gravityCable" ? 2 : 1;
+// Square routes get small rounded corners, so a lane change is easy to follow.
+function rounded(pts: number[][], radius = 9) {
+  let path = "M" + pts[0];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]];
+    const toward = (p: number[]) => {
+      const n = Math.hypot(p[0] - b[0], p[1] - b[1]);
+      const k = n ? Math.min(radius, n / 2) / n : 0;
+      return [b[0] + (p[0] - b[0]) * k, b[1] + (p[1] - b[1]) * k];
+    };
+    path += ` L${toward(a)} Q${b} ${toward(c)}`;
+  }
+  return path + " L" + pts.at(-1);
+}
+const square = (pts: number[][]) =>
+  pts.every((p, i) => !i || Math.abs(p[0] - pts[i - 1][0]) < 1 || Math.abs(p[1] - pts[i - 1][1]) < 1);
+// Terminals of one module on different sides of its isolation.
+const sides: Record<string, string> = {
+  logic: "Low-voltage logic side",
+  isolated: "Isolated RS485 side",
+  external: "External supply input, isolated side",
+};
 // Flexible conductors bend smoothly through the stored points. Nets, handles
 // and JSON keep the same points as any other wire.
 function smooth(pts: number[][]) {
@@ -98,6 +127,7 @@ export default function Canvas({
   d,
   wires,
   analysis: { net, pins, mounts },
+  chain,
   focus,
   selected,
   wire,
@@ -148,6 +178,11 @@ export default function Canvas({
   }, []);
   const scene = preview || d;
   const points = coords(scene.devices);
+  const [labelled, setLabelled] = useFlag("bw-wire-labels", true);
+  const [focused, setFocused] = useFlag("bw-focus", false);
+  // 1 keeps a part or wire, lower values push it behind the selected chain.
+  const fade = (kept: boolean, quiet: number) =>
+    !chain || kept ? 1 : focused ? 0.14 : quiet;
 
   const latest = useRef(d);
   latest.current = d;
@@ -159,10 +194,10 @@ export default function Canvas({
     const vertices = data.devices
       .filter((x) => !boardOnly || isBoard(x.type))
       .flatMap((x) => {
-        const { w, h } = model(x);
+        const { l, t, r, b } = worldBox(x);
         return [
-          position(x, { x: 0, y: 0 }),
-          position(x, { x: w, y: h }),
+          [l, t],
+          [r, b],
           ...(x.clipPosition
             ? [position(x, { x: x.clipPosition[0], y: x.clipPosition[1] })]
             : []),
@@ -369,6 +404,65 @@ export default function Canvas({
   function drawnPoints(w: Wire) {
     return meterLeadRoute(scene.devices, w, pathPoints(w));
   }
+  function wiredAt(x: Device) {
+    return [...new Set(shown.flatMap((w) => [w.from, w.to]))]
+      .filter((k) => k.startsWith(x.id + ":"))
+      .concat(
+        // A seated plug leaves the module where its socket is.
+        scene.devices.filter((c) => c.mount === x.id && c.type === "gravityCable").map((c) => c.id + ":1"),
+      )
+      .map((k) => points.get(k)!);
+  }
+  // One short function label per wire, on its longest free stretch.
+  const tags = labelled ? wireTags() : [];
+  function wireTags() {
+    const graph = drawn(scene, shown);
+    type Box = { l: number; t: number; r: number; b: number };
+    const taken: Box[] = scene.devices.filter((x) => !isBoard(x.type)).map(worldBox);
+    for (const x of scene.devices)
+      if (!x.mount && !["loose", "post", "probe"].includes(x.type)) {
+        const text = local(x.label);
+        taken.push(nameBox(nameSpot(x, wiredAt(x)), text && text.length <= 32 ? text : ui(model(x).name)));
+      }
+    const longest = (w: Wire) => {
+      const pts = drawnPoints(w);
+      return pts
+        .slice(1)
+        .map((p, i) => ({ a: pts[i], b: p, n: Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]) }))
+        .sort((p, q) => q.n - p.n);
+    };
+    const around = (x: number, y: number, w: number, h: number): Box => ({
+      l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2,
+    });
+    const list = shown.map((w) => ({ w, segments: longest(w) }));
+    // The evidence mark owns the middle of each wire.
+    for (const { w, segments } of list)
+      if (w.evidence || w.placementConfirmed || scene.kind === "current-state" || looseEnd(scene, w)) {
+        const { a, b } = segments[0];
+        taken.push(around((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 24, 24));
+      }
+    const result: { w: Wire; text: string; x: number; y: number; width: number; turned: boolean }[] = [];
+    for (const { w, segments } of list) {
+      const text = wireRole(graph, w).map((v) => ui(v)).join(" · ");
+      if (!text) continue;
+      const width = text.length * 6.6 + 20;
+      search: for (const { a, b, n } of segments.slice(0, 3)) {
+        const turned = Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]);
+        if (n < width + 12) continue;
+        for (const at of [0.5, 0.3, 0.7, 0.2, 0.8, 0.4, 0.6]) {
+          if (Math.min(at, 1 - at) * n < width / 2 + 4) continue;
+          const x = a[0] + (b[0] - a[0]) * at,
+            y = a[1] + (b[1] - a[1]) * at;
+          const box = turned ? around(x, y, 17, width) : around(x, y, width, 17);
+          if (taken.some((o) => box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t)) continue;
+          taken.push(box);
+          result.push({ w, text, x, y, width, turned });
+          break search;
+        }
+      }
+    }
+    return result;
+  }
   function describe(k: string) {
     const p = pins.get(k);
     return p
@@ -377,6 +471,7 @@ export default function Canvas({
           p.label +
           " · " +
           technical(p.signal) +
+          (p.domain && sides[p.domain] ? " · " + ui(sides[p.domain]) : "") +
           (mounts.has(k) ? " → " + mounts.get(k) : "")
       : k;
   }
@@ -678,6 +773,8 @@ export default function Canvas({
             .sort((a, b) => depth(a) - depth(b))
             .map((x) => {
               const m = model(x),
+                e = extent(x),
+                over = worldBox(x),
                 contacts = physicalPins(x, scene.devices),
                 bb = isBoard(x.type),
                 post = x.type === "post",
@@ -709,8 +806,16 @@ export default function Canvas({
                   : post
                     ? x.id
                     : ui(m.name));
+              const spot = post || x.mount ? undefined : nameSpot(x, wiredAt(x));
               return (
-                <g key={x.id} data-t="device" data-id={x.id}>
+                <g
+                  key={x.id}
+                  data-t="device"
+                  data-id={x.id}
+                  opacity={
+                    bb ? (chain && focused ? 0.5 : 1) : fade(!!chain?.devices.has(x.id), 1)
+                  }
+                >
                   <title>
                     {local(x.label) || name} · {x.id}{" "}
                     {x.evidence && ui(x.evidence)} {local(x.description)}
@@ -766,10 +871,10 @@ export default function Canvas({
                     )}
                     {sel && (
                       <rect
-                        x={x.type === "resistor" ? 9 : -4}
-                        y={x.type === "resistor" ? 36 : -4}
-                        width={x.type === "resistor" ? 24 : m.w + 8}
-                        height={x.type === "resistor" ? 48 : m.h + 8}
+                        x={x.type === "resistor" ? 9 : e.x - 4}
+                        y={x.type === "resistor" ? 36 : e.y - 4}
+                        width={x.type === "resistor" ? 24 : e.w + 8}
+                        height={x.type === "resistor" ? 48 : e.h + 8}
                         stroke="#40e1c0"
                         vectorEffect="non-scaling-stroke"
                         pointerEvents="none"
@@ -787,7 +892,7 @@ export default function Canvas({
                           ["loose", "sh1106", "resistor"].includes(x.type),
                         // The drawn insulation already shows a crimped conductor.
                         c = crimpEnd(scene.devices, k) ? undefined : colors.get(k),
-                        light = hit(k) || active.has(net(k));
+                        light = hit(k) || !!chain?.pins.has(k) || active.has(net(k));
                       if (m.panel)
                         return (
                           <circle
@@ -859,7 +964,13 @@ export default function Canvas({
                                   ? "hidden"
                                   : undefined
                               }
-                              stroke={c ? "white" : "#ffd57b"}
+                              stroke={
+                                c
+                                  ? "white"
+                                  : p.domain === "isolated" || p.domain === "external"
+                                    ? "#63d8ff"
+                                    : "#ffd57b"
+                              }
                               strokeWidth="1.8"
                             />
                           ) : (
@@ -891,20 +1002,16 @@ export default function Canvas({
                             ? cx + (left ? -12 : 12)
                             : seated && x.type === "esp"
                               ? cx - 233
-                              : cx
+                              : spot?.x ?? (over.l + over.r) / 2
                         }
                         y={
                           seated
                             ? center(board)[1] + 5
                             : post
                               ? cy + (x.rotation === 180 ? 17 : -9)
-                              : cy -
-                                (((x.rotation || 0) % 180 ? m.w : m.h) *
-                                  scale(x)) /
-                                  2 -
-                                (x.mount ? 4 : 12)
+                              : spot?.y ?? over.t - 4
                         }
-                        textAnchor={post ? (left ? "end" : "start") : "middle"}
+                        textAnchor={post ? (left ? "end" : "start") : (spot?.anchor ?? "middle")}
                         stroke="#122537"
                         strokeWidth="5"
                         paintOrder="stroke"
@@ -955,8 +1062,10 @@ export default function Canvas({
           {shown.map((w) => {
             const pts = drawnPoints(w);
             const path = [w.from, w.to].some((k) => crimpEnd(scene.devices, k))
-              ? smooth(pts)
-              : "M" + pts.join(" L");
+              ? square(pts)
+                ? rounded(pts, 22)
+                : smooth(pts)
+              : rounded(pts);
             const open = looseEnd(scene, w);
             const status =
               w.evidence ||
@@ -988,7 +1097,9 @@ export default function Canvas({
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 opacity={
-                  focus && !hit(w.from)
+                  chain
+                    ? fade(chain.wires.has(w.id), 0.34)
+                    : focus && !hit(w.from)
                     ? 0.42
                     : action?.wire && w.kind === "lead" && w.id !== action.wire
                       ? 0.55
@@ -1000,7 +1111,7 @@ export default function Canvas({
                 <path
                   d={path}
                   stroke={
-                    hit(w.from)
+                    hit(w.from) || chain?.wires.has(w.id)
                       ? "#44f5cc"
                       : ["#161c27", "#1f2937", "#000000"].includes(
                             w.color.toLowerCase(),
@@ -1008,7 +1119,9 @@ export default function Canvas({
                         ? "#a0afc4"
                         : "#0a1422"
                   }
-                  strokeWidth={hit(w.from) || action?.wire === w.id ? 10 : 7}
+                  strokeWidth={
+                    hit(w.from) || chain?.wires.has(w.id) || action?.wire === w.id ? 10 : 7
+                  }
                 />
                 <path d={path} stroke={w.color} strokeWidth="5" />
                 {([w.fromConnector, w.toConnector] as const).map((plug, i) => {
@@ -1112,6 +1225,21 @@ export default function Canvas({
               </g>
             );
           })}
+          {tags.map(({ w, text, x, y, width, turned }) => (
+            <g
+              key={w.id}
+              data-wire-label={w.id}
+              pointerEvents="none"
+              opacity={chain ? fade(chain.wires.has(w.id), 0.34) : 1}
+              transform={`translate(${x} ${y}) rotate(${turned ? -90 : 0})`}
+            >
+              <rect x={-width / 2} y="-8" width={width} height="16" rx="5" fill="#0f1b28" stroke="#8ba0b3" />
+              <rect x={-width / 2 + 3} y="-5" width="5" height="10" rx="2" fill={w.color} stroke="#8ba0b3" strokeWidth=".6" />
+              <text x="4" y="4" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#eef5ff">
+                {text}
+              </text>
+            </g>
+          ))}
           {shown.map((w) => {
             if (w.kind !== "lead") return null;
             const meter = (k: string) =>
@@ -1433,6 +1561,24 @@ export default function Canvas({
         )}
         <button title={ui("Reset zoom")} onClick={() => fit(true)}>
           <RotateCcw /> 100%
+        </button>
+        <button
+          title={ui("Fade everything outside the selected chain")}
+          aria-pressed={focused}
+          className={focused ? "on" : ""}
+          onClick={() => setFocused(!focused)}
+        >
+          <Focus />
+          {ui("Focus")}
+        </button>
+        <button
+          title={ui("Show what each wire carries")}
+          aria-pressed={labelled}
+          className={labelled ? "on" : ""}
+          onClick={() => setLabelled(!labelled)}
+        >
+          <Tag />
+          {ui("Labels")}
         </button>
       </div>
       {snap ? (

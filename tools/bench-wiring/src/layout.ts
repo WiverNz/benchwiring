@@ -5,6 +5,46 @@ export const center = (x: Device) => [
   x.x + model(x).w / 2,
   x.y + model(x).h / 2,
 ];
+// Everything drawn for a part in local coordinates. A body at true scale may
+// reach past the v1 box, which still defines origin, pivot and contacts.
+export function extent(x: Device) {
+  const m = model(x);
+  const [l, t, w, h] = m.size?.at ?? [0, 0, m.w, m.h];
+  const left = Math.min(0, l),
+    top = Math.min(0, t);
+  return {
+    x: left,
+    y: top,
+    w: Math.max(m.w, l + w) - left,
+    h: Math.max(m.h, t + h) - top,
+  };
+}
+export function worldBox(x: Device) {
+  const e = extent(x);
+  const [a, b] = position(x, { x: e.x, y: e.y }),
+    [c, d] = position(x, { x: e.x + e.w, y: e.y + e.h });
+  return { l: Math.min(a, c), t: Math.min(b, d), r: Math.max(a, c), b: Math.max(b, d) };
+}
+// Where a free part shows its name: above, unless wires leave there. `used`
+// holds the world positions of its wired contacts.
+export function nameSpot(x: Device, used: number[][]) {
+  const { l, t, r, b } = worldBox(x);
+  const near = (test: (p: number[]) => boolean) => used.filter(test).length;
+  const mid = (l + r) / 2;
+  const edge = Math.min(48, (b - t) / 4);
+  const top = near(([, y]) => y - t < edge),
+    bottom = near(([, y]) => b - y < edge);
+  if (!top) return { x: mid, y: t - 12, anchor: "middle" as const };
+  if (!bottom) return { x: mid, y: b + 24, anchor: "middle" as const };
+  return near(([x]) => r - x < 48) <= near(([x]) => x - l < 48)
+    ? { x: r + 12, y: (t + b) / 2, anchor: "start" as const }
+    : { x: l - 12, y: (t + b) / 2, anchor: "end" as const };
+}
+export function nameBox({ x, y, anchor }: ReturnType<typeof nameSpot>, text: string) {
+  const w = text.length * 10.2 + 8;
+  const l = anchor === "middle" ? x - w / 2 : anchor === "start" ? x : x - w;
+  return { l, r: l + w, t: y - 18, b: y + 6 };
+}
 export function turn(dx: number, dy: number, r = 0) {
   return [
     [dx, dy],
