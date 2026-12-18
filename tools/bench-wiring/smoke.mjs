@@ -30,6 +30,79 @@ async function prepare(page) {
   });
 }
 
+async function checkAppearance(page) {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(url);
+  const canvas = page.locator(".workspace .canvas");
+  const help = page.locator("#controlHelp");
+  const toggle = page.locator('[aria-controls="controlHelp"]');
+  const dialog = page.locator(".appearance");
+  const open = page.getByRole("button", { name: "Appearance", exact: true });
+  const theme = dialog.locator("select");
+  const background = () => canvas.evaluate(el => getComputedStyle(el).backgroundColor);
+  const grid = () => canvas.evaluate(el => getComputedStyle(el).backgroundImage);
+  const size = () => canvas.evaluate(el => el.clientHeight);
+  await help.waitFor();
+  const light = await background();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForFunction(() => getComputedStyle(document.body).colorScheme === "dark");
+  const dark = await background();
+  assert.notEqual(light, dark);
+  await open.click();
+  const surfaces = () =>
+    page.locator("header, nav, aside, #controlHelp, .appearance").evaluateAll(
+      elements => elements.map(el => getComputedStyle(el).backgroundColor),
+    );
+  const darkSurfaces = await surfaces();
+  assert.equal(darkSurfaces.length, 5);
+  await theme.selectOption("Light");
+  (await surfaces()).forEach((color, i) => {
+    assert.match(color, /^rgb\(/);
+    assert.match(darkSurfaces[i], /^rgb\(/);
+    assert.notEqual(color, darkSurfaces[i]);
+  });
+  assert.equal(await background(), light);
+  await dialog.locator(".swatches button").last().click();
+  const darkGrid = await grid();
+  await dialog.locator('input[type=color]').fill("#ffeecc");
+  assert.notEqual(await grid(), darkGrid);
+  await theme.selectOption("Dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.keyboard.press("Escape");
+  const height = await size();
+  await toggle.click();
+  assert.ok(await help.isHidden());
+  assert.ok(await size() > height);
+  assert.equal(await page.locator("header .dirty").count(), 0);
+  await page.reload();
+  await toggle.waitFor();
+  assert.ok(await help.isHidden());
+  assert.equal(await background(), "rgb(255, 238, 204)");
+  await toggle.click();
+  assert.equal(await size(), height);
+  await open.click();
+  assert.equal(await theme.inputValue(), "Dark");
+  await dialog.getByRole("button", { name: "Reset to default" }).click();
+  assert.equal(await background(), dark);
+  await theme.selectOption("System");
+  assert.equal(await background(), light);
+  await page.keyboard.press("Escape");
+  for (const [width, height, lang] of [
+    [1920, 1080, "ru"], [1280, 720, "de"], [800, 600, "es"], [390, 844, "en"],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.locator("header .lang").selectOption(lang);
+    const header = page.locator("header");
+    assert.ok(await header.evaluate(el => el.scrollWidth <= el.clientWidth), lang);
+    await header.locator('button:has(.lucide-palette)').click();
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth), lang);
+    await page.keyboard.press("Escape");
+    assert.ok(await size() > 0);
+  }
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  console.log("Appearance, system changes, grid, help, reload and responsive controls verified");
+}
+
 async function checkImages(page, download, fixture) {
   const svg = (await download("SVG")).toString();
   const png = await download("PNG");
@@ -204,8 +277,16 @@ const jumper = {
   }],
 };
 await reviewInBrowser(jumper, {
-  url, prepare,
+  url,
+  async prepare(page) {
+    await prepare(page);
+    await checkAppearance(page);
+  },
   async inspect(page, download) {
+    await page.getByRole("button", { name: "Appearance" }).click();
+    await page.locator(".appearance select").selectOption("Dark");
+    await page.locator('.appearance input[type=color]').fill("#fff6df");
+    await page.keyboard.press("Escape");
     await page.locator('[data-t="wire"][data-id="signal"] > path').first().click({ force: true });
     const from = page.locator('[data-connector="from"]');
     const to = page.locator('[data-connector="to"]');

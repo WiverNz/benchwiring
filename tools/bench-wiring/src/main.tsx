@@ -1,3 +1,4 @@
+import { Appearance, useAppearance } from "./Appearance";
 import { ExportDialog } from "./Export";
 import { LiveInput } from "./LiveInput";
 import { hasDupontEnds, movedRoute, type Drop, type Side } from "./wireMove";
@@ -143,6 +144,7 @@ const date = (v: string) =>
 setLanguage(localStorage.getItem("bw-language") || "en");
 const compactQuery = "(width < 710px), (width < 1060px) and (height < 710px)";
 function App() {
+  const appearance = useAppearance();
   const [lang, changeLang] = useState(locale);
   const [temporary, setTemporary] = useState(
     location.pathname.startsWith("/preview/"),
@@ -1381,6 +1383,7 @@ function App() {
           <Save />
           {ui("Save")}
         </button>
+        <Appearance {...appearance} />
         <button
           className="panelToggle"
           title={toggleLabel}
@@ -2736,6 +2739,8 @@ function App() {
       </main>
       <div
         className="controlHelp"
+        id="controlHelp"
+        hidden={!appearance.prefs.help}
         role="region"
         aria-live="polite"
         aria-atomic="true"

@@ -66,6 +66,12 @@ Use **Previews** to open or delete a temporary diagram. **Save permanently** cre
 - Undo and redo use Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or the toolbar. Esc clears the selection. Delete removes selected items. Check the guide text and actual labels after every wiring change.
 - Use the top selector for existing files or a blank diagram. Import creates an unsaved copy. Save as creates a new file. **Export → JSON** downloads native JSON. A stale browser save is rejected if the disk revision changed. Keep diagrams local and trusted. The unauthenticated service publishes only on IPv4 loopback.
 
+## Workspace appearance
+
+Open **Appearance** (palette icon in the top toolbar) to choose **Light**, **Dark** or **System**. System follows changes to your device theme and is the initial setting. Pick a canvas color or one of six swatches. The grid adjusts automatically. **Reset to default** restores the background for the active theme. Components and wires keep their colors. PNG and SVG have their own export background.
+
+Use **Help** (bottom-panel icon beside the palette) to hide or reopen the documentation panel with no selection required. Hiding it expands the workspace. These settings persist in this browser across diagrams and reloads. They stay out of diagram JSON and the current bench state.
+
 ## Control help
 
 Select a control, socket or board pin in Guide or Edit wiring to see its purpose below the diagram. You can also use the enlarged instrument panel or the selector in the sidebar. On the ESP32, RST and BOOT open help without adding wiring endpoints. The physical header pin J1.7 has a separate entry. The descriptions work offline in all four languages. Opening the linked manual requires internet access. Help only explains the real controls and never operates hardware.

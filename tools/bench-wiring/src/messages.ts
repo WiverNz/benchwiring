@@ -1,5 +1,13 @@
 // English keys followed by Russian, German and Spanish. Physical panel markings stay verbatim.
 export const messages:Record<string,[string,string,string]>={
+  "Appearance": ["Оформление", "Darstellung", "Apariencia"],
+  "Help": ["Справка", "Hilfe", "Ayuda"],
+  "Theme": ["Тема интерфейса", "Design", "Tema"],
+  "System": ["Как в системе", "System", "Sistema"],
+  "Canvas background": ["Фон холста", "Zeichenflächenhintergrund", "Fondo del lienzo"],
+  "Reset to default": ["Сбросить цвет фона", "Hintergrund zurücksetzen", "Restablecer el fondo"],
+  "Hide help panel": ["Скрыть справку", "Hilfe ausblenden", "Ocultar ayuda"],
+  "Show help panel": ["Показать справку", "Hilfe einblenden", "Mostrar ayuda"],
   "Hole IDs count 1–63 from the left with A at top left. The two printed scales run in opposite directions.": [
     "Если A вверху слева, отверстия нумеруются от 1 до 63 слева направо. Печатные шкалы направлены в разные стороны.",
     "Mit A oben links zählen die Loch-IDs von links von 1 bis 63. Die gedruckten Skalen laufen in entgegengesetzte Richtungen.",
