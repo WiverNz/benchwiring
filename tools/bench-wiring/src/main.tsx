@@ -589,7 +589,6 @@ function App() {
   const output = activeOutput(step, actionIndex);
   const instrument = step && d.devices.find((x) => x.id === outputDevice(step));
   const currentAction = step?.actions?.[actionIndex];
-  const lastAction = Math.max(0, (step?.actions?.length || 0) - 1);
   const physicalView =
     stateView ||
     (!d.steps.length &&
@@ -2155,40 +2154,31 @@ function App() {
                   <div className="stop">{local(step.stop)}</div>
                 </>
               )}
-              <label>
-                <input
-                  type="checkbox"
-                  checked={done.includes(index)}
-                  onChange={(e) =>
-                    complete(
-                      e.target.checked
-                        ? [...done, index]
-                        : done.filter((i) => i !== index),
-                    )
-                  }
-                />{" "}
-                {ui("Check completed")}
-              </label>
-              <div className="actions">
-                <button
-                  disabled={!index && !actionIndex}
-                  onClick={() =>
-                    actionIndex ? actionMove(actionIndex - 1) : go(index - 1)
-                  }
-                >
+              {/* Sticky step bar: completion is always reachable, and these
+                  buttons change the step. The action card changes actions. */}
+              <div className="actions guideNav">
+                <label className="done">
+                  <input
+                    type="checkbox"
+                    checked={done.includes(index)}
+                    onChange={(e) =>
+                      complete(
+                        e.target.checked
+                          ? [...done, index]
+                          : done.filter((i) => i !== index),
+                      )
+                    }
+                  />{" "}
+                  {ui("Check completed")}
+                </label>
+                <button disabled={!index} onClick={() => go(index - 1)}>
                   <ChevronLeft />
                   {ui("Previous")}
                 </button>
                 <button
                   className="primary"
-                  disabled={
-                    index === d.steps.length - 1 && actionIndex === lastAction
-                  }
-                  onClick={() =>
-                    actionIndex < lastAction
-                      ? actionMove(actionIndex + 1)
-                      : go(index + 1)
-                  }
+                  disabled={index === d.steps.length - 1}
+                  onClick={() => go(index + 1)}
                 >
                   {ui("Next")}
                   <ChevronRight />
