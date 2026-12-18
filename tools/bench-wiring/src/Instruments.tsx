@@ -14,7 +14,8 @@ import {
   type Scope,
   type Reading,
 } from "./outputs.ts";
-import { useId, useState } from "react";
+import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
+import { useId, useState, useRef } from "react";
 import {
   colors,
   control,
@@ -1012,33 +1013,65 @@ export function Lens({
   const [fx, fy] = wholeDial ? [262, 505] : [t?.x ?? 0, t?.y ?? 0];
   const x = detail ? Math.max(0, Math.min(panel.w - w, fx - w / 2)) : 0;
   const y = detail ? Math.max(0, Math.min(panel.h - h, fy - h / 2)) : 0;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [large, expand] = useState(false);
+  const screen = (
+    <svg
+      className={choose ? "editable" : ""}
+      key={String(!!detail)}
+      viewBox={`${x - 4} ${y - 4} ${w + 8} ${h + 8}`}
+      onClick={(e) => {
+        const key = (e.target as SVGElement).dataset.control;
+        if (key) choose?.(key);
+      }}
+    >
+      <Instrument
+        d={d.clipPosition ? { ...d, clipPosition: undefined } : d}
+        s={s}
+        output={output}
+        pending={pending}
+        active={active}
+      />
+    </svg>
+  );
   return (
-    <div className="lens">
+    <div className="lens" role="group" aria-label={ui("Instrument preview")}>
       <div className="line">
         <small>{ui("ILLUSTRATION · NOT LIVE")}</small>
-        {t && (
-          <button onClick={() => set(!toggle)}>
-            {detail ? ui("Full panel") : ui("Magnify")}
+        <div className="pair">
+          {t && (
+            <button onClick={() => set(!toggle)}>
+              {detail ? ui("Full panel") : ui("Magnify")}
+            </button>
+          )}
+          <button
+            title={ui("Enlarge")}
+            aria-label={ui("Enlarge")}
+            aria-haspopup="dialog"
+            onClick={() => {
+              expand(true);
+              dialog.current?.showModal();
+            }}
+          >
+            <Maximize2 />
           </button>
-        )}
+        </div>
       </div>
-      <svg
-        className={choose ? "editable" : ""}
-        key={String(!!detail)}
-        viewBox={`${x - 4} ${y - 4} ${w + 8} ${h + 8}`}
-        onClick={(e) => {
-          const key = (e.target as SVGElement).dataset.control;
-          if (key) choose?.(key);
-        }}
+      {screen}
+      <dialog
+        ref={dialog}
+        className="instrumentZoom"
+        aria-label={ui("Instrument preview")}
+        onClose={() => expand(false)}
       >
-        <Instrument
-          d={d.clipPosition ? { ...d, clipPosition: undefined } : d}
-          s={s}
-          output={output}
-          pending={pending}
-          active={active}
-        />
-      </svg>
+        <div className="line">
+          {ui("ILLUSTRATION · NOT LIVE")}
+          <button onClick={() => dialog.current?.close()}>
+            {ui("Close preview")}
+          </button>
+        </div>
+        {large && screen}
+      </dialog>
     </div>
   );
 }
@@ -1145,12 +1178,14 @@ export function PanelEditor({
   );
 }
 export function GuidePanel({
+  children,
   diagram,
   index,
   n,
   go,
   choose,
 }: {
+  children: React.ReactNode;
   choose: (id: string, key: string) => void;
   diagram: Diagram;
   index: number;
@@ -1161,7 +1196,7 @@ export function GuidePanel({
     devices = diagram.devices;
   const actions = step.actions || [];
   const a = actions[n];
-  if (!a) return null;
+  if (!a) return children;
   const d = devices.find((x) => x.id === a.device)!;
   const spec = control(d.type, a.control)!;
   const s = panelState(d, diagram, index, n);
@@ -1169,18 +1204,25 @@ export function GuidePanel({
     <div className="guidePanel">
       <div className="line">
         <small>
-          {ui("ACTION")} {n + 1} {ui("OF")} {actions.length}
+          {ui("Action")} {n + 1} {ui("of")} {actions.length}
         </small>
         <div className="pair">
-          <button disabled={!n} onClick={() => go(n - 1)}>
-            {ui("Back")}
+          <button
+            disabled={!n}
+            onClick={() => go(n - 1)}
+            title={ui("Previous action")}
+            aria-label={ui("Previous action")}
+          >
+            <ChevronLeft />
           </button>
           <button
             className="primary"
+            title={ui("Next action")}
+            aria-label={ui("Next action")}
             disabled={n === actions.length - 1}
             onClick={() => go(n + 1)}
           >
-            {ui("Next action")}
+            <ChevronRight />
           </button>
         </div>
       </div>
@@ -1188,7 +1230,10 @@ export function GuidePanel({
         {d.id} · {technical(spec.label)}
         {a.value ? " · " + ui(a.value) : ""}
       </strong>
-      <p>{local(a.instruction)}</p>
+      <p className="instruction" aria-live="polite">
+        {local(a.instruction)}
+      </p>
+      {children}
       <Lens
         key={index + "-" + n}
         d={d}

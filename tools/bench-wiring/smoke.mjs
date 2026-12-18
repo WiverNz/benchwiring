@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { reviewInBrowser } from "./browser-review.mjs";
@@ -33,6 +34,7 @@ async function prepare(page) {
 async function checkAppearance(page) {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto(url);
+  await page.waitForSelector("aside .scopeEdit");
   const canvas = page.locator(".workspace .canvas");
   const help = page.locator("#controlHelp");
   const toggle = page.locator('[aria-controls="controlHelp"]');
@@ -75,6 +77,7 @@ async function checkAppearance(page) {
   assert.ok(await size() > height);
   assert.equal(await page.locator("header .dirty").count(), 0);
   await page.reload();
+  await page.waitForSelector("aside .scopeEdit");
   await toggle.waitFor();
   assert.ok(await help.isHidden());
   assert.equal(await background(), "rgb(255, 238, 204)");
@@ -299,6 +302,56 @@ await reviewInBrowser(jumper, {
     assert.equal(wire.to, "probe:tip");
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     console.log("Probe jumper connectors and undo verified");
+  },
+});
+// Exercise a long guide without touching the preview store or any bench files.
+const guide = JSON.parse(readFileSync(new URL("./fixtures/peaktech-gpio5.json", import.meta.url)));
+guide.steps = [...guide.steps, ...structuredClone(guide.steps)];
+guide.steps[8].instruction.en = guide.steps[8].instruction.en.repeat(8);
+guide.warnings.push({ en: "Test warning", ru: "Тестовое предупреждение" });
+await reviewInBrowser(guide, {
+  url, prepare,
+  async inspect(page) {
+    const body = page.locator(".guideBody");
+    const steps = page.locator(".steps select");
+    const footer = page.locator(".guideNav");
+    const done = footer.locator("input");
+    const next = footer.locator("button.primary");
+    const action = body.locator(".guidePanel");
+    await page.setViewportSize({width:1280, height:720});
+    assert.equal(await steps.locator("option:checked").textContent(), "Step 1 of 10");
+    await action.getByRole("button", {name:"Enlarge"}).click();
+    await page.locator(".instrumentZoom[open] svg").first().waitFor();
+    await page.keyboard.press("Escape");
+    await done.check();
+    await page.locator("header .panelToggle").click();
+    assert.ok(await body.isHidden());
+    await page.locator("header .panelToggle").click();
+    assert.ok(await done.isChecked());
+    await page.setViewportSize({width:640, height:360});
+    for (const [i, step] of guide.steps.entries()) {
+      assert.equal(await steps.inputValue(), String(i));
+      assert.ok(await body.getByText("Test warning", {exact:true}).isVisible());
+      assert.equal(await body.locator(".stop div").textContent(), step.stop.en);
+      for (const [j, item] of step.actions.entries()) {
+        assert.equal(await action.locator(".instruction").textContent(), item.instruction.en);
+        if (j + 1 < step.actions.length)
+          await action.getByRole("button", {name:"Next action"}).click();
+      }
+      if (step.preview) assert.ok(await body.locator(".result").isVisible());
+      await body.locator(".wiringDetails summary").first().click();
+      const bounds = await footer.boundingBox();
+      await body.evaluate(el => el.scrollTop = el.scrollHeight);
+      assert.deepEqual(await footer.boundingBox(), bounds);
+      assert.ok(bounds.y + bounds.height <= 360 && bounds.x + bounds.width <= 640);
+      assert.ok(await body.evaluate(el => el.clientWidth >= el.scrollWidth));
+      if (i < 9) await next.click();
+    }
+    assert.ok(await next.isDisabled());
+    await steps.selectOption("0");
+    assert.ok(await done.isChecked());
+    await page.setViewportSize({width:1600,height:1000});
+    console.log("Guide actions, preview enlargement, safety, completion and pinned footer verified");
   },
 });
 assert.deepEqual(unexpected, []);

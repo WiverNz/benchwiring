@@ -1,5 +1,10 @@
 // English keys followed by Russian, German and Spanish. Physical panel markings stay verbatim.
 export const messages:Record<string,[string,string,string]>={
+  "of": ["из", "von", "de"],
+  "Completed": ["Готово", "Erledigt", "Hecho"],
+  "Previous action": ["Предыдущее действие", "Vorherige Aktion", "Acción anterior"],
+  "Instrument preview": ["Предпросмотр прибора", "Gerätevorschau", "Vista del instrumento"],
+  "Wiring details": ["Подробности монтажа", "Verdrahtungsdetails", "Detalles del cableado"],
   "Appearance": ["Оформление", "Darstellung", "Apariencia"],
   "Help": ["Справка", "Hilfe", "Ayuda"],
   "Theme": ["Тема интерфейса", "Design", "Tema"],

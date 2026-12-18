@@ -10,7 +10,7 @@ type Preferences = {
   help: boolean;
 };
 const key = "bw-appearance";
-const light = "#f3f6fa";
+const light = "#e8ecef";
 const dark = "#131e2a";
 const presets = [light, "#fff6df", "#d0e9df", "#677586", dark, "#141414"];
 
@@ -36,7 +36,7 @@ function gridColor(hex: string) {
     return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179
-    ? "rgb(0 0 0 / 32%)" : "rgb(255 255 255 / 32%)";
+    ? "rgb(0 0 0 / 39%)" : "rgb(255 255 255 / 32%)";
 }
 
 export function useAppearance() {

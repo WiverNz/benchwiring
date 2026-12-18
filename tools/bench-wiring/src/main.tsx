@@ -49,6 +49,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
+  Target,
   BookOpenCheck,
   Move,
   Clock,
@@ -57,7 +58,6 @@ import {
   Save,
   ChevronRight,
   ChevronLeft,
-  Check,
   Power,
   BookOpen,
   Cable,
@@ -305,7 +305,7 @@ function App() {
   const [fitId, fitNow] = useState(0);
   function startTool(next = "select", keepScroll = false) {
     if (next === "select" && !keepScroll)
-      document.querySelector("aside")?.scrollTo(0, 0);
+      document.querySelector(".guideBody, aside:not(.guide)")?.scrollTo(0, 0);
     setLibrary(false);
     setTool(next);
     end(null);
@@ -617,8 +617,7 @@ function App() {
       ),
     ];
   }
-  // Keep analyzer findings visible. Only authored notes, catalog caveats and
-  // layout hints belong in the expandable reference list.
+  // Guide keeps authored warnings and analyzer findings outside disclosures.
   const advisory = new Set(d.warnings);
   for (const part of d.devices) {
     const note = model(part).note;
@@ -676,20 +675,7 @@ function App() {
       !guide && (wire || device)
         ? inspector.querySelector(wire ? ".wireEditAnchor" : ".deviceEdit")
         : null;
-    // In a guide, a new step returns only to the step navigation line, not
-    // above the warnings, so its title and actions stay in view. A reader
-    // already above that line is not moved.
-    const nav = guide && inspector.querySelector(".steps")?.previousElementSibling;
-    if (nav) {
-      const target =
-        inspector.scrollTop +
-        nav.getBoundingClientRect().top -
-        inspector.getBoundingClientRect().top -
-        8;
-      if (inspector.scrollTop > target)
-        inspector.scrollTop = Math.max(0, target);
-      return;
-    }
+    if (guide) return;
     inspector.scrollTop = anchor
       ? inspector.scrollTop +
         anchor.getBoundingClientRect().top -
@@ -1122,18 +1108,8 @@ function App() {
   function actionMove(n: number) {
     choose(["", ""]);
     actionGo(n);
+    document.querySelector(".guideBody")?.scrollTo(0, 0);
     select(["", ""]);
-    // Keep the reader's position while stepping through actions. Scroll only
-    // when the action card would leave the inspector, aligning it to the top.
-    requestAnimationFrame(() => {
-      const inspector = document.querySelector("aside");
-      const card = inspector?.querySelector(".guidePanel");
-      if (!inspector || !card) return;
-      const box = inspector.getBoundingClientRect(),
-        r = card.getBoundingClientRect();
-      if (r.top < box.top || r.top > box.bottom - 120)
-        inspector.scrollTop += r.top - box.top - 8;
-    });
   }
   const helpDevice =
     device ||
@@ -1238,6 +1214,169 @@ function App() {
   const notes = analysis.warnings.filter((w) => advisory.has(w));
   const warningText = (w: (typeof notes)[number]) =>
     typeof w === "string" && !d.warnings.includes(w) ? message(w) : local(w);
+  const reference = (
+    <>
+      <hr />
+      {guide && device && (
+        <p>
+          {device.id} · {ui(model(device).name)}
+        </p>
+      )}
+      {!guide && d.reviewRequired && (
+        <button onClick={() => commit({ reviewRequired: false })}>
+          {ui("I reviewed the edited guide")}
+        </button>
+      )}
+      <small>{local(d.verification)}</small>
+      <p className="note">
+        {ui(
+          "Instructions only. Verify physical wiring, power and pin labels before proceeding.",
+        )}
+      </p>
+    </>
+  );
+  const context = (
+    <>
+      {helpDevice &&
+        (helpDevice.type === "esp" || (guide && model(helpDevice).panel)) && (
+          <div className="boardHelp">
+            <label>
+              {ui(
+                helpDevice.type === "esp" ? "Board reference" : "Control help",
+              )}{" "}
+              · {helpDevice.id}
+              <select
+                aria-label={ui(
+                  helpDevice.type === "esp"
+                    ? "Board reference"
+                    : "Control help",
+                )}
+                value={topic}
+                onChange={(e) => inspect(helpDevice.id, e.target.value)}
+              >
+                <option value="">
+                  {ui(
+                    helpDevice.type === "esp"
+                      ? "Choose a button or pin"
+                      : "Click a control or choose one",
+                  )}
+                </option>
+                {helpDevice.type === "esp" ? (
+                  <>
+                    <option value="RST">RST</option>
+                    <option value="BOOT">BOOT</option>
+                    {model(helpDevice).pins.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.id} · {p.label} · {technical(p.signal)}
+                      </option>
+                    ))}
+                  </>
+                ) : (
+                  Object.entries(model(helpDevice).panel!.controls).map(
+                    ([key, c]) => (
+                      <option key={key} value={key}>
+                        {technical(c.label)}
+                      </option>
+                    ),
+                  )
+                )}
+              </select>
+            </label>
+          </div>
+        )}
+      {d.description && (
+        <details className="description">
+          <summary title={local(d.title)}>{local(d.title)}</summary>
+          <p>{local(d.description)}</p>
+        </details>
+      )}
+    </>
+  );
+  const safetyNotes = notes.filter((w) => d.warnings.includes(w));
+  const warnings = (
+    <>
+      {alerts.map((w, i) => (
+        <div className="warn hazard" key={i}>
+          <TriangleAlert /> {warningText(w)}
+        </div>
+      ))}
+      {!step && !!notes.length && (
+        <div className="advisory">
+          <TriangleAlert />
+          <div>
+            {warningText(notes[0])}
+            {notes.length > 1 && (
+              <details key={key}>
+                <summary>
+                  {ui("Warnings")} (+{notes.length - 1})
+                </summary>
+                {notes.slice(1).map((w, i) => (
+                  <p key={i}>{warningText(w)}</p>
+                ))}
+              </details>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+  const previewLabel = temporary
+    ? [
+        ui("Temporary preview"),
+        expires && ui("Expires") + " " + date(expires),
+        ui("Manage"),
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : ui("Previews");
+  const modeControls = (
+    <>
+      {!isCurrent && !!base.devices.length && (
+        <button
+          className="promote"
+          title={ui("Set as current state")}
+          aria-label={ui("Set as current state")}
+          onClick={confirmPromotion}
+        >
+          <Target /> <span>{ui("Set as current state")}</span>
+        </button>
+      )}
+      <div className="tabs">
+        <button
+          title={ui("Edit wiring")}
+          aria-label={ui("Edit wiring")}
+          className={!guide ? "on" : ""}
+          onClick={() => {
+            if (guide) {
+              setShared(false);
+              layer("lead");
+              end(null);
+            }
+            startTool();
+            show(false);
+            select(["", ""]);
+          }}
+        >
+          <Cable />
+          {ui("Edit wiring")}
+        </button>
+        <button
+          title={ui("Guide")}
+          aria-label={ui("Guide")}
+          className={guide ? "on" : ""}
+          disabled={!d.steps.length}
+          onClick={() => {
+            collapse(false);
+            show(true);
+            go(index);
+          }}
+        >
+          <BookOpen />
+          {ui("Guide")}
+        </button>
+      </div>
+    </>
+  );
   const toggleLabel = ui(folded ? "Show inspector" : "Hide inspector");
   return (
     <>
@@ -1263,7 +1402,7 @@ function App() {
         <select
           className="diagrams"
           aria-label={ui("Diagram")}
-          title={temporary ? local(d.title) : id || local(d.title)}
+          title={guide || temporary ? local(d.title) : id || local(d.title)}
           value={temporary ? "@" + id : id}
           onChange={(e) => {
             if (e.target.value === "!") {
@@ -1301,30 +1440,31 @@ function App() {
               <option disabled>{ui("No active previews.")}</option>
             )}
             {temporary && !previews.some((p) => p.id === id) && (
-              <option value={"@" + id}>
-                {local(d.title)} · {ui("Temporary")}
-              </option>
+              <option value={"@" + id}>{local(d.title)}</option>
             )}
             {previews.map((p) => {
               const title = local(temporary && p.id === id ? d.title : p.title);
               return (
                 <option key={p.id} value={"@" + p.id} title={title}>
-                  {title} · {ui("Temporary")}
+                  {title}
                 </option>
               );
             })}
           </optgroup>
         </select>
         <button
-          title={ui("Previews")}
-          aria-label={ui("Previews")}
+          className={temporary ? "temporary" : undefined}
+          title={previewLabel}
+          aria-label={previewLabel}
+          aria-haspopup="dialog"
           onClick={manage}
         >
           <Clock />
-          {ui("Previews")}
+          {temporary ? ui("Temporary") : ui("Previews")}
         </button>
+        {guide && <nav>{modeControls}</nav>}
         <span className="space docTitle" title={local(d.title)}>
-          {!guide && local(d.title)}
+          {(!guide || !temporary) && local(d.title)}
         </span>
         {(dirty || !temporary || feedback) && (
           <small role="status" className={dirty ? "dirty" : "saved"}>
@@ -1537,14 +1677,6 @@ function App() {
           </article>
         ))}
       </dialog>
-      {temporary && (
-        <div className="expiry">
-          <Clock /> {ui("Temporary preview")}{" "}
-          {expires && " · " + ui("Expires") + " " + date(expires)}
-          <span className="space" />
-          <button onClick={manage}>{ui("Manage")}</button>
-        </div>
-      )}
       {error && (
         <div className="error" onClick={() => alert("")}>
           {errorText(error)} ×
@@ -1555,9 +1687,8 @@ function App() {
         style={{ "--panel": panel + "px" } as React.CSSProperties}
       >
         <section>
-          <nav>
-            {guide && <h2 title={local(d.title)}>{local(d.title)}</h2>}{" "}
-            {!guide && (
+          {!guide && (
+            <nav>
               <div
                 className="tools"
                 role="group"
@@ -1742,59 +1873,18 @@ function App() {
                   </span>
                 )}
               </div>
-            )}
-            {!isCurrent && !!base.devices.length && (
-              <button
-                className="promote"
-                title={ui("Set as current state")}
-                aria-label={ui("Set as current state")}
-                onClick={confirmPromotion}
-              >
-                ◉ <span>{ui("Set as current state")}</span>
-              </button>
-            )}
-            <div className="tabs">
-              <button
-                title={ui("Edit wiring")}
-                aria-label={ui("Edit wiring")}
-                className={!guide ? "on" : ""}
-                onClick={() => {
-                  if (guide) {
-                    setShared(false);
-                    layer("lead");
-                    end(null);
-                  }
-                  startTool();
-                  show(false);
-                  select(["", ""]);
-                }}
-              >
-                <Cable />
-                {ui("Edit wiring")}
-              </button>
-              <button
-                title={ui("Guide")}
-                aria-label={ui("Guide")}
-                className={guide ? "on" : ""}
-                disabled={!d.steps.length}
-                onClick={() => {
-                  collapse(false);
-                  show(true);
-                  go(index);
-                }}
-              >
-                <BookOpen />
-                {ui("Guide")}
-              </button>
-            </div>
-          </nav>
+              {modeControls}
+            </nav>
+          )}
           {folded && analysis.warnings.length > 0 && (
             <button
               className={"warningStrip" + (alerts.length ? " hazard" : "")}
               onClick={() => {
                 collapse(false);
                 requestAnimationFrame(() =>
-                  document.querySelector("aside")?.scrollTo(0, 0),
+                  document
+                    .querySelector(".guideBody, aside:not(.guide)")
+                    ?.scrollTo(0, 0),
                 );
               }}
             >
@@ -1878,6 +1968,7 @@ function App() {
         />
         <aside
           id="inspector"
+          className={step ? "guide" : undefined}
           onFocusCapture={(e) => {
             if (e.target.closest(".position input")) positionStart.current = d;
           }}
@@ -1943,222 +2034,161 @@ function App() {
               </small>
             </div>
           )}
-          {helpDevice &&
-            (helpDevice.type === "esp" ||
-              (guide && model(helpDevice).panel)) && (
-              <div className="boardHelp">
-                <label>
-                  {ui(
-                    helpDevice.type === "esp"
-                      ? "Board reference"
-                      : "Control help",
-                  )}{" "}
-                  · {helpDevice.id}
-                  <select
-                    aria-label={ui(
-                      helpDevice.type === "esp"
-                        ? "Board reference"
-                        : "Control help",
-                    )}
-                    value={topic}
-                    onChange={(e) => inspect(helpDevice.id, e.target.value)}
-                  >
-                    <option value="">
-                      {ui(
-                        helpDevice.type === "esp"
-                          ? "Choose a button or pin"
-                          : "Click a control or choose one",
-                      )}
-                    </option>
-                    {helpDevice.type === "esp" ? (
-                      <>
-                        <option value="RST">RST</option>
-                        <option value="BOOT">BOOT</option>
-                        {model(helpDevice).pins.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.id} · {p.label} · {technical(p.signal)}
-                          </option>
-                        ))}
-                      </>
-                    ) : (
-                      Object.entries(model(helpDevice).panel!.controls).map(
-                        ([key, c]) => (
-                          <option key={key} value={key}>
-                            {technical(c.label)}
-                          </option>
-                        ),
-                      )
-                    )}
-                  </select>
-                </label>
-              </div>
-            )}
-          {d.description &&
-            (guide ? (
-              <p>{local(d.description)}</p>
-            ) : (
-              <details className="description">
-                <summary title={local(d.title)}>{local(d.title)}</summary>
-                <p>{local(d.description)}</p>
-              </details>
-            ))}
-          {alerts.map((w, i) => (
-            <div className="warn hazard" key={i}>
-              <TriangleAlert /> {warningText(w)}
-            </div>
-          ))}
-          {!!notes.length && (
-            <div className="advisory">
-              <TriangleAlert />
-              <div>
-                {warningText(notes[0])}
-                {notes.length > 1 && (
-                  <details key={key}>
-                    <summary>
-                      {ui("Warnings")} (+{notes.length - 1})
-                    </summary>
-                    {notes.slice(1).map((w, i) => (
-                      <p key={i}>{warningText(w)}</p>
-                    ))}
-                  </details>
-                )}
-              </div>
-            </div>
-          )}
           {step ? (
             <>
-              <div className="line">
-                <small>
-                  {ui("STEP")} {index + 1} {ui("OF")} {d.steps.length}
-                </small>
+              <div className="steps">
+                <select
+                  aria-label={ui("Step")}
+                  value={index}
+                  onChange={(e) => go(Number(e.target.value))}
+                >
+                  {d.steps.map((s, i) => (
+                    <option key={i} value={i}>
+                      {done.includes(i) ? "✓ " : ""}
+                      {ui("Step")} {i + 1} {ui("of")} {d.steps.length}
+                      {i !== index && " · " + local(s.title)}
+                    </option>
+                  ))}
+                </select>
                 <span className={"power " + step.power}>
                   <Power /> {step.actions ? ui("DUT power") : ui("Power")}{" "}
                   {ui(step.power.toUpperCase())}
                 </span>
               </div>
-              <div className="steps">
-                {d.steps.map((s, i) => (
-                  <button
-                    key={i}
-                    title={local(s.title)}
-                    className={
-                      index === i ? "primary" : done.includes(i) ? "passed" : ""
+              <div className="guideBody" key={key + "-" + index} tabIndex={0}>
+                <h1>{local(step.title)}</h1>
+                {warnings}
+                <GuidePanel
+                  diagram={d}
+                  index={index}
+                  n={actionIndex}
+                  go={actionMove}
+                  choose={inspect}
+                >
+                  {safetyNotes.length > 0 && (
+                    <div className="advisory">
+                      <TriangleAlert /> {warningText(safetyNotes[0])}
+                    </div>
+                  )}
+                </GuidePanel>
+                {step.hint && <p>{local(step.hint)}</p>}
+                {local(currentAction?.instruction) !==
+                  local(step.instruction) && (
+                  <p className={currentAction ? "stepContext" : "instruction"}>
+                    {local(step.instruction)}
+                  </p>
+                )}
+                {step.meter && (
+                  <strong>
+                    {model(d.devices.find((x) => x.id === step.meter)!).name} ·{" "}
+                    {ui(step.mode!)}
+                  </strong>
+                )}
+                {step.command && <code>{step.command}</code>}
+                {!step.actions?.length &&
+                  d.devices
+                    .filter(
+                      (x) =>
+                        model(x).panel &&
+                        (x === device ||
+                          (pin && target.startsWith(x.id + ":"))),
+                    )
+                    .map((x) => (
+                      <Lens
+                        key={x.id}
+                        d={x}
+                        {...panelState(x, d, index, 0)}
+                        choose={(k) => inspect(x.id, k)}
+                        active={
+                          topic || (pin ? target.split(":")[1] : undefined)
+                        }
+                      />
+                    ))}
+                {output && instrument && (
+                  <ExpectedResult
+                    key={index}
+                    inLens={
+                      currentAction?.device === instrument.id &&
+                      ["display", "screen"].includes(currentAction.control)
                     }
-                    onClick={() => go(i)}
-                  >
-                    {done.includes(i) ? <Check /> : i + 1}
-                  </button>
-                ))}
-              </div>
-              <h1>{local(step.title)}</h1>
-              {step.hint && <p>{local(step.hint)}</p>}
-              {output && !step.actions?.length && (
-                <p>{local(step.instruction)}</p>
-              )}
-              <GuidePanel
-                diagram={d}
-                index={index}
-                n={actionIndex}
-                go={actionMove}
-                choose={inspect}
-              />
-              {output && instrument && (
-                <ExpectedResult
-                  key={index}
-                  inLens={
-                    currentAction?.device === instrument.id &&
-                    ["display", "screen"].includes(currentAction.control)
-                  }
-                  p={output}
-                  s={panelState(instrument, d, index, actionIndex).s}
-                  step={step}
-                />
-              )}
-              {!step.actions?.length &&
-                d.devices
-                  .filter(
-                    (x) =>
-                      model(x).panel &&
-                      (x === device || (pin && target.startsWith(x.id + ":"))),
-                  )
-                  .map((x) => (
-                    <Lens
-                      key={x.id}
-                      d={x}
-                      {...panelState(x, d, index, 0)}
-                      choose={(k) => inspect(x.id, k)}
-                      active={topic || (pin ? target.split(":")[1] : undefined)}
-                    />
-                  ))}
-              <strong>
-                {step.meter
-                  ? model(d.devices.find((x) => x.id === step.meter)!).name +
-                    " · " +
-                    ui(step.mode!)
-                  : ""}
-              </strong>
-              {(d.reviewRequired ||
-                resolveText(d.verification).startsWith("Edited")) && (
-                <div className="warn">
-                  {ui(
-                    "Check that the edited diagram still matches these instructions before use.",
-                  )}
-                </div>
-              )}
-              {(!output || !!step.actions?.length) && (
-                <p>{local(step.instruction)}</p>
-              )}
-              {d.devices.some((x) => x.type === "post") && (
-                <div className="legend">
-                  {ui(
-                    "Hole IDs locate inserted jumper legs. Touch the exposed ends. Verify the proposed placement before power.",
-                  )}
-                </div>
-              )}
-              {d.devices.some((x) => x.mount) && (
-                <details>
-                  <summary>{ui("Physical placement")}</summary>
-                  {d.devices
-                    .filter((a) => a.mount)
-                    .map((a) => {
-                      const ps = footprint(a);
-                      return (
-                        <p key={a.id}>
-                          {a.id} ·{" "}
-                          {ps
-                            .filter(
-                              (_, i) =>
-                                ps.length <= 2 || [0, 14, 15, 29].includes(i),
-                            )
-                            .map(
-                              (p) =>
-                                p.id +
-                                " → " +
-                                (analysis.mounts.get(a.id + ":" + p.id) ||
-                                  ui("open")),
-                            )
-                            .join(", ")}
-                        </p>
-                      );
-                    })}
-                  {rows(d.wires.filter((w) => w.kind === "circuit"))}
-                </details>
-              )}
-              {step.command && <code>{step.command}</code>}
-              <small>{ui("CONNECTIONS")}</small>
-              {rows(wires.filter((w) => w.kind === "lead"))}
-              {!output && (
-                <>
+                    p={output}
+                    s={panelState(instrument, d, index, actionIndex).s}
+                    step={step}
+                  />
+                )}
+                {!output && (
                   <div className="expect">
-                    <small>{ui("EXPECTED")}</small>
-                    <br />
+                    <strong>{ui("Expected result")}</strong>
                     {local(step.expected)}
                   </div>
-                  <div className="stop">{local(step.stop)}</div>
-                </>
-              )}
-              {/* Sticky step bar: completion is always reachable, and these
-                  buttons change the step. The action card changes actions. */}
+                )}
+                <div className="stop">
+                  <b>{ui("Stop condition")}</b>
+                  <div>{local(step.stop)}</div>
+                </div>
+                {(d.reviewRequired ||
+                  resolveText(d.verification).startsWith("Edited")) && (
+                  <div className="warn">
+                    {ui(
+                      "Check that the edited diagram still matches these instructions before use.",
+                    )}
+                  </div>
+                )}
+                {d.devices.some((x) => x.type === "post") && (
+                  <div className="legend">
+                    {ui(
+                      "Hole IDs locate inserted jumper legs. Touch the exposed ends. Verify the proposed placement before power.",
+                    )}
+                  </div>
+                )}
+                {safetyNotes.slice(1).map((w, i) => (
+                  <div className="advisory" key={i}>
+                    <TriangleAlert /> {warningText(w)}
+                  </div>
+                ))}
+                <details className="wiringDetails">
+                  <summary>{ui("Wiring details")}</summary>
+                  {d.devices.some((x) => x.mount) && (
+                    <details>
+                      <summary>{ui("Physical placement")}</summary>
+                      {d.devices
+                        .filter((a) => a.mount)
+                        .map((a) => {
+                          const ps = footprint(a);
+                          return (
+                            <p key={a.id}>
+                              {a.id} ·{" "}
+                              {ps
+                                .filter(
+                                  (_, i) =>
+                                    ps.length <= 2 ||
+                                    [0, 14, 15, 29].includes(i),
+                                )
+                                .map(
+                                  (p) =>
+                                    p.id +
+                                    " → " +
+                                    (analysis.mounts.get(a.id + ":" + p.id) ||
+                                      ui("open")),
+                                )
+                                .join(", ")}
+                            </p>
+                          );
+                        })}
+                      {rows(d.wires.filter((w) => w.kind === "circuit"))}
+                    </details>
+                  )}
+                  <small>{ui("CONNECTIONS")}</small>
+                  {rows(wires.filter((w) => w.kind === "lead"))}
+                  {notes
+                    .filter((w) => !d.warnings.includes(w))
+                    .map((w, i) => (
+                      <p key={i}>{warningText(w)}</p>
+                    ))}
+                </details>
+                {context}
+                {reference}
+              </div>
               <div className="actions guideNav">
                 <label className="done">
                   <input
@@ -2172,11 +2202,11 @@ function App() {
                       )
                     }
                   />{" "}
-                  {ui("Check completed")}
+                  {ui("Completed")}
                 </label>
                 <button disabled={!index} onClick={() => go(index - 1)}>
                   <ChevronLeft />
-                  {ui("Previous")}
+                  {ui("Back")}
                 </button>
                 <button
                   className="primary"
@@ -2190,6 +2220,8 @@ function App() {
             </>
           ) : (
             <>
+              {context}
+              {warnings}
               {editing && (
                 <ResultEditor
                   key={index}
@@ -2718,23 +2750,7 @@ function App() {
               {rows(wires)}
             </>
           )}
-          <hr />
-          {guide && device && (
-            <p>
-              {device.id} · {ui(model(device).name)}
-            </p>
-          )}
-          {!guide && d.reviewRequired && (
-            <button onClick={() => commit({ reviewRequired: false })}>
-              {ui("I reviewed the edited guide")}
-            </button>
-          )}
-          <small>{local(d.verification)}</small>
-          <p className="note">
-            {ui(
-              "Instructions only. Verify physical wiring, power and pin labels before proceeding.",
-            )}
-          </p>
+          {!step && reference}
         </aside>
       </main>
       <div

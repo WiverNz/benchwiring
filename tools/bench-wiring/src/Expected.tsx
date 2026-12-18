@@ -372,8 +372,9 @@ export function ExpectedResult({
             </b>
           )}
       <p>{local(step.expected)}</p>
-      {p.note && <p>{local(p.note)}</p>}
-      <div className="stop">{local(step.stop)}</div>
+      {p.note && local(p.note) !== local(step.expected) && (
+        <p>{local(p.note)}</p>
+      )}
     </div>
   );
 }
