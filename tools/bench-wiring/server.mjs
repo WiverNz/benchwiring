@@ -345,6 +345,8 @@ http
         atomic(target, output);
         return send(200, revision(output));
       }
+      if (get && path === "/icon.png")
+        return send(200, readFileSync("dist/icon.png"), "image/png");
       if (get && /^\/assets\/[\w.-]+\.(js|css)$/.test(path))
         return send(
           200,

@@ -48,7 +48,6 @@ import { control } from "./controls.ts";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Activity,
   Target,
   BookOpenCheck,
   Move,
@@ -1404,7 +1403,7 @@ function App() {
     <>
       <header>
         <strong>
-          <Activity /> Bench Wiring
+          <img src="/icon.png" alt="" width="29" height="29" /> Bench Wiring
         </strong>
         <select
           className="lang"

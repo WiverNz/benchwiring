@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="preview.png" alt="Bench Wiring preview" />
+</p>
+
 # Bench Wiring
 
 Write every new diagram with English and Russian translations for all human-readable content, including instructions, actions, warnings, expected results and preview notes. Use language maps such as `{"en":"Power off","ru":"Отключите питание"}`. Keep IDs, settings, endpoints, units and numeric values unchanged. Preserve all translations when editing.

@@ -21,7 +21,7 @@ async function prepare(page) {
       if (pathname === "/api/diagrams") return route.fulfill({ json: [] });
       if (pathname === "/api/files/smoke")
         return route.fulfill({ json: { revision: "1", diagram: empty({ en: "Blank", ru: "Пусто" }) } });
-      if (req.url() === url || /^\/assets\/[\w.-]+\.(js|css)$/.test(pathname)) {
+      if (req.url() === url || pathname === "/icon.png" || /^\/assets\/[\w.-]+\.(js|css)$/.test(pathname)) {
         const file = req.url() === url ? "/index.html" : pathname;
         return route.fulfill({ path: fileURLToPath(new URL("./dist" + file, import.meta.url)) });
       }
@@ -35,6 +35,14 @@ async function checkAppearance(page) {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto(url);
   await page.waitForSelector("aside .scopeEdit");
+  const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+  assert.equal(icon, "/icon.png");
+  const logo = page.locator("header strong img");
+  assert.equal(await logo.getAttribute("src"), icon);
+  assert.equal(await logo.evaluate(async img => {
+    await img.decode();
+    return img.naturalWidth;
+  }), 90);
   const canvas = page.locator(".workspace .canvas");
   const help = page.locator("#controlHelp");
   const toggle = page.locator('[aria-controls="controlHelp"]');

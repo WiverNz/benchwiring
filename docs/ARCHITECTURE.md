@@ -85,6 +85,8 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 `importFile` in `src/model.ts` accepts native data or maps a subset of Wokwi, retaining `original` and placeholder ports. Browser imports and regular file GET use semantic `validate`. API writes, diagnostics and canonical reads use `checked` in `schema.mjs`, which runs Ajv first, then `validate`. Resolved step layouts are validated again without recursive overrides. An extra field can therefore survive browser import and fail a subsequent save. The Wokwi converter maps supported ESP and resistor pins and retains unknown terminals for review. It does not reconstruct every physical choice. [Native contract](JSON_AUTHORING_GUIDE.md#native-data-contract) describes supported fields.
 
+Vite copies `public/icon.png` into the build. The tab, home screen shortcut and toolbar use the same absolute URL `/icon.png` on all diagram routes.
+
 `server.mjs` serves the Vite build and handles routing, headers, request limits, status codes and the permanent store. `previews.mjs` owns the preview store and shared SHA-256, file read and atomic replacement helpers. `App` polls about every 1.6 seconds using the file index and conditional preview reads. A clean view can refresh. A dirty view warns on conflicting revisions.
 
 | Advertised path | Methods | Contract |

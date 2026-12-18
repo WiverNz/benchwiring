@@ -56,22 +56,10 @@ header strong {
   letter-spacing: -0.7px;
   margin-right: 22px;
 }
-header strong svg {
-  background: #067d6d;
-  color: white;
-  width: 34px;
-  height: 34px;
-  padding: 5px;
-  border-radius: 10px;
-}
 svg.lucide {
   width: 17px;
   height: 17px;
   flex-shrink: 0;
-}
-header strong svg.lucide {
-  width: 34px;
-  height: 34px;
 }
 button,
 select,
@@ -1228,11 +1216,6 @@ header strong {
   gap: 7px;
   margin-right: 10px;
   letter-spacing: -0.45px;
-}
-header strong svg.lucide {
-  width: 29px;
-  height: 29px;
-  border-radius: 7px;
 }
 header button:not(.primary) {
   border-color: transparent;
