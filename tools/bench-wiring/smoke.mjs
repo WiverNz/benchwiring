@@ -350,20 +350,34 @@ async function checkSavedProgress(page, fixture) {
   const done = page.locator(".guideNav input");
   const steps = page.locator(".steps select");
   const save = page.getByRole("button", { name: "Save", exact: true });
+  const selected = page.locator("header .diagrams option:checked");
+  async function checkMarker(dirty) {
+    await page.waitForFunction(flag => document.title.startsWith("*") === flag, dirty);
+    assert.equal((await selected.textContent()).startsWith("*"), dirty);
+  }
   for (const value of [true, false]) {
     await steps.selectOption("2");
     await page.locator(".guidePanel .primary").click();
     const before = await page.locator(".guidePanel .instruction").textContent();
+    await checkMarker(false);
+    const cleanTitle = await page.title();
+    await done.setChecked(value);
+    await checkMarker(true);
+    assert.equal(await page.title(), "*" + cleanTitle);
+    await done.setChecked(!value);
+    await checkMarker(false);
     await done.setChecked(value);
     assert.equal(await page.locator(".guidePanel .instruction").textContent(), before);
     await page.locator("header .dirty").waitFor();
     await save.click();
     await page.locator("header .dirty").waitFor({ state: "detached" });
+    await checkMarker(false);
     const expected = structuredClone(fixture);
     if (value) expected.steps[2].completed = true;
     assert.deepEqual(saved, expected);
     await page.reload();
     await steps.selectOption("2");
+    await checkMarker(false);
     assert.equal(await done.isChecked(), value);
     assert.equal((await steps.locator("option:checked").textContent()).includes("✓"), value);
   }

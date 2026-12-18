@@ -142,6 +142,7 @@ const date = (v: string) =>
     timeStyle: "short",
   });
 setLanguage(localStorage.getItem("bw-language") || "en");
+const appTitle = document.title;
 const compactQuery = "(width < 710px), (width < 1060px) and (height < 710px)";
 function App() {
   const appearance = useAppearance();
@@ -273,6 +274,11 @@ function App() {
     }
   }
   const dirty = !!baseline && JSON.stringify(base) !== baseline;
+  const marker = dirty ? "*" : "";
+  const tabTitle = marker + local(base.title) + " · " + appTitle;
+  useEffect(() => {
+    document.title = tabTitle;
+  }, [tabTitle]);
   const [past, back] = useState<Diagram[]>([]),
     [future, forward] = useState<Diagram[]>([]);
   const [collapsed, collapse] = useState<boolean>();
@@ -1438,15 +1444,15 @@ function App() {
             }
           }}
         >
-          {!id && <option value="">{ui("Unsaved")}</option>}
+          {!id && <option value="">{marker}{ui("Unsaved")}</option>}
           <optgroup label={ui("Current state")}>
-            <option value={currentSlug}>◉ {ui("Current bench state")}</option>
+            <option value={currentSlug}>{isCurrent && marker}◉ {ui("Current bench state")}</option>
           </optgroup>
           <optgroup label={ui("Permanent walkthroughs")}>
             {Object.keys(files)
               .filter((k) => k !== currentSlug)
               .map((k) => (
-                <option key={k}>{k}</option>
+                <option key={k} value={k}>{!temporary && k === id && marker}{k}</option>
               ))}
           </optgroup>
           <option value="!">{ui("＋ New diagram")}</option>
@@ -1456,13 +1462,13 @@ function App() {
               <option disabled>{ui("No active previews.")}</option>
             )}
             {temporary && !previews.some((p) => p.id === id) && (
-              <option value={"@" + id}>{local(d.title)}</option>
+              <option value={"@" + id}>{marker}{local(d.title)}</option>
             )}
             {previews.map((p) => {
               const title = local(temporary && p.id === id ? d.title : p.title);
               return (
                 <option key={p.id} value={"@" + p.id} title={title}>
-                  {title}
+                  {temporary && p.id === id && marker}{title}
                 </option>
               );
             })}
