@@ -301,8 +301,9 @@ function App() {
   const [library, setLibrary] = useState(false);
   const [tool, setTool] = useState("select");
   const [fitId, fitNow] = useState(0);
-  function startTool(next = "select") {
-    if (next === "select") document.querySelector("aside")?.scrollTo(0, 0);
+  function startTool(next = "select", keepScroll = false) {
+    if (next === "select" && !keepScroll)
+      document.querySelector("aside")?.scrollTo(0, 0);
     setLibrary(false);
     setTool(next);
     end(null);
@@ -674,6 +675,20 @@ function App() {
       !guide && (wire || device)
         ? inspector.querySelector(wire ? ".wireEditAnchor" : ".deviceEdit")
         : null;
+    // In a guide, a new step returns only to the step navigation line, not
+    // above the warnings, so its title and actions stay in view. A reader
+    // already above that line is not moved.
+    const nav = guide && inspector.querySelector(".steps")?.previousElementSibling;
+    if (nav) {
+      const target =
+        inspector.scrollTop +
+        nav.getBoundingClientRect().top -
+        inspector.getBoundingClientRect().top -
+        8;
+      if (inspector.scrollTop > target)
+        inspector.scrollTop = Math.max(0, target);
+      return;
+    }
     inspector.scrollTop = anchor
       ? inspector.scrollTop +
         anchor.getBoundingClientRect().top -
@@ -1095,19 +1110,29 @@ function App() {
     }
   }
   function go(i: number) {
-    startTool();
+    // The guide scroll effect places the new step; see useEffect above.
+    startTool("select", true);
     choose(["", ""]);
     jump(i);
     actionGo(0);
     end(null);
     select(["", ""]);
-    document.querySelector("aside")?.scrollTo(0, 0);
   }
   function actionMove(n: number) {
     choose(["", ""]);
     actionGo(n);
     select(["", ""]);
-    document.querySelector("aside")?.scrollTo(0, 0);
+    // Keep the reader's position while stepping through actions. Scroll only
+    // when the action card would leave the inspector, aligning it to the top.
+    requestAnimationFrame(() => {
+      const inspector = document.querySelector("aside");
+      const card = inspector?.querySelector(".guidePanel");
+      if (!inspector || !card) return;
+      const box = inspector.getBoundingClientRect(),
+        r = card.getBoundingClientRect();
+      if (r.top < box.top || r.top > box.bottom - 120)
+        inspector.scrollTop += r.top - box.top - 8;
+    });
   }
   const helpDevice =
     device ||
