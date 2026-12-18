@@ -170,9 +170,53 @@ const modes = {
   uA: "µA",
   "10A": "10A",
 };
+// Continuity and diode marks as printed on the PeakTech 4390 dial and LCD
+// (manual 09/2021, LCD symbols 5 and 6): a dot with three sound arcs, and a
+// filled diode triangle with a bar. Origin is the dot; about 16 units wide,
+// 39 with the diode.
+export function SoundMark({
+  x,
+  y,
+  s = 1,
+  color,
+  diode = false,
+}: {
+  x: number;
+  y: number;
+  s?: number;
+  color: string;
+  diode?: boolean;
+}) {
+  return (
+    <g
+      transform={`translate(${x} ${y}) scale(${s})`}
+      fill={color}
+      stroke={color}
+      data-mark={diode ? "continuity-diode" : "continuity"}
+    >
+      <circle r="2.6" stroke="none" />
+      {[6, 11, 16].map((r) => (
+        <path
+          key={r}
+          d={`M${r * 0.71} ${-r * 0.71}A${r} ${r} 0 0 1 ${r * 0.71} ${r * 0.71}`}
+          fill="none"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      ))}
+      {diode && (
+        <g transform="translate(24 0)" stroke="none">
+          <path d="M0 -7L12 0L0 7Z" />
+          <rect x="12" y="-7" width="2.6" height="14" />
+        </g>
+      )}
+    </g>
+  );
+}
 // Compact reading and pass criterion shown on the meter, so a wrong reading
 // stands out. Illustrative only; nothing compares real measurements.
 export function expectedText(p: Reading) {
+  if (p.state === "continuity") return ui("TONE");
   return p.state
     ? ui(readingText(p))
     : num(p.value!, p.precision ?? 2) + " " + p.unit;
@@ -213,14 +257,18 @@ export function MeterScreen({ p, range }: { p: Reading; range?: string }) {
       <text x="262" y="22" fontWeight="bold" fontSize="13" textAnchor="end">
         {ui("EXPECTED · NOT LIVE")}
       </text>
-      <text
-        x="135"
-        y="96"
-        fontSize={Math.min(56, 375 / text.length)}
-        fontWeight="bold"
-      >
-        {text}
-      </text>
+      {p.state === "continuity" ? (
+        <SoundMark x={112} y={78} s={2.9} color="#1f251f" />
+      ) : (
+        <text
+          x="135"
+          y="96"
+          fontSize={Math.min(56, 375 / text.length)}
+          fontWeight="bold"
+        >
+          {text}
+        </text>
+      )}
       <text x="135" y="129" fontSize="17">
         {ui(modes[p.dial])}
       </text>

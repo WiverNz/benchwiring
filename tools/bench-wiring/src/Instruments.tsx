@@ -5,6 +5,7 @@ import {
   expectedText,
   criterion,
   rangeLabel,
+  SoundMark,
 } from "./Expected";
 import {
   activeOutput,
@@ -422,7 +423,7 @@ const lcd = "#c2c6bb",
   dialBlack = "#1b1d20",
   dialSelected = "#d4480f";
 const blueDetents = new Set(["dc", "ac", "ohms", "continuity", "uA", "mA", "10A"]);
-const detentText: Record<string, string> = { ac: "V~", continuity: "·))) ▶|" };
+const detentText: Record<string, string> = { ac: "V~" };
 function Meter({
   d,
   s,
@@ -520,12 +521,21 @@ function Meter({
           >
             {s.display ? ui("EXPECTED · NOT LIVE") : ui("PREVIEW · SELECTOR")}
           </text>
-          {txt(
-            252,
-            expect ? 150 : 178,
-            number(value, 17),
-            Math.min(expect ? 40 : 64, 405 / value.length),
-            lcdInk,
+          {selected === "continuity" && !s.display ? (
+            <SoundMark
+              x={229}
+              y={expect ? 137 : 160}
+              s={expect ? 2 : 2.8}
+              color={lcdInk}
+            />
+          ) : (
+            txt(
+              252,
+              expect ? 150 : 178,
+              number(value, 17),
+              Math.min(expect ? 40 : 64, 405 / value.length),
+              lcdInk,
+            )
           )}
           {expect ? (
             <>
@@ -622,6 +632,18 @@ function Meter({
             : blueDetents.has(id)
               ? dialBlue
               : dialBlack;
+        if (id === "continuity")
+          return (
+            <g key={id}>
+              <circle
+                cx={p.x}
+                cy={p.y}
+                r={selected === id ? 6 : 3.5}
+                fill={color}
+              />
+              <SoundMark x={p.x - 54} y={p.y + 1} s={0.95} color={color} diode />
+            </g>
+          );
         return (
           <g key={id}>
             <circle
