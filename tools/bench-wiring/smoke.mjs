@@ -155,25 +155,30 @@ async function inspect(page, download, exported, fixture) {
   await exported();
   console.log("Blocked resistor drop preserved JSON");
   if (type === "bb830") {
-    assert.equal(await page.locator('[data-region="usb"]').count(), 13);
+    assert.equal(await page.locator('[data-region="usb"]').count(), 9);
     hole = "board:f59";
     await target().hover();
     await page.locator(".tooltip").filter({hasText:"Micro-USB"}).waitFor();
     await drag(page.locator('[data-t="leadTip"]').first());
     await drag(page.locator('.plug[data-t="pin"][data-id="board:j53"]'));
     await exported();
-    const available = page.locator('[data-t="pin"][data-id="board:b59"]').first();
+    const accessible = ["b59", "d60", "d61", "d62", "d63", "g63", "g62", "g61", "g60"];
     const source = page.locator('[data-t="from"]');
-    await source.hover();
-    await page.mouse.down();
-    const box = await available.boundingBox();
-    await page.mouse.move(box.x + box.width/2, box.y + box.height/2, {steps: 8});
-    await page.locator('[data-snap="board:b59"][data-blocked="false"]').waitFor();
-    await page.mouse.up();
-    assert.equal(JSON.parse(await download("JSON")).wires[0].from, "board:b59");
-    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    for (const id of accessible) {
+      const pin = page.locator(`[data-t="pin"][data-id="board:${id}"]`).first();
+      await source.hover();
+      await page.mouse.down();
+      const box = await pin.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+      await page.locator(`[data-snap="board:${id}"][data-blocked="false"]`).waitFor();
+      await page.mouse.up();
+      await page.locator(`.plug[data-id="board:${id}"]`).waitFor();
+    }
+    assert.equal(JSON.parse(await download("JSON")).wires[0].from, "board:g60");
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    for (let i = 0; i < accessible.length; i++) await undo.click();
     await exported();
-    console.log("USB tooltip, rejected f59, available b59 and undo verified");
+    console.log("USB plug blocks f59, accepts b59 and d/g60–63, undo verified");
   }
   await checkImages(page, download, fixture);
 }

@@ -1143,13 +1143,13 @@ test("USB clearance follows the physical plug, without changing sockets or nets"
   assert.equal(a.net("board:e62"), a.net("board:a62"));
   assert.notEqual(a.net("board:e62"), a.net("board:f62"));
   assert.equal([...mask.values()].filter(r=>r==="pcb").length, 90);
-  assert.equal([...mask.values()].filter(r=>r==="usb").length, 13);
+  assert.equal([...mask.values()].filter(r=>r==="usb").length, 9);
   assert.equal(mask.get("board:e58"), "pcb");
   assert.equal(mask.has("board:b58"), false);
   for (let col = 59; col <= 63; col++) for (const row of "abcdefghij") {
     const k = "board:" + row + col, p = points.get(k);
     const margin = col === 59 && "ae".includes(row);
-    const usb = col === 59 ? row === "f" : "efg".includes(row);
+    const usb = col === 59 ? row === "f" : "ef".includes(row);
     assert.equal(mask.get(k), margin ? "margin" : usb ? "usb" : undefined,k);
     assert.equal(loose.has(k), margin,k);
     assert.equal(reserved.has(k), margin || usb,k);

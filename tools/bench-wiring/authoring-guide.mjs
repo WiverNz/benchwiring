@@ -4,7 +4,7 @@ import { schema, checked, devices } from "./schema.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { catalog, isBoard, breadboards } from "./src/catalog.ts";
+import { catalog, isBoard, breadboards, espClearance } from "./src/catalog.ts";
 import { analyze, importFile, modes } from "./src/model.ts";
 
 const guide = new URL("../../docs/JSON_AUTHORING_GUIDE.md", import.meta.url);
@@ -43,7 +43,7 @@ for (const [type, m] of Object.entries(catalog)) {
 }
 // Explicit review gate for changes that cannot be inferred from catalog tables.
 const hash = createHash("sha256").update(
-  JSON.stringify([catalog, breadboards, schema]),
+  JSON.stringify([catalog, breadboards, espClearance, schema]),
 );
 for (const file of [
   "model",

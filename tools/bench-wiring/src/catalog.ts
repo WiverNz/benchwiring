@@ -39,7 +39,9 @@ export const espClearance = {
   // margin at the corner and alongside the fixed receptacle.
   keepouts: [{ x: -9, y: 402 }, { x: 87, y: 402 }],
   usbNeck: { x: 84, y: 395, w: 78, h: 17 },
-  usbGrip: { x: 68, y: 412, w: 120, h: 100 },
+  // Center the grip on the USB port. The bench cable leaves the sockets
+  // beside the center two rows accessible on both sides.
+  usbGrip: { x: 75, y: 412, w: 96, h: 100 },
   antenna: { x: 59, y: -35, w: 128, h: 60 },
 };
 const esp = headers.flatMap((row, i) =>

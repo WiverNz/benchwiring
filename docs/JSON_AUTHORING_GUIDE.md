@@ -346,7 +346,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 03ee18a48b39e6a0defb23120a93338399c6e47369598f9cb87eb884d880785f -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 005817af6fcda30993af2c348fe02920e7e406fbe8e95608b1f837e9e7a94dbb -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -723,11 +723,11 @@ Use `"reversedMarkings":true,"rotation":180` on the board. The alternate physica
 | PCB interior | c through h at 44–58 |
 | Antenna overhang | d through g at 41–43 |
 | Conservative USB edge margin, even unplugged | a59 and e59 |
-| Additional clearance with plug present | f59 and e/f/g at 60–63 |
+| Additional clearance with plug present | f59 and e/f at 60–63 |
 
-With the cable fitted, b59–d59 and g59–j59 remain accessible to the model. Check g59 against the actual plug housing. The grip estimate is specific to the photographed cable. A visible wire with either endpoint at `esp:USB` (substitute the actual instance ID) implies a plug, including observed or unpowered cables. Omitting that wire from an active step removes its additional clearance. A USB device alone does not insert a plug.
+With the cable fitted, b59–d59, g59–j59, d60–d63 and g60–g63 remain accessible to the model. Check g59 against the actual plug housing. The grip estimate is specific to the photographed cable. A visible wire with either endpoint at `esp:USB` (substitute the actual instance ID) implies a plug, including observed or unpowered cables. Omitting that wire from an active step removes its additional clearance. A USB device alone does not insert a plug.
 
-For other placements use the inverse pin transform on each hole center. The catalog exposes `placement.clearance` in ESP local coordinates. The PCB spans x = 0…246, y = 25…392. The antenna spans x = 59…187, y = −35…25. Reserve points within 8 local units of (−9,402) and (87,402). With a cable include the neck x = 84…162, y = 395…412 and grip x = 68…188, y = 412…512. These are drawing estimates. Do not infer blocked sockets from the bounding box or an arbitrary wire route. Resolve `blocked-hole` diagnostics before suggesting a placement. Covered sockets retain their electrical groups.
+For other placements use the inverse pin transform on each hole center. The catalog exposes `placement.clearance` in ESP local coordinates. The PCB spans x = 0…246, y = 25…392. The antenna spans x = 59…187, y = −35…25. Reserve points within 8 local units of (−9,402) and (87,402). With a cable include the neck x = 84…162, y = 395…412 and grip x = 75…171, y = 412…512. These are drawing estimates. Do not infer blocked sockets from the bounding box or an arbitrary wire route. Resolve `blocked-hole` diagnostics before suggesting a placement. Covered sockets retain their electrical groups.
 
 ### General coordinate rule
 

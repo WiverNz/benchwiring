@@ -128,7 +128,7 @@ export function Face({
                 strokeWidth="3"
               />
               <path
-                d="M73 422h110M73 498h110"
+                d={`M${espClearance.usbGrip.x + 5} 422h${espClearance.usbGrip.w - 10}m0 76h-${espClearance.usbGrip.w - 10}`}
                 stroke="#d1dce4"
                 strokeWidth="3"
               />

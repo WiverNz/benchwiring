@@ -17,7 +17,7 @@ node --test --test-name-pattern='mount|breadboard|axial|OLED|endpoint|isolation|
 | Persistence | `Preview survives\|PATCH\|current state` | Temporary directories, clock boundary, stale preview rejection, translations and snapshot flattening |
 | Shared changes | `npm test` and `npm run build` | Model suite, type check and production bundle |
 | Documentation | `node check-docs.mjs` or `node check-docs.mjs --live` | See [coverage and generation](DEVELOPMENT_GUIDE.md#checks-and-generation) |
-| Canvas and downloads | `npm run test:browser` after [browser setup](../README.md#verification-and-limits) | All three breadboards, print and rail marks, rotation and undo, 12 antenna markers, BB830 USB tooltip and rejected f59 drops, rejected wire and resistor drops at e42 (SparkFun e22), JSON reimport, SVG and 2× PNG |
+| Canvas and downloads | `npm run test:browser` after [browser setup](../README.md#verification-and-limits) | All three breadboards, print and rail marks, rotation and undo, 12 antenna markers, BB830 USB tooltip, rejected f59 drops and accepted d60–d63 and g60–g63 drops, rejected wire and resistor drops at e42 (SparkFun e22), JSON reimport, SVG and 2× PNG |
 
 The smoke test uses a synthetic fixture and intercepts HTTP requests. It leaves downloads in the disposable browser context. Check real server headers and visual quality separately.
 
