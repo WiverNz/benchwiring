@@ -482,9 +482,14 @@ export const schema = {
           "Optional in v1. The permanent current-bench-state slot is step-free. Other permanent diagrams default to walkthrough. Preview storage is temporary.",
       },
       derivedFrom: text,
+      createdAt: {
+        ...text,
+        description:
+          "UTC timestamp assigned by the server on the first save. Kept on later saves. Supplied values are ignored. Absent on older files.",
+      },
       updatedAt: {
         ...text,
-        description: "UTC timestamp assigned on current-state PUT.",
+        description: "UTC timestamp assigned by the server on every save.",
       },
       title: localized,
       verification: localized,

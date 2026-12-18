@@ -8,6 +8,7 @@ import {
   unlinkSync,
   writeFileSync,
   openSync,
+  statSync,
   closeSync,
   constants,
 } from "node:fs";
@@ -36,6 +37,18 @@ export function atomic(file, body) {
   writeFileSync(tmp, body, { flag: "wx", mode: 0o600 });
   renameSync(tmp, file);
 }
+const iso = (v) => new Date(v).toISOString();
+// The server owns both dates. Values in the submitted JSON never count.
+export function stamped({ createdAt, updatedAt, ...diagram }, created, now) {
+  return {
+    ...diagram,
+    ...(created !== undefined && { createdAt: iso(created) }),
+    updatedAt: iso(now),
+  };
+}
+// Files written before the dates existed fall back to their last write.
+export const modified = (diagram, file) =>
+  diagram.updatedAt ?? iso(statSync(file).mtimeMs);
 // Arrays still replace the collection. Preserve language variants in corresponding
 // fields of supplied items. Opaque imports, IDs and settings are never merged.
 function patchDiagram(previous, patch) {
@@ -127,7 +140,8 @@ export function previews(dir, now = Date.now) {
       if (!/^[a-f0-9]{32}\.json$/.test(name)) continue;
       try {
         const item = find(name.slice(0, -5));
-        if (item) records.push(item);
+        if (item)
+          records.push({ ...item, updated: modified(item.diagram, dir + "/" + name) });
       } catch (e) {
         console.error("Could not read preview", name, e.code);
       }
@@ -141,15 +155,19 @@ export function previews(dir, now = Date.now) {
       fail(412, "Preview changed. Reload or save a permanent copy.");
     if (patch && (!data || typeof data !== "object" || Array.isArray(data)))
       fail(422, "PATCH requires an object of diagram fields");
-    const diagram = asProcedure(
-      checked(patch ? patchDiagram(old.diagram, data) : data),
+    const time = now(),
+      created = old?.created ?? time;
+    const diagram = stamped(
+      asProcedure(checked(patch ? patchDiagram(old.diagram, data) : data)),
+      created,
+      time,
     );
     if (diagram.kind) diagram.kind = "temporary";
     const body = JSON.stringify(diagram);
     if (Buffer.byteLength(body) > limit) fail(413, "Diagram too large");
     const record = {
       id: id || randomUUID().replaceAll("-", ""),
-      created: old?.created ?? now(),
+      created,
       revision: revision(body),
       diagram,
     };

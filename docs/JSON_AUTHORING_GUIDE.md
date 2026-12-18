@@ -206,7 +206,7 @@ collection = base + "/api/diagrams"
 item = call(collection, "POST", diagram)
 url = item["apiUrl"]
 current = call(url)
-assert current == diagram
+assert {k: v for k, v in current.items() if k not in ("createdAt", "updatedAt")} == diagram
 current["title"].update(en="ESP32-C3 inspection", ru="Осмотр ESP32-C3")
 item = call(url, "PUT", current, item["revision"])
 item = call(url, "PATCH", {"reviewRequired": True, "title":{"es":"Inspección del ESP32-C3"}}, item["revision"])
@@ -218,10 +218,10 @@ print(item["browserUrl"], item["expiresAt"])
 webbrowser.open(item["browserUrl"])
 ```
 
-To remove this example later in the same Python session, run `call(url, "DELETE", revision=item["revision"])`. A successful deletion returns HTTP 204. If the revision changed, inspect the latest contents and list before deciding to delete. Alternatively open **Previews**, choose **Delete** and confirm. To keep a permanent copy, open the preview, choose **Save permanently**, name the file and confirm. Existing names are protected. The original preview retains its own expiration. **Save** updates the open preview. **Export → JSON** downloads the current editor contents, including unsaved edits.
+To remove this example later in the same Python session, run `call(url, "DELETE", revision=item["revision"])`. A successful deletion returns HTTP 204. If the revision changed, inspect the latest contents and list before deciding to delete. Alternatively open **Diagrams**, choose **Delete** and confirm. To keep a permanent copy, open the preview, choose **Save permanently**, name the file and confirm. Existing names are protected. The original preview retains its own expiration. **Save** updates the open preview. **Export → JSON** downloads the current editor contents, including unsaved edits.
 
 - Discovery uses GET on `/api/info`, `/api/schema` (JSON Schema draft 7), `/api/catalog` and `/api/docs/json-authoring-guide` (this Markdown document). Catalog types are keys of `devices`, connector IDs are in `pins[].id`, physical controls in `panel.controls`. Use the live definitions if the application has changed.
-- POST accepts the native object directly, without a wrapper. POST (201), PUT and PATCH (200) return metadata with `id`, `title`, `revision`, `browserUrl`, `apiUrl`, `createdAt` and `expiresAt` (UTC). GET on the collection returns an array of these records. GET on the resource returns native JSON with the quoted revision in ETag. Use the revision corresponding to the copy you actually edited.
+- POST accepts the native object directly, without a wrapper. POST (201), PUT and PATCH (200) return metadata with `id`, `title`, `revision`, `browserUrl`, `apiUrl`, `createdAt`, `updatedAt`, `expiresAt` (UTC) and `completed`. `completed` is true when every step is marked. `GET /api/files` lists the same dates, title and mark for permanent files by `slug`. GET on the collection returns an array of these records. GET on the resource returns native JSON with the quoted revision in ETag. Use the revision corresponding to the copy you actually edited.
 - PUT and PATCH require If-Match (quoted ETag or raw revision). PATCH replaces complete top-level fields, including entire arrays. Use PUT to remove optional keys. DELETE accepts an optional revision. Stale and missing preconditions return 412 and 428. Fetch again and reconcile edits before retrying.
 - Use application/json with a maximum of 2,000,000 bytes. Unknown properties are rejected except inside opaque `original`. Malformed JSON returns 400. Schema or reference failures return 422 with `error.message` and, for schema errors, `error.issue`. Successful validation cannot establish physical wiring or safety.
 - Preview storage uses a named Docker volume independent of the repository. Restarts and rebuilds preserve previews. Expiration is exactly **168 hours from creation**, unaffected by edits. Expired and deleted resources and browser links return 404. Cleanup runs on access, startup and every minute. Removing the volume destroys its contents. Permanent files have no TTL.
@@ -236,7 +236,8 @@ The root is a single object. All keys and IDs are case-sensitive. “Text” in 
 |---|---|---|
 | `kind` | No | Root category, one of `"current-state"`, `"walkthrough"`, `"temporary"`. Legacy diagrams may omit it. The storage route determines permanence. Preview writes normalize an explicit kind to temporary. Only the reserved slot is canonical. |
 | `derivedFrom` | No | Nonempty source reference such as `/diagrams/gpio5-boot-check`. This is informational and may point to an expired preview. |
-| `updatedAt` | No | Timestamp string, assigned in UTC by current-state PUT. Omit on new procedures. |
+| `createdAt` | No | UTC timestamp set by the server on the first save and kept afterwards. Supplied values are ignored. A permanent copy of a preview gets its own date. Files saved before this field existed have none. |
+| `updatedAt` | No | UTC timestamp set by the server on every save, including progress marks. Omit on new procedures. When writing a permanent file directly on disk, set both dates yourself. |
 | `version` | Yes | Integer value `1`. A quoted version fails. |
 | `title` | Yes | Text shown over the canvas. |
 | `verification` | Yes | Localized verification status. A prefix of `Edited` also triggers the guide review notice. |
@@ -259,7 +260,7 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `type` | Yes | Exact catalog key below, or the special `unknown` type. Multiple instances can share one type. |
 | `x`, `y` | Both | Absolute numbers in canvas units. Negative and fractional values are allowed. Origin of the unrotated catalog box, before scaling. |
 | `rotation` | No | Clockwise degrees `0`, `90`, `180` or `270`, default `0`. Pivot is the box center. |
-| `mount` | No | ID of an existing `bb830`, `prt12615` or `mb102`. Supported by `esp`, `resistor`, `sh1106` and `post`. Omit for a loose device. This is not a map of pin names to holes. |
+| `mount` | No | ID of an existing `bb830`, `prt12615` or `mb102`. Supported by `esp`, `resistor`, `sh1106` and `post`. For `gravityCable` it is the ID of a `dfr0845`. Omit for a loose device. This is not a map of pin names to holes. |
 | `usbPower` | No | Only `usb`. Recorded source state `"on"`, `"off"` or `"unknown"` (default). No sensing or control. Independent of diagram and step power instructions. ON during an OFF instruction warns. OFF removes the modeled USB source, unknown retains conservative legacy supply checks. |
 | `clipPosition` | No | Only `probe`. Local absolute contact `[x,y]` before rotation, default `[152,58]`. Drag the clip in Select mode within 100 drawing units of this default. The wire still references `clip`. The control close-up shows the standard position. |
 | `carrier` | No | For `sh1106`, a breadboard instance ID. Moves the drawing with the board without inserting any pins. Absolute x,y remain required. |
@@ -381,7 +382,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 259db83f58a98ddf3b87bb56b76f39c1842077adb7d7e0815c41da35ebf3abc9 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 4eb45b0c6f4a7050da934e736bb775a807b77636451573f723aeb55477f12e9d -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 

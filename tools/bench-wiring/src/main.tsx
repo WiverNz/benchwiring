@@ -75,6 +75,7 @@ import {
   validate,
   type Step,
   empty,
+  finished,
   analyze,
   visible,
   model,
@@ -134,10 +135,40 @@ type Preview = {
   title: LocalText;
   revision: string;
   createdAt: string;
+  updatedAt?: string;
+  completed?: boolean;
   expiresAt: string;
   browserUrl: string;
   apiUrl: string;
 };
+type Saved = {
+  slug: string;
+  title: LocalText;
+  createdAt?: string;
+  updatedAt?: string;
+  completed?: boolean;
+};
+function ago(v: string) {
+  const days = Math.round((Date.parse(v) - Date.now()) / 86400000);
+  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
+    days,
+    "day",
+  );
+}
+function Dates({ created, updated }: { created?: string; updated?: string }) {
+  return (
+    <>
+      <div data-date="created">
+        {ui("Created")} {created ? date(created) : ui("Unknown")}
+      </div>
+      {updated && (
+        <div data-date="updated">
+          {ui("Modified")} {date(updated)} · {ago(updated)}
+        </div>
+      )}
+    </>
+  );
+}
 const date = (v: string) =>
   new Date(v).toLocaleString(locale, {
     dateStyle: "medium",
@@ -154,6 +185,11 @@ function App() {
   );
   const [expires, expire] = useState("");
   const [previews, setPreviews] = useState<Preview[]>([]);
+  const [savedFiles, setSavedFiles] = useState<Saved[]>([]);
+  const savedList = async () =>
+    ((await api("/files")) as Saved[]).sort((a, b) =>
+      (b.updatedAt || "").localeCompare(a.updatedAt || ""),
+    );
   const [exporting, setExporting] = useState(false);
   const manager = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -161,11 +197,18 @@ function App() {
     async function refreshPreviews() {
       if (document.hidden || manager.current?.open) return;
       try {
-        const items: Preview[] = await api("/diagrams");
-        if (live)
-          setPreviews((prev) =>
-            JSON.stringify(prev) === JSON.stringify(items) ? prev : items,
-          );
+        const [items, saved]: [Preview[], Saved[]] = await Promise.all([
+          api("/diagrams"),
+          savedList(),
+        ]);
+        const keep =
+          <T,>(next: T) =>
+          (prev: T) =>
+            JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+        if (live) {
+          setPreviews(keep(items));
+          setSavedFiles(keep(saved));
+        }
       } catch {
         // Keep the last list on transient failures. Manage reports errors explicitly.
       }
@@ -181,7 +224,9 @@ function App() {
   }, []);
   async function manage() {
     try {
-      setPreviews(await api("/diagrams"));
+      const [items, saved] = await Promise.all([api("/diagrams"), savedList()]);
+      setPreviews(items);
+      setSavedFiles(saved);
       manager.current?.showModal();
     } catch (e) {
       alert(String(e));
@@ -277,6 +322,9 @@ function App() {
   }
   const dirty = !!baseline && JSON.stringify(base) !== baseline;
   const marker = dirty ? "*" : "";
+  // The open diagram shows its unsaved progress, others their saved state.
+  const tick = (done?: boolean) => (done ? "✓ " : "");
+  const done = tick(finished(base));
   const tabTitle = marker + local(base.title) + " · " + appTitle;
   useEffect(() => {
     document.title = tabTitle;
@@ -481,6 +529,7 @@ function App() {
           ? {
               ...asProcedure(base),
               kind: "walkthrough" as const,
+              createdAt: undefined,
               updatedAt: undefined,
               derivedFrom: undefined,
             }
@@ -505,10 +554,16 @@ function App() {
         body: JSON.stringify(saved),
       });
       name(slug);
-      stamp(keepTemporary ? r.revision : r);
+      stamp(r.revision);
       setTemporary(keepTemporary);
-      update(saved);
-      baselineSet(JSON.stringify(saved));
+      const { createdAt, updatedAt, ...content } = saved;
+      const stored: Diagram = {
+        ...content,
+        ...(r.createdAt && { createdAt: r.createdAt }),
+        ...(r.updatedAt && { updatedAt: r.updatedAt }),
+      };
+      update(stored);
+      baselineSet(JSON.stringify(stored));
       notify("Saved");
       alert("");
       history.replaceState(
@@ -1271,6 +1326,11 @@ function App() {
         </button>
       )}
       <small>{local(d.verification)}</small>
+      {base.updatedAt && (
+        <small className="dates">
+          <Dates created={base.createdAt} updated={base.updatedAt} />
+        </small>
+      )}
       <p className="note">
         {ui(
           "Instructions only. Verify physical wiring, power and pin labels before proceeding.",
@@ -1371,7 +1431,7 @@ function App() {
       ]
         .filter(Boolean)
         .join(" · ")
-    : ui("Previews");
+    : ui("All diagrams");
   const modeControls = (
     <>
       {!isCurrent && !!base.devices.length && (
@@ -1465,7 +1525,7 @@ function App() {
             }
           }}
         >
-          {!id && <option value="">{marker}{ui("Unsaved")}</option>}
+          {!id && <option value="">{marker}{done}{ui("Unsaved")}</option>}
           <optgroup label={ui("Current state")}>
             <option value={currentSlug}>{isCurrent && marker}◉ {ui("Current bench state")}</option>
           </optgroup>
@@ -1473,7 +1533,16 @@ function App() {
             {Object.keys(files)
               .filter((k) => k !== currentSlug)
               .map((k) => (
-                <option key={k} value={k}>{!temporary && k === id && marker}{k}</option>
+                <option
+                  key={k}
+                  value={k}
+                  title={local(savedFiles.find((f) => f.slug === k)?.title) || k}
+                >
+                  {!temporary && k === id
+                    ? marker + done
+                    : tick(savedFiles.find((f) => f.slug === k)?.completed)}
+                  {k}
+                </option>
               ))}
           </optgroup>
           <option value="!">{ui("＋ New diagram")}</option>
@@ -1483,13 +1552,13 @@ function App() {
               <option disabled>{ui("No active previews.")}</option>
             )}
             {temporary && !previews.some((p) => p.id === id) && (
-              <option value={"@" + id}>{marker}{local(d.title)}</option>
+              <option value={"@" + id}>{marker}{done}{local(d.title)}</option>
             )}
             {previews.map((p) => {
               const title = local(temporary && p.id === id ? d.title : p.title);
               return (
                 <option key={p.id} value={"@" + p.id} title={title}>
-                  {temporary && p.id === id && marker}{title}
+                  {temporary && p.id === id ? marker + done : tick(p.completed)}{title}
                 </option>
               );
             })}
@@ -1503,11 +1572,11 @@ function App() {
           onClick={manage}
         >
           <Clock />
-          {temporary ? ui("Temporary") : ui("Previews")}
+          {temporary ? ui("Temporary") : ui("Diagrams")}
         </button>
         {guide && <nav>{modeControls}</nav>}
         <span className="space docTitle" title={local(d.title)}>
-          {(!guide || !temporary) && local(d.title)}
+          {(!guide || !temporary) && done + local(d.title)}
         </span>
         {(dirty || !temporary || feedback) && (
           <small role="status" className={dirty ? "dirty" : "saved"}>
@@ -1670,14 +1739,48 @@ function App() {
       <dialog
         ref={manager}
         className="previews"
-        aria-label={ui("Temporary diagrams")}
+        aria-label={ui("All diagrams")}
       >
         <div className="line">
-          <h1>{ui("Temporary diagrams")}</h1>
+          <h1>{ui("All diagrams")}</h1>
           <button onClick={() => manager.current?.close()}>
             {ui("Close")}
           </button>
         </div>
+        <h2>{ui("Permanent diagrams")}</h2>
+        {savedFiles.map((f) => {
+          const open = !temporary && f.slug === id;
+          return (
+            <article key={f.slug} data-diagram={f.slug}>
+              <div>
+                <strong>
+                  {tick(f.completed)}
+                  {local(f.title)}
+                </strong>
+                <small>
+                  {f.slug}
+                  {open ? " · " + ui("Current") : ""}
+                </small>
+                <Dates created={f.createdAt} updated={f.updatedAt} />
+              </div>
+              <button
+                onClick={() => {
+                  if (open) {
+                    manager.current?.close();
+                    return;
+                  }
+                  if (discard()) {
+                    skip.current = true;
+                    location.href = "/diagrams/" + f.slug;
+                  }
+                }}
+              >
+                {ui("Open")}
+              </button>
+            </article>
+          );
+        })}
+        <h2>{ui("Temporary diagrams")}</h2>
         <p>
           {ui(
             "Previews expire seven days after creation. Open one to edit, export or save permanently.",
@@ -1685,16 +1788,17 @@ function App() {
         </p>
         {!previews.length && <p>{ui("No active previews.")}</p>}
         {previews.map((p) => (
-          <article key={p.id}>
+          <article key={p.id} data-diagram={p.id}>
             <div>
-              <strong>{local(p.title)}</strong>
+              <strong>
+                {tick(p.completed)}
+                {local(p.title)}
+              </strong>
               <small>
                 {p.id.slice(0, 8)}
                 {temporary && id === p.id ? " · " + ui("Current") : ""}
               </small>
-              <div>
-                {ui("Created")} {date(p.createdAt)}
-              </div>
+              <Dates created={p.createdAt} updated={p.updatedAt} />
               <div>
                 {ui("Expires")} {date(p.expiresAt)}
               </div>
@@ -2036,7 +2140,6 @@ function App() {
                   )}
                 </span>
               )}
-              {base.updatedAt && <small>{date(base.updatedAt)}</small>}
               {base.derivedFrom && <small>{base.derivedFrom}</small>}
             </div>
           )}

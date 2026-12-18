@@ -103,6 +103,7 @@ export const kinds = ["current-state", "walkthrough", "temporary"] as const;
 export type Diagram = {
   kind?: (typeof kinds)[number];
   derivedFrom?: string;
+  createdAt?: string;
   updatedAt?: string;
   version: 1;
   title: LocalText;
@@ -196,8 +197,10 @@ export function validate(d: Diagram) {
     d?.version === 1 &&
       (d.kind === undefined || kinds.includes(d.kind)) &&
       (d.derivedFrom === undefined || string(d.derivedFrom)) &&
-      (d.updatedAt === undefined ||
-        (string(d.updatedAt) && Number.isFinite(Date.parse(d.updatedAt)))) &&
+      [d.createdAt, d.updatedAt].every(
+        (v) =>
+          v === undefined || (string(v) && Number.isFinite(Date.parse(v))),
+      ) &&
       isText(d.title) &&
       (d.description === undefined || isText(d.description)) &&
       isText(d.verification) &&
@@ -542,6 +545,9 @@ export function importFile(raw: any) {
   }
   return validate(d);
 }
+// A procedure is finished only when every step carries its saved mark.
+export const finished = (d: Pick<Diagram, "steps">) =>
+  d.steps.length > 0 && d.steps.every((s) => s.completed);
 export const visible = (d: Diagram, s?: Step) =>
   d.wires.filter((w) => w.kind === "circuit" || !s || s.leads.includes(w.id));
 export function analyze(base: Diagram, s?: Step) {

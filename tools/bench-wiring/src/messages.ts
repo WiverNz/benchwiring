@@ -647,4 +647,7 @@ export const messages:Record<string,[string,string,string]>={
  "Crimped conductor · blue":["Обжатая жила · синяя","Gecrimpte Ader · blau","Conductor engarzado · azul"],
  "Crimped conductor · black":["Обжатая жила · чёрная","Gecrimpte Ader · schwarz","Conductor engarzado · negro"],
  "Crimped conductor · red":["Обжатая жила · красная","Gecrimpte Ader · rot","Conductor engarzado · rojo"],
+ "Modified":["Изменена","Geändert","Modificación"],
+ "All diagrams":["Все схемы","Alle Diagramme","Todos los diagramas"],
+ "Diagrams":["Схемы","Diagramme","Diagramas"],
 }

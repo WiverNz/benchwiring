@@ -5,7 +5,7 @@ import { languages } from "./src/language.ts";
 import http from "node:http";
 import { readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { validate } from "./src/model.ts";
+import { validate, finished } from "./src/model.ts";
 import { schema, devices, checked, discovery } from "./schema.mjs";
 import {
   previews,
@@ -15,6 +15,8 @@ import {
   atomic,
   fail,
   revision,
+  stamped,
+  modified,
 } from "./previews.mjs";
 function localizedCatalog(url) {
   const lang = new URLSearchParams(url.split("?")[1]).get("lang");
@@ -62,6 +64,7 @@ const routes = {
   "/preview/{id}": ["GET"],
   "/diagrams/{slug}": ["GET"],
   "/api": ["GET"],
+  "/api/files": ["GET"],
   "/api/files/{slug}": ["GET", "PUT"],
 };
 function info(base) {
@@ -151,10 +154,39 @@ function metadata(base, item) {
     title: diagram.title,
     revision,
     createdAt: new Date(created),
+    updatedAt: diagram.updatedAt ?? item.updated,
+    completed: finished(diagram),
     expiresAt: new Date(created + ttl),
     browserUrl: base + "/preview/" + id,
     apiUrl: base + "/api/diagrams/" + id,
   };
+}
+const slugs = () =>
+  readdirSync("diagrams", { withFileTypes: true })
+    .filter(
+      (f) =>
+        f.isFile() &&
+        f.name.endsWith(".json") &&
+        isSlug.test(f.name.slice(0, -5)),
+    )
+    .map((f) => f.name.slice(0, -5));
+// One unreadable file must not hide the others.
+function describe(slug) {
+  const file = "diagrams/" + slug + ".json";
+  try {
+    const data = read(file),
+      diagram = validate(JSON.parse(data));
+    return {
+      slug,
+      title: diagram.title,
+      revision: revision(data),
+      createdAt: diagram.createdAt,
+      updatedAt: modified(diagram, file),
+      completed: finished(diagram),
+    };
+  } catch {
+    return { slug, title: slug, completed: false };
+  }
 }
 function clean() {
   try {
@@ -211,14 +243,17 @@ http
         }
         if (!match) fail(428, "Supply If-Match with the current revision");
         const data = checked(await body(req));
-        const diagram = checked({
-          ...data,
-          kind: "current-state",
-          updatedAt: new Date().toISOString(),
-        });
+        const previous = readState();
+        const now = Date.now();
+        const diagram = checked(
+          stamped(
+            { ...data, kind: "current-state" },
+            previous.bytes ? previous.diagram.createdAt : now,
+            now,
+          ),
+        );
         const output = JSON.stringify(diagram, null, 2) + "\n";
         if (Buffer.byteLength(output) > limit) fail(413, "Diagram too large");
-        const previous = readState();
         if (match !== previous.revision)
           fail(
             412,
@@ -294,19 +329,13 @@ http
         return send(
           200,
           Object.fromEntries(
-            readdirSync("diagrams", { withFileTypes: true })
-              .filter(
-                (f) =>
-                  f.isFile() &&
-                  f.name.endsWith(".json") &&
-                  isSlug.test(f.name.slice(0, -5)),
-              )
-              .map((f) => [
-                f.name.slice(0, -5),
-                revision(read("diagrams/" + f.name)),
-              ]),
+            slugs().map((slug) => [
+              slug,
+              revision(read("diagrams/" + slug + ".json")),
+            ]),
           ),
         );
+      if (path === "/api/files") return send(200, slugs().map(describe));
       // Keep legacy reads, with a separate namespace for files named info, schema, etc.
       const file = path.match(/^\/api\/(files\/)?([a-z0-9_-]+)$/);
       if (file && isSlug.test(file[2])) {
@@ -330,9 +359,11 @@ http
         const data = checked(await body(req));
         if (data.kind && data.kind !== "walkthrough")
           fail(422, "Use walkthrough for permanent copies");
-        let current = "new";
+        let current = "new",
+          previous;
         try {
-          current = revision(read(target));
+          previous = read(target);
+          current = revision(previous);
         } catch (e) {
           if (e.code !== "ENOENT") throw e;
         }
@@ -341,9 +372,17 @@ http
             409,
             "File changed or name already used. Reload or save a copy.",
           );
-        const output = JSON.stringify(data, null, 2) + "\n";
+        const now = Date.now();
+        const diagram = stamped(
+          data,
+          previous ? JSON.parse(previous).createdAt : now,
+          now,
+        );
+        const output = JSON.stringify(diagram, null, 2) + "\n";
+        if (Buffer.byteLength(output) > limit) fail(413, "Diagram too large");
         atomic(target, output);
-        return send(200, revision(output));
+        const { createdAt, updatedAt } = diagram;
+        return send(200, { revision: revision(output), createdAt, updatedAt });
       }
       if (get && path === "/icon.png")
         return send(200, readFileSync("dist/icon.png"), "image/png");

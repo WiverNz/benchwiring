@@ -20,6 +20,10 @@ async function prepare(page) {
     if (origin === new URL(url).origin && req.method() === "GET") {
       if (pathname === "/api") return route.fulfill({ json: { smoke: "1" } });
       if (pathname === "/api/diagrams") return route.fulfill({ json: [] });
+      if (pathname === "/api/files") return route.fulfill({ json: [{
+        slug: "smoke", title: { en: "Blank", ru: "Пусто" }, revision: "1", completed: false,
+        createdAt: "2026-01-02T03:04:05.000Z", updatedAt: "2026-02-03T04:05:06.000Z",
+      }] });
       if (pathname === "/api/files/smoke")
         return route.fulfill({ json: { revision: "1", diagram: empty({ en: "Blank", ru: "Пусто" }) } });
       if (req.url() === url || pathname === "/icon.png" || /^\/assets\/[\w.-]+\.(js|css)$/.test(pathname)) {
@@ -456,7 +460,11 @@ async function checkSavedProgress(page, fixture) {
     if (request.method() === "PUT") {
       assert.equal(request.headers()["if-match"], String(revision));
       saved = request.postDataJSON();
-      return route.fulfill({ json: { revision: String(++revision) } });
+      saved.createdAt = "2026-01-02T03:04:05.000Z";
+      saved.updatedAt = new Date(Date.UTC(2026, 2, revision)).toISOString();
+      return route.fulfill({ json: {
+        revision: String(++revision), createdAt: saved.createdAt, updatedAt: saved.updatedAt,
+      } });
     }
     assert.equal(request.method(), "GET");
     const headers = { etag: '"' + revision + '"', expires: new Date(Date.now() + 60000).toUTCString() };
@@ -492,7 +500,8 @@ async function checkSavedProgress(page, fixture) {
     await checkMarker(false);
     const expected = structuredClone(fixture);
     if (value) expected.steps[2].completed = true;
-    assert.deepEqual(saved, expected);
+    const { createdAt, updatedAt, ...content } = saved;
+    assert.deepEqual(content, expected);
     await page.reload();
     assert.equal(await steps.inputValue(), "0");
     await steps.selectOption("2");
@@ -528,11 +537,22 @@ async function checkSavedProgress(page, fixture) {
     fixture.steps[2].actions[0].instruction.en);
   await checkMarker(false);
 
+  assert.ok(!(await selected.textContent()).includes("✓"));
   for (const step of saved.steps) step.completed = true;
   revision++;
   await page.reload();
   assert.equal(await steps.inputValue(), "0");
   assert.ok(await done.isChecked());
+  assert.ok((await selected.textContent()).startsWith("✓ "));
+  await done.uncheck();
+  assert.ok(!(await selected.textContent()).includes("✓"));
+  await done.check();
+  assert.ok((await selected.textContent()).startsWith("✓ "));
+  await page.locator("header button:has(.lucide-clock)").click();
+  const row = page.locator('[data-diagram="smoke"]');
+  assert.match(await row.locator('[data-date="created"]').textContent(), /Created .*2026/);
+  assert.match(await row.locator('[data-date="updated"]').textContent(), /Modified .*2026.* ago/);
+  await page.keyboard.press("Escape");
   console.log("Preview progress persists and resumes at the first incomplete step");
 }
 

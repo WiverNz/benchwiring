@@ -167,6 +167,10 @@ test("Preview survives reopen and expires exactly 168 hours from creation", (t) 
     true,
   );
   assert.equal(changed.created, original.created);
+  const start = new Date(Date.UTC(2026, 1, 1)).toISOString();
+  assert.deepEqual([original.diagram.createdAt, original.diagram.updatedAt], [start, start]);
+  assert.equal(changed.diagram.createdAt, start);
+  assert.equal(changed.diagram.updatedAt, new Date(now).toISOString());
   assert.deepEqual(reopened.get(original.id).diagram.title, {
     ...d.title,
     en: "Edited",
@@ -414,11 +418,13 @@ test("Step completion persists in preview JSON and never changes bench evidence"
   saved.steps[1].completed = false;
   const updated = store.save(saved, original.id, original.revision);
   assert.notEqual(updated.revision, original.revision);
-  const loaded = store.get(original.id).diagram;
+  const { createdAt: made, updatedAt: last, ...loaded } = store.get(original.id).diagram;
+  assert.ok(Date.parse(made) <= Date.parse(last));
   assert.deepEqual(importFile(JSON.parse(JSON.stringify(loaded))), saved);
   assert.deepEqual(snapshot(loaded, loaded.steps[0], true, "/preview/test"),
     snapshot(d, d.steps[0], true, "/preview/test"));
-  assert.deepEqual(store.save(d, original.id, updated.revision).diagram, d);
+  const { createdAt, updatedAt, ...stored } = store.save(d, original.id, updated.revision).diagram;
+  assert.deepEqual(stored, d);
   for (const completed of ["true", 1, null]) {
     const bad = { ...d, steps: [{ ...d.steps[0], completed }] };
     assert.throws(() => checked(bad), { status: 422 });
@@ -1434,4 +1440,32 @@ test("DFR0845 rails follow the V1.0 schematic", () => {
   assert.doesNotMatch(one(feed).warnings.join(), /Multiple|Short|isolation/);
   assert.match(one([...feed, ["dc2:+", "iso:12V"]], [{ id: "dc2", type: "dc12", x: 0, y: 500 }]).warnings.join(), /Multiple power sources/);
   assert.match(one([["iso:-", "iso:IN-"]]).warnings.join(), /bypasses RS485 isolation/);
+});
+
+import { stamped, modified } from "./previews.mjs";
+import { finished } from "./src/model.ts";
+test("Saved dates belong to the server and completion needs every step", (t) => {
+  const forged = { ...d, createdAt: "1999-01-01T00:00:00Z", updatedAt: "2099-01-01T00:00:00Z" };
+  const first = stamped(forged, 0, 1000);
+  assert.equal(first.createdAt, "1970-01-01T00:00:00.000Z");
+  assert.equal(first.updatedAt, "1970-01-01T00:00:01.000Z");
+  checked(first);
+  // Older files have no known creation date. Do not invent one.
+  assert.ok(!Object.hasOwn(stamped(forged, undefined, 1000), "createdAt"));
+  assert.throws(() => checked({ ...d, createdAt: "yesterday" }), { status: 422 });
+  const dir = mkdtempSync(join(tmpdir(), "bw-test-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const store = previews(dir, () => 5000);
+  const saved = store.save(forged);
+  assert.equal(saved.diagram.createdAt, "1970-01-01T00:00:05.000Z");
+  const patched = store.save({ createdAt: forged.createdAt }, saved.id, saved.revision, true);
+  assert.equal(patched.diagram.createdAt, "1970-01-01T00:00:05.000Z");
+  assert.equal(store.list()[0].updated, patched.diagram.updatedAt);
+  const file = join(dir, saved.id + ".json");
+  assert.ok(Date.now() - Date.parse(modified(d, file)) < 60000);
+
+  const steps = (marks) => ({ steps: marks.map((completed) => ({ ...d.steps[0], completed })) });
+  assert.equal(finished(steps([true, true])), true);
+  assert.equal(finished(steps([true, undefined])), false);
+  assert.equal(finished({ steps: [] }), false);
 });

@@ -97,7 +97,8 @@ Vite copies `public/icon.png` into the build. The tab, home screen shortcut and 
 | `/api/docs/json-authoring-guide` | GET | Standalone Markdown |
 | `/api/diagnostics/layout` | POST | Validate and review without saving |
 | `/api` | GET | Permanent slug to file revision |
-| `/api/files/{slug}` | GET, PUT | GET wraps diagram and revision. Editor PUT returns revision. Current slug is read-only here |
+| `/api/files` | GET | Permanent diagrams with title, dates, revision and completion |
+| `/api/files/{slug}` | GET, PUT | GET wraps diagram and revision. Editor PUT returns revision and dates. Current slug is read-only here |
 | `/api/state/current` | GET, PUT | Native snapshot and ETag |
 | `/api/diagrams` | GET, POST | List preview metadata or create and return metadata with links |
 | `/api/diagrams/{id}` | GET, PUT, PATCH, DELETE | GET native JSON, updates return metadata, deletion returns 204 |
@@ -107,6 +108,7 @@ Vite copies `public/icon.png` into the build. The tab, home screen shortcut and 
 The server also serves `/`, built assets and legacy single-slug API reads where unambiguous. Use the namespaced file path for new callers.
 
 - The root URL opens the current bench state. Permanent files live in `diagrams/`. Test examples live in `fixtures/` outside the permanent index and preview store. Revisions hash file bytes. `src/current.ts` builds a blank fallback or flattens a selected layout for promotion. The server verifies the precondition, backs up the old bytes and replaces the canonical file. [Recovery and promotion](JSON_AUTHORING_GUIDE.md#current-bench-state) describe the separate confirmation workflow.
+- `stamped` in `previews.mjs` assigns `createdAt` and `updatedAt` on every save route and ignores submitted values. The editor takes the dates from the save response, so an export right after saving matches the store. Lists use the file time for diagrams without `updatedAt`. Reading or opening a diagram changes nothing.
 - Previews store a generated ID, creation time, diagram and content revision. PATCH replaces supplied collections with targeted language merges. [API examples](JSON_AUTHORING_GUIDE.md#publish-through-the-local-api) explain correspondence. Reads and listing enforce the 168-hour boundary, with startup and minute sweeps for cleanup.
 - `Dockerfile` builds with Node 24 and copies the client bundle, runtime modules, shared TypeScript and authoring guide into the runtime image. The build context is the repository root. `Dockerfile.dockerignore` limits inputs to application files and the guide. The [published image configuration](../compose.ghcr.yml) uses separate volumes for diagrams and previews and starts with an empty store. `compose.yml` publishes only `127.0.0.1:8765`, bind-mounts diagrams and the guide, and uses a separate named preview volume. Native `npm start` also needs a built client and runs from the application directory.
 

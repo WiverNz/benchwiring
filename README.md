@@ -107,7 +107,7 @@ curl -fsS http://localhost:8765/api/catalog
 curl -fsS -H 'Content-Type: application/json' --data-binary @tools/bench-wiring/fixtures/peaktech-gpio5.json http://localhost:8765/api/diagrams
 ```
 
-Use **Previews** to open or delete a temporary diagram. **Save permanently** creates a separate file. Normal Compose restarts, rebuilds and down/up retain the named `previews` volume mounted at `/var/lib/bench-wiring/previews`. Removing volumes with `down -v` destroys preview data. Native Node uses `~/.local/share/bench-wiring/previews` by default. See the [complete API example](docs/JSON_AUTHORING_GUIDE.md#publish-through-the-local-api).
+Use **Diagrams** to see every permanent and temporary diagram with its creation and last save dates, open one or delete a temporary one. The server sets both dates in the JSON. A ✓ before a name means that all steps are completed. **Save permanently** creates a separate file. Normal Compose restarts, rebuilds and down/up retain the named `previews` volume mounted at `/var/lib/bench-wiring/previews`. Removing volumes with `down -v` destroys preview data. Native Node uses `~/.local/share/bench-wiring/previews` by default. See the [complete API example](docs/JSON_AUTHORING_GUIDE.md#publish-through-the-local-api).
 
 ## Use
 
