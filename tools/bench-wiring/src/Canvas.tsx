@@ -28,6 +28,7 @@ import {
   turn,
   leadPath,
   leadTips,
+  meterLeadRoute,
   setTips,
   physicalPins,
   place,
@@ -347,6 +348,10 @@ export default function Canvas({
       ];
     }
     return [points.get(w.from)!, ...(w.via || []), points.get(w.to)!];
+  }
+  // Rendered route. Edit handles keep using pathPoints and the stored bends.
+  function drawnPoints(w: Wire) {
+    return meterLeadRoute(scene.devices, w, pathPoints(w));
   }
   function describe(k: string) {
     const p = pins.get(k);
@@ -910,7 +915,7 @@ export default function Canvas({
             );
           })}
           {shown.map((w) => {
-            const pts = pathPoints(w);
+            const pts = drawnPoints(w);
             const path = "M" + pts.join(" L");
             const open = looseEnd(scene, w);
             const status =
@@ -1076,7 +1081,7 @@ export default function Canvas({
             const start = meter(w.from),
               end = meter(w.to);
             if (!start && !end) return null;
-            const path = pathPoints(w);
+            const path = drawnPoints(w);
             if (start) path.reverse();
             const [[x, y], [u, v]] = path;
             const angle = (Math.atan2(v - y, u - x) * 180) / Math.PI;

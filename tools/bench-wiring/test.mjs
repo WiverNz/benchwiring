@@ -1187,3 +1187,43 @@ test("Dupont jumper ends stay editable when a scope probe grips either end", () 
     assert.ok(!supports(end, "probe:tip"));
   }
 });
+import { meterLeadRoute } from "./src/layout.ts";
+test("Meter leads are handheld: drawn below the meter and touching exposed metal", () => {
+  const meter = { id: "M", type: "meter", x: 0, y: 0 };
+  // Socket (127,294) to a target above-left: down, around the left side, up.
+  assert.deepEqual(
+    meterLeadRoute([meter], { from: "M:COM", to: "x:y" }, [[127, 294], [-300, -100]]),
+    [[127, 294], [127, 378], [-34, 378], [-34, -100], [-300, -100]],
+  );
+  // Meter at the far end, target to the right: mirrored on the right side.
+  assert.deepEqual(
+    meterLeadRoute([meter], { from: "x:y", to: "M:VΩ" }, [[600, 100], [162, 294]]),
+    [[600, 100], [234, 100], [234, 362], [162, 362], [162, 294]],
+  );
+  // A route already leaving below the body is drawn as stored.
+  const below = [[127, 294], [127, 500]];
+  assert.deepEqual(meterLeadRoute([meter], { from: "M:COM", to: "x:y" }, below), below);
+
+  const x = structuredClone(d);
+  x.wires.push(
+    { id: "touch", kind: "lead", from: "DMM:COM", to: "esp:J3.15", color: "#161c27" },
+    { id: "onjumper", kind: "lead", from: "DMM:VΩ", to: "board:j30", color: "#ff4e59" },
+  );
+  x.steps = [{ ...d.steps[0], leads: ["touch", "onjumper"], actions: [] }];
+  delete x.steps[0].preview;
+  const issues = analyze(validate(x), x.steps[0]).warnings.join();
+  assert.doesNotMatch(issues, /is inserted|occupied twice/);
+  const review = reviewLayout(validate(x)).warnings;
+  assert.ok(!review.some((w) => w.code === "inserted-pin" || w.code === "hole-conflict"));
+  // A permanent jumper on the same inserted pin still needs a free contact.
+  const jumper = structuredClone(x);
+  jumper.wires.push({ id: "jump", kind: "circuit", from: "esp:J3.15", to: "board:a1", color: "#16a34a" });
+  assert.match(analyze(validate(jumper), jumper.steps[0]).warnings.join(), /esp:J3\.15 is inserted/);
+  // A tip still cannot reach a socket covered by the ESP PCB.
+  const covered = structuredClone(x);
+  covered.wires.push({ id: "under", kind: "lead", from: "DMM:VΩ", to: "board:e30", color: "#ff4e59" });
+  covered.steps[0].leads = ["touch", "under"];
+  assert.ok(
+    reviewLayout(validate(covered)).warnings.some((w) => w.code === "blocked-hole" && w.id === "under"),
+  );
+});

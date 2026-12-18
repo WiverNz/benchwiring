@@ -1,5 +1,5 @@
 import { local, ui, technical, num } from "./i18n.ts";
-import { ScopeScreen, MeterScreen } from "./Expected";
+import { ScopeScreen, MeterScreen, expectedText, criterion } from "./Expected";
 import {
   activeOutput,
   outputDevice,
@@ -39,6 +39,10 @@ function txt(
       {text}
     </text>
   );
+}
+// One bold LCD line, shrunk to the 250-unit display width.
+function fit(y: number, text: string, max: number, fill: string) {
+  return txt(252, y, text, Math.min(max, 455 / Math.max(1, text.length)), fill, 800);
 }
 function knob(x: number, y: number, r: number, paint: string) {
   return (
@@ -408,11 +412,13 @@ function Meter({
   s,
   paint,
   output,
+  pending,
 }: {
   d: Device;
   s: Settings;
   paint: string;
   output?: Reading;
+  pending?: Reading;
 }) {
   const selected = s.dial ?? dialMode[d.mode || "off"];
   const angle = dial.find((a) => a[0] === selected)?.[2];
@@ -433,6 +439,8 @@ function Meter({
     selected ||
     ui("CHECK A");
   const value = s.display || label;
+  // Before the result stage the LCD keeps the mode and adds what to expect.
+  const expect = !s.display ? pending : undefined;
   return (
     <>
       <path
@@ -474,13 +482,28 @@ function Meter({
           )}
           {txt(
             252,
-            178,
+            expect ? 150 : 178,
             number(value, 17),
-            Math.min(64, 405 / value.length),
+            Math.min(expect ? 40 : 64, 405 / value.length),
             "#192e55",
           )}
-          {txt(252, 207, s.display ? label : "", 20, "#263d6b")}
-          {Array.from({ length: 61 }, (_, i) => (
+          {expect ? (
+            <>
+              {fit(
+                194,
+                ui(
+                  "Expected {0}",
+                  (expect.state ? "" : "≈ ") + expectedText(expect),
+                ),
+                30,
+                "#192e55",
+              )}
+              {fit(232, criterion(expect), 22, "#263d6b")}
+            </>
+          ) : (
+            txt(252, 207, s.display ? label : "", 20, "#263d6b")
+          )}
+          {!expect && Array.from({ length: 61 }, (_, i) => (
             <path
               key={i}
               d={`M${129 + i * 4} 230v-${i % 10 ? 5 : 12}`}
@@ -488,12 +511,13 @@ function Meter({
               strokeWidth="2"
             />
           ))}
-          {txt(
-            252,
-            245,
-            "0         10         20         30         40         50         60",
-            10,
-          )}
+          {!expect &&
+            txt(
+              252,
+              245,
+              "0         10         20         30         40         50         60",
+              10,
+            )}
         </>
       )}
       <path stroke="#b8bec4" strokeWidth="4" d="M101 261H403" />
@@ -764,17 +788,24 @@ export function panelState(x: Device, d: Diagram, index: number, n: number) {
       settings.level = output.trigger.level + " V";
     }
   }
-  return { s: settings, output };
+  // Before its result stage, the step's meter still shows what to expect.
+  const pending =
+    !output && step.meter === x.id && step.preview?.kind === "meter"
+      ? step.preview
+      : undefined;
+  return { s: settings, output, pending };
 }
 export function Instrument({
   d,
   s,
   output,
+  pending,
   active,
 }: {
   d: Device;
   s: Settings;
   output?: Output;
+  pending?: Reading;
   active?: string;
 }) {
   const panel = panels[d.type],
@@ -803,6 +834,7 @@ export function Instrument({
       ) : d.type === "meter" ? (
         <Meter
           output={output?.kind === "meter" ? output : undefined}
+          pending={pending}
           d={d}
           s={s}
           paint={paint}

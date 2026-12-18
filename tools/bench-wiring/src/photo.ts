@@ -9,7 +9,7 @@ import {
   position,
   center,
 } from "./layout.ts";
-import { model, visible, type Device, type Diagram } from "./model.ts";
+import { model, visible, handheld, type Device, type Diagram } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
 
 type Point = number[];
@@ -141,15 +141,19 @@ export function reviewLayout(base: Diagram) {
       const from = points.get(w.from)!,
         to = points.get(w.to)!;
       const direct = distance(from, to);
+      const touch = handheld(d, w);
       for (const k of ends) {
         const device = byId.get(k.split(":")[0])!;
-        if (inserted.has(k))
+        if (inserted.has(k) && !touch)
           warn(
             "inserted-pin",
             w.id,
             k + " is already inserted. Confirm the exposed contact.",
           );
-        if (isBoard(device.type)) occupy(k, w.id);
+        // A handheld tip cannot reach a covered hole but shares an open one.
+        if (isBoard(device.type) && touch && blocked.get(k))
+          warn("blocked-hole", w.id, k + " · " + clearanceReason[blocked.get(k)!]);
+        else if (isBoard(device.type) && !touch) occupy(k, w.id);
         if (device.type === "loose" && direct > 400)
           warn(
             "distant-end",

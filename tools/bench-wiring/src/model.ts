@@ -162,6 +162,19 @@ export function conducts(d: Diagram, connection: Device | Wire) {
     (!connection.evidence && d.kind !== "current-state")
   );
 }
+// A meter lead is a handheld tip. It touches exposed metal (a header pin top,
+// a jumper end, a clip) instead of being inserted, so it neither occupies a
+// hole nor needs a free one.
+export function handheld(d: Diagram, w: Wire) {
+  return (
+    w.kind === "lead" &&
+    d.devices.some(
+      (x) =>
+        x.type === "meter" &&
+        [w.from, w.to].some((k) => k.startsWith(x.id + ":")),
+    )
+  );
+}
 export function looseEnd(d: Diagram, w: Wire) {
   return d.devices.some(
     (x) => x.type === "loose" && [w.from, w.to].includes(x.id + ":test"),
@@ -631,6 +644,7 @@ export function analyze(base: Diagram, s?: Step) {
   const usedHoles = new Set(occupied);
   // Physical occupancy also applies when continuity is unknown.
   for (const w of visible(d, s)) {
+    if (handheld(d, w)) continue;
     for (const k of [w.from, w.to]) {
       if (mounts.has(k))
         warnings.add(k + " is inserted. Use an exposed breadboard contact.");

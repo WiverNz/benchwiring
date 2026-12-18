@@ -92,7 +92,7 @@ curl -fsS -H 'Content-Type: application/json' --data-binary @draft.json http://l
 The CLI and diagnostic POST validate the complete native object and return advisory `warnings` and `screenshotReviewRequired`. Only the CLI screenshot command renders, exports and reimports. It uses a fresh browser, captures Fit to View at 1600×1000 and refuses to replace an existing PNG. Neither check saves diagrams. Invalid JSON or references fail validation. Geometry findings do not modify data or block saving.
 
 - Inspect `detour` when length exceeds twice the direct distance and the excess exceeds 64 units. `bends` flags more than four bends or a nearly redundant point. `outside` flags bends over 96 units outside the equipment box. `fit` flags over 25% growth on either axis. `distant-end` flags spans over 400 units to a loose end.
-- Inspect `hole-conflict`, `inserted-pin`, `misaligned`, `no-mount`, `lead-reach`, `carrier-offset`, `carrier-only`, `orphan` and `evidence` against the photos. Hole occupancy includes uncertain contacts. Alternate guide steps are checked separately. Thresholds are review prompts, not physical length or clearance limits.
+- Inspect `hole-conflict`, `inserted-pin`, `misaligned`, `no-mount`, `lead-reach`, `carrier-offset`, `carrier-only`, `orphan` and `evidence` against the photos. Hole occupancy includes uncertain contacts. Meter leads are handheld tips: they never occupy a hole or trigger `inserted-pin`, but a covered hole still reports `blocked-hole`. Alternate guide steps are checked separately. Thresholds are review prompts, not physical length or clearance limits.
 - Open the actual PNG. Compare overall extent first, then zoom into each row, plug and resistor leg. Trace every colored wire with your eyes to both ends. Check for obscured labels, false-looking contacts, missing cables, loose ends too close to sockets, coincident lines and misplaced instruments. Geometry checks cannot see the photos or decide whether a path matches them.
 - Correct only supported details and repeat with a fresh filename such as `review-02.png`. Keep unresolved observations labeled. When satisfied, POST the reviewed JSON to `/api/diagrams` and return its `browserUrl`, or publish a requested permanent example under a separate slug. Never replace the canonical state during review.
 - Without local access, supply the JSON as a draft. Ask the user to import it, use Fit and return a screenshot. Compare it with the original photos and revise. Do not claim completion of visual review without seeing the rendering.
@@ -346,7 +346,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 1e91b39b9426e908dc1e0c6db6b9476e5945b61b9a00d2f92fc49eedcf385559 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 9cddfac53c321d15321f99ce6c7092f43db8e2d84d4c9c05fb0c03c101904ea5 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -705,7 +705,7 @@ For BB830 strips, n is the physical column, including numbers omitted from the p
 
 - `board:a30` through `board:e30` share one net. `board:f30` through `board:j30` share another. The gap between e and f separates them. Adjacent columns are independent. There are 63 × 2 strips of five holes.
 - The four rail prefixes name separate conductors. `board:T+1` and `board:T+50` ordinarily share a net. With `splitRails: true`, each of the four rails has two independent segments, contacts 1–25 and 26–50. There is no per-rail split setting. Verify the actual board with power removed. A rail marking does not supply power or select a voltage.
-- Each physical hole should have only one inserted lead at a time. Avoid holes under a module body even if the validator accepts them. The editor warns on double use and direct wiring to inserted pins. It cannot verify mechanical clearance.
+- Each physical hole should have only one inserted lead at a time. Avoid holes under a module body even if the validator accepts them. The editor warns on double use and direct wiring to inserted pins. A meter lead is exempt: its tip touches exposed metal instead of being inserted. It cannot verify mechanical clearance.
 - Each ESP instance internally groups all its GND pins, its two 3V3 pins, and its two 5V pins as three distinct nets. USB is a whole connector, not an alias for a header pin. A `post` joins `leg` to `test`. A `jumper` joins `1` to `2`. Resistor terminals stay on distinct nets unless externally shorted. No resistance, switch state, relay action or voltage conversion is simulated. Same labels or domain names on different devices do not connect them automatically.
 - `requiredNets` is checked after internal groups, mounts and circuit wires, **before temporary leads**. A pair means “these endpoints must already be on the same conductor.” Never assert continuity across the resistor itself. To check a pull-down, pair the GPIO with one resistor end and logic GND with the other. The app does not assert that the two nets remain distinct.
 
@@ -813,7 +813,7 @@ Both kinds accept optional nonempty `note` text for settling, provenance or assu
 
 ### Meter preview
 
-Use `kind: "meter"` and the step's existing `meter` instance ID. Choose one `dial` matching the step `mode` and every selector action. The pointer uses this detent throughout the step. The reading appears only at the specified stage. Include the active black COM lead and the correct red lead together. For a display-only illustration both may be absent. Do not mix active red sockets.
+Use `kind: "meter"` and the step's existing `meter` instance ID. Choose one `dial` matching the step `mode` and every selector action. The pointer uses this detent throughout the step. The reading appears only at the specified stage. Before that stage the canvas LCD keeps the mode and adds `Expected ≈` the reading with its pass criterion. With `range` the criterion reads `OK min–max · else STOP`. `continuity` adds `OK: tone · silence = STOP` and `noTone` adds `OK: no tone · steady tone = STOP`. These are illustrations; `expected` and `stop` stay authoritative. Include the active black COM lead and the correct red lead together. For a display-only illustration both may be absent. Do not mix active red sockets.
 
 | Step mode | Preview dial | Numeric unit | Red socket |
 |---|---|---|---|
@@ -854,7 +854,7 @@ Example 2 shows the two-channel boot reference. Examples 3–5 show meter values
 
 ### PeakTech P4390
 
-Use one `meter` with a stable ID such as `DMM`. Black goes from `DMM:COM` to the reference. Red uses `DMM:VΩ` for `resistance`, `continuity` and `voltage`. Each destination needs a distinct temporary wire ID. Reuse black where appropriate. Select just one red route in a step. `V/Ohm`, `VΩ` (ohm sign U+2126) and `V` are not the catalog ID. A JSON escape for the correct socket is `"DMM:V\u03A9"`.
+Use one `meter` with a stable ID such as `DMM`. Black goes from `DMM:COM` to the reference. Red uses `DMM:VΩ` for `resistance`, `continuity` and `voltage`. Each destination needs a distinct temporary wire ID. Reuse black where appropriate. Select just one red route in a step. Meter leads are handheld tips: point them at exposed metal such as the top of a seated header pin, a jumper end or a ground clip. They do not occupy holes, so an inserted pin or occupied hole is a valid target, while a hole under a module body is still reported. The canvas draws each meter lead leaving its socket downward and around the meter body, so the display and selector stay visible. That exit is drawing only. Stored `via` points start after it. `V/Ohm`, `VΩ` (ohm sign U+2126) and `V` are not the catalog ID. A JSON escape for the correct socket is `"DMM:V\u03A9"`.
 
 Before resistance or continuity, remove USB and all other power, discharge stored energy safely and verify absence of voltage. Use `power: "off"` throughout. A steady near-zero reading may indicate a short. Capacitors can cause a transient indication. Never treat a generic beep threshold as universal. For voltage, specify AC/DC, range and reference in the instruction. For current the catalog has `mA` and `10A`. Use only a verified rated, protected input and a series path with the circuit opened under power-off conditions. Never put a current-configured meter across a supply. Return red to VΩ after the test. The mode field alone cannot verify actual socket selection or ratings.
 

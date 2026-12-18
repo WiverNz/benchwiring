@@ -48,6 +48,45 @@ export function localPoint(x: Device, [a, b]: number[]) {
   const [dx, dy] = turn(a - cx, b - cy, -(x.rotation || 0));
   return [dx + model(x).w / 2, dy + model(x).h / 2];
 }
+// Handheld meter leads are drawn leaving the socket downward and passing
+// around the meter body, so the display and selector stay visible. Drawing
+// only: stored `via`, endpoints, edit handles and nets are unchanged.
+const meterGap = 18;
+function meterExit(m: Device, socket: number[], next: number[]) {
+  const { w, h } = model(m);
+  const [sx] = localPoint(m, socket);
+  const [nx, ny] = localPoint(m, next);
+  if (ny >= h) return [];
+  // One nested lane per socket so leads leaving together never coincide or
+  // cross: sockets farther from the chosen side run lower and farther out.
+  const sockets = model(m).pins.map((p) => p.x).sort((a, b) => a - b);
+  const rank = sockets.filter((x) => x < sx - 1).length;
+  const left = nx < w / 2;
+  const lane = 8 * (left ? rank : sockets.length - 1 - rank);
+  const low = h + meterGap + lane,
+    side = left ? -meterGap - lane : w + meterGap + lane;
+  return [[sx, low], [side, low], [side, ny]].map(([x, y]) =>
+    position(m, { x, y }),
+  );
+}
+export function meterLeadRoute(
+  devices: Device[],
+  w: { from: string; to: string },
+  pts: number[][],
+) {
+  const meter = (k: string) =>
+    devices.find((x) => x.type === "meter" && k.startsWith(x.id + ":"));
+  let out = pts;
+  const a = meter(w.from);
+  if (a && out.length > 1)
+    out = [out[0], ...meterExit(a, out[0], out[1]), ...out.slice(1)];
+  const b = meter(w.to);
+  if (b && out.length > 1) {
+    const r = [...out].reverse();
+    out = [r[0], ...meterExit(b, r[0], r[1]), ...r.slice(1)].reverse();
+  }
+  return out;
+}
 // Axial exit stubs rotate with the body. Hand-shaped bends stay in board space.
 export function leadPath(x: Device, i: number, tip: number[]) {
   return [

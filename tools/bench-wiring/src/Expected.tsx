@@ -170,10 +170,28 @@ const modes = {
   uA: "µA",
   "10A": "10A",
 };
-export function MeterScreen({ p }: { p: Reading }) {
-  const text = p.state
+// Compact reading and pass criterion shown on the meter, so a wrong reading
+// stands out. Illustrative only; nothing compares real measurements.
+export function expectedText(p: Reading) {
+  return p.state
     ? ui(readingText(p))
     : num(p.value!, p.precision ?? 2) + " " + p.unit;
+}
+export function criterion(p: Reading) {
+  if (p.range)
+    return ui(
+      "OK {0} · else STOP",
+      p.range.map((v) => num(v, p.precision ?? 2)).join("–") + " " + p.unit,
+    );
+  return p.state === "continuity"
+    ? ui("OK: tone · silence = STOP")
+    : p.state === "noTone"
+      ? ui("OK: no tone · steady tone = STOP")
+      : "";
+}
+export function MeterScreen({ p }: { p: Reading }) {
+  const text = expectedText(p),
+    rule = criterion(p);
   return (
     <g
       data-output="meter"
@@ -196,12 +214,23 @@ export function MeterScreen({ p }: { p: Reading }) {
       <text x="135" y="129" fontSize="17">
         {ui(modes[p.dial])}
       </text>
-      <path
-        d="M13 147h244"
-        stroke="#284367"
-        strokeWidth="7"
-        strokeDasharray="1 4"
-      />
+      {rule ? (
+        <text
+          x="135"
+          y="158"
+          fontSize={Math.min(20, 470 / rule.length)}
+          fontWeight="bold"
+        >
+          {rule}
+        </text>
+      ) : (
+        <path
+          d="M13 147h244"
+          stroke="#284367"
+          strokeWidth="7"
+          strokeDasharray="1 4"
+        />
+      )}
     </g>
   );
 }
