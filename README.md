@@ -4,9 +4,22 @@
 
 # Bench Wiring
 
-Write every new diagram with English and Russian translations for all human-readable content, including instructions, actions, warnings, expected results and preview notes. Use language maps such as `{"en":"Power off","ru":"Отключите питание"}`. Keep IDs, settings, endpoints, units and numeric values unchanged. Preserve all translations when editing.
+Bench Wiring is a local visual editor for electronics workbenches. Record which breadboard holes each wire uses, trace a connection, then turn a layout into a step-by-step guide with probe positions, instrument controls and expected readings.
 
-Upload the [standalone JSON authoring guide](docs/JSON_AUTHORING_GUIDE.md) to ChatGPT or another assistant to generate importable diagrams. It includes the catalog, mounting formulas, examples and a reusable prompt.
+<table>
+  <tr>
+    <th width="34%">Physical bench</th>
+    <th width="66%">Saved layout exported as PNG</th>
+  </tr>
+  <tr>
+    <td><a href="docs/images/bench.jpg"><img src="docs/images/bench.jpg" alt="RIGOL oscilloscope above an ESP32 and OLED on a breadboard" /></a></td>
+    <td><a href="docs/images/diagram.png"><img src="docs/images/diagram.png" alt="BB830 with ESP32 at left, resistor in the middle, OLED at right and two scope probes below" /></a></td>
+  </tr>
+</table>
+
+Follow the purple and white jumpers from the breadboard to the probe tips. The drawing separates the cables so you can follow each channel back to the oscilloscope. Open either image for a closer look. The saved layout records reported connections. It cannot confirm continuity or tell you whether the bench is powered.
+
+## Quick start
 
 Run from the root of this repo with Docker Compose on WSL2 or Docker Desktop.
 
@@ -14,7 +27,31 @@ Run from the root of this repo with Docker Compose on WSL2 or Docker Desktop.
 docker compose -f tools/bench-wiring/compose.yml up -d --build
 ```
 
-Open [Bench Wiring](http://localhost:8765/) to see the current bench state. Use **Import** to open a [test example](tools/bench-wiring/fixtures/) as a draft. Stop with the same Compose file and `down`. No firmware, broker, network instruments or Rhizo Edge installation are required to view or edit diagrams. The optional capture command in the GPIO5 example runs separately from the Rhizo Edge repo. Review it before running. The app never executes diagram content.
+Open [Bench Wiring at localhost:8765](http://localhost:8765/). You can explore the examples without hardware, firmware, a broker or a Rhizo Edge installation. Stop the app with `docker compose -f tools/bench-wiring/compose.yml down`.
+
+### Explore the wiring
+
+The app opens **Current bench state** in **Edit wiring**. Choose **Board** to zoom in on the breadboard or **Fit** to see all the instruments. Hover over a hole to read its ID. Select a wire to inspect its endpoints in the right panel. Select a pin or control to open its explanation below the canvas.
+
+![Light theme wiring editor with a BB830, a list of 14 connections and the Control help panel](docs/images/editor.png)
+
+### Try a walkthrough
+
+Download the raw [GPIO5 boot and reset example](tools/bench-wiring/fixtures/gpio5-boot-check.json) and choose **Import**. It opens as a separate draft with its own board layout. Importing leaves the recorded bench untouched.
+
+In **Guide**, jump to **Step 7 of 9**. The canvas shows the leads for that step. The right panel shows the expected traces and when to stop. Choose **Enlarge** to inspect the traces. These are illustrated examples. Bench Wiring never reads an instrument or executes commands from a diagram.
+
+![Dark theme Guide showing the probe layout, expected GPIO5 and 3V3 traces and stop condition for step 7](docs/images/scope.png)
+
+### Follow an action and save progress
+
+Import the [PeakTech P4390 example](tools/bench-wiring/fixtures/peaktech-gpio5.json) and select **Step 4 of 5**. Use the arrows beside **Action** to move between controls within the same step. **Back** and **Next** move between steps.
+
+| Action 1 of 2 | Action 2 of 2 |
+| --- | --- |
+| ![Guide highlights the rotary selector on the meter](docs/images/dial.png) | ![Guide highlights Select, shows the expected sound symbol and displays the completed step checkmark](docs/images/select.png) |
+
+**Completed** marks the entire step. A leading `*` in the browser tab and diagram selector indicates unsaved changes. It clears after saving or returning to the saved version. Use **Save as** to keep an imported draft as a new diagram, then **Save** for later changes. Reopening a saved guide resumes at the first unchecked step. **Export → JSON** also carries the checkmarks, including unsaved ones.
 
 ## Current bench state
 
@@ -58,11 +95,10 @@ Use **Previews** to open or delete a temporary diagram. **Save permanently** cre
 
 ## Use
 
-A leading `*` in the browser tab and diagram selector indicates unsaved changes. It clears after saving or returning to the saved version.
-
 - Opening or importing a guide starts at the first unchecked step. If all steps are complete, it opens at step 1 with all marks intact. In **Guide**, use the step selector to jump directly to a step. The arrows beside **Action** change the highlighted instrument control within the current step. **Completed**, **Back** and **Next** stay below the scrolling instructions and apply to whole steps. Expand **Wiring details** for connections and placement. Warnings and stop conditions are available without expanding it.
 - Hover over the amber clock beside a temporary diagram for its expiration date. Select it to open preview management.
-- In Guide, the power badge describes the **required board state**. Disconnect all actuator loads throughout the GPIO5 checks. Check physical labels and earth compatibility first. The meter preview shows a mode or expected reading. Read the actual instrument. The 9.2–10 kΩ range is specific to this bench procedure. Stop on uncertainty. Use **Save** after checking or clearing **Completed**. Saved marks are shared with everyone opening the same preview or file. JSON exports include unsaved marks too. Editing the procedure resets its checklist. Step navigation allows preview at any time.
+- In Guide, the power badge describes the **required board state**. Disconnect all actuator loads throughout the GPIO5 checks. Check physical labels and earth compatibility first. The meter preview shows a mode or expected reading. Read the actual instrument. The 9.2–10 kΩ range is specific to this bench procedure. Stop on uncertainty.
+- Saved marks are shared with everyone opening the same preview or file. Editing the procedure resets its checklist. Step navigation allows preview at any time.
 - Files open fitted to the canvas. Drag the divider to resize the guide. Scroll over a point to zoom, drag empty space to pan and choose **Fit**, **Board** or **100%** to recenter. The app remembers the panel width locally and keeps manual zoom and pan while switching steps or modes.
 - Guide displays each step’s layout. Select a step to show its active leads, click a wire or pin to trace a net, or open **Wiring details** → **Physical placement** for the hole list. Hover for contact IDs. Crossings without a terminal are separate.
 - **Edit wiring** opens the current guide step. Use **Edit scope** to switch steps, append a draft with **＋ New step**, or choose **Shared wiring** to add and remove devices. Shared values apply unless overridden. In a step, moving devices, editing wires, setting power and selecting meter modes affects that step alone. The layer selector sets the type of new wire. Use **Translations** to edit the instructions. Review text, thresholds and connection points after any edit.
@@ -98,11 +134,15 @@ Use **Expected result → Edit** in a step to edit illustrative readings, traces
 
 ## GPIO5 example
 
-This is an intended layout. The board position, jumpers, resistor lead spacing and measurement points are proposed. Verify the actual BB830 orientation and contacts before use. The coordinates follow the [Espressif header guide](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html), [mechanical drawing, page 6](https://dl.espressif.com/dl/schematics/PCB_ESP32-C3-DEVKITM-1_V1_20200915AA.pdf#page=6) and [BB830 datasheet](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf).
+The [GPIO5 boot and reset example](tools/bench-wiring/fixtures/gpio5-boot-check.json) uses a separate proposed layout. The optional capture command runs separately from the Rhizo Edge repo. Review it before running. The board position, jumpers, resistor lead spacing and measurement points are proposed. Verify the actual BB830 orientation and contacts before use. The coordinates follow the [Espressif header guide](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html), [mechanical drawing, page 6](https://dl.espressif.com/dl/schematics/PCB_ESP32-C3-DEVKITM-1_V1_20200915AA.pdf#page=6) and [BB830 datasheet](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf).
 
 With the ESP USB connector facing left, J1 runs from b39 to b25 and J3 from i39 to i25. Header pitch is 2.54 mm and the two headers are 22.86 mm apart. IO5 at J3.10 shares a strip with j30. The green jumper runs to g44. R1 spans h44 and h51. The return runs from g51 to j28 on J3.12 GND. Test points represent exposed jumper ends with their other ends inserted in the indicated holes. Check for clearance and accidental contact. Equipment and lead lengths are schematic.
 
 ## File format v1
+
+Write every new diagram with English and Russian translations for all human-readable content, including instructions, actions, warnings, expected results and preview notes. Use language maps such as `{"en":"Power off","ru":"Отключите питание"}`. Keep IDs, settings, endpoints, units and numeric values unchanged. Preserve all translations when editing.
+
+Upload the [standalone JSON authoring guide](docs/JSON_AUTHORING_GUIDE.md) to ChatGPT or another assistant to generate importable diagrams. It includes the catalog, mounting formulas, examples and a reusable prompt.
 
 Write UTF-8 JSON with LF to `tools/bench-wiring/diagrams/<slug>.json`. Use lowercase letters, digits, hyphens and underscores, beginning with a letter or digit, up to 81 characters. Prefer atomic replacement. Files are polled about every 1.6 seconds. Open `http://localhost:8765/diagrams/<slug>`. No restart, plugin or API call required. Copy [the complete example](tools/bench-wiring/fixtures/gpio5-boot-check.json) or start with this minimal document.
 
@@ -133,7 +173,7 @@ node --input-type=module -e 'import {catalog} from "./src/catalog.ts"; for(const
 
 - Device and wire IDs are unique within each collection and use ASCII letters, numbers, underscores, dots or hyphens. Device x/y specify the unrotated catalog box origin in canvas units. Optional rotation is clockwise 0, 90, 180 or 270 degrees around its center. The ESP artwork scales about the center by 2/3 for 16 units per pitch. Optional settings include ohms, probe ratio (1 or 10), and meter mode (off, resistance, continuity, voltage, frequency or current).
 - Wires reference device:pin IDs. Use six-digit hex colors. Optional via is an ordered array of absolute [x,y] pairs. Solid circuit wires are permanent. Striped lead wires are temporary, including power applied only for a given step. Probe BNC denotes a cable connection. Ground clips are separate contacts. USB denotes a complete cable connection.
-- Each ordered step requires title, instruction, expected and stop text (language maps or legacy strings), power (on/off), and leads (array of lead IDs). Optional fields include meter (device ID) paired with mode, numeric min/max inclusive bounds and string unit, and command (display only). Describe tolerances and pass criteria in expected. Edit verification and warnings explicitly when evidence changes.
+- Each ordered step requires title, instruction, expected and stop text (language maps or legacy strings), power (on/off), and leads (array of lead IDs). Optional fields include meter (device ID) paired with mode, numeric min/max inclusive bounds and string unit, and command (display only). Checking **Completed** stores `steps[].completed` as `true`. Clearing the mark removes the field. Describe tolerances and pass criteria in expected. Edit verification and warnings explicitly when evidence changes.
 - Each breadboard has 63 independent groups on each side (a1–e1, f1–j1 and so on). Four independent rails T+, T-, B+, B- have contacts numbered 1–50. Verify continuity on the actual board. The SparkFun model defaults to a split after contact 25 on all rails. BB830 and the representative MB-102 default to continuous rails. Set `splitRails` explicitly to override the default.
 - A breadboard `mount` requires matching contacts and eligible evidence for continuity. ESP and OLED headers align as a unit. A post links its leg and test point. An OLED `carrier` is visual only. Resistor `leadHoles` allow independent inserted or free tips and `leadVia` allows bends. Legacy fixed spacing remains supported. See [mounting](docs/JSON_AUTHORING_GUIDE.md#positioning-and-physical-mounting).
 - Diagram-level requiredNets is an optional array of endpoint pairs that should remain connected through permanent wiring. Missing continuity produces a warning. The optional reviewRequired flag reminds the editor to review guide text after edits. These additions retain version 1. Old files without mounts keep explicit connections.
