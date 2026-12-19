@@ -1,4 +1,5 @@
 import { barrel, definePart, from, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const globtek = from("https://cdn.eicom.ru/media/PDF/8145345.pdf");
 
@@ -24,6 +25,7 @@ export default definePart({
     limitations: "DC side only. 5.5 × 2.5 mm plug, does not match dcJackScrew. Verify polarity, voltage and rated wiring.",
   },
   caption: "5.95 V DC",
+  overview,
   ruled: true,
   feed: true,
   artwork: {

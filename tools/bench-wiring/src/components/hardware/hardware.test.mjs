@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { checked } from "../../../schema.mjs";
 import { levels } from "../../equipment.ts";
+import { overviewFor } from "../../help.ts";
 import { endpoint, importFile, model } from "../../model.ts";
 import { messages } from "../../messages.ts";
 import { collect, registry } from "./registry.ts";
@@ -61,10 +62,46 @@ test("Hardware modules stay independent of each other and of the application", (
     for (const file of readdirSync(new URL(type + "/", here))) {
       if (file.endsWith(".test.mjs")) continue;
       for (const [, path] of read(type + "/" + file).matchAll(/^(?:import|export) (?!type )[^"]*from "([^"]+)"/gm)) {
-        if (file.endsWith(".ts")) assert.match(path, /^\.\/(panel|help)\.ts$|^\.\.\/shared\//, type + "/" + file + " imports " + path);
+        if (file.endsWith(".ts")) assert.match(path, /^\.\/(panel|help|overview)\.ts$|^\.\.\/shared\//, type + "/" + file + " imports " + path);
         else assert.doesNotMatch(path, /^\.\.\/(?!shared\/|\.\.\/)/, type + "/" + file + " imports another part");
       }
     }
+});
+test("Hardware overviews explain every part in four languages", () => {
+  const seen = new Map();
+  const numbers = (text) => text.replace(/(?<=\d),(?=\d)/g, ".").match(/\d+(?:\.\d+)?/g)?.sort().join(" ");
+  const script = { ru: /[а-яё]{4}/i, en: /\b(the|a|is|it|for|and|to)\b/i, de: /\b(der|die|das|ein|eine|und|mit|für|nur|ist|nicht)\b/i, es: /\b(el|la|los|las|un|una|de|con|para|y|no)\b/i };
+  for (const { type, overview, caption, model: m } of registry) {
+    for (const field of ["summary", "works", "uses", "care"]) {
+      const texts = overview[field];
+      assert.equal(texts.length, 4, type + " " + field);
+      ["en", "ru", "de", "es"].forEach((lang, i) => {
+        const text = texts[i], where = type + " " + field + " " + lang;
+        // A sentence, not a repeated name or caption. The summary stays compact.
+        assert.ok(text.length >= (field === "uses" ? 40 : 60) && text.length <= (field === "summary" ? 190 : 270), where + " has " + text.length + " characters");
+        assert.match(text, /^[\p{Lu}\d].*\.$/u, where);
+        if (lang !== "ru") assert.doesNotMatch(text, /[а-яё]/i, where);
+        assert.ok(![m.name, caption].includes(text.slice(0, -1)), where);
+      });
+      assert.equal(new Set(texts).size, 4, type + " " + field + " repeats a language");
+      // A translation may not change a value.
+      assert.equal(new Set(texts.map(numbers)).size, 1, type + " " + field + " has different numbers: " + texts.map(numbers).join(" | "));
+    }
+    // Lists may lack articles, so each language is recognized by the whole text.
+    ["en", "ru", "de", "es"].forEach((lang, i) => {
+      const whole = ["summary", "works", "uses", "care"].map((field) => overview[field][i]).join(" ");
+      assert.ok(whole.match(new RegExp(script[lang], "gi"))?.length >= 5, type + " is not written in " + lang);
+    });
+    const twin = seen.get(overview.summary[0]);
+    assert.equal(twin, undefined, type + " explains itself like " + twin);
+    seen.set(overview.summary[0], type);
+    for (const lang of ["en", "ru", "de", "es"]) {
+      const shown = overviewFor({ id: "x", type, x: 0, y: 0 }, lang);
+      assert.equal(shown.summary, overview.summary[["en", "ru", "de", "es"].indexOf(lang)]);
+      if (shown.source) assert.match(shown.source, /^https:\/\//, type);
+    }
+  }
+  assert.equal(overviewFor({ id: "x", type: "unknown", ports: ["1"], x: 0, y: 0 }, "en"), undefined);
 });
 // Tools of the editor with their own fields or a fixed role. See
 // docs/COMPONENT_ARCHITECTURE.md before adding one.

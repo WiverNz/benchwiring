@@ -17,6 +17,7 @@ src/components/hardware/
   published.json     contact IDs that saved diagrams may use
   sen0601/
     part.ts          everything except the drawing
+    overview.ts      explanation for beginners in four languages
     Face.tsx         the drawing
     part.test.mjs    checks for this part only, when it has any
   scope/             an instrument has panel.ts, Panel.tsx and help.ts instead of a face
@@ -32,7 +33,7 @@ src/components/hardware/
 
 | Group | Fields | Used by |
 |---|---|---|
-| Identity | `type`, `name`, `url`, `note`, `about`, `caption`, `section`, `hint` | Library, inspector, API, generated tables |
+| Identity | `type`, `name`, `url`, `note`, `about`, `caption`, `section`, `hint`, `overview` | Library, inspector, API, generated tables |
 | Geometry | `grid` or `box`, `k`, `art`, `size`, `scale`, `pose`, `variant`, `board` | `layout.ts`, Canvas, size tables |
 | Contacts | `terminals` or `pins`, `ports` | Nets, wires, connector facts |
 | Mounting | `mount`, `carrier`, `socket`, `cable`, `tail`, `shade` | `layout.ts`, `cable.ts`, placement |
@@ -44,6 +45,8 @@ src/components/hardware/
 | Text and sources | `texts`, `artwork`, `breakout`, `descriptor` | `messages.ts`, documentation, API |
 
 `texts` holds the Russian, German and Spanish text of strings that only this part uses. Strings used by several parts or by the interface stay in `messages.ts`. Declaring the same key twice is an error.
+
+`overview` is required. It explains the whole part to somebody who has never used one: `summary` for the compact help panel, then `works`, `uses` and `care` behind **More**. Write short sentences in English, Russian, German and Spanish, in that order. Take facts from the maker and leave out values that differ between versions. `Hardware overviews` checks length, language, equal numbers in all translations and that no part repeats another.
 
 `check` runs inside `analyze` for each device of this type. `review` adds findings about the drawn wiring in `electrical.ts`. Both receive helpers and the device itself, so they cannot change other parts. Codes, severity and sources stay in `ruleset.ts`, because saved exclusions refer to them.
 
@@ -63,10 +66,11 @@ Some types are tools of the editor, not only devices. Generic code may name them
 
 1. Create the folder with the new `type`. Copy a similar part, for example `float` for two leads, `fit0737` for screw terminals, `sen0601` for a fixed cable or `dfr0845` for a board with rules.
 2. Fill in `part.ts` from primary sources. Leave out values nobody documents.
-3. Draw `Face.tsx` around the contacts with the helpers in `shared/drawing.tsx`.
-4. Add one import and one entry to `registry.ts`.
-5. Add `part.test.mjs` if the part has rules, a cable or other behavior of its own.
-6. Run `node authoring-guide.mjs --write`, review the diff and run `npm test`, `node check-docs.mjs` and `npm run test:browser`.
+3. Explain the part in `overview.ts`.
+4. Draw `Face.tsx` around the contacts with the helpers in `shared/drawing.tsx`.
+5. Add one import and one entry to `registry.ts`.
+6. Add `part.test.mjs` if the part has rules, a cable or other behavior of its own.
+7. Run `node authoring-guide.mjs --write`, review the diff and run `npm test`, `node check-docs.mjs` and `npm run test:browser`.
 
 An inventory row in `equipment.ts` is needed only for hardware that is actually owned.
 

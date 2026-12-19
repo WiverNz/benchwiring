@@ -6,6 +6,8 @@ import { reviewInBrowser } from "./browser-review.mjs";
 import { clearanceFixture, usbFixture } from "./clearance-fixture.mjs";
 import { empty } from "./src/model.ts";
 import { catalog } from "./src/catalog.ts";
+import { registry } from "./src/components/hardware/registry.ts";
+import { overviewFor } from "./src/help.ts";
 import { strFromU8, unzipSync } from "fflate";
 import { captureFixture } from "./capture-fixture.mjs";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -924,6 +926,79 @@ await reviewInBrowser({ ...empty({ en: "Library", ru: "Каталог" }), kind:
     }
     await page.getByPlaceholder("Search components").fill("");
     console.log("Board numbers and chips found, shown and kept apart");
+  },
+});
+// Selecting a whole part explains it. Selecting a contact still explains the contact.
+const everyPart = {
+  ...empty({ en: "Every part", ru: "Все детали" }), kind: "temporary",
+  devices: registry.map(({ type }, i) => ({ id: "p" + i, type, x: (i % 6) * 1500, y: Math.floor(i / 6) * 1300, ...(type === "loose" && { connector: "socket" }) })),
+};
+await reviewInBrowser(everyPart, {
+  url, prepare,
+  async inspect(page) {
+    const panel = page.locator("#controlHelp"), more = panel.getByRole("button", { name: "More", exact: true }), details = page.locator("#helpMore");
+    const body = (id) => page.locator(`.workspace [data-t="device"][data-id="${id}"]`);
+    const select = (id) => body(id).first().evaluate((g) => {
+      const part = [...g.querySelectorAll("path, rect, circle")].find((e) => e.closest("[data-t]") === g && !e.dataset.control && !e.closest("[data-usb-power]")) || g;
+      for (const name of ["pointerdown", "pointerup"]) part.dispatchEvent(new PointerEvent(name, { bubbles: true, button: 0, pointerId: 1 }));
+    });
+    const canvas = page.locator(".workspace .canvas svg").first();
+    const size = async () => [await canvas.boundingBox(), await panel.boundingBox()];
+    await select("p0");
+    await more.waitFor();
+    const before = await size();
+    await more.click();
+    await details.waitFor();
+    assert.deepEqual(await size(), before, "Details must not move the canvas or the panel");
+    for (const [i, lang] of ["en", "ru", "de", "es"].entries()) {
+      await page.locator("header .lang").selectOption(lang);
+      for (const [n, { type, overview }] of registry.entries()) {
+        await select("p" + n);
+        assert.equal((await panel.locator("[data-summary]").textContent()).trim(), overview.summary[i], type + " " + lang);
+        assert.deepEqual(await details.locator("section p").allTextContents(), [overview.works[i], overview.uses[i], overview.care[i]], type + " " + lang);
+        const link = panel.locator(".helpLinks a");
+        const source = overviewFor({ type }, lang).source;
+        assert.equal(await link.count(), source ? 1 : 0, type);
+        if (source) assert.equal(await link.getAttribute("href"), source);
+        assert.ok(await details.evaluate((e) => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().top >= 0), type + " " + lang);
+      }
+    }
+    await page.locator("header .lang").selectOption("en");
+    // Editing hints of the two parts that had one stay visible.
+    await select("p" + registry.findIndex((p) => p.type === "resistor"));
+    assert.match(await panel.textContent(), /Drag numbered tips/);
+    await select("p" + registry.findIndex((p) => p.type === "probe"));
+    assert.match(await panel.textContent(), /Drag the ground clip/);
+    // A contact keeps its own help and closes the explanation of the part.
+    const sensor = "p" + registry.findIndex((p) => p.type === "dfr0845");
+    await select(sensor);
+    if (process.env.HELP_SHOT) await page.screenshot({ path: process.env.HELP_SHOT + "open.png" });
+    await page.locator(`.workspace [data-t="pin"][data-id="${sensor}:T"]`).first().dispatchEvent("pointerdown", { button: 0, pointerId: 1 });
+    assert.match(await panel.locator(".helpText").textContent(), /UART T · from controller TX/);
+    assert.equal(await panel.locator("[data-summary]").count() + await details.count(), 0);
+    await select(sensor);
+    await panel.getByRole("button", { name: "Less", exact: true }).click();
+    assert.equal(await details.count(), 0);
+    if (process.env.HELP_SHOT) await page.screenshot({ path: process.env.HELP_SHOT + "compact.png" });
+    for (const [width, height, lang] of [[1280, 720, "de"], [800, 600, "ru"], [390, 844, "es"]]) {
+      await page.setViewportSize({ width, height });
+      await page.locator("header .lang").selectOption(lang);
+      await panel.locator(".helpLinks button").click();
+      const fits = await details.evaluate((e) => { const r = e.getBoundingClientRect(); return e.scrollWidth <= e.clientWidth && r.top >= 0 && r.left >= 0 && r.right <= innerWidth; });
+      assert.ok(fits && await panel.evaluate((e) => e.scrollWidth <= e.clientWidth), width + " " + lang);
+      if (process.env.HELP_SHOT) await page.screenshot({ path: process.env.HELP_SHOT + width + ".png" });
+      // Phones scroll the longest texts, every other size shows the summary at once.
+      if (width > 650)
+        for (const [n, { type }] of registry.entries()) {
+          await select("p" + n);
+          assert.ok(await panel.evaluate((e) => e.querySelector("[data-summary]").getBoundingClientRect().bottom <= e.getBoundingClientRect().bottom), type + " summary is cut at " + width);
+        }
+      await select(sensor);
+      await panel.locator(".helpLinks button").click();
+    }
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await page.locator("header .lang").selectOption("en");
+    console.log("Component explanations verified", registry.length, "parts in four languages");
   },
 });
 const jumper = {

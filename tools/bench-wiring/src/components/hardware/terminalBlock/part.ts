@@ -1,4 +1,5 @@
 import { definePart, type Terminal } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "terminalBlock",
@@ -27,6 +28,7 @@ export default definePart({
     limitations: "Each way joins its a and b sides only. Adjacent ways stay separate.",
   },
   caption: "Wire splice",
+  overview,
   splice: true,
   texts: {
     "4-way screw terminal block": ["Винтовая колодка на 4 линии", "4-polige Schraubklemme", "Regleta de 4 vías"],

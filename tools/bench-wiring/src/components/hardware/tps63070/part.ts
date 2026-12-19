@@ -1,4 +1,5 @@
 import { definePart, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "tps63070",
@@ -26,6 +27,7 @@ export default definePart({
     ic: "TI TPS63070",
   },
   caption: "Buck-boost converter",
+  overview,
   through: [["IN", "OUT"]],
   breakout: {
     board: "[SparkFun COM-15208](https://www.sparkfun.com/sparkfun-buck-boost-converter.html)",

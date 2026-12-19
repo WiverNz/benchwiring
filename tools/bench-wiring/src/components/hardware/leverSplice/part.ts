@@ -1,4 +1,5 @@
 import { definePart, from, type Terminal } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const wago = from("https://cdn.yesss.co.uk/documents/59435.pdf");
 
@@ -22,6 +23,7 @@ export default definePart({
     limitations: "Joins three stripped wires. Use conductors from 0.2 to 4 mm².",
   },
   caption: "Three-wire lever splice",
+  overview,
   splice: true,
   artwork: {
     source: "[WAGO 221-413 data sheet, distributor copy](https://cdn.yesss.co.uk/documents/59435.pdf)",

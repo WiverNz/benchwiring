@@ -1,4 +1,5 @@
 import { definePart, from } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const st = from("https://st.com/resource/en/datasheet/p6ke18a.pdf");
 
@@ -23,6 +24,7 @@ export default definePart({
     limitations: "Enter the stand-off voltage. Clamping and pulse power are not checked.",
   },
   caption: "Surge protection",
+  overview,
   ruled: true,
   mount: { pins: () => true, choose: true },
   // Chosen by its stand-off voltage, so no current is asked for.

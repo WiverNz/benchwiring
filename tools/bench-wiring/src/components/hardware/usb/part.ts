@@ -1,5 +1,6 @@
 import { definePart, pin } from "../shared/contract.ts";
 import { microUsb } from "../shared/help.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "usb",
@@ -16,6 +17,7 @@ export default definePart({
     limitations: "Whole cable to device. Confirm data support. No individual USB pins.",
   },
   caption: "USB 2.0 A → Micro-B",
+  overview,
   roles: { USB: "USB" },
   texts: {
     "USB power + return": ["Питание USB и общий провод", "USB-Versorgung und Rückleiter", "Alimentación USB y retorno"],

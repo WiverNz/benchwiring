@@ -1,5 +1,6 @@
 import { definePart, pin } from "../shared/contract.ts";
 import { entry } from "../shared/help.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "post",
@@ -19,6 +20,7 @@ export default definePart({
     limitations: "One inserted leg. Exposed end is on the same conductor.",
   },
   caption: "Jumper test point",
+  overview,
   texts: {
     "Jumper test point": ["Контрольная точка", "Messpunkt", "Punto de prueba"],
     "Inserted male end": ["Вставленный штырь", "Eingesteckter Stift", "Extremo macho insertado"],

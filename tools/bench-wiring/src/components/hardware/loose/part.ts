@@ -1,4 +1,5 @@
 import { definePart, pin } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "loose",
@@ -15,6 +16,7 @@ export default definePart({
     limitations: "No electrical continuity. Connector illustration only.",
   },
   caption: "Loose end",
+  overview,
   texts: {
     "Loose wire end": ["Свободный конец провода", "Loses Leitungsende", "Extremo libre"],
     "Open contact": ["Разомкнутый контакт", "Offener Kontakt", "Contacto abierto"],

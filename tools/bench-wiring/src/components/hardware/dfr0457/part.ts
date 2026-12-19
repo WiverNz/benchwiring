@@ -1,4 +1,5 @@
 import { definePart, dfrobot, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "dfr0457",
@@ -22,6 +23,7 @@ export default definePart({
     limitations: "Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver.",
   },
   caption: "MOSFET switch",
+  overview,
   through: [["VIN", "VOUT"], ["control", "VOUT"]],
   roles: { VIN: "Load supply", VOUT: "Switched output", control: "Switch control" },
   ruled: true,

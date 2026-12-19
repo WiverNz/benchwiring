@@ -1,6 +1,7 @@
 import { definePart, pin } from "../shared/contract.ts";
 import { help } from "./help.ts";
 import { panel } from "./panel.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "meter",
@@ -27,6 +28,7 @@ export default definePart({
     limitations: "Use COM and the mode-specific socket. No powered resistance tests.",
   },
   caption: "Digital multimeter",
+  overview,
   texts: {
     "Digital multimeter": ["Цифровой мультиметр", "Digitalmultimeter", "Multímetro digital"],
     "10 A input": ["Вход 10 A", "10 A Eingang", "Entrada de 10 A"],

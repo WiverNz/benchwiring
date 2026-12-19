@@ -1,4 +1,5 @@
 import { definePart } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "jumper",
@@ -19,6 +20,7 @@ export default definePart({
     limitations: "Signal only. Drawn as male to female. Check gender and continuity.",
   },
   caption: "Jumper cable",
+  overview,
   splice: true,
   interchangeable: true,
   signalOnly: true,

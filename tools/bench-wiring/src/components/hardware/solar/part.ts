@@ -1,4 +1,5 @@
 import { barrel, definePart, from, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const ada5366 = from("https://www.adafruit.com/product/5366");
 
@@ -24,6 +25,7 @@ export default definePart({
     limitations: "Open circuit about 8.51 V. 3.5 × 1.1 mm plug. Verify polarity. No direct GPIO or pump.",
   },
   caption: "Solar panel",
+  overview,
   feed: true,
   artwork: {
     source: "[Adafruit 5366](https://www.adafruit.com/product/5366)",

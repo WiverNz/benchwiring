@@ -1,4 +1,5 @@
 import { definePart, dfrobot, from, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const dfrWiki = from("https://wiki.dfrobot.com/dfr0845/");
 const dfrCable = from("https://www.dfrobot.com/product-2392.html");
@@ -32,6 +33,7 @@ export default definePart({
     limitations: "T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug.",
   },
   caption: "Isolated RS485",
+  overview,
   through: [["T", "A"], ["T", "B"], ["R", "A"], ["R", "B"], ["+", "12V"]],
   roles: {
     T: "UART TX", R: "UART RX", "-": "GND", "+": "Logic supply",

@@ -1,4 +1,5 @@
 import { definePart, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "pico",
@@ -24,6 +25,7 @@ export default definePart({
     limitations: "Backup. Two inputs and AWG. Treat shells as common PC ground. No MSO, instrument controls or live capture.",
   },
   caption: "USB oscilloscope",
+  overview,
   instrument: true,
   artwork: {
     source: "[PicoScope 2200A guide, page 11](https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/PicoScope_2200A_Series_Oscilloscope_Users_Guide.pdf)",

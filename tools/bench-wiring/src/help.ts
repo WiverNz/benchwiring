@@ -3,6 +3,15 @@ import { control } from "./controls.ts";
 import { model, type Device } from "./model.ts";
 import { technical, ui, type Language } from "./i18n.ts";
 
+const order = ["en", "ru", "de", "es"] as const;
+// What the whole part is for. The Wokwi placeholder has no module and no text.
+export function overviewFor(device: Device, language: Language) {
+  const part = partOf(device.type);
+  if (!part) return;
+  const { summary, works, uses, care, source } = part.overview;
+  const i = order.indexOf(language);
+  return { summary: summary[i], works: works[i], uses: uses[i], care: care[i], source: source ?? part.help?.source ?? part.model.url };
+}
 // The texts belong to the hardware modules. Without one the part note is shown.
 export function helpFor(device: Device, key: string, language: Language) {
   const m = model(device),

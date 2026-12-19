@@ -1,4 +1,5 @@
 import { definePart, pin } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "sh1106",
@@ -22,6 +23,7 @@ export default definePart({
     limitations: "Reported VCC-first variant. Optional four-hole breadboard mount or visual carrier. Verify PCB order and pitch.",
   },
   caption: "OLED · I²C",
+  overview,
   roles: { VCC: "VCC", GND: "GND", SCL: "I²C SCL", SDA: "I²C SDA" },
   texts: {
     "Unverified PCB. Read labels and check supply and pull-ups.": ["Плата не проверена. Сверьте маркировку, питание и подтягивающие резисторы.", "Platine ungeprüft. Beschriftung, Versorgung und Pull-ups prüfen.", "Placa sin verificar. Revisa las etiquetas, la alimentación y las resistencias de polarización."],

@@ -1,4 +1,5 @@
 import { definePart } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "usbExtension",
@@ -19,6 +20,7 @@ export default definePart({
     limitations: "A male to A female. No separate supply or pin breakout.",
   },
   caption: "USB-A extension",
+  overview,
   feed: true,
   texts: {
     "USB-A extension": ["Удлинитель USB-A", "USB-A-Verlängerung", "Extensión USB-A"],

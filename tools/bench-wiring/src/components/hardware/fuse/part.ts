@@ -1,4 +1,5 @@
 import { definePart, from } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const littelfuse = from("https://uk.rs-online.com/web/p/fuse-holders/8783882");
 
@@ -23,6 +24,7 @@ export default definePart({
     limitations: "Enter the rating printed on the fuse. Wire size and breaking capacity are not checked.",
   },
   caption: "Fuse in a supply line",
+  overview,
   through: [["1", "2"]],
   ruled: true,
   series: true,

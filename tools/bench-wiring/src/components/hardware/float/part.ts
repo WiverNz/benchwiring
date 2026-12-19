@@ -1,4 +1,5 @@
 import { definePart } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "float",
@@ -20,6 +21,7 @@ export default definePart({
     limitations: "1/2 denote the two leads. Check float orientation and contact state. No motor current.",
   },
   caption: "Float switch",
+  overview,
   through: [["1", "2"]],
   artwork: {
     source: "[Standex LS03 series datasheet, distributor copy](https://www.triopak.fi/files/product/Meder/MLS31A-PP.pdf)",

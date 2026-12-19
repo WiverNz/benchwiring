@@ -21,7 +21,8 @@ import { Sparkles, PanelRightOpen,
   CircuitBoard,
   Plug,
 } from "lucide-react";
-import { helpFor } from "./help.ts";
+import { helpFor, overviewFor } from "./help.ts";
+import { ComponentHelp } from "./ComponentHelp";
 import { Measurements } from "./Measurements.tsx";
 import { forStep, editLayout } from "./stepLayout";
 import { Endpoints } from "./Endpoints";
@@ -1343,6 +1344,13 @@ function App() {
       : "";
   const help =
     helpDevice && topic ? helpFor(helpDevice, topic, lang) : undefined;
+  // The whole part is selected, not a contact or a control of it.
+  const about =
+    helpDevice && !pin && !topic && (guide || (tool === "select" && !reconnect))
+      ? overviewFor(helpDevice, lang)
+      : undefined;
+  const helpSource = about ? about.source : help?.source;
+  const [explained, explain] = useState(false);
   function helpMessage() {
     if (!guide) {
       if (reconnect)
@@ -3339,13 +3347,13 @@ function App() {
         id="controlHelp"
         hidden={!appearance.prefs.help}
         role="region"
-        aria-live="polite"
-        aria-atomic="true"
         aria-label={ui("Control help")}
       >
         <BookOpenCheck aria-hidden="true" />
         <div
           className="helpText"
+          aria-live="polite"
+          aria-atomic="true"
           key={lang + "-" + target + "-" + topic + "-" + tool}
         >
           <div>
@@ -3357,14 +3365,23 @@ function App() {
                   : ui("Control help")}
               {help ? " · " + help.heading : pin ? " · " + label(target) : ""}
             </strong>
-            {helpMessage()}
+            {about && <span data-summary>{about.summary} </span>}
+            {about ? <small>{helpMessage()}</small> : helpMessage()}
           </div>
         </div>
-        {help?.source && (
-          <a href={help.source} target="_blank" rel="noopener noreferrer">
-            {ui("Documentation ↗")}
-          </a>
-        )}
+        <div className="helpLinks">
+          {about && (
+            <button aria-expanded={explained} aria-controls="helpMore" onClick={() => explain(!explained)}>
+              {ui(explained ? "Less" : "More")}
+            </button>
+          )}
+          {helpSource && (
+            <a href={helpSource} target="_blank" rel="noopener noreferrer">
+              {ui("Documentation ↗")}
+            </a>
+          )}
+        </div>
+        {about && explained && <ComponentHelp key={helpDevice!.type} type={helpDevice!.type} text={about} />}
       </div>
     </>
   );

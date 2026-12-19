@@ -1,4 +1,5 @@
 import { definePart, dfrobot, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "sen0601",
@@ -22,6 +23,7 @@ export default definePart({
     limitations: "Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU. Assign distinct addresses separately. Verify conductor colors.",
   },
   caption: "RS485 soil sensor",
+  overview,
   roles: { VCC: "Sensor supply", GND: "Sensor GND", A: "RS485 A", B: "RS485 B" },
   ruled: true,
   bus: { supply: "VCC" },

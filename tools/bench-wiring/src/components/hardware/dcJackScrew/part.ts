@@ -1,4 +1,5 @@
 import { barrel, definePart, from } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const ada368 = from("https://www.adafruit.com/product/368");
 const jackSize = from("https://thepihut.com/collections/adafruit-breakout-boards/products/female-dc-power-adapter-2-1mm-jack-to-screw-terminal-block");
@@ -25,6 +26,7 @@ export default definePart({
     limitations: "Two conductors only. Verify polarity at the screws. Not for 2.5 mm center pins.",
   },
   caption: "DC barrel jack adapter",
+  overview,
   plumbing: true,
   artwork: {
     source: "[Adafruit 368](https://www.adafruit.com/product/368)",

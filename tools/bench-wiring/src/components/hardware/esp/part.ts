@@ -1,5 +1,6 @@
 import { definePart, from, pin } from "../shared/contract.ts";
 import { help } from "./help.ts";
+import { overview } from "./overview.ts";
 
 const headers = [
   "GND 3V3 3V3 IO2 IO3 GND RST GND IO0 IO1 IO10 GND 5V 5V GND",
@@ -82,6 +83,7 @@ export default definePart({
     limitations: "Use one input. Check strap pins. GPIO5 reserved for pump control.",
   },
   caption: "Wi-Fi / BLE controller",
+  overview,
   texts: {
     "Wi-Fi / BLE controller": ["Контроллер Wi-Fi / BLE", "Wi-Fi / BLE-Controller", "Controlador Wi-Fi / BLE"],
     "Reset / EN": ["Сброс / EN", "Reset / EN", "Reinicio / EN"],

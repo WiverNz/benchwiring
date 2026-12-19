@@ -1,6 +1,7 @@
 import { definePart, pin } from "../shared/contract.ts";
 import { help } from "./help.ts";
 import { panel } from "./panel.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "scope",
@@ -27,6 +28,7 @@ export default definePart({
     limitations: "Primary. BNC shells share protective earth. Low voltage only. No rear LAN or USB controls.",
   },
   caption: "Four channels",
+  overview,
   texts: {
     "Four channels": ["Четыре канала", "Vier Kanäle", "Cuatro canales"],
     "BNC input · shell to protective earth": ["Вход BNC · корпус соединён с защитной землёй", "BNC-Eingang · Schirm an Schutzleiter", "Entrada BNC · blindaje a tierra de protección"],

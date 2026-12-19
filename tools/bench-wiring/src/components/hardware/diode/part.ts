@@ -1,4 +1,5 @@
 import { definePart, from } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const vishay = from("https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf");
 
@@ -23,6 +24,7 @@ export default definePart({
     limitations: "Enter voltage and current from the printed type. Forward drop and heat are not checked.",
   },
   caption: "Flyback or reverse protection",
+  overview,
   through: [["A", "K"]],
   ruled: true,
   mount: { pins: () => true, choose: true },

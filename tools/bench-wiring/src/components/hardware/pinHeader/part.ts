@@ -1,4 +1,5 @@
 import { definePart, from, type Terminal } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const harwin = from("https://www.digikey.co.uk/en/products/detail/harwin-inc/M20-9994045/3921304");
 
@@ -23,6 +24,7 @@ export default definePart({
     limitations: "Lower ends fit a breadboard, upper ends take female Dupont sockets. No pump current.",
   },
   caption: "Male header pins",
+  overview,
   splice: true,
   // `a` goes into the breadboard, `b` takes a female Dupont socket.
   mount: { pins: (p) => p.id.endsWith("a"), choose: true, upright: true },

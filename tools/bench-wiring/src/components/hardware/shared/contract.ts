@@ -91,6 +91,20 @@ export type About = {
   // boards can carry the same chip, so it never replaces the product number.
   ic?: string;
 };
+// A text in English, Russian, German and Spanish.
+export type FourLanguages = [en: string, ru: string, de: string, es: string];
+// Explains the whole part to somebody who has never used one. Facts come from
+// the maker. Values that differ between versions stay out.
+export type Overview = {
+  // What it is for, in one or two short sentences. Shown in the compact panel.
+  summary: FourLanguages;
+  works: FourLanguages;
+  uses: FourLanguages;
+  // Operating limits and what can go wrong.
+  care: FourLanguages;
+  // Document to read on, when the part has no link of its own.
+  source?: string;
+};
 export type Mount = {
   // Contacts that go into a board or socket, all at once.
   pins: (p: Pin) => boolean;
@@ -139,6 +153,7 @@ export type Part = {
   about: About;
   // Short English line on the library card.
   caption: string;
+  overview: Overview;
   // Library group, when it differs from the category.
   section?: string;
   // Extra line among the properties.

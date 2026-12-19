@@ -1,4 +1,5 @@
 import { definePart } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "xvf3800",
@@ -22,6 +23,7 @@ export default definePart({
     limitations: "Check enclosure access and firmware. No assumed XIAO, I²S or I²C header. USB-C cable unconfirmed.",
   },
   caption: "Microphone array",
+  overview,
   artwork: {
     source: "[Seeed wiki](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/)",
     detail: "Round enclosure, light ring and edge ports. Speaker access through the enclosure is unconfirmed",

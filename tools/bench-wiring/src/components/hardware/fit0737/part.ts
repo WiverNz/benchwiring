@@ -1,4 +1,5 @@
 import { definePart, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "fit0737",
@@ -23,6 +24,7 @@ export default definePart({
     limitations: "USB stick with a pluggable 4-way screw block. Check A/B on unit. 5V comes from the host. No assumed isolation.",
   },
   caption: "USB → RS485",
+  overview,
   through: [["A", "USB"], ["B", "USB"], ["5V", "USB"]],
   roles: { A: "RS485 A", B: "RS485 B", GND: "RS485 GND", "5V": "5 V output", USB: "USB" },
   ruled: true,

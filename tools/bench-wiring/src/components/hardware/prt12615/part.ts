@@ -1,4 +1,5 @@
 import { defineBoard } from "../shared/board.ts";
+import { overview } from "./overview.ts";
 
 export default defineBoard({
   type: "prt12615",
@@ -22,6 +23,7 @@ export default defineBoard({
     limitations: "Split rails. Opposing printed scales. Use physical hole IDs.",
   },
   caption: "Split rails",
+  overview,
   texts: {
     "Split rails": ["Раздельные шины", "Geteilte Schienen", "Carriles divididos"],
     "Hole IDs count 1–63 from the left with A at top left. The two printed scales run in opposite directions.": ["Если A вверху слева, отверстия нумеруются от 1 до 63 слева направо. Печатные шкалы направлены в разные стороны.", "Mit A oben links zählen die Loch-IDs von links von 1 bis 63. Die gedruckten Skalen laufen in entgegengesetzte Richtungen.", "Con A arriba a la izquierda, los ID van del 1 al 63 desde la izquierda. Las escalas impresas van en sentidos opuestos."],

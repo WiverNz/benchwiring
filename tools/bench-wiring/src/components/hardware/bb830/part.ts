@@ -1,5 +1,6 @@
 import { defineBoard } from "../shared/board.ts";
 import type { Model } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const part = defineBoard({
   type: "bb830",
@@ -29,6 +30,7 @@ const part = defineBoard({
     limitations: "Check rail splits. No pump current.",
   },
   caption: "Solderless board",
+  overview,
   texts: {
     "Solderless board": ["Беспаечная макетная плата", "Lötfreies Steckbrett", "Placa sin soldadura"],
   },

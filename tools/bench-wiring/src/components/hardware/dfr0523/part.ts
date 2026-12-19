@@ -1,4 +1,5 @@
 import { definePart, dfrobot, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "dfr0523",
@@ -23,6 +24,7 @@ export default definePart({
     limitations: "Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs.",
   },
   caption: "Peristaltic pump",
+  overview,
   through: [["D", "M+"], ["D", "M-"], ["+", "M+"]],
   roles: { D: "Pump control", "+": "Pump supply", "-": "Pump GND" },
   ruled: true,

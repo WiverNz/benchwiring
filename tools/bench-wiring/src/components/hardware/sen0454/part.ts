@@ -1,4 +1,5 @@
 import { definePart, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "sen0454",
@@ -23,6 +24,7 @@ export default definePart({
     limitations: "Verify dry contacts before logic use. No relay switching modeled.",
   },
   caption: "Leak sensor",
+  overview,
   through: [["COM", "NO"], ["COM", "NC"]],
   artwork: {
     source: "[DFRobot product page](https://www.dfrobot.com/product-2316.html)",

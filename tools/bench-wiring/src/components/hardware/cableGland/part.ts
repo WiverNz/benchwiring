@@ -1,4 +1,5 @@
 import { definePart, from } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const gland = from("https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937");
 
@@ -20,6 +21,7 @@ export default definePart({
     limitations: "Sealed entry for one cable of 4.5 to 8.5 mm. Outline is estimated.",
   },
   caption: "Cable entry · mechanical",
+  overview,
   artwork: {
     source: "[DigiKey, Adam Tech CG-P-M16](https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937)",
     detail: "Thread, seal, hexagon and dome nut. Typical outline",

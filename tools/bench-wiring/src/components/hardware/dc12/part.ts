@@ -1,4 +1,5 @@
 import { barrel, definePart, from, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const seeed = from("https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf");
 const seeedPlug = from("https://www.digikey.com.mx/en/products/detail/seeed-technology-co-ltd/110061506/21526008");
@@ -25,6 +26,7 @@ export default definePart({
     limitations: "DC side only. 5.5 × 2.1 mm plug, fits dcJackScrew. Verify polarity. Never feed ESP or DFR0523.",
   },
   caption: "12 V DC",
+  overview,
   ruled: true,
   feed: true,
   artwork: {

@@ -1,6 +1,7 @@
 import { definePart, pin } from "../shared/contract.ts";
 import { help } from "./help.ts";
 import { panel } from "./panel.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "probe",
@@ -29,6 +30,7 @@ export default definePart({
     limitations: "Generic tip, BNC and clip. Check markings, rating and ratio. Kit count and RIGOL probe model unknown.",
   },
   caption: "Passive probe",
+  overview,
   through: [["tip", "BNC"]],
   roles: { tip: "Probe tip", clip: "Ground clip", BNC: "Probe cable" },
   texts: {

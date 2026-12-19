@@ -56,7 +56,7 @@ Stop with `docker compose -f tools/bench-wiring/compose.yml down`. All options u
 
 ### Explore the wiring
 
-The app opens **Current bench state** in **Edit wiring**. Choose **Board** to zoom in on the breadboard or **Fit** to see all the instruments. Hover over a hole to read its ID. Select a wire to inspect its endpoints in the right panel. Select a pin or control to open its explanation below the canvas.
+The app opens **Current bench state** in **Edit wiring**. Choose **Board** to zoom in on the breadboard or **Fit** to see all the instruments. Hover over a hole to read its ID. Select a wire to inspect its endpoints in the right panel. Select a part to read below the canvas what it does and why it is used. **More** adds how it works, typical uses and limits. Select a pin or control to open its own explanation.
 
 ![Light theme wiring editor with a BB830, labeled wires, the electrical check, a list of 14 connections and the Control help panel](docs/images/editor.png)
 

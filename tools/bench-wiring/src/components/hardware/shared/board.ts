@@ -1,4 +1,4 @@
-import { definePart, pin, type Board, type Part, type Pin, type Size, type Texts, type About } from "./contract.ts";
+import { definePart, pin, type Board, type Part, type Pin, type Size, type Texts, type About, type Overview } from "./contract.ts";
 import { boardHelp } from "./boardHelp.ts";
 
 // Full-size solderless boards share 830 contact IDs. Keep the v1 BB830 pivot
@@ -19,6 +19,7 @@ type Input = {
   size: Omit<Size, "at"> & { at?: Size["at"] };
   about: About;
   caption: string;
+  overview: Overview;
 } & Pick<Part, "pose" | "hint" | "descriptor" | "variant"> & { texts?: Texts };
 export function defineBoard({ railGap = 0, ...input }: Input) {
   const [w, h] = input.box;

@@ -1,4 +1,5 @@
 import { definePart, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "dc5",
@@ -19,6 +20,7 @@ export default definePart({
     limitations: "Planning aid only. No matching standalone adapter claimed.",
   },
   caption: "5 V DC",
+  overview,
   ruled: true,
   feed: true,
   texts: {

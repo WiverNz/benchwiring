@@ -1,5 +1,6 @@
 import { definePart, pin } from "../shared/contract.ts";
 import { entry } from "../shared/help.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "resistor",
@@ -16,6 +17,7 @@ export default definePart({
     limitations: "Check resistance. Independent axial leads. Reach warning is illustrative.",
   },
   caption: "Resistor",
+  overview,
   through: [["1", "2"]],
   texts: {
     "Resistor": ["Резистор", "Widerstand", "Resistencia"],

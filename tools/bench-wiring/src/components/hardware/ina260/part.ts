@@ -1,4 +1,5 @@
 import { definePart, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "ina260",
@@ -26,6 +27,7 @@ export default definePart({
     limitations: "Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating.",
   },
   caption: "Current and voltage monitor",
+  overview,
   through: [["VIN+", "VIN-"]],
   roles: { SCL: "I²C SCL", SDA: "I²C SDA", "VIN+": "Measured +", "VIN-": "Measured −" },
   artwork: {

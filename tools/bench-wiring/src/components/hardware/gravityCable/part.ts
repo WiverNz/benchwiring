@@ -1,4 +1,5 @@
 import { definePart, from, type Terminal } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 const dfrWiki = from("https://wiki.dfrobot.com/dfr0845/");
 const dfrCable = from("https://www.dfrobot.com/product-2392.html");
@@ -27,6 +28,7 @@ export default definePart({
     limitations: "White PH2.0 plug to four female Dupont ends. Socket position sets the function. Conductor length is illustrative.",
   },
   caption: "Plug to four Dupont sockets",
+  overview,
   splice: true,
   mount: { pins: (p) => /^\d$/.test(p.id) },
   cable: { conductors },

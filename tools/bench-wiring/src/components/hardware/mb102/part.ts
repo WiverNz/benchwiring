@@ -1,4 +1,5 @@
 import { defineBoard } from "../shared/board.ts";
+import { overview } from "./overview.ts";
 
 export default defineBoard({
   type: "mb102",
@@ -20,6 +21,7 @@ export default defineBoard({
     limitations: "Representative continuous rails. Check the actual print and rail breaks.",
   },
   caption: "Representative variant",
+  overview,
   texts: {
     "Representative variant": ["Типовой вариант", "Beispielvariante", "Variante de referencia"],
   },

@@ -1,4 +1,5 @@
 import { definePart, ret } from "../shared/contract.ts";
+import { overview } from "./overview.ts";
 
 export default definePart({
   type: "bq25185",
@@ -27,6 +28,7 @@ export default definePart({
     ic: "TI BQ25185",
   },
   caption: "Battery charger",
+  overview,
   through: [["DCIN", "LOAD"], ["USB", "LOAD"], ["BATT", "LOAD"]],
   breakout: {
     board: "[Adafruit #6091](https://www.adafruit.com/product/6091)",
