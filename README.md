@@ -25,15 +25,24 @@ Open [Bench Wiring at localhost:8765](http://localhost:8765/) after starting one
 
 ### Run the published image
 
-After the first release, save [compose.ghcr.yml](compose.ghcr.yml) in a dedicated directory and run this command there to start or update Bench Wiring on Linux/amd64.
+The public image needs no sign-in or source checkout. It is built for Linux/amd64.
+
+```sh
+docker pull ghcr.io/wivernz/benchwiring:latest
+docker run -d --name bench-wiring -p 127.0.0.1:8765:8765 -v bench-wiring-diagrams:/app/diagrams -v bench-wiring-previews:/var/lib/bench-wiring/previews ghcr.io/wivernz/benchwiring:latest
+```
+
+Keep the port as shown. The app answers only on `localhost:8765`. The two volumes keep your diagrams and previews when the container is replaced. To update, run `docker rm -f bench-wiring` and then both commands again.
+
+With Compose, save [compose.ghcr.yml](compose.ghcr.yml) in a dedicated directory and run this command there to start or update. It uses its own volumes.
 
 ```sh
 docker compose -f compose.ghcr.yml up -d --pull always
 ```
 
-This pulls `ghcr.io/wivernz/benchwiring:latest`. For a private package, [sign in to GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) first. `latest` is the newest release. To stay on one version, set for example `BENCH_WIRING_TAG=1.1.0` in the directory's `.env` file. An older version can reject diagrams that use newer parts or fields.
+`latest` is the newest release. To stay on one released version, set for example `BENCH_WIRING_TAG=1.1.0` in the directory's `.env` file. An older version can reject diagrams that use newer parts or fields.
 
-The first run starts with a blank bench. Docker volumes store diagrams and previews separately from the source checkout. Keep using the same directory and Compose project to reuse them. Stop with `docker compose -f compose.ghcr.yml down`. Adding `-v` deletes both volumes, including saved diagrams.
+The first run starts with a blank bench. Docker volumes store diagrams and previews separately from the source checkout. With Compose, keep using the same directory and Compose project to reuse them. Stop with `docker compose -f compose.ghcr.yml down`. Adding `-v` deletes both volumes, including saved diagrams.
 
 ### Build from source
 
@@ -43,7 +52,7 @@ To use the repository's `tools/bench-wiring/diagrams` directory and local author
 docker compose -f tools/bench-wiring/compose.yml up -d --build
 ```
 
-Stop with `docker compose -f tools/bench-wiring/compose.yml down`. Both options use the same local port. Stop one before starting the other.
+Stop with `docker compose -f tools/bench-wiring/compose.yml down`. All options use the same local port. Stop one before starting another.
 
 ### Explore the wiring
 
