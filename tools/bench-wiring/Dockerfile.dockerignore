@@ -4,6 +4,7 @@
 !tools/bench-wiring/package*.json
 !tools/bench-wiring/tsconfig.json
 !tools/bench-wiring/index.html
+!tools/bench-wiring/vite.config.mjs
 !tools/bench-wiring/public/icon.png
 !tools/bench-wiring/src/**
 !tools/bench-wiring/server.mjs
