@@ -8,7 +8,7 @@ RUN npm run build && npm prune --omit=dev --offline
 FROM node:24-alpine
 WORKDIR /app
 COPY --from=build /app/dist dist
-COPY tools/bench-wiring/src/*.ts src/
+COPY tools/bench-wiring/src src
 COPY --from=build /app/node_modules node_modules
 COPY tools/bench-wiring/package.json tools/bench-wiring/server.mjs tools/bench-wiring/schema.mjs tools/bench-wiring/previews.mjs tools/bench-wiring/measurements.mjs ./
 COPY docs/JSON_AUTHORING_GUIDE.md guide.md

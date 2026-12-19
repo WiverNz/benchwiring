@@ -148,7 +148,7 @@ test("Instrument targets, action references and compensation contacts", () => {
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { previews } from "./previews.mjs";
 import { checked } from "./schema.mjs";
 
@@ -1428,22 +1428,6 @@ test("Gravity cable kit has four loose female ends with editable free ends and f
   hole.wires[0].to = "board:j20";
   assert.match(analyze(checked(hole)).warnings.join(), /needs a male pin/);
 });
-test("DFR0845 rails follow the V1.0 schematic", () => {
-  const one = (wires, extra = []) => analyze({
-    ...emptyState(), kind: "temporary",
-    devices: [{ id: "iso", type: "dfr0845", x: 0, y: 0 }, { id: "dc", type: "dc12", x: 500, y: 0 }, ...extra],
-    wires: wires.map(([from, to], i) => ({ id: "w" + i, from, to, color: "#ffffff", kind: "circuit" })),
-  });
-  const { net } = one([]);
-  assert.equal(net("iso:IN+"), net("iso:12V"));
-  assert.equal(net("iso:IN-"), net("iso:GND"));
-  assert.notEqual(net("iso:-"), net("iso:GND"));
-  assert.equal(new Set(["T", "R", "-", "+", "A", "B", "12V", "GND"].map((p) => net("iso:" + p))).size, 8);
-  const feed = [["dc:+", "iso:IN+"], ["dc:-", "iso:IN-"]];
-  assert.doesNotMatch(one(feed).warnings.join(), /Multiple|Short|isolation/);
-  assert.match(one([...feed, ["dc2:+", "iso:12V"]], [{ id: "dc2", type: "dc12", x: 0, y: 500 }]).warnings.join(), /Multiple power sources/);
-  assert.match(one([["iso:-", "iso:IN-"]]).warnings.join(), /bypasses RS485 isolation/);
-});
 
 import { stamped, modified } from "./previews.mjs";
 import { finished } from "./src/model.ts";
@@ -1844,61 +1828,6 @@ test("History groups readings by contact and quantity whatever happened to the s
   assert.equal(store.diagram(one.id).steps.length, store.diagram(note.id).steps.length + 1);
 });
 
-import { cableTails } from "./src/catalog.ts";
-import { conductor, crimped, fixedEnd, ownConductor } from "./src/cable.ts";
-import { bodyBox, cableEnd, turn } from "./src/layout.ts";
-test("Sensor cable moves its four conductors and keeps v1 wiring", () => {
-  const flow = JSON.parse(readFileSync("fixtures/screw-terminal-flow.json"));
-  const soil = flow.devices.find((x) => x.id === "soil");
-  const { tail, conductors } = cableTails.sen0601;
-  assert.deepEqual(Object.keys(conductors), catalog.sen0601.pins.map((p) => p.id));
-  assert.deepEqual(cableEnd(soil), tail);
-  assert.equal(cableEnd({ type: "fit0737" }), undefined);
-  // The default end gives the v1 contacts. Any other moves all four alike.
-  for (const rotation of [0, 90, 180, 270]) {
-    const at = (end) => coords([{ ...soil, rotation, cableEnd: end }]);
-    const home = at(undefined);
-    assert.deepEqual([...at(tail)], [...home]);
-    const [dx, dy] = turn(40, -25, rotation);
-    for (const [k, [x, y]] of at([tail[0] + 40, tail[1] - 25])) {
-      assert.ok(Math.hypot(x - home.get(k)[0] - dx, y - home.get(k)[1] - dy) < 1e-6, k);
-    }
-  }
-  const moved = structuredClone(flow);
-  moved.devices.find((x) => x.id === "soil").cableEnd = [340, 43];
-  assert.deepEqual(validate(structuredClone(moved)).devices, moved.devices);
-  const joined = (d) => { const { net } = analyze(d); return flow.wires.map((w) => net(w.from) === net(w.to)); };
-  assert.deepEqual(joined(moved), joined(flow));
-  assert.equal(wiringKey(moved), wiringKey(flow));
-  // A step can lay the cable elsewhere without touching the shared layout.
-  const step = { title: "Move", instruction: "Move", expected: "Moved", stop: "Stop", leads: [], power: "off", layout: { devices: [{ id: "soil", cableEnd: [340, 43] }] } };
-  const stepped = validate({ ...structuredClone(flow), steps: [step] });
-  assert.deepEqual(forStep(stepped, stepped.steps[0]).devices.find((x) => x.id === "soil").cableEnd, [340, 43]);
-  assert.equal(forStep(stepped).devices.find((x) => x.id === "soil").cableEnd, undefined);
-  const box = worldBox(moved.devices.find((x) => x.id === "soil"));
-  assert.ok(bodyBox(soil).r < box.r);
-  for (const bad of [[1], "x", [1, null]])
-    assert.throws(() => validate({ ...flow, devices: flow.devices.map((x) => (x.id === "soil" ? { ...x, cableEnd: bad } : x)) }));
-  assert.throws(() => validate({ ...flow, devices: flow.devices.map((x) => (x.id === "splice" ? { ...x, cableEnd: [1, 2] } : x)) }));
-});
-test("A sensor conductor is one bare wire, while test leads still reach it", () => {
-  const flow = JSON.parse(readFileSync("fixtures/screw-terminal-flow.json"));
-  const yellow = flow.wires.find((w) => w.id === "yellow");
-  const used = { devices: flow.devices, wires: flow.wires };
-  const free = { devices: flow.devices, wires: flow.wires.filter((w) => w !== yellow) };
-  assert.equal(conductor(flow.devices, "soil:A"), "#f2cf2c");
-  assert.equal(conductor(flow.devices, "dongle:A"), undefined);
-  assert.equal(ownConductor(flow.devices, yellow), true);
-  assert.equal(ownConductor(flow.devices, flow.wires.find((w) => w.id === "busA")), false);
-  assert.equal(hasDupontEnds(flow.devices, yellow), false);
-  assert.equal(fixedEnd(flow.devices, yellow, "soil:A"), true);
-  assert.equal(fixedEnd(flow.devices, yellow, "splice:2a"), false);
-  assert.equal(crimped(used, "soil:A"), true);
-  assert.equal(crimped(used, "soil:A", "lead"), false);
-  assert.equal(crimped(free, "soil:A"), false);
-  // Existing files with several wires on one contact remain valid.
-  validate({ ...flow, wires: [...flow.wires, { ...yellow, id: "second", to: "dongle:5V" }] });
-});
 
 import { electrical, reviewElectrical } from "./src/electrical.ts";
 import { rules, severities } from "./src/ruleset.ts";
@@ -2481,38 +2410,17 @@ test("Runtime packages are exactly what the server imports", () => {
 test("Imports find the right module on file systems that ignore case", () => {
   // On Windows "./Schematic" would open schematic.ts instead of Schematic.tsx.
   const stem = (name) => name.replace(/\.tsx?$/, "").toLowerCase();
-  const modules = readdirSync("src").filter((name) => /\.tsx?$/.test(name));
-  const shared = new Set(modules.map(stem).filter((name, i, all) => all.indexOf(name) !== i));
-  assert.ok(shared.has("schematic"));
-  for (const file of modules)
-    for (const [, name] of readFileSync("src/" + file, "utf8").matchAll(/ from "\.\/([^"]+)"/g)) {
-      if (shared.has(stem(name))) assert.match(name, /\.tsx?$/, file + " needs the extension of ./" + name);
-      if (/\.tsx?$/.test(name)) assert.ok(modules.includes(name), file + " imports a missing ./" + name);
-    }
-});
-import { technical, translate } from "./src/i18n.ts";
-test("Boards named after their chip keep product number, IC and saved type apart", () => {
-  for (const [type, maker, model, ic, pins] of [
-    ["bq25185", "Adafruit", "#6091", "TI BQ25185", ["DCIN", "BATT", "LOAD", "GND", "USB", "BATT-", "LOAD-"]],
-    ["tps63070", "SparkFun", "COM-15208", "TI TPS63070", ["IN", "OUT", "GND", "EN", "PG", "GND2"]],
-  ]) {
-    const d = equipmentCatalog[type];
-    assert.deepEqual([d.manufacturer, d.model, d.ic], [maker, model, ic]);
-    assert.equal(d.name, maker + " " + model + " · " + (type === "bq25185" ? type : "TPS63070"));
-    // Saved diagrams refer to the type and the contacts.
-    assert.deepEqual(d.pins.map((p) => p.id), pins);
-    // Neither output may claim a voltage the drawing does not know.
-    assert.equal(d.pins.find((p) => ["LOAD", "OUT"].includes(p.id)).volts, undefined);
-    for (const lang of ["ru", "de", "es"]) {
-      assert.notEqual(technical(d.note, lang), d.note);
-      assert.notEqual(translate(d.description, lang), d.description);
-    }
-  }
-  assert.match(equipmentCatalog.bq25185.note, /LOAD is not a regulated 3\.3 V output/);
-  assert.match(equipmentCatalog.bq25185.limitations, /not a regulated 3\.3 V/);
-  assert.match(equipmentCatalog.tps63070.note, /^Regulated 3\.3 V/);
-  assert.match(equipmentCatalog.tps63070.limitations, /Regulates VOUT to 3\.3 V/);
-  assert.equal(Object.values(equipmentCatalog).filter((d) => d.ic).length, 2);
+  const folders = ["", ...readdirSync("src", { recursive: true, withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(e.parentPath, e.name).slice(4))];
+  const list = (dir) => readdirSync(join("src", dir)).filter((name) => /\.tsx?$/.test(name));
+  const doubles = (dir) => list(dir).map(stem).filter((name, i, all) => all.indexOf(name) !== i);
+  assert.deepEqual(doubles("").sort(), ["measurements", "schematic"]);
+  for (const dir of folders)
+    for (const file of list(dir))
+      for (const [, path] of readFileSync(join("src", dir, file), "utf8").matchAll(/ from "(\.[^"]+)"/g)) {
+        const target = join("src", dir, path), from = join(target, "..").slice(4), name = basename(target);
+        if (doubles(from).includes(stem(name))) assert.match(name, /\.tsx?$/, file + " needs the extension of " + path);
+        if (/\.tsx?$/.test(name)) assert.ok(list(from).includes(name), file + " imports a missing " + path);
+      }
 });
 test("Agent guide example runs with the API alone and leaves the bench state", async (t) => {
   assert.equal(moreExamples.length, 0);

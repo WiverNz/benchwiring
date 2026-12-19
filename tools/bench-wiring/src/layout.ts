@@ -1,6 +1,9 @@
-import { espClearance, oppositeMarking, isBoard, gravitySockets, cableTails } from "./catalog.ts";
+import { oppositeMarking, isBoard, gravitySockets, cableTails } from "./catalog.ts";
+import { partOf } from "./components/hardware/registry.ts";
 import { model, endpoint, type Device, type Diagram } from "./model.ts";
-export const scale = (x: Device) => (x.type === "esp" ? 2 / 3 : 1);
+export const scale = (x: Device) => partOf(x.type)?.scale ?? 1;
+// The keyed cable that goes into a module socket instead of a board.
+export const isPlug = (x?: Device) => !!partOf(x?.type)?.cable;
 export const center = (x: Device) => [
   x.x + model(x).w / 2,
   x.y + model(x).h / 2,
@@ -181,21 +184,12 @@ export function coords(devices: Device[]) {
   return points;
 }
 export function footprint(x: Device) {
-  return x.type === "post"
-    ? model(x).pins.slice(0, 1)
-    : x.type === "esp"
-      ? model(x).pins.slice(0, 30)
-      : x.type === "gravityCable"
-        ? model(x).pins.filter((p) => /^\d$/.test(p.id))
-      : x.type === "pinHeader"
-        ? model(x).pins.filter((p) => p.id.endsWith("a"))
-      : ["resistor", "sh1106", "diode", "tvs"].includes(x.type)
-        ? model(x).pins
-        : [];
+  const mount = partOf(x.type)?.mount;
+  return mount ? model(x).pins.filter(mount.pins) : [];
 }
 // What a part can be inserted into. Only the cable uses a module socket.
 export const hosts = (x: Device, b: Device) =>
-  x.type === "gravityCable"
+  isPlug(x)
     ? Object.hasOwn(gravitySockets, b.type)
     : isBoard(b.type);
 // The keyed housing has one orientation, so position 1 always meets contact 1.
@@ -210,7 +204,7 @@ export function seatCable(x: Device, b: Device): Device {
 const key = ([x, y]: number[]) =>
   Math.round(x * 100) + "," + Math.round(y * 100);
 export function contacts(x: Device, b: Device) {
-  if (x.type === "gravityCable") {
+  if (isPlug(x)) {
     if (!hosts(x, b)) return new Map<string, string>();
     const pairs = footprint(x).map((p, i) => {
       const t = model(b).pins.find((q) => q.id === gravitySockets[b.type][i])!;
@@ -223,8 +217,9 @@ export function contacts(x: Device, b: Device) {
       seated ? pairs.map(([p, t]) => [endpoint(x, p), endpoint(b, t)]) : [],
     );
   }
+  const rows = partOf(x.type)?.mount?.inline;
   if (
-    x.type === "sh1106" &&
+    rows &&
     ((x.rotation || 0) - (b.rotation || 0)) % 180 !== 0
   )
     return new Map<string, string>();
@@ -242,7 +237,7 @@ export function contacts(x: Device, b: Device) {
   const pairs = new Map<string, string>();
   for (const p of footprint(x)) {
     const hole = holes.get(key(position(x, p)));
-    if (!hole || (x.type === "sh1106" && !/^[a-j]/.test(hole.split(":")[1])))
+    if (!hole || (rows && !rows.test(hole.split(":")[1])))
       return new Map<string, string>();
     pairs.set(endpoint(x, p), hole);
   }
@@ -261,25 +256,20 @@ export function usbAttached(part: Device, wires: Diagram["wires"]) {
   return wires.some(w => w.from === port || w.to === port);
 }
 
-function espRegion(a: Device, point: number[], plugged: boolean) {
+// The area a part covers beyond its contacts, in its own coordinates.
+function region(a: Device, point: number[], plugged: boolean) {
+  const shade = partOf(a.type)?.shade;
+  if (!shade) return;
   const [cx, cy] = center(a);
   const [dx, dy] = turn(point[0] - cx, point[1] - cy, -(a.rotation || 0));
-  const m = model(a),
-    x = dx / scale(a) + m.w / 2,
-    y = dy / scale(a) + m.h / 2;
-  const c = espClearance;
-  const inside = (r: typeof c.antenna) =>
-    x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-  if (inside(c.antenna)) return "antenna";
-  if (x > 0 && x < m.w && y >= c.bodyStart && y < c.bodyEnd) return "pcb";
-  if (c.keepouts.some(p => Math.hypot(x-p.x,y-p.y)<8)) return "margin";
-  if (plugged && (inside(c.usbNeck) || inside(c.usbGrip))) return "usb";
+  const m = model(a);
+  return shade(dx / scale(a) + m.w / 2, dy / scale(a) + m.h / 2, plugged);
 }
 
 export function espObstructions(devices: Device[], wires: Diagram["wires"]) {
   const holes = new Map<string, keyof typeof clearanceReason>();
   for (const part of devices) {
-    if (part.type !== "esp" || !part.mount) continue;
+    if (!partOf(part.type)?.shade || !part.mount) continue;
     const board = devices.find((b) => b.id === part.mount);
     if (!board) continue;
     const plugged = usbAttached(part,wires);
@@ -287,8 +277,8 @@ export function espObstructions(devices: Device[], wires: Diagram["wires"]) {
     for (const p of model(board).pins) {
       const key = endpoint(board,p);
       if (header.has(key)) continue; // inserted pins are occupied, not clearance markers
-      const region = espRegion(part,position(board,p),plugged);
-      if (region) holes.set(key,region);
+      const covers = region(part, position(board, p), plugged);
+      if (covers) holes.set(key, covers);
     }
   }
   return holes;
@@ -303,8 +293,9 @@ export function covered(
   const [x, y] = position(board, p);
   return covers.some((a) => {
     // Upright pins and thin leads leave the holes beside them free.
-    if (a.mount !== board.id || ["resistor", "pinHeader"].includes(a.type)) return false;
-    if (a.type === "esp") return !!espRegion(a, [x, y], usbAttached(a,wires));
+    const part = partOf(a.type);
+    if (a.mount !== board.id || part?.mount?.upright) return false;
+    if (part?.shade) return !!region(a, [x, y], usbAttached(a, wires));
     const [cx, cy] = center(a);
     const [u, v] = turn(x - cx, y - cy, -(a.rotation || 0));
     return (
@@ -336,7 +327,7 @@ export function reservedHoles(devices: Device[], moving: string, wires: Diagram[
     if (!part.mount || part.id === moving) continue;
     const board = devices.find(b => b.id === part.mount)!;
     for (const hole of contacts(part, board).values()) occupied.add(hole);
-    if (part.type === "esp")
+    if (partOf(part.type)?.shade)
       for (const pin of model(board).pins)
         if (covered(board, pin, [part], wires)) occupied.add(endpoint(board, pin));
   }
@@ -344,11 +335,12 @@ export function reservedHoles(devices: Device[], moving: string, wires: Diagram[
 }
 
 export function snap(x: Device, devices: Device[], wires: Diagram["wires"] = []) {
-  if (x.type === "sh1106" && !x.mount) return x;
+  const mount = partOf(x.type)?.mount;
+  if (mount?.manual && !x.mount) return x;
   const pins = footprint(x);
   if (!pins.length) return x;
   const [px, py] = position(x, pins[0]);
-  if (x.type === "gravityCable") {
+  if (isPlug(x)) {
     const free = { ...x, mount: undefined };
     const [seat] = devices
       .filter((b) => hosts(x, b))
@@ -368,12 +360,12 @@ export function snap(x: Device, devices: Device[], wires: Diagram["wires"] = [])
       : seat.part;
   }
   for (const b of devices.filter((a) => isBoard(a.type))) {
-    const esp = x.type === "esp";
-    if (esp && ((x.rotation || 0) - (b.rotation || 0)) % 180 === 0) continue;
-    let best = esp ? 26 : 12,
+    const across = mount?.across;
+    if (across && ((x.rotation || 0) - (b.rotation || 0)) % 180 === 0) continue;
+    let best = across?.reach ?? 12,
       found: Device | undefined;
     for (const p of model(b).pins) {
-      if (esp && !/^[bi]/.test(p.id)) continue;
+      if (across && !across.rows.test(p.id)) continue;
       const [hx, hy] = position(b, p),
         dist = Math.hypot(hx - px, hy - py);
       if (dist >= best) continue;
@@ -381,8 +373,8 @@ export function snap(x: Device, devices: Device[], wires: Diagram["wires"] = [])
       const links = contacts(next, b);
       if (links.size !== pins.length) continue;
       if (
-        esp &&
-        ![...links.values()].every((h) => /^[bi]/.test(h.split(":")[1]))
+        across &&
+        ![...links.values()].every((h) => across.rows.test(h.split(":")[1]))
       )
         continue;
       found = next;
@@ -401,7 +393,7 @@ export function snap(x: Device, devices: Device[], wires: Diagram["wires"] = [])
 export function followCables(wires: Diagram["wires"], before: Device[], after: Device[]) {
   const moved = new Map<string, [Device, Device]>();
   for (const x of after) {
-    const old = x.type === "gravityCable" && before.find((a) => a.id === x.id);
+    const old = isPlug(x) && before.find((a) => a.id === x.id);
     if (old && (old.x !== x.x || old.y !== x.y || (old.rotation || 0) !== (x.rotation || 0)))
       moved.set(x.id, [old, x]);
   }
@@ -459,7 +451,7 @@ export function place(
       const moved = snap(next, d.devices, visibleWires);
       // Plugging in a keyed cable is planned wiring like a new circuit wire in
       // JSON. A recorded bench still needs explicit evidence.
-      if (moved.mount && moved.type === "gravityCable")
+      if (moved.mount && isPlug(moved))
         moved.evidence =
           x.mount === moved.mount
             ? x.evidence

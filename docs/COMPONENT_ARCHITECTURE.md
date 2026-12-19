@@ -1,0 +1,95 @@
+# Hardware component architecture
+
+Every catalog device is one folder in `tools/bench-wiring/src/components/hardware/`. The folder name is the saved `type`, so it never changes. Read this before adding or changing a device. Continue with the [development recipes](DEVELOPMENT_GUIDE.md#change-recipes) for anything else.
+
+## Why
+
+Before the split, one device was spread over `catalog.ts` (name, contacts, size, connector facts), `equipment.ts` (maker, limits, caption), `EquipmentArt.tsx` or `Faces.tsx` (a branch of a large switch), `chain.ts`, `electrical.ts`, `messages.ts`, `help.ts` and `authoring-guide.mjs` (artwork source). A change to one sensor touched files that all other devices share.
+
+## Layout
+
+```text
+src/components/hardware/
+  registry.ts        the list of parts, in library order
+  faces.ts           finds every Face.tsx and Panel.tsx by folder
+  hardware.test.mjs  contract checks for all parts
+  shared/            contract, drawing primitives, board and instrument helpers
+  published.json     contact IDs that saved diagrams may use
+  sen0601/
+    part.ts          everything except the drawing
+    Face.tsx         the drawing
+    part.test.mjs    checks for this part only, when it has any
+  scope/             an instrument has panel.ts, Panel.tsx and help.ts instead of a face
+```
+
+`part.ts` and `Face.tsx` are separate because the server imports the same parts. Node runs `.ts` directly and cannot load `.tsx`. A part therefore never imports React, `i18n.ts`, `model.ts` or another part. A face may use the shared drawing helpers and `i18n.ts`.
+
+`registry.ts` is an explicit list. Automatic discovery would need a build step for the server, and the order is the order of the library and the generated tables. A folder that is missing from the list fails `Hardware folders`. Faces need no list. Vite finds them at build time with `import.meta.glob`, so there is no dynamic code loading.
+
+## What a part declares
+
+`definePart` in `shared/contract.ts` is typed and documented. A part states facts and traits. Generic code asks for the trait and never for the type.
+
+| Group | Fields | Used by |
+|---|---|---|
+| Identity | `type`, `name`, `url`, `note`, `about`, `caption`, `section`, `hint` | Library, inspector, API, generated tables |
+| Geometry | `grid` or `box`, `k`, `art`, `size`, `scale`, `pose`, `variant`, `board` | `layout.ts`, Canvas, size tables |
+| Contacts | `terminals` or `pins`, `ports` | Nets, wires, connector facts |
+| Mounting | `mount`, `carrier`, `socket`, `cable`, `tail`, `shade` | `layout.ts`, `cable.ts`, placement |
+| Drawing hints | `smallPins`, `unnamed` | Canvas |
+| Connector rules | `maleHeader` | `model.ts` |
+| Meaning | `through`, `roles`, `splice`, `plumbing`, `instrument`, `feed`, `series`, `interchangeable`, `signalOnly` | `chain.ts`, `schematic.ts`, `compare.ts`, `assembly.ts` |
+| Rules | `ruled`, `driver`, `bus`, `protection`, `ownRange`, `check`, `review` | `model.ts`, `electrical.ts` |
+| Instruments | `panel`, `lens`, `help` | `controls.ts`, `Instruments.tsx`, `help.ts` |
+| Text and sources | `texts`, `artwork`, `breakout`, `descriptor` | `messages.ts`, documentation, API |
+
+`texts` holds the Russian, German and Spanish text of strings that only this part uses. Strings used by several parts or by the interface stay in `messages.ts`. Declaring the same key twice is an error.
+
+`check` runs inside `analyze` for each device of this type. `review` adds findings about the drawn wiring in `electrical.ts`. Both receive helpers and the device itself, so they cannot change other parts. Codes, severity and sources stay in `ruleset.ts`, because saved exclusions refer to them.
+
+## What stays generic
+
+- Nets, evidence, required nets and locating findings in `model.ts` and `electrical.ts`.
+- Placement, snapping, occupied holes, routing and wire editing.
+- JSON schema, validation, persistence, revisions and translation lookup.
+- Canvas, inspector, library, schematic, comparison, assembly and export.
+- `catalog.ts`, `equipment.ts`, `controls.ts` and `help.ts` are now thin views of the registry. They keep their exports, so callers and the API did not change.
+
+### Structural parts
+
+Some types are tools of the editor, not only devices. Generic code may name them: `esp` (controller), `bb830`, `prt12615`, `mb102` (boards), `scope`, `meter`, `probe`, `pico` (instruments), `usb`, `resistor`, `loose` and `post`. They have their own data fields in JSON, such as `usbPower`, `clipPosition`, `leadHoles` or `reversedMarkings`, or a fixed role, such as the meter that observes a net. Their facts and drawings still live in their folders. The test `Generic code` rejects any other type name in shared files. Extend this list only for a new kind of interaction, never for a new device.
+
+## Add a device
+
+1. Create the folder with the new `type`. Copy a similar part, for example `float` for two leads, `fit0737` for screw terminals, `sen0601` for a fixed cable or `dfr0845` for a board with rules.
+2. Fill in `part.ts` from primary sources. Leave out values nobody documents.
+3. Draw `Face.tsx` around the contacts with the helpers in `shared/drawing.tsx`.
+4. Add one import and one entry to `registry.ts`.
+5. Add `part.test.mjs` if the part has rules, a cable or other behavior of its own.
+6. Run `node authoring-guide.mjs --write`, review the diff and run `npm test`, `node check-docs.mjs` and `npm run test:browser`.
+
+An inventory row in `equipment.ts` is needed only for hardware that is actually owned.
+
+## Change a device
+
+Edit its folder, then regenerate the reference tables. Contact IDs are saved in diagrams and must not be renamed or removed. `published.json` lists the published contacts of every part. `Published contacts` compares it and every stored diagram with the registry. Add new contacts with `node src/components/hardware/published.mjs --write`. The script refuses to drop any.
+
+## Effect
+
+| Change | Before | Now |
+|---|---|---|
+| Look of SEN0601 | `EquipmentArt.tsx`, shared by 29 devices | `sen0601/Face.tsx` |
+| Its size or cable | `catalog.ts` in two tables | `sen0601/part.ts` |
+| Its name, limits or translation | `catalog.ts`, `equipment.ts`, `messages.ts` | `sen0601/part.ts` |
+| A rule of DFR0845 | `model.ts`, `electrical.ts` | `dfr0845/part.ts` and, for a new code, `ruleset.ts` |
+| New device | 5 to 9 shared files | its folder, `registry.ts`, the generated `published.json` and reference tables |
+
+## Migration
+
+All 41 catalog types were moved: 29 modules and cables, three boards, four instruments and five parts with their own interaction. Each step was compared with the previous version: model answers for all fixtures and 420 generated diagrams, help in four languages, and the exact canvas, inspector and library markup in Chromium. Both were identical. Only the order of two instruments inside some schema lists changed, which has no effect on validation.
+
+Left on purpose:
+
+- The interactions of structural parts, such as resistor leads, the probe clip, USB power and the pin chooser of the controller, stay in Canvas, `Physical.tsx` and the inspector. Each exists once, so a trait would only hide it.
+- Rules that join several devices, such as strapping pins, two ESP supplies and RS485 pairs, stay in `electrical.ts`.
+- One keyed cable type is supported. A second one needs a key in `cable` and `socket`.

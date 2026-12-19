@@ -1,5 +1,5 @@
 import { catalog, isBoard } from "./catalog.ts";
-import { covered } from "./layout.ts";
+import { isPlug, covered } from "./layout.ts";
 import { conductor, crimped, fixedText } from "./cable.ts";
 import type { Diagram, Wire, analyze } from "./model.ts";
 
@@ -19,12 +19,13 @@ export function hasDupontEnds(
   let tips = 0;
   for (const key of [wire.from, wire.to]) {
     const [id, pin] = key.split(":");
-    const type = devices.find((x) => x.id === id)?.type;
+    const part = devices.find((x) => x.id === id);
+    const type = part?.type;
     // Stripped wire, with no Dupont part on either end.
     if (conductor(devices, key)) return false;
     if (type === "probe") {
       if (pin !== "tip" || ++tips > 1) return false;
-    } else if (type === "gravityCable" || type === "usb" || type === "scope" || type === "meter") {
+    } else if (isPlug(part) || type === "usb" || type === "scope" || type === "meter") {
       return false;
     }
   }

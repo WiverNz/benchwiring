@@ -1,0 +1,297 @@
+import type { Help } from "./help.ts";
+import type { Panel } from "./panel.ts";
+
+// The contract between a hardware part and the rest of the application.
+// Parts state facts and traits. Generic code asks for a trait, never for a type.
+
+export type Pin = {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  signal: string;
+  group?: string;
+  volts?: number;
+  domain?: string;
+  source?: boolean;
+  // The module already feeds this rail through its own series diode.
+  diode?: boolean;
+  // Who drives the contact. `io` depends on firmware, `od` only pulls low,
+  // `supply` is a converter output whose voltage depends on a setting.
+  dir?: "in" | "out" | "io" | "od" | "supply";
+  // Documented limits of a supply input in volts.
+  range?: [number, number];
+  // Line of an RS485 pair.
+  bus?: "A" | "B";
+  // How a conductor or cable physically attaches. Drawing metadata only.
+  contact?: "screw" | "lead" | "pad" | "port";
+  // Two-pole DC connector. A plug in a jack of the same kind joins both poles.
+  connector?: {
+    kind: string;
+    gender: "plug" | "jack";
+    center: string;
+    sleeve: string;
+  };
+};
+// Breadboard pitch anchors every physical size: 16 units are 2.54 mm.
+export const unitsPerMm = 16 / 2.54;
+export type Size = {
+  // Real width and height of the part itself, without its flexible cable.
+  mm: [number, number];
+  // verified: maker's drawing or specification. estimated: photo or typical part.
+  // compact: deliberately shortened or enlarged, see the reason in ref.
+  source: "verified" | "estimated" | "compact";
+  ref: string;
+  // Where that part is drawn, in local coordinates. May reach outside the box.
+  at: [x: number, y: number, w: number, h: number];
+};
+// A documented value and where it was read. Undocumented values stay absent.
+export type Fact<T> = { value: T; source: string };
+export type Port = {
+  name: string;
+  // Contacts of this connector. Empty for a purely mechanical one.
+  pins: string[];
+  kind?: Fact<string>;
+  gender?: Fact<"plug" | "jack" | "pin" | "socket">;
+  contacts?: Fact<number>;
+  pitchMm?: Fact<number>;
+  polarity?: Fact<"center-positive" | "band-cathode">;
+  maxVolts?: Fact<number>;
+  maxAmps?: Fact<number>;
+  wireMm2?: Fact<[number, number]>;
+  stripMm?: Fact<number>;
+  thread?: Fact<string>;
+  threadMm?: Fact<number>;
+  cableMm?: Fact<[number, number]>;
+  holeMm?: Fact<number>;
+};
+// What the catalog, the canvas and the API see of a part.
+export type Model = {
+  name: string;
+  w: number;
+  h: number;
+  pins: Pin[];
+  size?: Size;
+  ports?: Port[];
+  // Transform from the face's own drawing grid to local coordinates.
+  art?: { k: number; x: number; y: number };
+  panel?: Panel;
+  note?: string;
+  url?: string;
+};
+export type About = {
+  manufacturer: string;
+  model: string;
+  category: string;
+  // See `levels` in equipment.ts.
+  level: "physical" | "functional" | "partial" | "mechanical";
+  supply: string;
+  limitations: string;
+  // Main chip of a breakout board, when the board is also known by it. Other
+  // boards can carry the same chip, so it never replaces the product number.
+  ic?: string;
+};
+export type Mount = {
+  // Contacts that go into a board or socket, all at once.
+  pins: (p: Pin) => boolean;
+  // Offered as a list of holes in the inspector.
+  choose?: boolean;
+  // Thin leads or upright pins leave the holes beside them free.
+  upright?: boolean;
+  // Never by dragging over a board. The user has to ask for it.
+  manual?: boolean;
+  // A board in one line with the part, and only holes in these rows.
+  inline?: RegExp;
+  // Snaps across the center gap into these rows from a larger distance.
+  across?: { rows: RegExp; reach: number };
+};
+// One device in a rule, with helpers bound to the current drawing.
+export type CheckContext = {
+  key: (pin: string) => string;
+  // Contacts on the same net, and the voltages known there.
+  at: (key: string) => Pin[];
+  volts: (pin: string) => number[];
+  used: (pin: string) => boolean;
+  // A part that carries only signals, or a board, reaches this contact.
+  thin: (pin: string) => boolean;
+  warn: (code: string, text: string, pins: string[], whole?: boolean) => void;
+};
+export type ReviewContext = {
+  key: (pin: string) => string;
+  // Contacts of other parts on the net of this one. `gpio` is set on an ESP pin.
+  others: (pin: string) => { key: string; pin: Pin; gpio?: string }[];
+  report: (code: string, text: string, pins: string[]) => void;
+};
+// Facts of a solderless board. See shared/board.ts.
+export type Board = {
+  // Published L × W × H.
+  dimensionsMm: number[];
+  splitRails: boolean;
+  columnStep: number;
+  print: string;
+  photo: string;
+};
+export type Texts = Record<string, [ru: string, de: string, es: string]>;
+
+export type Part = {
+  type: string;
+  model: Model;
+  about: About;
+  // Short English line on the library card.
+  caption: string;
+  // Library group, when it differs from the category.
+  section?: string;
+  // Extra line among the properties.
+  hint?: string;
+  // Translations of strings that only this part uses.
+  texts?: Texts;
+  help?: Help;
+  // Reference row of a board that is also known by its chip. Markdown.
+  breakout?: { board: string; chip: string; output: string };
+  // Manufacturer images behind the drawing, for the generated reference.
+  artwork?: { source: string; detail: string };
+  // Additional API fields of this type.
+  descriptor?: { placement?: Record<string, unknown>; fields?: Record<string, unknown> };
+
+  // Drawn smaller than its box. Only the controller uses it.
+  scale?: number;
+  // Settings of a newly placed device.
+  pose?: { rotation?: number; reversedMarkings?: boolean };
+  // Another model for some settings, with the same contact IDs.
+  variant?: (d: { reversedMarkings?: boolean }) => Model | undefined;
+  board?: Board;
+  mount?: Mount;
+  // May lie on a board without touching it.
+  carrier?: boolean;
+  // Contacts of a keyed cable socket, by position.
+  socket?: string[];
+  // A plug for such a socket, with the colors of its crimped conductors.
+  cable?: { conductors: Record<string, string> };
+  // A fixed cable. Its jacket ends at `tail`, where each contact is the start
+  // of a conductor that belongs to the part. A circuit wire on such a contact
+  // is that conductor, not an extension.
+  tail?: { tail: [number, number]; conductors: Record<string, string> };
+  // What the part covers at a point in its own coordinates.
+  shade?: (x: number, y: number, plugged: boolean) => "antenna" | "pcb" | "margin" | "usb" | undefined;
+
+  smallPins?: boolean;
+  // Shows no name on the canvas.
+  unnamed?: boolean;
+  // Bare male header. A Dupont pin cannot go onto it.
+  maleHeader?: boolean;
+
+  // How a signal or supply continues through the part. Not an electrical joint.
+  through?: [string, string][];
+  // Short function names. Terminals with similar printing get distinct ones.
+  roles?: Record<string, string>;
+  // Joins its contacts and does nothing else.
+  splice?: boolean;
+  // Carries a connection without being one part of the circuit.
+  plumbing?: boolean;
+  // Looks at a circuit.
+  instrument?: boolean;
+  // Outside supply. Comes off first and goes on last.
+  feed?: boolean;
+  // Joined, but shown in line in the schematic.
+  series?: boolean;
+  // Any two of these are alike, so a comparison never pairs them by type.
+  interchangeable?: boolean;
+  // Must not carry a load current.
+  signalOnly?: boolean;
+
+  // Has rules beyond the general net checks.
+  ruled?: boolean;
+  // Output stage with a control input that may float.
+  driver?: { input: string; supply: string; ground: string; checkPath?: boolean };
+  // RS485 device with its own supply, or a transceiver with an isolated side.
+  bus?: { supply?: string; isolated?: boolean };
+  // Diode, TVS or fuse. The first contact is the positive side.
+  protection?: { ends: [string, string]; band?: boolean; blocks?: boolean; current?: boolean; bidirectional?: boolean };
+  // `check` already covers the supply range with its own text.
+  ownRange?: boolean;
+  check?: (c: CheckContext) => void;
+  review?: (c: ReviewContext) => void;
+
+  // Width of the detail view of the front panel.
+  lens?: number;
+};
+
+export type Terminal = [
+  id: string,
+  x: number,
+  y: number,
+  contact: NonNullable<Pin["contact"]>,
+  signal: string,
+  attrs?: Partial<Pin>,
+];
+export const pin = (
+  id: string,
+  x: number,
+  y: number,
+  signal: string,
+  label = id,
+  attrs: Partial<Pin> = {},
+): Pin => ({ id, x, y, signal, label, ...attrs });
+
+const photoOrder =
+  "Contact order follows manufacturer images. Verify labels and polarity on your unit.";
+type Geometry =
+  // Contacts on the drawn connectors, in the grid of the face. `k` scales both.
+  | { grid: [number, number]; terminals: Terminal[]; k?: number }
+  // Contacts in local coordinates.
+  | { box: [number, number]; pins: Pin[] };
+type Input = Omit<Part, "model"> &
+  Geometry & {
+    name: string;
+    url?: string;
+    note?: string;
+    art?: Model["art"];
+    // Without `at` the part fills its box.
+    size: Omit<Size, "at"> & { at?: Size["at"] };
+    ports?: Port[];
+    panel?: Panel;
+  };
+export function definePart(input: Input): Part {
+  const { name, url, note, art, size, ports, panel, ...rest } = input;
+  let w: number, h: number, pins: Pin[], k: number | undefined;
+  if ("grid" in rest) {
+    const { grid, terminals, k: factor = 1, ...traits } = rest;
+    const r = (n: number) => Math.round(n * factor);
+    [w, h] = [r(grid[0]), r(grid[1])];
+    k = factor;
+    pins = terminals.map(([id, x, y, contact, signal, attrs]) => pin(id, r(x), r(y), signal, id, { contact, ...attrs }));
+    return { ...traits, model: finish(note ?? photoOrder) };
+  }
+  const { box, pins: own, ...traits } = rest;
+  [w, h] = box;
+  // Sockets of an instrument sit where its front panel shows them.
+  pins = own.map((p) => {
+    const t = panel?.controls[p.id];
+    return t ? { ...p, x: (t.x * w) / panel.w, y: (t.y * h) / panel.h } : p;
+  });
+  return { ...traits, model: finish(note) };
+
+  function finish(text?: string): Model {
+    const drawn = art ?? (k && k !== 1 ? { k, x: 0, y: 0 } : undefined);
+    return {
+      name, w, h, pins,
+      ...(url && { url }),
+      ...(text && { note: text }),
+      ...(drawn && { art: drawn }),
+      size: { ...size, at: size.at ?? [0, 0, w, h] },
+      ...(ports && { ports }),
+      ...(panel && { panel }),
+    };
+  }
+}
+
+// Small helpers for part files.
+export const ret = (domain: string) => ({ volts: 0, domain });
+// The plug is one attachment point for both conductors. The + and - contacts
+// expose its center and sleeve for probes or an individually wired lead.
+export const barrel = (kind: string, gender: "plug" | "jack") => ({
+  connector: { kind, gender, center: "+", sleeve: "-" },
+});
+export const dfrobot = (id: string) => "https://wiki.dfrobot.com/" + id + "/";
+// Connector values with the document they were read in.
+export const from = (source: string) => <T,>(value: T): Fact<T> => ({ value, source });

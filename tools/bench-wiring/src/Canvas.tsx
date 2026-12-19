@@ -10,6 +10,7 @@ import {
   type Side,
 } from "./wireMove";
 import { catalog, isBoard } from "./catalog.ts";
+import { partOf } from "./components/hardware/registry.ts";
 import { local, ui, technical, num, evidenceText } from "./i18n.ts";
 import { Instrument, panelState } from "./Instruments";
 import type { Step } from "./model.ts";
@@ -25,6 +26,7 @@ import {
   type Wire,
 } from "./model.ts";
 import {
+  isPlug,
   extent,
   worldBox,
   nameSpot,
@@ -88,7 +90,7 @@ type Drag = {
   moved?: boolean;
 };
 const depth = (x: Device) =>
-  isBoard(x.type) ? 0 : x.type === "gravityCable" ? 2 : 1;
+  isBoard(x.type) ? 0 : isPlug(x) ? 2 : 1;
 // Square routes get small rounded corners, so a lane change is easy to follow.
 function rounded(pts: number[][], radius = 9) {
   let path = "M" + pts[0];
@@ -437,7 +439,7 @@ export default function Canvas({
       .filter((k) => k.startsWith(x.id + ":"))
       .concat(
         // A seated plug leaves the module where its socket is.
-        scene.devices.filter((c) => c.mount === x.id && c.type === "gravityCable").map((c) => c.id + ":1"),
+        scene.devices.filter((c) => c.mount === x.id && isPlug(c)).map((c) => c.id + ":1"),
       )
       .map((k) => points.get(k)!);
   }
@@ -992,7 +994,7 @@ export default function Canvas({
                         small =
                           bb ||
                           post ||
-                          ["loose", "sh1106", "resistor"].includes(x.type),
+                          !!partOf(x.type)?.smallPins,
                         // The drawn insulation already shows a crimped conductor.
                         c = covers(k) ? undefined : colors.get(k),
                         light = hit(k) || !!chain?.pins.has(k) || active.has(net(k));
@@ -1063,7 +1065,7 @@ export default function Canvas({
                               r={c ? 5 : 7.5}
                               fill={c || "#16283655"}
                               visibility={
-                                !c && (covers(k) || (x.type === "gravityCable" && x.mount) || socketed.has(k))
+                                !c && (covers(k) || (isPlug(x) && x.mount) || socketed.has(k))
                                   ? "hidden"
                                   : undefined
                               }
@@ -1089,8 +1091,8 @@ export default function Canvas({
                       );
                     })}
                   </g>
-                  {!["probe", "loose", "sh1106"].includes(x.type) &&
-                    !(x.type === "gravityCable" && x.mount) &&
+                  {!partOf(x.type)?.unnamed &&
+                    !(isPlug(x) && x.mount) &&
                     !(post && !x.mount) &&
                     !(
                       x.type === "resistor" &&
@@ -1478,7 +1480,7 @@ export default function Canvas({
               transform="translate(0 0)"
               visibility="hidden"
               style={{
-                scale: tool === "esp" ? "0.666667" : "1",
+                scale: String(+(partOf(tool)?.scale ?? 1).toFixed(6)),
                 transformBox: "fill-box",
                 transformOrigin: "center",
               }}

@@ -466,7 +466,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 260e697c9ae43bea158941d05f5911ac8a35f8c785f69c4dfbcea624f8af914c -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 4e40963a2b4411edc8ffbf4d0b40703f0bc46a45d63f4002b7a890f5b7d08867 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 

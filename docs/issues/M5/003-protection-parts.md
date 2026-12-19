@@ -10,7 +10,7 @@ Draw and check fuses, TVS diodes and flyback diodes.
 
 - Axial diode and TVS with polarity, inline fuse holder with rating.
 
-**Components.** `src/catalog.ts`, `src/EquipmentArt.tsx`, `src/model.ts`
+**Components.** `src/catalog.ts`, `src/components/hardware/`, `src/model.ts`
 
 ## Acceptance criteria
 

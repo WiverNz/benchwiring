@@ -1,5 +1,5 @@
 import { isBoard } from "./catalog.ts";
-import { bodyBox, coords, nameBox, nameSpot, place, position, worldBox } from "./layout.ts";
+import { isPlug, bodyBox, coords, nameBox, nameSpot, place, position, worldBox } from "./layout.ts";
 import { resolveText } from "./language.ts";
 import { model, type Device, type Diagram, type Wire } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
@@ -104,7 +104,7 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
         if (i >= 0 && j >= 0 && i < W && j < H) cost[j * W + i] = Math.max(cost[j * W + i], n);
   };
   for (const { x, box } of boxes) {
-    if (["loose", "post", "gravityCable"].includes(x.type)) paint(grow(box, 2), 8);
+    if (["loose", "post"].includes(x.type) || isPlug(x)) paint(grow(box, 2), 8);
     else if (isBoard(x.type)) paint(box, 1.7);
     else {
       // The space of a fixed cable is costly too, not only the rigid body.
@@ -118,7 +118,7 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
         .flatMap((w) => [w.from, w.to])
         .filter((k) => owner(k) === x.id)
         .map((k) => points.get(k)!);
-      for (const c of d.devices) if (c.mount === x.id && c.type === "gravityCable") used.push(points.get(c.id + ":1")!);
+      for (const c of d.devices) if (c.mount === x.id && isPlug(c)) used.push(points.get(c.id + ":1")!);
       const text = resolveText(x.label);
       paint(nameBox(nameSpot(x, used), text && text.length <= 32 ? text : model(x).name), 9);
     }
@@ -127,7 +127,7 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
   const lanes = [new Map<number, string>(), new Map<number, string>()];
   const host = (key: string) => {
     const x = d.devices.find((x) => x.id === owner(key))!;
-    return x.type === "gravityCable" && x.mount ? x.mount : isBoard(x.type) || x.type === "post" ? "bench" : x.id;
+    return isPlug(x) && x.mount ? x.mount : isBoard(x.type) || x.type === "post" ? "bench" : x.id;
   };
   const bundle = (w: Wire) => [host(w.from), host(w.to)].sort().join("|");
   const occupy = (pts: Point[], name: string) => {
@@ -241,7 +241,7 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
     return [];
   }
   const done = wires.filter((w) => !ids.has(w.id)).map((w) => ({ id: w.id, pts: full(w) }));
-  const bodies = boxes.filter(({ x }) => !isBoard(x.type) && !["loose", "post", "gravityCable", "probe"].includes(x.type));
+  const bodies = boxes.filter(({ x }) => !isBoard(x.type) && !["loose", "post", "probe"].includes(x.type) && !isPlug(x));
   // Length, bends, crossings and the part hidden behind or over other bodies.
   function worth(pts: Point[], w: Wire) {
     let n = lengthOf(pts) + 30 * (pts.length - 2);
@@ -301,7 +301,7 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
 
 // Parts that belong to a measuring hand or a connector stay where they are.
 const movable = (x: Device) =>
-  !isBoard(x.type) && !x.mount && !x.carrier && !["loose", "post", "probe", "resistor", "gravityCable"].includes(x.type);
+  !isBoard(x.type) && !x.mount && !x.carrier && !["loose", "post", "probe", "resistor"].includes(x.type) && !isPlug(x);
 
 export function arrange(d: Diagram, wires: Wire[]): Diagram {
   let now = d;
@@ -329,7 +329,7 @@ export function arrange(d: Diagram, wires: Wire[]): Diagram {
     const ids = group(x.id),
       mine = ties(x);
     const points = coords(now.devices);
-    const solid = now.devices.filter((o) => placed.has(o.id) && (!o.mount || o.type === "gravityCable")).map(room);
+    const solid = now.devices.filter((o) => placed.has(o.id) && (!o.mount || isPlug(o))).map(room);
     const own = worldBox(x),
       self = { ...own };
     for (const c of now.devices) if (ids.includes(c.id)) {

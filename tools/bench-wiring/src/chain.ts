@@ -1,42 +1,13 @@
 import { isBoard, contactGroup, splices, type Pin } from "./catalog.ts";
+import { collect } from "./components/hardware/registry.ts";
 import { contacts } from "./layout.ts";
 import { endpoint, model, type Device, type Diagram, type Wire } from "./model.ts";
 
 // Everything here follows the drawing, including links nobody has verified.
 // It helps the eye. analyze() in model.ts remains the only continuity check.
 
-// How a signal or supply continues through a part. Not an electrical joint.
-const through: Record<string, [string, string][]> = {
-  resistor: [["1", "2"]],
-  probe: [["tip", "BNC"]],
-  dfr0845: [["T", "A"], ["T", "B"], ["R", "A"], ["R", "B"], ["+", "12V"]],
-  fit0737: [["A", "USB"], ["B", "USB"], ["5V", "USB"]],
-  dfr0523: [["D", "M+"], ["D", "M-"], ["+", "M+"]],
-  dfr0457: [["VIN", "VOUT"], ["control", "VOUT"]],
-  ina260: [["VIN+", "VIN-"]],
-  diode: [["A", "K"]],
-  fuse: [["1", "2"]],
-  tps63070: [["IN", "OUT"]],
-  bq25185: [["DCIN", "LOAD"], ["USB", "LOAD"], ["BATT", "LOAD"]],
-  float: [["1", "2"]],
-  sen0454: [["COM", "NO"], ["COM", "NC"]],
-};
-// Short function names. Terminals with similar printing get distinct ones.
-const names: Record<string, Record<string, string>> = {
-  dfr0845: {
-    T: "UART TX", R: "UART RX", "-": "GND", "+": "Logic supply",
-    "12V": "12 V output", GND: "Isolated GND", A: "RS485 A", B: "RS485 B",
-    "IN+": "12 V external input", "IN-": "12 V input GND",
-  },
-  sen0601: { VCC: "Sensor supply", GND: "Sensor GND", A: "RS485 A", B: "RS485 B" },
-  fit0737: { A: "RS485 A", B: "RS485 B", GND: "RS485 GND", "5V": "5 V output", USB: "USB" },
-  sh1106: { VCC: "VCC", GND: "GND", SCL: "I²C SCL", SDA: "I²C SDA" },
-  ina260: { SCL: "I²C SCL", SDA: "I²C SDA", "VIN+": "Measured +", "VIN-": "Measured −" },
-  dfr0523: { D: "Pump control", "+": "Pump supply", "-": "Pump GND" },
-  dfr0457: { VIN: "Load supply", VOUT: "Switched output", control: "Switch control" },
-  probe: { tip: "Probe tip", clip: "Ground clip", BNC: "Probe cable" },
-  usb: { USB: "USB" },
-};
+const through = collect("through");
+const names = collect("roles");
 export function pinRole(type: string, p: Pin) {
   const own = names[type]?.[p.id];
   if (own) return own;

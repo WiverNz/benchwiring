@@ -1,9 +1,8 @@
-import { breadboards, isBoard, railsSplit } from "./catalog.ts";
-import { model, type Device } from "./model.ts";
+import { breadboards, isBoard, railsSplit } from "../../../catalog.ts";
+import type { FaceProps } from "./drawing";
 
-export function Breadboard({ board }: { board: Device }) {
+export default function Breadboard({ d: board, model: { w, h, pins } }: FaceProps) {
   if (!isBoard(board.type)) return null;
-  const { w, h, pins } = model(board);
   const [length, width] = breadboards[board.type].dimensionsMm;
   const bodyW = (length * 16) / 2.54,
     bodyH = (width * 16) / 2.54;

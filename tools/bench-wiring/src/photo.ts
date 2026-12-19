@@ -1,5 +1,6 @@
 import { isBoard } from "./catalog.ts";
 import {
+  isPlug,
   espObstructions,
   clearanceReason,
   leadPath,
@@ -102,7 +103,7 @@ export function reviewLayout(base: Diagram) {
         }
       } else if (
         !x.carrier &&
-        x.type !== "gravityCable" &&
+        !isPlug(x) &&
         footprint(x).length &&
         boards.some((b) => !outside(center(x), box(b)))
       )

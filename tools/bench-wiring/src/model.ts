@@ -9,19 +9,19 @@ import {
   type Action,
   type Settings,
 } from "./controls.ts";
-import { contacts, footprint, hosts, espObstructions, clearanceReason } from "./layout.ts";
+import { isPlug, contacts, footprint, hosts, espObstructions, clearanceReason } from "./layout.ts";
 import {
   catalog,
   cableTails,
   rated,
   splices,
-  reversedBoard,
   type Model,
   type Pin,
   isBoard,
   contactGroup,
   boardHoleIds,
 } from "./catalog.ts";
+import { partOf } from "./components/hardware/registry.ts";
 export const modes = [
   "off",
   "resistance",
@@ -142,8 +142,8 @@ export function model(d: Device): Model {
         y: 56 + i * 26,
       })),
     };
-  if (d.type === "bb830" && d.reversedMarkings) return reversedBoard;
-  return catalog[d.type];
+  const part = partOf(d.type)!;
+  return part.variant?.(d) ?? part.model;
 }
 export const endpoint = (d: Device, p: Pin) => d.id + ":" + p.id;
 function check(value: unknown, message: string): asserts value {
@@ -279,7 +279,7 @@ export function validate(d: Diagram) {
         (x.cableEnd === undefined ||
           (Object.hasOwn(cableTails, x.type) && point(x.cableEnd))) &&
         (x.carrier === undefined ||
-          (x.type === "sh1106" &&
+          (!!partOf(x.type)?.carrier &&
             !x.mount &&
             d.devices.some((b) => isBoard(b.type) && b.id === x.carrier))) &&
         (x.connector === undefined ||
@@ -315,7 +315,7 @@ export function validate(d: Diagram) {
             !!x.rating &&
             [x.rating.volts, x.rating.amps].every((v) => v === undefined || (Number.isFinite(v) && v > 0)) &&
             (x.rating.bidirectional === undefined ||
-              (x.type === "tvs" && typeof x.rating.bidirectional === "boolean")))),
+              (!!partOf(x.type)?.protection?.bidirectional && typeof x.rating.bidirectional === "boolean")))),
       "Invalid device settings",
     );
     if (x.settings !== undefined)
@@ -583,8 +583,8 @@ export const visible = (d: Diagram, s?: Step) =>
   d.wires.filter((w) => w.kind === "circuit" || !s || s.leads.includes(w.id));
 // Parts that only carry a connection or only look at one.
 export const plumbing = (type?: string) =>
-  isBoard(type) || splices.includes(type!) || type === "dcJackScrew";
-export const instrument = (type?: string) => ["meter", "probe", "scope", "pico"].includes(type!);
+  isBoard(type) || splices.includes(type!) || !!partOf(type)?.plumbing;
+export const instrument = (type?: string) => !!partOf(type)?.instrument;
 // Places a message on the drawing. `whole` takes every part on the nets of the
 // given contacts instead of these contacts alone.
 export function locate(
@@ -714,8 +714,8 @@ export function analyze(base: Diagram, s?: Step) {
     for (const x of d.devices) {
       if (
         !x.mount &&
-        x.type !== "sh1106" &&
-        x.type !== "gravityCable" &&
+        !partOf(x.type)?.mount?.manual &&
+        !isPlug(x) &&
         footprint(x).length &&
         d.requiredNets?.some((pair) =>
           pair.some((k) => k.startsWith(x.id + ":")),
@@ -736,7 +736,7 @@ export function analyze(base: Diagram, s?: Step) {
       const type = d.devices.find((x) => x.id === k.split(":")[0])?.type;
       if (
         (isBoard(type) && plug === "socket") ||
-        (type === "sh1106" && plug === "pin")
+        (partOf(type)?.maleHeader && plug === "pin")
       ) {
         warn(
           "connector-gender",
@@ -893,25 +893,19 @@ export function analyze(base: Diagram, s?: Step) {
       warn("esp-inputs", "Use only one ESP32 power input.", ["USB", "J1.2", "J1.13"].map(k), true);
     const voltsAt = (pin: string) =>
       at(k(pin)).flatMap((p) => (p.volts === undefined ? [] : [p.volts]));
-    if (x.type === "dfr0523" && used("+")) {
-      if (voltsAt("+").some((v) => v < 5 || v > 6))
-        warn("pump-supply", "DFR0523 requires 5–6 V at +.", [k("+")], true);
-      if (
+    partOf(x.type)?.check?.({
+      key: k,
+      at,
+      volts: voltsAt,
+      used,
+      thin: (pin) =>
         d.devices.some(
           (b) =>
-            (isBoard(b.type) || ["esp", "jumper", "post"].includes(b.type)) &&
-            model(b).pins.some((p) => net(endpoint(b, p)) === net(k("+"))),
-        )
-      )
-        warn("pump-path", "Keep pump power off breadboards, jumpers and the ESP32.", [k("+")], true);
-    }
-    if (
-      x.type === "dfr0845" &&
-      voltsAt("+").some((v) => v > 3.3) &&
-      // Both UART lines have pull-ups to the module supply.
-      ["T", "R"].some((t) => at(k(t)).some((p) => p.signal.startsWith("GPIO")))
-    )
-      warn("logic-supply", "Use 3.3 V at DFR0845 + with ESP32 UART pins.", [k("+")], true);
+            (isBoard(b.type) || partOf(b.type)?.signalOnly) &&
+            model(b).pins.some((p) => net(endpoint(b, p)) === net(k(pin))),
+        ),
+      warn: (code, text, list, whole) => warn(code, text, list.map(k), whole),
+    });
     if (x.type === "esp" && at(k("USB")).some((p) => p.id === "MicroB3"))
       warn("usb-plug", "Wide USB 3.0 Micro-B does not fit the ESP32.", [k("USB")], true);
     if (x.type === "probe" && used("clip")) {

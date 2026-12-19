@@ -4,7 +4,6 @@ import { languagePattern } from "./src/language.ts";
 import { units, waves, states } from "./src/outputs.ts";
 import Ajv from "ajv";
 import {
-  espClearance,
   catalog,
   breadboards,
   boardHoleIds,
@@ -15,6 +14,7 @@ import {
   cableTails,
   rated,
 } from "./src/catalog.ts";
+import { partOf, typesWith } from "./src/components/hardware/registry.ts";
 import { rules } from "./src/ruleset.ts";
 import { panels } from "./src/controls.ts";
 import {
@@ -34,6 +34,7 @@ const number = { type: "number" },
   bool = { type: "boolean" },
   power = { enum: ["on", "off"] },
   mode = { enum: modes };
+const only = (types) => (types.length === 1 ? { const: types[0] } : { enum: types });
 const array = (items) => ({ type: "array", items });
 const pair = (items) => ({ ...array(items), minItems: 2, maxItems: 2 });
 const object = (properties, required) => ({
@@ -83,7 +84,6 @@ export const devices = Object.fromEntries(
         origin: "unrotated box top left",
         pivot: "center",
         pinCoordinates: "local before scale and rotation",
-        ...(type === "esp" ? { clearance: espClearance } : {}),
         ...(isBoard(type)
           ? {
               pitch: 16,
@@ -92,26 +92,17 @@ export const devices = Object.fromEntries(
               newDevice: boardDefaults(type),
             }
           : {}),
-        ...(type === "bb830"
-          ? {
-              reversedMarkings:
-                "Optional. Reverse local row letters and rail signs without reversing column numbers.",
-            }
-          : {}),
+        ...partOf(type).descriptor?.placement,
         ...(type === "loose" ? { wirePin: "test", electrical: false } : {}),
       },
       scale: scale({ type }),
       ...(type === "loose" ? { connectors, conductive: false } : {}),
-      ...(type === "sh1106"
-        ? {
-            visualCarrier: "bb830",
-            visualCarriers: Object.keys(breadboards),
-            headerOrder: ["VCC", "GND", "SCL", "SDA"],
-            mountRows: "a-j",
-          }
+      ...(partOf(type).carrier
+        ? { visualCarrier: "bb830", visualCarriers: Object.keys(breadboards) }
         : {}),
+      ...partOf(type).descriptor?.fields,
       ...(gravitySockets[type] ? { gravitySocket: gravitySockets[type] } : {}),
-      ...(type === "gravityCable"
+      ...(partOf(type).cable
         ? {
             mountsOn: Object.keys(gravitySockets),
             conductors: gravityConductors,
@@ -120,11 +111,6 @@ export const devices = Object.fromEntries(
         : {}),
       ...(cableTails[type]
         ? { cableEnd: cableTails[type].tail, conductors: cableTails[type].conductors, freeEnds: "bare" }
-        : {}),
-      ...(type === "usb" ? { usbPower: ["unknown", "on", "off"] } : {}),
-      ...(type === "probe" ? { movableClip: true } : {}),
-      ...(type === "resistor"
-        ? { leadHoles: true, floatingLeads: true, leadVia: true }
         : {}),
       mountPins: footprint({ type }).map((p) => p.id),
       ...(type === "meter" ? { modes } : {}),
@@ -231,7 +217,7 @@ device.allOf = [
   { if:{required:["reversedMarkings"]}, then:{properties:{type:{const:"bb830"}}} },
   {
     if: { required: ["carrier"] },
-    then: { not:{required:["mount"]}, properties: { type: { const: "sh1106" } } },
+    then: { not:{required:["mount"]}, properties: { type: only(typesWith("carrier")) } },
   },
   {
     if:{required:["usbPower"]}, then:{properties:{type:{const:"usb"}}},

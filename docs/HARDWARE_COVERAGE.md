@@ -141,33 +141,33 @@ Every value names the document it was read in. A missing value is not documented
 
 ## Artwork sources
 
-Faces in `src/EquipmentArt.tsx` are simplified drawings. Silhouette, connector type and contact order follow these manufacturer images. Small components and colors are decorative.
+Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silhouette, connector type and contact order follow these manufacturer images. Small components and colors are decorative.
 
 | Type | Reference | Drawn detail |
 |---|---|---|
-| `dc12` | [Seeed product page](https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html), [datasheet](https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf) | White EU wall adapter, 1.5 m cable, 5.5 × 2.1 × 10 mm plug |
-| `dcJackScrew` | [Adafruit 368](https://www.adafruit.com/product/368) | Female jack, ribbed body, two green screw terminals |
-| `dc595` | [GlobTek specification](https://www.globtek.com/_0/TR9CB3000LCP-N(R6B%29/o) | Desktop brick, C14 inlet, ferrite, 5.5 × 2.5 × 11 mm center-positive plug. Drawn from text, no photo |
-| `solar` | [Adafruit 5366](https://www.adafruit.com/product/5366) | ETFE panel, orange cable, 3.5 × 1.1 mm plug. Polarity not stated |
-| `sen0601` | [DFRobot wiki](https://wiki.dfrobot.com/sen0601/), [dimensions](https://dfimg.dfrobot.com/wiki/20509/SEN0601_soil-temperature-humidity-and-ec-sensor_dimension_V1.0.jpg) | Three probes, 123 × 45 mm body, four stripped conductors |
-| `sen0454` | [DFRobot product page](https://www.dfrobot.com/product-2316.html) | 47 mm housing, two sensing pins, five stripped conductors. Distributor listings give other relay colors |
-| `fit0737` | [DFRobot product page](https://www.dfrobot.com/product-2189.html) | USB-A stick, TX/RX LEDs, pluggable block in the order GND, B-, A+, 5V |
 | `dfr0845` | [Dimension drawing](https://dfimg.dfrobot.com/wiki/17659/DFR0845_gravity-activate-isolated-rs485-to-uart-module_dimension_V1.0.pdf), [schematic](https://dfimg.dfrobot.com/wiki/17659/DFR0845_gravity-activate-isolated-rs485-to-uart-module_schematics_V1.0.pdf), [wiki](https://wiki.dfrobot.com/dfr0845/) | 47 × 37 mm board, six screws, Gravity UART socket, 120 Ω switch. Socket pitch is enlarged for selection. The switch position is not represented |
 | `gravityCable` | [Product packing list](https://www.dfrobot.com/product-2392.html), [connection diagram](https://dfimg.dfrobot.com/enshop/image/data/DFR0845/Connection-Diagram_0x0.png.webp), owner photo of 2026-12-18 | White 4-pin plug, green, blue, black and red conductors, four female Dupont housings |
+| `sen0601` | [DFRobot wiki](https://wiki.dfrobot.com/sen0601/), [dimensions](https://dfimg.dfrobot.com/wiki/20509/SEN0601_soil-temperature-humidity-and-ec-sensor_dimension_V1.0.jpg) | Three probes, 123 × 45 mm body, four stripped conductors |
+| `fit0737` | [DFRobot product page](https://www.dfrobot.com/product-2189.html) | USB-A stick, TX/RX LEDs, pluggable block in the order GND, B-, A+, 5V |
 | `dfr0523` | [DFRobot wiki](https://wiki.dfrobot.com/dfr0523/) | Pump head, motor and a separate rear view of the driver |
 | `dfr0457` | [DFRobot wiki](https://wiki.dfrobot.com/dfr0457/) | Three-way barrier block and Gravity connector |
 | `ina260` | [Adafruit pinout](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts) | Terminal block and eight header holes. The header duplicates of Vin+ and Vin- are drawn only |
-| `bq25185` | [Adafruit pinout](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts) | USB-C, two JST-PH connectors and edge pads. Control pads are drawn only |
-| `tps63070` | [SparkFun hookup guide](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all) | Power pads, seven-hole header and voltage switch. PS and repeated header pads are drawn only |
+| `dc12` | [Seeed product page](https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html), [datasheet](https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf) | White EU wall adapter, 1.5 m cable, 5.5 × 2.1 × 10 mm plug |
+| `dc595` | [GlobTek specification](https://www.globtek.com/_0/TR9CB3000LCP-N(R6B%29/o) | Desktop brick, C14 inlet, ferrite, 5.5 × 2.5 × 11 mm center-positive plug. Drawn from text, no photo |
+| `dcJackScrew` | [Adafruit 368](https://www.adafruit.com/product/368) | Female jack, ribbed body, two green screw terminals |
 | `float` | [Standex LS03 series datasheet, distributor copy](https://www.triopak.fi/files/product/Meder/MLS31A-PP.pdf) | M16 stem, nut, hinged float and two stripped leads |
+| `sen0454` | [DFRobot product page](https://www.dfrobot.com/product-2316.html) | 47 mm housing, two sensing pins, five stripped conductors. Distributor listings give other relay colors |
+| `tps63070` | [SparkFun hookup guide](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all) | Power pads, seven-hole header and voltage switch. PS and repeated header pads are drawn only |
+| `bq25185` | [Adafruit pinout](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts) | USB-C, two JST-PH connectors and edge pads. Control pads are drawn only |
+| `solar` | [Adafruit 5366](https://www.adafruit.com/product/5366) | ETFE panel, orange cable, 3.5 × 1.1 mm plug. Polarity not stated |
 | `pico` | [PicoScope 2200A guide, page 11](https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/PicoScope_2200A_Series_Oscilloscope_Users_Guide.pdf) | Front A, B and AWG BNCs, LED and rear USB |
 | `xvf3800` | [Seeed wiki](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/) | Round enclosure, light ring and edge ports. Speaker access through the enclosure is unconfirmed |
+| `usb3` | [SparkFun CAB-14724](https://www.sparkfun.com/usb-3-0-micro-b-cable-1m.html) | Blue USB-A tongue and two-part wide Micro-B |
 | `leverSplice` | [WAGO 221-413 data sheet, distributor copy](https://cdn.yesss.co.uk/documents/59435.pdf) | Transparent housing, three orange levers, common bar |
 | `hookLead` | [Pomona 3782 listing](https://nz.element14.com/pomona/3782-36-0/test-lead-blk-914-4mm-60v-5a/dp/3704257) | Stackable banana plug and spring hook. Drawn from text, no measured outline |
 | `cableGland` | [DigiKey, Adam Tech CG-P-M16](https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937) | Thread, seal, hexagon and dome nut. Typical outline |
 | `diode` | [Vishay 1N5817 to 1N5819](https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf) | DO-41 body with cathode band |
 | `tvs` | [ST P6KE series](https://st.com/resource/en/datasheet/p6ke18a.pdf) | DO-15 body with cathode band |
 | `fuse` | [Littelfuse 150 series listing](https://uk.rs-online.com/web/p/fuse-holders/8783882) | Inline holder with wire leads. Typical outline |
-| `usb3` | [SparkFun CAB-14724](https://www.sparkfun.com/usb-3-0-micro-b-cable-1m.html) | Blue USB-A tongue and two-part wide Micro-B |
 
 Generated with the catalog tables by `node authoring-guide.mjs --write` in tools/bench-wiring. Update the inventory mapping when equipment changes.

@@ -10,7 +10,7 @@ Add the parts missing for the M10 build.
 
 - Male pin header strip, lever splice, banana to hook test lead, M16 cable gland as a mechanical part.
 
-**Components.** `src/catalog.ts`, `src/EquipmentArt.tsx`
+**Components.** `src/catalog.ts`, `src/components/hardware/`
 
 ## Acceptance criteria
 

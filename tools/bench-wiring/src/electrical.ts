@@ -1,18 +1,10 @@
 import { isBoard, rated, type Pin } from "./catalog.ts";
+import { collect, partOf } from "./components/hardware/registry.ts";
 import { analyze, instrument, locate, model, plumbing, visible, type Device, type Diagram, type Step } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
 import { rules, type Exclusion, type Finding } from "./ruleset.ts";
 
 type Entry = { key: string; pin: Pin; device: Device };
-// Types with rules of their own. Other parts only get the general net checks.
-const ruled = new Set([
-  "esp", "usb", "resistor", "dfr0845", "sen0601", "fit0737", "dfr0523", "dfr0457",
-  "dc5", "dc12", "dc595", "diode", "tvs", "fuse",
-]);
-const drivers = [
-  { type: "dfr0523", input: "D", supply: "+", ground: "-" },
-  { type: "dfr0457", input: "control", supply: "VIN", ground: "GND" },
-];
 const gpioOf = (p: Pin) => p.signal.match(/^GPIO\d+/)?.[0];
 
 // The drawing with every recorded link counted as made. It finds mistakes on
@@ -152,8 +144,7 @@ export function electrical(base: Diagram, s?: Step): Check {
     if (!range || !others(e.key).length) continue;
     const found = volts(e.key);
     const bad = found.filter((v) => v < range[0] || v > range[1]);
-    // DFR0523 has an older rule with its own text.
-    if (bad.length && e.device.type !== "dfr0523")
+    if (bad.length && !partOf(e.device.type)?.ownRange)
       report("supply-range", `${e.key} (${range.join("-")} V) ← ${bad.join(" / ")} V · Supply is outside the documented range.`, [e.key]);
     if (!found.length)
       report("supply-unknown", e.key + " · Supply voltage is not known from the diagram.", [e.key]);
@@ -177,38 +168,28 @@ export function electrical(base: Diagram, s?: Step): Check {
         report("bus-open", `${p.x.id} ↔ ${q.x.id} · Only one RS485 line is connected.`, [p.A, p.B, q.A, q.B]);
       if (!straight && !crossed) continue;
       for (const [sensor, host] of [[p, q], [q, p]]) {
-        if (sensor.x.type !== "sen0601" || host.x.type === "sen0601") continue;
-        if (!others(sensor.x.id + ":VCC").length)
-          report("sensor-supply", sensor.x.id + ":VCC · Sensor supply is not drawn.", [sensor.x.id + ":VCC"]);
-        if (host.x.type === "dfr0845" && at(sensor.ground).some((e) => e.pin.domain === "logic"))
+        const supply = partOf(sensor.x.type)?.bus?.supply;
+        if (!supply || partOf(host.x.type)?.bus?.supply) continue;
+        const feed = sensor.x.id + ":" + supply;
+        if (!others(feed).length) report("sensor-supply", feed + " · Sensor supply is not drawn.", [feed]);
+        if (partOf(host.x.type)?.bus?.isolated && at(sensor.ground).some((e) => e.pin.domain === "logic"))
           report("sensor-ground", sensor.ground + " · Sensor ground is on the logic side. Use the isolated GND of the DFR0845.", [sensor.ground]);
         else if (!same(sensor.ground, host.ground))
           report("bus-reference", `${sensor.ground} ↔ ${host.ground} · No common ground on the RS485 side.`, [sensor.ground, host.ground]);
       }
     }
   });
-  for (const x of all("dfr0845")) {
-    for (const [pin, wrong] of [["T", "GPIO20"], ["R", "GPIO21"]]) {
-      const key = x.id + ":" + pin;
-      const io = others(key).find((e) => gpioOf(e.pin));
-      if (!io) continue;
-      if (gpioOf(io.pin) === wrong)
-        report("uart-swapped", `${name(io)} ↔ ${key} · UART T and R look swapped. T takes the controller TX.`, [key]);
-      else if (!["GPIO20", "GPIO21"].includes(gpioOf(io.pin)!))
-        report(
-          "uart-direction",
-          `${name(io)} ↔ ${key} · ` + (pin === "T" ? "Firmware must use this GPIO as UART TX." : "Firmware must use this GPIO as UART RX."),
-          [key],
-        );
-    }
-    if (["A", "B"].some((l) => others(x.id + ":" + l).length))
-      report("termination-unknown", x.id + " · The 120 Ω switch position is not stored. Check it on the board.", [x.id + ":A", x.id + ":B"]);
-    const feed = others(x.id + ":12V").find((e) => e.pin.source && !e.pin.diode);
-    if (feed) report("dual-feed", feed.key + " → " + x.id + " · External 12 V feeds the same rail as the internal supply.", [x.id + ":12V"]);
+  for (const x of view.devices) {
+    const key = (pin: string) => x.id + ":" + pin;
+    partOf(x.type)?.review?.({
+      key,
+      others: (pin) => others(key(pin)).map((e) => ({ key: e.key, pin: e.pin, gpio: gpioOf(e.pin) })),
+      report: (code, text, pins) => report(code, text, pins.map(key)),
+    });
   }
 
-  for (const t of drivers)
-    for (const x of all(t.type)) {
+  for (const [type, t] of Object.entries(collect("driver")))
+    for (const x of all(type)) {
       const [input, supply, ground] = [t.input, t.supply, t.ground].map((p) => x.id + ":" + p);
       const io = others(input).filter((e) => gpioOf(e.pin));
       const down = pulls(input).filter((p) => p.level === 0);
@@ -227,8 +208,8 @@ export function electrical(base: Diagram, s?: Step): Check {
       report("load-rating", x.id + " · Current ratings of the supply, wiring and load are not recorded.", [supply]);
       const path = carried.get(g.net(supply)) || new Set();
       if (
-        t.type === "dfr0457" &&
-        ([...path].some((c) => isBoard(c) || c === "jumper" || c === "post") || at(supply).some((e) => e.device.type === "esp"))
+        t.checkPath &&
+        ([...path].some((c) => isBoard(c) || partOf(c)?.signalOnly) || at(supply).some((e) => partOf(e.device.type)?.signalOnly))
       )
         report("pump-path", supply + " · Keep load current off breadboards, jumpers and the ESP32.", [supply]);
     }
@@ -239,31 +220,30 @@ export function electrical(base: Diagram, s?: Step): Check {
     if (known.length) return known.length === 1 ? known[0] : undefined;
     return at(key).some((e) => e.pin.dir === "supply" || e.pin.range) ? "+" : undefined;
   };
-  for (const x of all("diode", "tvs", "fuse")) {
-    const [a, b] = x.type === "fuse" ? ["1", "2"] : ["K", "A"];
+  for (const x of all(...rated)) {
+    const { ends: [a, b], band, blocks, current } = partOf(x.type)!.protection!;
     const [k, n] = [x.id + ":" + a, x.id + ":" + b];
     if (!others(k).length && !others(n).length) continue;
     const { volts: limit, amps, bidirectional } = x.rating || {};
     const [up, low] = [level(k), level(n)];
     const positive = (v: typeof up) => v === "+" || (typeof v === "number" && v > 0);
-    if (x.type !== "fuse" && !bidirectional) {
+    if (band && !bidirectional) {
       const onto = others(n).some((e) => e.pin.range) && !others(n).some((e) => e.pin.volts || e.pin.dir === "supply");
       const numbers = typeof up === "number" && typeof low === "number";
       if ((up === 0 && positive(low)) || (numbers && low > up))
         report("protection-reversed", `${k} ↔ ${n} · Polarity is reversed. The band belongs on the positive side.`, [k, n]);
-      else if (x.type === "diode" && typeof up === "number" && up > 0 && onto)
+      else if (blocks && typeof up === "number" && up > 0 && onto)
         report("protection-reversed", `${k} → ${n} · The diode blocks this supply. The band belongs on the load side.`, [k, n]);
     }
     const across =
-      x.type === "fuse"
+      !band
         ? Math.max(0, ...volts(k))
         : typeof up === "number" && typeof low === "number"
           ? bidirectional ? Math.abs(up - low) : up - low
           : 0;
     if (limit !== undefined && across > limit)
       report("rating-exceeded", `${x.id} (${limit} V) ← ${across} V · Voltage is above the entered rating.`, [k, n]);
-    // A TVS is chosen by its stand-off voltage, the others also by current.
-    if (limit === undefined || (x.type !== "tvs" && amps === undefined))
+    if (limit === undefined || (current && amps === undefined))
       report("rating-unknown", x.id + " · Rating is not entered. Read it from the part.", [k, n]);
   }
 
@@ -286,7 +266,7 @@ export function electrical(base: Diagram, s?: Step): Check {
     coverage: {
       contacts: used.length,
       unknownContacts: used.filter((e) => !data(e)).map((e) => e.key),
-      partsWithoutRules: [...new Set(used.filter((e) => !ruled.has(e.device.type)).map((e) => e.device.id))],
+      partsWithoutRules: [...new Set(used.filter((e) => !partOf(e.device.type)?.ruled).map((e) => e.device.id))],
       links: links.length,
       unverifiedLinks: links.filter((x) => x.evidence !== "verified").length,
     },

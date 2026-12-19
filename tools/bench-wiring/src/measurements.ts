@@ -1,3 +1,4 @@
+import { isPlug } from "./layout.ts";
 import { checkCapture, type Capture } from "./capture.ts";
 import { isText, type LocalText } from "./language.ts";
 import { endpoint, model, visible, type Diagram, type Step } from "./model.ts";
@@ -65,7 +66,7 @@ export function wiringKey(d: Diagram, step?: Step) {
         x.id, x.type, x.mount, x.ohms, x.ratio, x.splitRails,
         x.leadHoles?.map((h) => (typeof h === "string" ? h : null)),
         // A mounted part that moves takes other holes.
-        x.mount && x.type !== "gravityCable" && !x.leadHoles ? [x.x, x.y, x.rotation || 0, boardAt(view, x.mount)] : null,
+        x.mount && !isPlug(x) && !x.leadHoles ? [x.x, x.y, x.rotation || 0, boardAt(view, x.mount)] : null,
         // Added later. Parts without it keep the key of older records.
         ...(x.rating ? [x.rating.volts ?? null, x.rating.amps ?? null, !!x.rating.bidirectional] : []),
       ])

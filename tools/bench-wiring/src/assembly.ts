@@ -1,9 +1,10 @@
 import { catalog, isBoard } from "./catalog.ts";
+import { typesWith } from "./components/hardware/registry.ts";
 import { compare, match, overlay, physicalView, withoutLeads, type Change } from "./compare.ts";
 import { asDrawn, electrical } from "./electrical.ts";
 import { translateMessage } from "./i18n.ts";
 import { resolveText } from "./language.ts";
-import { worldBox } from "./layout.ts";
+import { isPlug, worldBox } from "./layout.ts";
 import { analyze, asProcedure, instrument, model, validate, type Device, type Diagram, type Step, type Wire } from "./model.ts";
 import { editLayout } from "./stepLayout.ts";
 
@@ -16,7 +17,7 @@ function chunks<T>(list: T[], size: number) {
   return Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 }
 // Outside supplies. They come off first and go on last, also when unchanged.
-const feeds = ["usb", "usb3", "usbExtension", "dc5", "dc12", "dc595", "solar"];
+const feeds = typesWith("feed");
 const refuse = (message: string) => Object.assign(Error(message), { status: 422 });
 
 // Turns the difference between a recorded bench and a proposal into a normal
@@ -246,7 +247,7 @@ export function assembly(state: Diagram, proposal: Diagram, step?: Step): Diagra
   }
   const depth = (c: Change): number => {
     const x = part.get(c.after!)!;
-    return isBoard(x.type) ? 0 : x.type === "gravityCable" ? 2 : 1;
+    return isBoard(x.type) ? 0 : isPlug(x) ? 2 : 1;
   };
   const added = changed("device", "added").sort((a, b) => depth(a) - depth(b));
   for (const c of added) if (!real(part.get(c.after!)!)) devices.set(c.after!, final.find((x) => x.id === c.after)!);

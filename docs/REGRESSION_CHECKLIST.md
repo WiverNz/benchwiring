@@ -13,6 +13,7 @@ node --test --test-name-pattern='mount|breadboard|axial|OLED|endpoint|isolation|
 | Area | Pattern or command | Evidence |
 |---|---|---|
 | Geometry and electrical rules | `mount\|breadboard\|axial\|OLED\|endpoint\|isolation\|continuity` | Exact holes, rail splits, independent tips, evidence, reference warnings and blocked drops |
+| Hardware modules | `node --test --test-name-pattern='Hardware\|Generic code\|Published' "src/**/*.test.mjs"` | Contract, registry, drawings, texts, independence, published contacts and every stored diagram |
 | Electrical findings | `Electrical` | A raising and a clean case for every rule, certainty, coverage, exclusions, translations and the M10 chain |
 | Schematic | `Schematic` | Equal nets, unique names, no shared or hidden lines, stable layout and evidence |
 | Connectors and protection | `Connector facts\|Headers, splices\|Protection parts` | Sources, separate ways, seats, polarity, ratings and unchanged record keys |

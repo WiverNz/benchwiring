@@ -1,4 +1,5 @@
 import { catalog, isBoard, splices, type Pin } from "./catalog.ts";
+import { typesWith } from "./components/hardware/registry.ts";
 import { drawn, pinRole, wireRole } from "./chain.ts";
 import { contacts } from "./layout.ts";
 import { endpoint, instrument, looseEnd, model, type Device, type Diagram, type Wire } from "./model.ts";
@@ -63,7 +64,7 @@ export function schematic(
   // A wire into open space joins nothing, even if two of them share the end.
   const joined = wires.filter((w) => !looseEnd(d, w));
   // A fuse joins its ends, but a reader must see that it is in the line.
-  const g = drawn(d, joined, ["fuse"]);
+  const g = drawn(d, joined, typesWith("series"));
   const net = (key: string) => g.nets.get(key)!;
   const shown = d.devices.filter((x) => (x.type === "unknown" || !hidden(x.type)));
   const visible = new Set(shown.map((x) => x.id));

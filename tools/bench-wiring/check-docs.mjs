@@ -22,12 +22,12 @@ const docs = [
     .map((name) => "docs/issues/" + name.replaceAll("\\", "/")),
 ];
 // Enforce the repository punctuation rule without scanning user diagrams.
-for (const [dir, pattern] of [
+for (const [dir, pattern, recursive] of [
   [app, /\.(mjs|html)$/],
-  [new URL("src/", app), /\.(tsx?|css)$/],
+  [new URL("src/", app), /\.(tsx?|css|mjs)$/, true],
   [new URL("fixtures/", app), /\.json$/],
 ]) {
-  for (const file of readdirSync(dir).filter(name => pattern.test(name)))
+  for (const file of readdirSync(dir, { recursive }).filter(name => pattern.test(name)))
     assert(!read(new URL(file, dir)).includes("\u2014"), file + ": use an ASCII hyphen");
 }
 for (const name of docs) {
@@ -56,7 +56,7 @@ for (const name of docs) {
   // An open task names files it is going to create.
   if (name.startsWith("docs/issues/") && !text.includes("**Status:** done")) continue;
   for (const [, path] of text.matchAll(
-    /`((?:src\/[\w.-]+\.(?:tsx?|css)|[\w-]+\.mjs|index\.html|Dockerfile|compose\.yml))`/g,
+    /`((?:src\/(?:[\w-]+\/)*[\w.-]+\.(?:tsx?|css|mjs)|[\w-]+\.mjs|index\.html|Dockerfile|compose\.yml))`/g,
   ))
     assert(existsSync(new URL(path, app)), name + " missing module " + path);
 }
@@ -101,7 +101,7 @@ for (const [key, values] of Object.entries(messages))
     "Incomplete UI translations for " + key,
   );
 const src = new URL("src/", app);
-for (const file of readdirSync(src).filter((f) => f.endsWith(".tsx"))) {
+for (const file of readdirSync(src, { recursive: true }).filter((f) => f.endsWith(".tsx"))) {
   const code = read(new URL(file, src));
   for (const [, key] of code.matchAll(/\bui\(\s*"([^"\\]+)"\s*[,)]/g))
     assert(Object.hasOwn(messages, key), file + " missing UI key " + key);

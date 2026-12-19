@@ -1,3 +1,4 @@
+import { partOf } from "./components/hardware/registry.ts";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, Scan } from "lucide-react";
 import { local, num, ui } from "./i18n";
@@ -216,7 +217,7 @@ export default function Schematic({
                   {p.type === "resistor" && (
                     <path d={`M${p.x + p.w / 2 - 24} ${p.y + header + pitch / 2}h8v-6h32v12h-32v-6m32 0h8`} stroke={ink.ink} strokeWidth="1.6" />
                   )}
-                  {["diode", "tvs"].includes(p.type) && (
+                  {partOf(p.type)?.protection?.band && (
                     // The bar is the cathode, so it points to the side of K.
                     <path
                       data-cathode={p.rows.find((r) => r.pins[0].endsWith(":K"))?.side}
@@ -229,7 +230,7 @@ export default function Schematic({
                       stroke={ink.ink} strokeWidth="1.6"
                     />
                   )}
-                  {p.type === "fuse" && (
+                  {partOf(p.type)?.series && (
                     <path d={`M${p.x + p.w / 2 - 28} ${p.y + header + pitch / 2}h56m-12 -6v12h-32v-12Z`} stroke={ink.ink} strokeWidth="1.6" />
                   )}
                   {p.unused > 0 && (

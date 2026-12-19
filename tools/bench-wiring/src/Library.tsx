@@ -2,6 +2,7 @@ import { LiveInput } from "./LiveInput";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { catalog, isBoard, boardDefaults } from "./catalog.ts";
+import { partOf } from "./components/hardware/registry.ts";
 import { equipment, descriptions } from "./equipment.ts";
 import { ui, technical } from "./i18n";
 import { Face } from "./Faces";
@@ -24,15 +25,14 @@ const sections: Record<string, string> = {
   other: "Other equipment",
 };
 function category(type: string) {
-  if (type === "probe" || type === "resistor") return type;
-  if (type === "post") return "cable";
-  const key = equipment[type].category === "passive" ? "resistor" : equipment[type].category;
+  const { section, about } = partOf(type)!;
+  const key = section ?? (about.category === "passive" ? "resistor" : about.category);
   return sections[key] ? key : "other";
 }
 
 // The product number of the board and, kept apart from it, the chip it carries.
 export function boardAndChip(type: string) {
-  const { manufacturer, model, ic } = equipment[type];
+  const { manufacturer, model, ic } = equipment[type] ?? {};
   return ic && ui("Breakout board") + ": " + manufacturer + " " + model + " · " + ui("IC on the board") + ": " + ic;
 }
 export function Thumbnail({ type }: { type: string }) {
@@ -229,13 +229,7 @@ export function PartProperties({
           )}
         </small>
       )}
-      {device.type === "prt12615" && (
-        <small>
-          {ui(
-            "Hole IDs count 1–63 from the left with A at top left. The two printed scales run in opposite directions.",
-          )}
-        </small>
-      )}
+      {partOf(device.type)?.hint && <small>{ui(partOf(device.type)!.hint!)}</small>}
       <details>
         <summary>
           {ui("Pins and connectors")} · {pins.length}

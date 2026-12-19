@@ -1,0 +1,42 @@
+import { definePart, pin } from "../shared/contract.ts";
+import { entry } from "../shared/help.ts";
+
+export default definePart({
+  type: "resistor",
+  name: "Resistor",
+  box: [42, 120],
+  pins: [pin("1", 21, 4, "Terminal 1"), pin("2", 21, 116, "Terminal 2")],
+  size: { mm: [2.4, 6.3], source: "estimated", ref: "Typical 1/4 W axial body", at: [13, 40, 16, 40] },
+  about: {
+    manufacturer: "SparkFun",
+    model: "COM-10969 assortment",
+    category: "prototyping",
+    level: "functional",
+    supply: "Passive, ¼ W",
+    limitations: "Check resistance. Independent axial leads. Reach warning is illustrative.",
+  },
+  caption: "Resistor",
+  through: [["1", "2"]],
+  texts: {
+    "Resistor": ["Резистор", "Widerstand", "Resistencia"],
+    "COM-10969 assortment": ["Набор COM-10969", "Sortiment COM-10969", "Surtido COM-10969"],
+  },
+  section: "resistor",
+  mount: { pins: () => true, upright: true },
+  smallPins: true,
+  ruled: true,
+  descriptor: { fields: { leadHoles: true, floatingLeads: true, leadVia: true } },
+  help: {
+    topic: () => "resistor",
+    source: "https://learn.sparkfun.com/tutorials/resistors/all",
+    texts: {
+      resistor: entry(
+        0,
+        "A resistor has two interchangeable leads. When used as a pull-down it biases an undriven input toward ground.",
+        "Выводы резистора равнозначны. При подтяжке к земле резистор удерживает вход вблизи нуля, когда его не задаёт другой источник.",
+        "Die Anschlüsse sind austauschbar. Als Pulldown zieht der Widerstand einen ungetriebenen Eingang gegen Masse.",
+        "Los terminales son intercambiables. Como resistencia a masa mantiene cerca de cero una entrada sin señal activa.",
+      ),
+    },
+  },
+});

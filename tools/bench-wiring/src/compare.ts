@@ -1,4 +1,5 @@
 import { isBoard } from "./catalog.ts";
+import { partOf } from "./components/hardware/registry.ts";
 import { center, contacts, coords, turn } from "./layout.ts";
 import { handheld, model, visible, type Device, type Diagram, type Step, type Wire } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
@@ -109,7 +110,7 @@ export function match(a: Diagram, b: Diagram): Match {
     if (again) continue;
     const open = (list: Device[], used: (id: string) => boolean, x: Device) => list.filter((y) => !used(y.id) && same(x, y));
     const only = a.devices
-      .filter((x) => !devices.has(x.id) && !["post", "loose", "jumper"].includes(x.type))
+      .filter((x) => !devices.has(x.id) && !partOf(x.type)?.interchangeable)
       .sort((x, y) => Number(isBoard(y.type)) - Number(isBoard(x.type)))
       .find(
         (x) =>

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build",
-    "test": "node --test test.mjs",
+    "test": "node --test test.mjs \"src/**/*.test.mjs\"",
     "start": "node server.mjs",
     "browser:install": "playwright install --only-shell chromium",
     "test:browser": "npm run build && node smoke.mjs",

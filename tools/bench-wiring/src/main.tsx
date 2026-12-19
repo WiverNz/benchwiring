@@ -96,6 +96,7 @@ import {
   type Wire,
 } from "./model.ts";
 import {
+  isPlug,
   espObstructions,
   reservedHoles,
   coords,
@@ -109,6 +110,7 @@ import {
 } from "./layout.ts";
 import { Undo2, Redo2, RotateCw } from "lucide-react";
 import Canvas from "./Canvas";
+import { partOf, typesWith } from "./components/hardware/registry.ts";
 import { Recovery, openDocument } from "./Recovery";
 import "./style.css";
 import { currentSlug, currentPath, snapshot } from "./current.ts";
@@ -140,6 +142,8 @@ async function api(path: string, opts?: RequestInit) {
   if (!r.ok) throw Error(body.error?.message || body);
   return body;
 }
+// The cable that fits the keyed sockets.
+const plug = typesWith("cable")[0];
 const initial = location.pathname.split("/")[2] || currentSlug;
 const uid = () => "w" + crypto.randomUUID().slice(0, 8);
 type Preview = {
@@ -405,7 +409,7 @@ function App() {
       evidence: undefined,
     };
     const cable =
-      type === "gravityCable" &&
+      partOf(type)?.cable &&
       cableKit(d, { ...part, ...snap(part, d.devices, d.wires) });
     if (
       !commit({
@@ -876,7 +880,7 @@ function App() {
       : 0;
   }, [guide, folded, wire?.id, device?.id, index, key]);
   function moveToJ() {
-    if (device?.type !== "sh1106") return;
+    if (!device || !partOf(device.type)?.carrier) return;
     const occupied = new Set([
       ...analysis.mounts.values(),
       ...d.wires.flatMap((w) => [w.from, w.to]),
@@ -1111,7 +1115,7 @@ function App() {
     edit(
       {
         devices: d.devices.map((x) => (x === a ? { ...x, ...props } : x)),
-        ...(a.type === "gravityCable" && {
+        ...(isPlug(a) && {
           wires: followCables(d.wires, [a], [{ ...a, ...props }]),
         }),
         ...(a.type === "loose" &&
@@ -2915,7 +2919,7 @@ function App() {
                   <PhysicalPlacement
                     key={"mount-" + device.id}
                     moveToJ={
-                      device.type === "sh1106" &&
+                      partOf(device.type)?.carrier &&
                       analysis.mounts.get(device.id + ":VCC")?.includes(":i") &&
                       d.wires.some((w) =>
                         [w.from, w.to].some((k) =>
@@ -2932,7 +2936,7 @@ function App() {
                   {!editing &&
                     Object.hasOwn(gravitySockets, device.type) &&
                     !d.devices.some(
-                      (x) => x.type === "gravityCable" && x.mount === device.id,
+                      (x) => isPlug(x) && x.mount === device.id,
                     ) && (
                       <button
                         type="button"
@@ -2947,12 +2951,12 @@ function App() {
                             return alert(
                               device.id + " · " + ui("Occupied contact"),
                             );
-                          const m = catalog.gravityCable;
+                          const m = catalog[plug];
                           const seat = seatCable(
-                            { id: "", type: "gravityCable", x: 0, y: 0 },
+                            { id: "", type: plug, x: 0, y: 0 },
                             device,
                           );
-                          addPart("gravityCable", [
+                          addPart(plug, [
                             seat.x + m.w / 2,
                             seat.y + m.h / 2,
                           ], { ...seat });
@@ -3024,7 +3028,7 @@ function App() {
                     <div className="rating" data-rating>
                       {(["volts", "amps"] as const).map((key) => (
                         <label key={key}>
-                          {ui(key === "amps" ? "Rated current" : device.type === "tvs" ? "Stand-off voltage" : "Rated voltage")}
+                          {ui(key === "amps" ? "Rated current" : partOf(device.type)?.protection?.bidirectional ? "Stand-off voltage" : "Rated voltage")}
                           <LiveInput
                             type="number"
                             name={key}
@@ -3041,7 +3045,7 @@ function App() {
                           {key === "volts" ? "V" : "A"}
                         </label>
                       ))}
-                      {device.type === "tvs" && (
+                      {partOf(device.type)?.protection?.bidirectional && (
                         <label>
                           <input
                             type="checkbox"

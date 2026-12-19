@@ -10,8 +10,10 @@ import {
   type Evidence,
 } from "./model.ts";
 import { catalog, isBoard, breadboards } from "./catalog.ts";
+import { partOf } from "./components/hardware/registry.ts";
 import { seatCable, unplug } from "./cable.ts";
 import {
+  isPlug,
   reservedHoles,
   physicalPins,
   oledSeat,
@@ -148,7 +150,7 @@ export function PhysicalPlacement({
         </select>
       </label>
     );
-  if (x.type === "gravityCable") {
+  if (isPlug(x)) {
     const taken = reservedHoles(d.devices, x.id, d.wires);
     const sockets = d.devices.filter(
       (b) =>
@@ -245,7 +247,7 @@ export function PhysicalPlacement({
     return true;
   }
   const oledHoles =
-    x.type === "sh1106" && board
+    partOf(x.type)?.carrier && board
       ? model(board).pins.filter((p) => /^[a-j]/.test(p.id) && fits(p, 4))
       : [];
   const mounted = boards.find((b) => b.id === x.mount);
@@ -256,7 +258,7 @@ export function PhysicalPlacement({
 
   return (
     <>
-      {x.type === "sh1106" && (
+      {partOf(x.type)?.carrier && (
         <>
           {!x.mount && (
             <label className="physical">
@@ -341,7 +343,7 @@ export function PhysicalPlacement({
           <small>{ui(catalog.sh1106.note!)}</small>
         </>
       )}
-      {["esp", "post", "pinHeader", "diode", "tvs"].includes(x.type) && boards.length > 0 && (
+      {partOf(x.type)?.mount?.choose && boards.length > 0 && (
         <div className="physical">
           <select
             aria-label={ui("Breadboards")}
