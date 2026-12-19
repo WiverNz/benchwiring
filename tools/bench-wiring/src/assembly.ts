@@ -89,7 +89,7 @@ export function assembly(state: Diagram, proposal: Diagram, step?: Step): Diagra
       const place = remounted
         ? { x: was.x, y: was.y, rotation: was.rotation, mount: was.mount, carrier: was.carrier, leadHoles: was.leadHoles, leadVia: was.leadVia }
         : {};
-      return [x.id, { ...x, ...place, evidence: was.evidence, ohms: was.ohms, ratio: was.ratio, connector: was.connector, splitRails: was.splitRails }];
+      return [x.id, { ...x, ...place, evidence: was.evidence, ohms: was.ohms, rating: was.rating, ratio: was.ratio, connector: was.connector, splitRails: was.splitRails }];
     }),
   );
   const gone = start.devices.filter((x) => !pairs.devices.has(x.id));

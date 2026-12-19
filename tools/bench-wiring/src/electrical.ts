@@ -1,4 +1,4 @@
-import { isBoard, type Pin } from "./catalog.ts";
+import { isBoard, rated, type Pin } from "./catalog.ts";
 import { analyze, instrument, locate, model, plumbing, visible, type Device, type Diagram, type Step } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
 import { rules, type Exclusion, type Finding } from "./ruleset.ts";
@@ -7,7 +7,7 @@ type Entry = { key: string; pin: Pin; device: Device };
 // Types with rules of their own. Other parts only get the general net checks.
 const ruled = new Set([
   "esp", "usb", "resistor", "dfr0845", "sen0601", "fit0737", "dfr0523", "dfr0457",
-  "dc5", "dc12", "dc595",
+  "dc5", "dc12", "dc595", "diode", "tvs", "fuse",
 ]);
 const drivers = [
   { type: "dfr0523", input: "D", supply: "+", ground: "-" },
@@ -233,6 +233,40 @@ export function electrical(base: Diagram, s?: Step): Check {
         report("pump-path", supply + " · Keep load current off breadboards, jumpers and the ESP32.", [supply]);
     }
 
+  // 0 for a ground, a voltage if known, "+" for a supply of unknown voltage.
+  const level = (key: string) => {
+    const known = volts(key);
+    if (known.length) return known.length === 1 ? known[0] : undefined;
+    return at(key).some((e) => e.pin.dir === "supply" || e.pin.range) ? "+" : undefined;
+  };
+  for (const x of all("diode", "tvs", "fuse")) {
+    const [a, b] = x.type === "fuse" ? ["1", "2"] : ["K", "A"];
+    const [k, n] = [x.id + ":" + a, x.id + ":" + b];
+    if (!others(k).length && !others(n).length) continue;
+    const { volts: limit, amps, bidirectional } = x.rating || {};
+    const [up, low] = [level(k), level(n)];
+    const positive = (v: typeof up) => v === "+" || (typeof v === "number" && v > 0);
+    if (x.type !== "fuse" && !bidirectional) {
+      const onto = others(n).some((e) => e.pin.range) && !others(n).some((e) => e.pin.volts || e.pin.dir === "supply");
+      const numbers = typeof up === "number" && typeof low === "number";
+      if ((up === 0 && positive(low)) || (numbers && low > up))
+        report("protection-reversed", `${k} ↔ ${n} · Polarity is reversed. The band belongs on the positive side.`, [k, n]);
+      else if (x.type === "diode" && typeof up === "number" && up > 0 && onto)
+        report("protection-reversed", `${k} → ${n} · The diode blocks this supply. The band belongs on the load side.`, [k, n]);
+    }
+    const across =
+      x.type === "fuse"
+        ? Math.max(0, ...volts(k))
+        : typeof up === "number" && typeof low === "number"
+          ? bidirectional ? Math.abs(up - low) : up - low
+          : 0;
+    if (limit !== undefined && across > limit)
+      report("rating-exceeded", `${x.id} (${limit} V) ← ${across} V · Voltage is above the entered rating.`, [k, n]);
+    // A TVS is chosen by its stand-off voltage, the others also by current.
+    if (limit === undefined || (x.type !== "tvs" && amps === undefined))
+      report("rating-unknown", x.id + " · Rating is not entered. Read it from the part.", [k, n]);
+  }
+
   for (const f of findings) {
     const match = base.exclusions?.find((x) => excludes(x, f));
     if (match) f.excluded = match.reason;
@@ -243,6 +277,8 @@ export function electrical(base: Diagram, s?: Step): Check {
   const data = ({ pin: p, device: x }: Entry) =>
     x.type === "resistor"
       ? x.ohms != null
+      : rated.includes(x.type)
+        ? x.rating?.volts !== undefined
       : p.volts !== undefined || !!p.dir || !!p.range || !!p.bus || !!p.connector;
   const links = [...wires, ...view.devices.filter((x) => x.mount)];
   return {

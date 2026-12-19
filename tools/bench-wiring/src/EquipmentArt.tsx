@@ -668,6 +668,92 @@ function Drawing({ type, pins, plugged, wired }: Art) {
           ))}
         </>
       );
+    case "pinHeader":
+      return [1, 2, 3, 4].map((n) => {
+        const x = pin(n + "a").x;
+        return (
+          <g key={n}>
+            <path d={`M${x} 3V70`} stroke="#8f6a24" strokeWidth="6" />
+            <path d={`M${x} 3V70`} stroke="#efc463" strokeWidth="3.6" />
+            <path d={`M${x - 8} 37L${x - 5} 34H${x + 5}L${x + 8} 37V47L${x + 5} 50H${x - 5}L${x - 8} 47Z`} fill="#171b1f" stroke="#77828c" />
+          </g>
+        );
+      });
+    case "leverSplice":
+      return (
+        <>
+          <rect x="1" y="30" width="116" height="86" rx="6" fill="#dfe8ee" fillOpacity=".75" stroke="#7d8b97" strokeWidth="2" />
+          <path d="M8 60H110" stroke="#c98b4b" strokeWidth="9" />
+          {pins.map((p) => (
+            <g key={p.id}>
+              <path d={`M${p.x - 15} 4H${p.x + 15}V50L${p.x + 11} 56H${p.x - 11}L${p.x - 15} 50Z`} fill="#ef7a1a" stroke="#8d430a" strokeWidth="1.5" />
+              <path d={`M${p.x - 9} 12H${p.x + 9}`} stroke="#ffc08a" strokeWidth="3" />
+              <path d={`M${p.x} 62V96`} stroke="#98a5b0" strokeWidth="5" strokeDasharray="4 3" />
+              <circle cx={p.x} cy={p.y} r="10" fill="#141a1f" />
+            </g>
+          ))}
+          <Mark x={59} y={80} size={10} fill="#31404d">WAGO 221-413</Mark>
+        </>
+      );
+    case "hookLead":
+      return (
+        <>
+          <Cable w={14} color="#b3261e" d="M240 32C280 32 262 14 284 18S302 32 330 32" />
+          <path d="M2 32H74" stroke="#8f9aa4" strokeWidth="23" />
+          <path d="M10 24H70M10 40H70" stroke="#e6ecf1" strokeWidth="3" />
+          <path d="M72 6H236L250 18V46L236 58H72Z" fill="#b3261e" stroke="#64120d" strokeWidth="2" />
+          <path d="M196 10V54M208 10V54M220 10V54" stroke="#7d1812" strokeWidth="4" />
+          <circle cx="120" cy="32" r="13" fill="#4d0f0b" stroke="#e0827b" />
+          <path d="M328 20H520L600 27V37L520 44H328Z" fill="#b3261e" stroke="#64120d" strokeWidth="2" />
+          <path d="M344 10H366V54H344Z" fill="#8e1e17" stroke="#64120d" />
+          <path d="M600 32H628Q636 32 634 40Q628 46 622 40" fill="none" stroke="#d9a441" strokeWidth="4" />
+        </>
+      );
+    case "cableGland":
+      return (
+        <>
+          <path d="M2 70H193" stroke="#3a444d" strokeWidth="40" opacity=".25" />
+          <path d="M6 24H62V115H6Z" fill="#2a3037" stroke={edge} strokeWidth="2" />
+          <path d="M14 24V115M22 24V115M30 24V115M38 24V115M46 24V115M54 24V115" stroke="#4e5963" strokeWidth="3" />
+          <path d="M62 8H84V131H62Z" fill="#111519" stroke="#77828c" strokeWidth="2" />
+          <path d="M84 3H116V136H84Z" fill="#2c333a" stroke={edge} strokeWidth="2" />
+          <path d="M84 42H116M84 97H116" stroke="#56616b" strokeWidth="2" />
+          <path d="M116 12H162Q186 18 190 40V99Q186 121 162 127H116Z" fill="#23292f" stroke={edge} strokeWidth="2" />
+          <path d="M126 16V123M138 14V125M150 14V125" stroke="#48525b" strokeWidth="4" />
+          <ellipse cx="189" cy="69.5" rx="4" ry="27" fill="#090c0f" />
+          <Mark x={100} y={73} size={10} fill="#aeb9c3" turn={-90}>M16</Mark>
+        </>
+      );
+    case "diode":
+    case "tvs": {
+      const [x, y, w, h] = catalog[type].size!.at;
+      const tvs = type === "tvs";
+      return (
+        <>
+          <path d="M4 16H124" stroke="#6c7782" strokeWidth="5.5" />
+          <path d="M4 16H124" stroke={silver} strokeWidth="3.5" />
+          <rect x={x} y={y} width={w} height={h} rx="2.5" fill={tvs ? "#2a2f36" : "#15181b"} stroke="#8d99a4" />
+          {/* The band sits at the cathode, next to K. */}
+          <rect x={x + 4} y={y} width={tvs ? 6 : 5} height={h} fill="#e8edf1" />
+          <Mark x={18} y={10} size={9}>K</Mark>
+          <Mark x={110} y={10} size={9}>A</Mark>
+          {tvs && <Mark x={x + 25} y={20} size={9}>TVS</Mark>}
+        </>
+      );
+    }
+    case "fuse":
+      return (
+        <>
+          <Cable w={9} color="#c22b23" d="M24 38H80" />
+          <Cable w={9} color="#c22b23" d="M300 38H356" />
+          <path d="M4 38H26M354 38H376" stroke="#e59a5f" strokeWidth="4" />
+          <rect x="64" y="8" width="252" height="60" rx="16" fill="#1a1f24" stroke={edge} strokeWidth="2" />
+          <rect x="112" y="20" width="156" height="36" rx="6" fill="#cfdde6" fillOpacity=".85" stroke="#7d8b97" />
+          <path d="M112 20H138V56H112ZM242 20H268V56H242Z" fill="#b9c3cb" stroke="#76828c" />
+          <path d="M138 38C160 30 170 46 190 38S222 30 242 38" fill="none" stroke="#5d6871" strokeWidth="2" />
+          <path d="M88 10V66M98 10V66M282 10V66M292 10V66" stroke="#48525b" strokeWidth="3" />
+        </>
+      );
     case "float":
       return (
         <>

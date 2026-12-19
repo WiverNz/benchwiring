@@ -1,4 +1,4 @@
-import { isBoard, contactGroup, type Pin } from "./catalog.ts";
+import { isBoard, contactGroup, splices, type Pin } from "./catalog.ts";
 import { contacts } from "./layout.ts";
 import { endpoint, model, type Device, type Diagram, type Wire } from "./model.ts";
 
@@ -14,6 +14,8 @@ const through: Record<string, [string, string][]> = {
   dfr0523: [["D", "M+"], ["D", "M-"], ["+", "M+"]],
   dfr0457: [["VIN", "VOUT"], ["control", "VOUT"]],
   ina260: [["VIN+", "VIN-"]],
+  diode: [["A", "K"]],
+  fuse: [["1", "2"]],
   tps63070: [["IN", "OUT"]],
   bq25185: [["DCIN", "LOAD"], ["USB", "LOAD"], ["BATT", "LOAD"]],
   float: [["1", "2"]],
@@ -45,7 +47,8 @@ export function pinRole(type: string, p: Pin) {
 }
 type Edge = { to: string; wire?: string };
 export type Drawn = ReturnType<typeof drawn>;
-export function drawn(d: Diagram, wires: Wire[]) {
+// `apart` lists types whose own contacts stay unjoined, to show them in series.
+export function drawn(d: Diagram, wires: Wire[], apart: string[] = []) {
   const edges = new Map<string, Edge[]>();
   const pins = new Map<string, { device: Device; pin: Pin }>();
   const link = (a: string, b: string, wire?: string) => {
@@ -59,7 +62,7 @@ export function drawn(d: Diagram, wires: Wire[]) {
       const key = endpoint(x, p);
       pins.set(key, { device: x, pin: p });
       const group = contactGroup(x, p);
-      if (group) link(key, x.id + "#" + group);
+      if (group && !apart.includes(x.type)) link(key, x.id + "#" + group);
     }
   for (const x of d.devices) {
     const host = d.devices.find((b) => b.id === x.mount);
@@ -90,7 +93,7 @@ export function drawn(d: Diagram, wires: Wire[]) {
   return { d, wires, edges, pins, nets, members, metered, isLead };
 }
 const passive = (type: string) =>
-  isBoard(type) || ["post", "loose", "gravityCable", "jumper", "terminalBlock"].includes(type);
+  isBoard(type) || splices.includes(type);
 
 // Text for one wire: what the drawn net carries, then where it comes from.
 export function wireRole(g: Drawn, w: Wire): string[] {

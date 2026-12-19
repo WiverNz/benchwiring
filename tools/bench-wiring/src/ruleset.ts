@@ -67,6 +67,10 @@ export const rules: Record<string, Rule> = {
   "strap-low": { severity: "risk", about: "GPIO2, GPIO8 or GPIO9 is pulled low at reset", source: boot },
   "strap-load": { severity: "risk", about: "GPIO2, GPIO8 or GPIO9 is wired to another part", limit: "unknown", source: kit },
   "native-usb": { severity: "risk", about: "GPIO18 or GPIO19 is used. Both belong to USB-JTAG until firmware changes them", limit: "unknown", source: gpio },
+  // Protection parts
+  "protection-reversed": { severity: "error", about: "A diode or unidirectional TVS conducts in normal operation, or blocks the supply it feeds", source: "https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf" },
+  "rating-exceeded": { severity: "error", about: "The voltage across a diode, TVS or fuse is above its entered rating" },
+  "rating-unknown": { severity: "unknown", about: "A connected diode, TVS or fuse has no entered rating", limit: "unknown" },
   // RS485 chain
   "logic-supply": { severity: "error", about: "DFR0845 logic runs above 3.3 V with ESP32 UART pins", source: rs485 },
   "uart-swapped": { severity: "risk", about: "DFR0845 T is on U0RXD or R is on U0TXD. Firmware can move UART pins", limit: "unknown", source: kit },

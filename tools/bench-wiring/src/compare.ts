@@ -144,6 +144,7 @@ export function match(a: Diagram, b: Diagram): Match {
 
 const settings = (x: Device): Record<string, unknown> => ({
   ohms: x.ohms,
+  rating: x.rating && Object.keys(x.rating).length ? x.rating : undefined,
   ratio: x.type === "probe" ? (x.ratio ?? 10) : undefined,
   splitRails: x.splitRails,
   reversedMarkings: x.reversedMarkings || undefined,

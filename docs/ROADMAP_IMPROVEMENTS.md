@@ -18,7 +18,7 @@ Small tasks that each leave a working feature. Order follows practical value for
 | Rule checking | Coded findings with severity, certainty and source for nets, supplies, ESP32 pins, RS485, pump drivers and instruments. Coverage of unknowns, reviewed exclusions and `POST /api/diagnostics/electrical` | Rules for the remaining catalog parts, current ratings |
 | Comparison | Differences to the recorded bench or another draft, numbered marks on the diagram, a generated assembly guide, revisions, one rolling backup and step deltas | Choosing an older revision to compare with |
 | Schematic | Read-only sheet with symbols, lines and named nets, shared selection, SVG and PNG export | Choosing the arrangement by hand |
-| Connectors | True-scale terminal block, DC jack, Gravity cable, USB, jumpers, plug and jack matching | Ratings, pitch and gender as data, headers, protection parts |
+| Connectors | True-scale terminal block, DC jack, Gravity cable, USB, jumpers, header, lever splice, test lead and gland. Documented facts with sources. Diode, TVS and fuse with entered ratings | Measured outlines for estimated parts, checks of current against ratings |
 | Agents | Discovery, schema, catalog, guide, previews with revisions, layout and electrical diagnostics, comparison, assembly previews, measurements, guarded bench state | One documented workflow and one response for a whole proposal |
 
 ## Ideas taken from other tools
@@ -81,9 +81,9 @@ Adds the parts needed to assemble M10 with documented data only.
 
 | Task | Result | Depends on | Status |
 |---|---|---|---|
-| [BW5-001](issues/M5/001-connector-facts.md) | Connector facts | - | todo |
-| [BW5-002](issues/M5/002-connector-parts.md) | Headers, splices and test leads | BW5-001 | todo |
-| [BW5-003](issues/M5/003-protection-parts.md) | Protection parts | BW5-001, BW2-001 | todo |
+| [BW5-001](issues/M5/001-connector-facts.md) | Connector facts | - | done |
+| [BW5-002](issues/M5/002-connector-parts.md) | Headers, splices and test leads | BW5-001 | done |
+| [BW5-003](issues/M5/003-protection-parts.md) | Protection parts | BW5-001, BW2-001 | done |
 
 ### Milestone 6 · Agent workflow
 

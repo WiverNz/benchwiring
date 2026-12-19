@@ -2487,3 +2487,22 @@ button.hazard {
 .schematic text {
   user-select: none;
 }
+
+.ports dl {
+  margin: 6px 0;
+}
+.ports dt {
+  font-weight: 600;
+}
+.ports dd {
+  margin: 2px 0 2px 10px;
+}
+.rating label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.rating input[type="number"] {
+  width: 90px;
+}

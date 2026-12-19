@@ -87,6 +87,14 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 **Tests** - `Electrical`.
 
+### Connector facts and protection parts
+
+`ports` in `src/catalog.ts` holds documented connector data. Each value is a `Fact` with its source, and a value nobody documents is absent. `src/Ports.tsx` shows them and `/api/catalog` returns them. Barrel `connector` pins still decide mating, and a test keeps both in agreement.
+
+`splices` lists parts that only carry a connection. `diode` and `tvs` join nothing. `fuse` joins its ends like an intact fuse, while the schematic keeps the ends apart to show it in the line. `rating` is read from the real part and stored per device. `src/electrical.ts` checks polarity and voltage from it.
+
+**Tests** - `Connector facts`, `Headers, splices`, `Protection parts`.
+
 ### Schematic
 
 `src/schematic.ts` turns the `drawn` graph into symbols, rows and nets, so a row is the same pin as a canvas contact. Breadboards, posts, splices and plain cables have no symbol. Columns follow signal distance from the controller. Nets between neighbouring columns become lines in their own lanes. Rails, grounds and nets that reach further become names, and different nets never share a name. Coordinates of the canvas are not used. `src/Schematic.tsx` draws the sheet, selects through `pick` of `App` and has no edit path. A net is selected by one of its wires. Meter leads show as names because a meter only looks at a net.

@@ -13,6 +13,8 @@ import { contacts, footprint, hosts, espObstructions, clearanceReason } from "./
 import {
   catalog,
   cableTails,
+  rated,
+  splices,
   reversedBoard,
   type Model,
   type Pin,
@@ -66,6 +68,8 @@ export type Device = {
   reversedMarkings?: boolean;
   ratio?: 1 | 10;
   ohms?: number;
+  // Printed on the part. Absent means nobody read it yet.
+  rating?: { volts?: number; amps?: number; bidirectional?: boolean };
   mode?: Mode;
   part?: string;
   ports?: string[];
@@ -305,7 +309,13 @@ export function validate(d: Diagram) {
             d.devices.some((b) => hosts(x, b) && b.id === x.mount))) &&
         (x.ratio === undefined || [1, 10].includes(x.ratio)) &&
         (x.mode === undefined || modes.includes(x.mode)) &&
-        (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)),
+        (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)) &&
+        (x.rating === undefined ||
+          (rated.includes(x.type) &&
+            !!x.rating &&
+            [x.rating.volts, x.rating.amps].every((v) => v === undefined || (Number.isFinite(v) && v > 0)) &&
+            (x.rating.bidirectional === undefined ||
+              (x.type === "tvs" && typeof x.rating.bidirectional === "boolean")))),
       "Invalid device settings",
     );
     if (x.settings !== undefined)
@@ -572,8 +582,8 @@ export const finished = (d: Pick<Diagram, "steps">) =>
 export const visible = (d: Diagram, s?: Step) =>
   d.wires.filter((w) => w.kind === "circuit" || !s || s.leads.includes(w.id));
 // Parts that only carry a connection or only look at one.
-const carriers = ["post", "loose", "gravityCable", "jumper", "terminalBlock", "dcJackScrew"];
-export const plumbing = (type?: string) => isBoard(type) || carriers.includes(type!);
+export const plumbing = (type?: string) =>
+  isBoard(type) || splices.includes(type!) || type === "dcJackScrew";
 export const instrument = (type?: string) => ["meter", "probe", "scope", "pico"].includes(type!);
 // Places a message on the drawing. `whole` takes every part on the nets of the
 // given contacts instead of these contacts alone.

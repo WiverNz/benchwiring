@@ -29,6 +29,7 @@ import { ResultEditor } from "./ResultEditor";
 import { Translations, translationError } from "./Translations";
 import { Findings, findingId } from "./Findings";
 import { Changes } from "./Changes";
+import { Ports } from "./Ports";
 import Schematic from "./Schematic";
 import { compare, marks, physicalView as benchView, withoutLeads } from "./compare.ts";
 import { electrical, expired, reviewElectrical } from "./electrical.ts";
@@ -76,7 +77,7 @@ import { PhysicalPlacement, EvidenceField } from "./Physical";
 import { type Chain, chain, drawn, pinRole, proof, wireRole } from "./chain.ts";
 import { crossings, tidy, wireLength, type TidyOptions } from "./tidy.ts";
 import { cableEnds, cableKit, conductor, crimped, crimpEnd, fixedEnd, fixedText, ownConductor, seatCable } from "./cable.ts";
-import { catalog, isBoard, boardDefaults, railsSplit, gravitySockets } from "./catalog.ts";
+import { catalog, isBoard, rated, boardDefaults, railsSplit, gravitySockets } from "./catalog.ts";
 import {
   importFile,
   rewire,
@@ -3005,6 +3006,44 @@ function App() {
                       />
                     </label>
                   )}
+                  {rated.includes(device.type) && (
+                    <div className="rating" data-rating>
+                      {(["volts", "amps"] as const).map((key) => (
+                        <label key={key}>
+                          {ui(key === "amps" ? "Rated current" : device.type === "tvs" ? "Stand-off voltage" : "Rated voltage")}
+                          <LiveInput
+                            type="number"
+                            name={key}
+                            min="0.001"
+                            step="any"
+                            placeholder={ui("Unknown")}
+                            value={device.rating?.[key] ?? ""}
+                            change={(v) => {
+                              const { [key]: _, ...rest } = device.rating || {};
+                              const rating = v === "" ? rest : { ...rest, [key]: Number(v) };
+                              changeDevice(device, { rating: Object.keys(rating).length ? rating : undefined });
+                            }}
+                          />
+                          {key === "volts" ? "V" : "A"}
+                        </label>
+                      ))}
+                      {device.type === "tvs" && (
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={!!device.rating?.bidirectional}
+                            onChange={(e) => {
+                              const { bidirectional, ...rest } = device.rating || {};
+                              const rating = e.target.checked ? { ...rest, bidirectional: true } : rest;
+                              changeDevice(device, { rating: Object.keys(rating).length ? rating : undefined });
+                            }}
+                          />
+                          {ui("Bidirectional")}
+                        </label>
+                      )}
+                    </div>
+                  )}
+                  {model(device).ports && <Ports ports={model(device).ports!} />}
                 </>
               )}
               {wire && (

@@ -19,6 +19,8 @@ const titleOf = (x: Device) => {
   const label = local(x.label);
   const name = label && label.length <= 32 ? label : ui(model(x).name);
   const text = name.length + x.id.length <= 36 && !name.includes(x.id) ? x.id + " · " + name : name;
+  const { volts, amps } = x.rating || {};
+  if (volts || amps) return text + " · " + [amps && num(amps) + " A", volts && num(volts) + " V"].filter(Boolean).join(" ");
   return x.type === "resistor" && x.ohms != null && !/Ω|Ом/.test(text)
     ? text + " · " + (x.ohms >= 1000 ? num(x.ohms / 1000) + " kΩ" : num(x.ohms) + " Ω")
     : text;
@@ -213,6 +215,22 @@ export default function Schematic({
                   <text x={p.x + p.w / 2} y={p.y + 18} textAnchor="middle" fontSize="13" fontWeight="bold" fill={ink.ink}>{p.title}</text>
                   {p.type === "resistor" && (
                     <path d={`M${p.x + p.w / 2 - 24} ${p.y + header + pitch / 2}h8v-6h32v12h-32v-6m32 0h8`} stroke={ink.ink} strokeWidth="1.6" />
+                  )}
+                  {["diode", "tvs"].includes(p.type) && (
+                    // The bar is the cathode, so it points to the side of K.
+                    <path
+                      data-cathode={p.rows.find((r) => r.pins[0].endsWith(":K"))?.side}
+                      transform={
+                        p.rows.find((r) => r.pins[0].endsWith(":K"))?.side === "right"
+                          ? `translate(${2 * p.x + p.w} 0) scale(-1 1)`
+                          : undefined
+                      }
+                      d={`M${p.x + p.w / 2 - 22} ${p.y + header + pitch / 2}h14v-8v16M${p.x + p.w / 2 - 8} ${p.y + header + pitch / 2}l16 -8v16Zm16 0h14`}
+                      stroke={ink.ink} strokeWidth="1.6"
+                    />
+                  )}
+                  {p.type === "fuse" && (
+                    <path d={`M${p.x + p.w / 2 - 28} ${p.y + header + pitch / 2}h56m-12 -6v12h-32v-12Z`} stroke={ink.ink} strokeWidth="1.6" />
                   )}
                   {p.unused > 0 && (
                     <text x={p.x + p.w / 2} y={p.y + p.h - 8} textAnchor="middle" fontSize="11" fill={ink.soft}>

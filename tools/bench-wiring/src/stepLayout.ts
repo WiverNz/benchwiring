@@ -17,6 +17,7 @@ export const deviceKeys = [
   "splitRails",
   "ratio",
   "ohms",
+  "rating",
   "settings",
 ] as const;
 export const wireKeys = [

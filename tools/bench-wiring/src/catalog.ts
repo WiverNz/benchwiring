@@ -40,12 +40,33 @@ export type Size = {
   // Where that part is drawn, in local coordinates. May reach outside the box.
   at: [x: number, y: number, w: number, h: number];
 };
+// A documented value and where it was read. Undocumented values stay absent.
+export type Fact<T> = { value: T; source: string };
+export type Port = {
+  name: string;
+  // Contacts of this connector. Empty for a purely mechanical one.
+  pins: string[];
+  kind?: Fact<string>;
+  gender?: Fact<"plug" | "jack" | "pin" | "socket">;
+  contacts?: Fact<number>;
+  pitchMm?: Fact<number>;
+  polarity?: Fact<"center-positive" | "band-cathode">;
+  maxVolts?: Fact<number>;
+  maxAmps?: Fact<number>;
+  wireMm2?: Fact<[number, number]>;
+  stripMm?: Fact<number>;
+  thread?: Fact<string>;
+  threadMm?: Fact<number>;
+  cableMm?: Fact<[number, number]>;
+  holeMm?: Fact<number>;
+};
 export type Model = {
   name: string;
   w: number;
   h: number;
   pins: Pin[];
   size?: Size;
+  ports?: Port[];
   // Transform from the face's own drawing grid to local coordinates.
   art?: { k: number; x: number; y: number };
   panel?: (typeof panels)[string];
@@ -652,6 +673,82 @@ partDef(
   undefined,
   "Verify cable type and rating.",
 );
+// Plain carriers of a connection. They join their contacts and do nothing else.
+export const splices = ["post", "loose", "gravityCable", "jumper", "terminalBlock", "pinHeader", "leverSplice", "hookLead"];
+partDef(
+  "pinHeader",
+  "4-pin male header",
+  [64, 73],
+  // `a` goes into the breadboard, `b` takes a female Dupont socket.
+  [1, 2, 3, 4].flatMap((n): Terminal[] => [
+    [n + "a", 8 + (n - 1) * 16, 65, "port", "Lower pin end", { group: "way" + n }],
+    [n + "b", 8 + (n - 1) * 16, 8, "port", "Upper pin end", { group: "way" + n }],
+  ]),
+  "https://www.digikey.co.uk/en/products/detail/harwin-inc/M20-9994045/3921304",
+  "Each pin is separate. The strip breaks at any pin.",
+);
+partDef(
+  "leverSplice",
+  "WAGO 221-413",
+  [118, 117],
+  [1, 2, 3].map((n): Terminal => [String(n), 22 + (n - 1) * 37, 106, "port", "Lever clamp", { group: "link" }]),
+  "https://www.wago.com/global/p/221-413_995-012",
+  "All three clamps are joined. Strip 11 mm and pull each wire gently.",
+);
+partDef(
+  "hookLead",
+  "Banana to hook test lead",
+  [640, 64],
+  [
+    ["banana", 8, 32, "port", "Banana plug", { group: "link" }],
+    ["hook", 632, 32, "lead", "Spring hook", { group: "link" }],
+  ],
+  "https://nz.element14.com/pomona/3782-36-0/test-lead-blk-914-4mm-60v-5a/dp/3704257",
+  "Check the voltage rating printed on the lead. Attach and remove it with power off.",
+);
+partDef(
+  "cableGland",
+  "Adam Tech CG-P-M16",
+  [195, 139],
+  [],
+  "https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937",
+  "Mechanical part without contacts.",
+);
+// Ratings belong to the part on the bench, so they are entered per device.
+export const rated = ["diode", "tvs", "fuse"];
+partDef(
+  "diode",
+  "Axial diode",
+  [128, 32],
+  [
+    ["K", 8, 16, "lead", "Cathode · band"],
+    ["A", 120, 16, "lead", "Anode"],
+  ],
+  "https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf",
+  "Read the printed type. The band marks the cathode.",
+);
+partDef(
+  "tvs",
+  "Axial TVS diode",
+  [128, 32],
+  [
+    ["K", 8, 16, "lead", "Cathode · band"],
+    ["A", 120, 16, "lead", "Anode"],
+  ],
+  "https://st.com/resource/en/datasheet/p6ke18a.pdf",
+  "Check whether the type is bidirectional. It limits short pulses, not a wrong supply.",
+);
+partDef(
+  "fuse",
+  "Inline fuse holder 5 × 20 mm",
+  [380, 76],
+  [
+    ["1", 8, 38, "lead", "Terminal 1", { group: "link" }],
+    ["2", 372, 38, "lead", "Terminal 2", { group: "link" }],
+  ],
+  "https://uk.rs-online.com/web/p/fuse-holders/8783882",
+  "Drawn as an intact fuse. Place it close to the supply and check the rating printed on the fuse.",
+);
 catalog.post = {
   name: "Jumper test point",
   w: 16,
@@ -698,6 +795,13 @@ const sizes: [string, [number, number], Size["source"], string, Size["at"]?][] =
   ["loose", [2.54, 14], "compact", "Dupont housing shortened to keep nearby holes visible"],
   ["post", [2.54, 14], "compact", "Dupont housing shortened to keep nearby holes visible"],
   ["probe", [130, 14], "compact", "Scope accessory drawn at the oscilloscope's reduced scale"],
+  ["pinHeader", [10.16, 11.5], "estimated", "Four positions at 2.54 mm. Pin length typical, depends on the series"],
+  ["leverSplice", [18.7, 18.6], "verified", "WAGO 221-413 data sheet"],
+  ["hookLead", [40, 9], "estimated", "Typical banana plug with sleeve. Hook typical, cable shortened", [0, 4, 252, 57]],
+  ["cableGland", [31, 22], "estimated", "Typical M16 polyamide gland. Only thread, hole and cable range are documented"],
+  ["diode", [4.65, 2.35], "verified", "Middle of the DO-41 limits in the Vishay 1N5817 to 1N5819 data sheet", [49.4, 8.6, 29.3, 14.8]],
+  ["tvs", [6.4, 3.24], "verified", "Typical DO-15 values in the ST P6KE data sheet", [43.85, 5.8, 40.3, 20.4]],
+  ["fuse", [40, 12], "estimated", "Typical inline holder. Cable shortened", [64, 0, 252, 76]],
   ["scope", [265, 161], "compact", "Reduced by design"],
   ["meter", [90, 187], "compact", "Reduced by design"],
 ];
@@ -705,6 +809,47 @@ for (const [type, mm, source, ref, at] of sizes) {
   const m = catalog[type];
   m.size = { mm, source, ref, at: at ?? [0, 0, m.w, m.h] };
 }
+
+// Connector facts by type. Add a value only with the document it was read in.
+const from = (source: string) => <T,>(value: T): Fact<T> => ({ value, source });
+const seeed = from("https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf"),
+  seeedPlug = from("https://www.digikey.com.mx/en/products/detail/seeed-technology-co-ltd/110061506/21526008"),
+  globtek = from("https://cdn.eicom.ru/media/PDF/8145345.pdf"),
+  ada368 = from("https://www.adafruit.com/product/368"),
+  jackSize = from("https://thepihut.com/collections/adafruit-breakout-boards/products/female-dc-power-adapter-2-1mm-jack-to-screw-terminal-block"),
+  ada5366 = from("https://www.adafruit.com/product/5366"),
+  dfrWiki = from("https://wiki.dfrobot.com/dfr0845/"),
+  dfrCable = from("https://www.dfrobot.com/product-2392.html"),
+  kitGuide = from("https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html"),
+  harwin = from("https://www.digikey.co.uk/en/products/detail/harwin-inc/M20-9994045/3921304"),
+  wago = from("https://cdn.yesss.co.uk/documents/59435.pdf"),
+  pomona = from("https://nz.element14.com/pomona/3782-36-0/test-lead-blk-914-4mm-60v-5a/dp/3704257"),
+  gland = from("https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937"),
+  vishay = from("https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf"),
+  st = from("https://st.com/resource/en/datasheet/p6ke18a.pdf"),
+  littelfuse = from("https://uk.rs-online.com/web/p/fuse-holders/8783882");
+const facts: Record<string, Port[]> = {
+  esp: [
+    { name: "Header J1", pins: ["J1.1", "J1.15"], contacts: kitGuide(15) },
+    { name: "Header J3", pins: ["J3.1", "J3.15"], contacts: kitGuide(15) },
+  ],
+  dfr0845: [{ name: "Gravity socket", pins: ["T", "R", "-", "+"], kind: dfrWiki("PH2.0"), contacts: dfrCable(4) }],
+  gravityCable: [{ name: "Gravity plug", pins: ["1", "2", "3", "4"], kind: dfrWiki("PH2.0"), contacts: dfrCable(4) }],
+  dc12: [{ name: "Barrel plug", pins: ["plug"], kind: seeedPlug("5.5x2.1"), gender: seeedPlug("plug"), maxVolts: seeed(12), maxAmps: seeed(2) }],
+  dc595: [{ name: "Barrel plug", pins: ["plug"], kind: globtek("5.5x2.5"), gender: globtek("plug"), polarity: globtek("center-positive"), maxVolts: globtek(5.95), maxAmps: globtek(3) }],
+  dcJackScrew: [{ name: "Barrel jack", pins: ["jack"], kind: jackSize("5.5x2.1"), gender: ada368("jack"), polarity: ada368("center-positive") }],
+  solar: [{ name: "Barrel plug", pins: ["plug"], kind: ada5366("3.5x1.1"), gender: ada5366("plug") }],
+  pinHeader: [{ name: "Pin header", pins: ["1a", "4a"], pitchMm: harwin(2.54), maxAmps: harwin(3) }],
+  leverSplice: [
+    { name: "Lever clamps", pins: ["1", "2", "3"], contacts: wago(3), maxVolts: wago(450), maxAmps: wago(32), wireMm2: wago([0.2, 4]), stripMm: wago(11) },
+  ],
+  hookLead: [{ name: "Banana plug", pins: ["banana"], gender: pomona("plug"), maxAmps: pomona(5) }],
+  cableGland: [{ name: "Cable entry", pins: [], thread: gland("M16"), threadMm: gland(9), cableMm: gland([4.5, 8.5]), holeMm: gland(16.3) }],
+  diode: [{ name: "Leads", pins: ["K", "A"], polarity: vishay("band-cathode") }],
+  tvs: [{ name: "Leads", pins: ["K", "A"], polarity: st("band-cathode") }],
+  fuse: [{ name: "Fuse holder", pins: ["1", "2"], kind: littelfuse("5 × 20 mm"), maxVolts: littelfuse(250), maxAmps: littelfuse(10) }],
+};
+for (const [type, ports] of Object.entries(facts)) catalog[type].ports = ports;
 
 // Keep endpoint IDs stable while matching the socket centres in the new faces.
 for (const [key, panel] of Object.entries(panels)) {

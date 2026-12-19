@@ -2,11 +2,12 @@
 
 Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 37 unique rows including TEST-04. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The new ReSpeaker, wide Micro-B and USB extension types bring coverage to 32 rows with 34 catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block and the DFR0845 cable are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 5 items have no supported low-voltage wiring role.
+Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 33 rows with 41 catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, the pin header, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 4 items have no supported low-voltage wiring role.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
 - `partial` - Only the listed functions are represented. Verify variant, plug or markings.
+- `mechanical` - No electrical contact. Drawn for space and cable routing only.
 - `unsupported` - No native device type. Do not invent endpoints.
 
 Physical sizes and their basis are listed below. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed mount contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.
@@ -28,7 +29,7 @@ Physical sizes and their basis are listed below. Reference means documented cont
 | LEVEL-01 | [Standex-Meder LS03-1A66-PA-500W](https://www.digikey.com/en/products/detail/standex-meder-electronics/LS03-1A66-PA-500W/385416) | 1 | `float` | functional | schematic | Functional labels | Yes | 1/2 denote the two leads. Check float orientation and contact state. No motor current. |
 | ACT-02 | [DFRobot DFR0457](https://wiki.dfrobot.com/dfr0457/) | 1 | `dfr0457` | partial | schematic | Partial, check unit | Yes | Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver. |
 | LEAK-01 | [DFRobot SEN0454](https://www.dfrobot.com/product-2316.html) | 1 | `sen0454` | functional | schematic | Functional labels | Yes | Verify dry contacts before logic use. No relay switching modeled. |
-| CASE-01 | Adam Tech CG-P-M16 | 3 | - | unsupported | - | - | No | Cable gland, no electrical interface. |
+| CASE-01 | [Adam Tech CG-P-M16](https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937) | 3 | `cableGland` | mechanical | schematic | No contacts | Yes | Sealed entry for one cable of 4.5 to 8.5 mm. Outline is estimated. |
 | CASE-02 | Amphenol LTW VENT-PS1NBK-N8002 | 1 | - | unsupported | - | - | No | Enclosure vent, no electrical interface. |
 | UI-01 | [Binghe 1.3″ SH1106 128×64](https://www.ktron.in/wp-content/uploads/2024/08/1.3-Inch-I2C-IIC-Blue-1.pdf) | 3 | `sh1106` | partial | schematic / breadboard | Partial, check unit | Yes | Reported VCC-first variant. Optional four-hole breadboard mount or visual carrier. Verify PCB order and pitch. |
 | AUDIO-01 | [Seeed Studio ReSpeaker XMOS XVF3800 with enclosure](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/) | 1 | `xvf3800` | partial | schematic | Partial, check unit | Yes | Check enclosure access and firmware. No assumed XIAO, I²S or I²C header. USB-C cable unconfirmed. |
@@ -96,7 +97,36 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `xvf3800` | 102 × 102 | verified | Seeed product page, version with case |
 | `usb3` | 38 × 17 | estimated | Typical USB-A plug with overmold. Cable shortened |
 | `usbExtension` | 38 × 17 | estimated | Typical USB-A plug with overmold. Cable shortened |
+| `pinHeader` | 10.16 × 11.5 | estimated | Four positions at 2.54 mm. Pin length typical, depends on the series |
+| `leverSplice` | 18.7 × 18.6 | verified | WAGO 221-413 data sheet |
+| `hookLead` | 40 × 9 | estimated | Typical banana plug with sleeve. Hook typical, cable shortened |
+| `cableGland` | 31 × 22 | estimated | Typical M16 polyamide gland. Only thread, hole and cable range are documented |
+| `diode` | 4.65 × 2.35 | verified | Middle of the DO-41 limits in the Vishay 1N5817 to 1N5819 data sheet |
+| `tvs` | 6.4 × 3.24 | verified | Typical DO-15 values in the ST P6KE data sheet |
+| `fuse` | 40 × 12 | estimated | Typical inline holder. Cable shortened |
 | `post` | 2.54 × 14 | compact | Dupont housing shortened to keep nearby holes visible |
+
+## Connector facts
+
+Every value names the document it was read in. A missing value is not documented and must not be assumed. The DFRobot cable and the Adafruit jack publish no current rating. Sources for the Pomona 3782 lead disagree on its voltage, so none is stored.
+
+| Type | Connector | Contacts | Documented values |
+|---|---|---|---|
+| `esp` | Header J1 | `J1.1`, `J1.15` | contacts [15](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `esp` | Header J3 | `J3.1`, `J3.15` | contacts [15](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `dfr0845` | Gravity socket | `T`, `R`, `-`, `+` | kind [PH2.0](https://wiki.dfrobot.com/dfr0845/), contacts [4](https://www.dfrobot.com/product-2392.html) |
+| `gravityCable` | Gravity plug | `1`, `2`, `3`, `4` | kind [PH2.0](https://wiki.dfrobot.com/dfr0845/), contacts [4](https://www.dfrobot.com/product-2392.html) |
+| `dc12` | Barrel plug | `plug` | kind [5.5x2.1](https://www.digikey.com.mx/en/products/detail/seeed-technology-co-ltd/110061506/21526008), gender [plug](https://www.digikey.com.mx/en/products/detail/seeed-technology-co-ltd/110061506/21526008), maxVolts [12](https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf), maxAmps [2](https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf) |
+| `dc595` | Barrel plug | `plug` | kind [5.5x2.5](https://cdn.eicom.ru/media/PDF/8145345.pdf), gender [plug](https://cdn.eicom.ru/media/PDF/8145345.pdf), polarity [center-positive](https://cdn.eicom.ru/media/PDF/8145345.pdf), maxVolts [5.95](https://cdn.eicom.ru/media/PDF/8145345.pdf), maxAmps [3](https://cdn.eicom.ru/media/PDF/8145345.pdf) |
+| `dcJackScrew` | Barrel jack | `jack` | kind [5.5x2.1](https://thepihut.com/collections/adafruit-breakout-boards/products/female-dc-power-adapter-2-1mm-jack-to-screw-terminal-block), gender [jack](https://www.adafruit.com/product/368), polarity [center-positive](https://www.adafruit.com/product/368) |
+| `solar` | Barrel plug | `plug` | kind [3.5x1.1](https://www.adafruit.com/product/5366), gender [plug](https://www.adafruit.com/product/5366) |
+| `pinHeader` | Pin header | `1a`, `4a` | pitchMm [2.54](https://www.digikey.co.uk/en/products/detail/harwin-inc/M20-9994045/3921304), maxAmps [3](https://www.digikey.co.uk/en/products/detail/harwin-inc/M20-9994045/3921304) |
+| `leverSplice` | Lever clamps | `1`, `2`, `3` | contacts [3](https://cdn.yesss.co.uk/documents/59435.pdf), maxVolts [450](https://cdn.yesss.co.uk/documents/59435.pdf), maxAmps [32](https://cdn.yesss.co.uk/documents/59435.pdf), wireMm2 [0.2 to 4](https://cdn.yesss.co.uk/documents/59435.pdf), stripMm [11](https://cdn.yesss.co.uk/documents/59435.pdf) |
+| `hookLead` | Banana plug | `banana` | gender [plug](https://nz.element14.com/pomona/3782-36-0/test-lead-blk-914-4mm-60v-5a/dp/3704257), maxAmps [5](https://nz.element14.com/pomona/3782-36-0/test-lead-blk-914-4mm-60v-5a/dp/3704257) |
+| `cableGland` | Cable entry | - | thread [M16](https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937), threadMm [9](https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937), cableMm [4.5 to 8.5](https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937), holeMm [16.3](https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937) |
+| `diode` | Leads | `K`, `A` | polarity [band-cathode](https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf) |
+| `tvs` | Leads | `K`, `A` | polarity [band-cathode](https://st.com/resource/en/datasheet/p6ke18a.pdf) |
+| `fuse` | Fuse holder | `1`, `2` | kind [5 × 20 mm](https://uk.rs-online.com/web/p/fuse-holders/8783882), maxVolts [250](https://uk.rs-online.com/web/p/fuse-holders/8783882), maxAmps [10](https://uk.rs-online.com/web/p/fuse-holders/8783882) |
 
 ## Artwork sources
 
@@ -121,6 +151,12 @@ Faces in `src/EquipmentArt.tsx` are simplified drawings. Silhouette, connector t
 | `float` | [Standex LS03 series datasheet, distributor copy](https://www.triopak.fi/files/product/Meder/MLS31A-PP.pdf) | M16 stem, nut, hinged float and two stripped leads |
 | `pico` | [PicoScope 2200A guide, page 11](https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/PicoScope_2200A_Series_Oscilloscope_Users_Guide.pdf) | Front A, B and AWG BNCs, LED and rear USB |
 | `xvf3800` | [Seeed wiki](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/) | Round enclosure, light ring and edge ports. Speaker access through the enclosure is unconfirmed |
+| `leverSplice` | [WAGO 221-413 data sheet, distributor copy](https://cdn.yesss.co.uk/documents/59435.pdf) | Transparent housing, three orange levers, common bar |
+| `hookLead` | [Pomona 3782 listing](https://nz.element14.com/pomona/3782-36-0/test-lead-blk-914-4mm-60v-5a/dp/3704257) | Stackable banana plug and spring hook. Drawn from text, no measured outline |
+| `cableGland` | [DigiKey, Adam Tech CG-P-M16](https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937) | Thread, seal, hexagon and dome nut. Typical outline |
+| `diode` | [Vishay 1N5817 to 1N5819](https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf) | DO-41 body with cathode band |
+| `tvs` | [ST P6KE series](https://st.com/resource/en/datasheet/p6ke18a.pdf) | DO-15 body with cathode band |
+| `fuse` | [Littelfuse 150 series listing](https://uk.rs-online.com/web/p/fuse-holders/8783882) | Inline holder with wire leads. Typical outline |
 | `usb3` | [SparkFun CAB-14724](https://www.sparkfun.com/usb-3-0-micro-b-cable-1m.html) | Blue USB-A tongue and two-part wide Micro-B |
 
 Generated with the catalog tables by `node authoring-guide.mjs --write` in tools/bench-wiring. Update the inventory mapping when equipment changes.

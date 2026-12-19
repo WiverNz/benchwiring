@@ -15,6 +15,7 @@ node --test --test-name-pattern='mount|breadboard|axial|OLED|endpoint|isolation|
 | Geometry and electrical rules | `mount\|breadboard\|axial\|OLED\|endpoint\|isolation\|continuity` | Exact holes, rail splits, independent tips, evidence, reference warnings and blocked drops |
 | Electrical findings | `Electrical` | A raising and a clean case for every rule, certainty, coverage, exclusions, translations and the M10 chain |
 | Schematic | `Schematic` | Equal nets, unique names, no shared or hidden lines, stable layout and evidence |
+| Connectors and protection | `Connector facts\|Headers, splices\|Protection parts` | Sources, separate ways, seats, polarity, ratings and unchanged record keys |
 | Comparison and assembly | `Comparison\|Assembly` | Renamed parts, one entry per change, marks, replayed steps, supplies last and unchanged inputs |
 | Guides and JSON | `Step\|Scope\|Instrument\|Schema\|catalog\|Localized\|Wokwi\|Offline` | Resolved data, reference validation, instrument targets, language and compatibility |
 | Equipment faces and plugs | `Drawn contacts\|Barrel plugs\|Gravity cable\|DFR0845\|real size\|Resized parts\|ensor c` | Stable pin IDs, contact spacing, pole joins, size mismatch and separate terminal ways |

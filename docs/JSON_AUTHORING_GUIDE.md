@@ -337,6 +337,7 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `reversedMarkings` | No | BB830 only, shared across steps. Boolean, default false. See the BB830 conversion rules below. |
 | `splitRails` | No | Boolean for a breadboard. True splits all four rails after contact 25. False makes them continuous. Omit for the model default, true on `prt12615` and false on `bb830` and `mb102`. |
 | `ohms` | No | Nonnegative number in Ω for a resistor. Use `10000` for 10 kΩ. The editor creates 10 kΩ resistors, but import does not fill a missing value. Only 10000 has the illustrated color bands. |
+| `rating` | No | Only `diode`, `tvs` and `fuse`. `{volts, amps, bidirectional}` as [read from the part](#headers-splices-test-leads-and-protection-parts). |
 | `ratio` | No | Numeric `1` or `10` for a passive probe. Display defaults to 10×. Specify it explicitly. |
 | `mode` | No | Meter setting from the mode list below. The face shows off if absent. Use explicit `"off"` for a meter used only by steps. |
 | `settings` | No | Scope, meter or probe only. Object mapping catalog control IDs to nonempty intended value strings. See Instrument actions. |
@@ -396,6 +397,17 @@ The sensor has its own cable. `VCC`, `GND`, `A` and `B` are its brown, black, ye
 
 `cableEnd` moves the end of the cable jacket together with all four contacts. Omit it for the default `[300,68]`. Stored `via` bends stay where they are. The drawn length is illustrative. The real cable is 2 m long.
 
+### Headers, splices, test leads and protection parts
+
+- `pinHeader` has four separate pins. `1a` to `4a` go into the breadboard, `1b` to `4b` take female sockets. Set `mount` when the lower ends sit in holes.
+- `leverSplice` joins its three clamps. `hookLead` joins `banana` and `hook`. `cableGland` has no contacts and takes no wires.
+- `diode` and `tvs` have `K` (cathode, the printed band) and `A`. Across a supply or a load, `K` goes to the positive side. In series against reverse polarity, `K` goes to the load. They join no nets.
+- `fuse` joins `1` and `2` as long as the fuse is intact. Place it next to the supply.
+
+Store what is printed on the part in `rating`, for example `{"volts": 40, "amps": 1}`. For a `tvs`, `volts` is the stand-off voltage and `"bidirectional": true` marks a type without polarity. Leave out every value nobody has read. The electrical check then reports it as unknown.
+
+`ports` in the catalog lists documented connector data with a source for each value. Do not fill gaps from similar parts.
+
 ### DFR0845 and its Gravity cable
 
 The socket order is T, R, -, + with the screws at the top, as printed on the board and drawn in the V1.0 documents. T receives controller TX. R drives controller RX. Both lines have pull-ups to the + supply, so use 3.3 V at + with an ESP32.
@@ -441,7 +453,7 @@ Each step starts with the shared devices and wires. Apply only that step’s opt
 
 All four arrays inside `layout` are optional.
 
-- `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `usbPower`, `clipPosition`, `cableEnd`, `leadHoles`, `leadVia`, `connector`, `carrier`, `evidence`, `splitRails`, `ohms`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
+- `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `usbPower`, `clipPosition`, `cableEnd`, `leadHoles`, `leadVia`, `connector`, `carrier`, `evidence`, `splitRails`, `ohms`, `rating`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
 - `wires` contains changes keyed by an existing wire `id`. Each object requires that ID. Override `from`, `to`, `color`, `fromConnector`, `toConnector`, `evidence`, `placementConfirmed` or `via`. Each device or wire ID can occur once per change array. Use `null` to clear an optional inherited property, such as `via` or `mount`. Required fields cannot be cleared.
 - `added` holds complete wire objects local to this step, with new IDs and no `label`. Include the IDs of local measurement leads in `leads`.
 - `removed` lists unique IDs of shared circuit wires to omit in this step. To omit a test lead, leave it out of `leads`. Keep action references consistent with visible connections.
@@ -454,7 +466,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 c0ac050ec719e0852924e9349bd5a5c3b2a483e24d8d5db79e762546deebd7a0 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 baf048de3878434eb6eb17210fbe92acfe287b64829a35548e58d0577b952d12 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -463,6 +475,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
 - `partial` - Only the listed functions are represented. Verify variant, plug or markings.
+- `mechanical` - No electrical contact. Drawn for space and cable routing only.
 - `unsupported` - No native device type. Do not invent endpoints.
 
 | Type | Manufacturer and model | Category | Level | Breadboard support | Supply | Limits |
@@ -500,6 +513,13 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `xvf3800` | Seeed Studio ReSpeaker XMOS XVF3800 with enclosure | audio | partial | None | USB-C power and data | Check enclosure access and firmware. No assumed XIAO, I²S or I²C header. USB-C cable unconfirmed. |
 | `usb3` | SparkFun CAB-14724 | cable | functional | None | Passive cable | Wide USB 3.0 Micro-B. Incompatible with DevKitM-1 Micro-B socket. |
 | `usbExtension` | Delock 83881 / 83883 | cable | functional | None | Passive extension | A male to A female. No separate supply or pin breakout. |
+| `pinHeader` | Generic 2.54 mm male header, 4 pins | cable | physical | Contacts 1a, 2a, 3a, 4a | Passive | Lower ends fit a breadboard, upper ends take female Dupont sockets. No pump current. |
+| `leverSplice` | WAGO 221-413 | cable | physical | None | Passive | Joins three stripped wires. Use conductors from 0.2 to 4 mm². |
+| `hookLead` | Generic / Pomona 3782 style Banana to hook test lead | cable | functional | None | Passive | For a meter socket and a component lead. Sources disagree on the voltage rating, so check the lead. |
+| `cableGland` | Adam Tech CG-P-M16 | cable | mechanical | None | None | Sealed entry for one cable of 4.5 to 8.5 mm. Outline is estimated. |
+| `diode` | Generic Axial diode, DO-41 | passive | functional | Contacts K, A | Passive | Enter voltage and current from the printed type. Forward drop and heat are not checked. |
+| `tvs` | Generic Axial TVS diode, DO-15 | passive | functional | Contacts K, A | Passive | Enter the stand-off voltage. Clamping and pulse power are not checked. |
+| `fuse` | Generic Inline holder for 5 × 20 mm fuses | passive | functional | None | Passive | Enter the rating printed on the fuse. Wire size and breaking capacity are not checked. |
 | `post` | Generic Jumper test point | prototyping | functional | Contacts leg | Passive | One inserted leg. Exposed end is on the same conductor. |
 
 ### Types and canvas dimensions
@@ -539,6 +559,13 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `xvf3800` | ReSpeaker XVF3800 | 709 × 752 | 102 × 102 | verified | `USB`, `AUX`, `SPK` |
 | `usb3` | USB 3.0 A → Micro-B | 500 × 112 | 38 × 17 | estimated | `A`, `MicroB3` |
 | `usbExtension` | USB-A extension | 590 × 112 | 38 × 17 | estimated | `A`, `socket` |
+| `pinHeader` | 4-pin male header | 64 × 73 | 10.16 × 11.5 | estimated | `1a`, `1b`, `2a`, `2b`, `3a`, `3b`, `4a`, `4b` |
+| `leverSplice` | WAGO 221-413 | 118 × 117 | 18.7 × 18.6 | verified | `1`, `2`, `3` |
+| `hookLead` | Banana to hook test lead | 640 × 64 | 40 × 9 | estimated | `banana`, `hook` |
+| `cableGland` | Adam Tech CG-P-M16 | 195 × 139 | 31 × 22 | estimated |  |
+| `diode` | Axial diode | 128 × 32 | 4.65 × 2.35 | verified | `K`, `A` |
+| `tvs` | Axial TVS diode | 128 × 32 | 6.4 × 3.24 | verified | `K`, `A` |
+| `fuse` | Inline fuse holder 5 × 20 mm | 380 × 76 | 40 × 12 | estimated | `1`, `2` |
 | `post` | Jumper test point | 16 × 32 | 2.54 × 14 | compact | `leg`, `test` |
 
 ### Pin coordinates and signals
@@ -699,6 +726,25 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `usb3` | `MicroB3` | MicroB3 | 488, 56 | Wide Micro-B | - |
 | `usbExtension` | `A` | A | 10, 56 | USB-A plug | - |
 | `usbExtension` | `socket` | socket | 580, 56 | USB-A socket | - |
+| `pinHeader` | `1a` | 1a | 8, 65 | Lower pin end | - |
+| `pinHeader` | `1b` | 1b | 8, 8 | Upper pin end | - |
+| `pinHeader` | `2a` | 2a | 24, 65 | Lower pin end | - |
+| `pinHeader` | `2b` | 2b | 24, 8 | Upper pin end | - |
+| `pinHeader` | `3a` | 3a | 40, 65 | Lower pin end | - |
+| `pinHeader` | `3b` | 3b | 40, 8 | Upper pin end | - |
+| `pinHeader` | `4a` | 4a | 56, 65 | Lower pin end | - |
+| `pinHeader` | `4b` | 4b | 56, 8 | Upper pin end | - |
+| `leverSplice` | `1` | 1 | 22, 106 | Lever clamp | - |
+| `leverSplice` | `2` | 2 | 59, 106 | Lever clamp | - |
+| `leverSplice` | `3` | 3 | 96, 106 | Lever clamp | - |
+| `hookLead` | `banana` | banana | 8, 32 | Banana plug | - |
+| `hookLead` | `hook` | hook | 632, 32 | Spring hook | - |
+| `diode` | `K` | K | 8, 16 | Cathode · band | - |
+| `diode` | `A` | A | 120, 16 | Anode | - |
+| `tvs` | `K` | K | 8, 16 | Cathode · band | - |
+| `tvs` | `A` | A | 120, 16 | Anode | - |
+| `fuse` | `1` | 1 | 8, 38 | Terminal 1 | - |
+| `fuse` | `2` | 2 | 372, 38 | Terminal 2 | - |
 | `post` | `leg` | leg | 8, 28 | Inserted male end | - |
 | `post` | `test` | test | 8, 4 | Exposed jumper end | - |
 
@@ -812,6 +858,9 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `strap-low` | risk | certain | GPIO2, GPIO8 or GPIO9 is pulled low at reset | [link](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/boot-mode-selection.html) |
 | `strap-load` | risk | unknown | GPIO2, GPIO8 or GPIO9 is wired to another part | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `native-usb` | risk | unknown | GPIO18 or GPIO19 is used. Both belong to USB-JTAG until firmware changes them | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
+| `protection-reversed` | error | certain | A diode or unidirectional TVS conducts in normal operation, or blocks the supply it feeds | [link](https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf) |
+| `rating-exceeded` | error | certain | The voltage across a diode, TVS or fuse is above its entered rating | - |
+| `rating-unknown` | unknown | unknown | A connected diode, TVS or fuse has no entered rating | - |
 | `logic-supply` | error | certain | DFR0845 logic runs above 3.3 V with ESP32 UART pins | [link](https://wiki.dfrobot.com/dfr0845/) |
 | `uart-swapped` | risk | unknown | DFR0845 T is on U0RXD or R is on U0TXD. Firmware can move UART pins | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `uart-direction` | unknown | unknown | Firmware must send on the GPIO at T and receive on the GPIO at R | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
@@ -865,6 +914,13 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `xvf3800` - Check revision, firmware and accessible ports.
 - `usb3` - Wide USB 3.0 Micro-B only.
 - `usbExtension` - Verify cable type and rating.
+- `pinHeader` - Each pin is separate. The strip breaks at any pin.
+- `leverSplice` - All three clamps are joined. Strip 11 mm and pull each wire gently.
+- `hookLead` - Check the voltage rating printed on the lead. Attach and remove it with power off.
+- `cableGland` - Mechanical part without contacts.
+- `diode` - Read the printed type. The band marks the cathode.
+- `tvs` - Check whether the type is bidirectional. It limits short pulses, not a wrong supply.
+- `fuse` - Drawn as an intact fuse. Place it close to the supply and check the rating printed on the fuse.
 
 <!-- catalog:end -->
 

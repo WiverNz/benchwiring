@@ -341,7 +341,7 @@ export function PhysicalPlacement({
           <small>{ui(catalog.sh1106.note!)}</small>
         </>
       )}
-      {(x.type === "esp" || x.type === "post") && boards.length > 0 && (
+      {["esp", "post", "pinHeader", "diode", "tvs"].includes(x.type) && boards.length > 0 && (
         <div className="physical">
           <select
             aria-label={ui("Breadboards")}

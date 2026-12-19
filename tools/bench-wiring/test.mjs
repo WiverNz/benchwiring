@@ -543,7 +543,7 @@ import { devices as equipmentCatalog, discovery } from "./schema.mjs";
 test("Every catalog contact is addressable in snapshots and procedures", () => {
   assert.equal(discovery.count, Object.keys(catalog).length);
   assert.equal(discovery.coverage.inventoryRows, 37);
-  assert.equal(discovery.coverage.representedRows, 32);
+  assert.equal(discovery.coverage.representedRows, 33);
   for (const [type, entry] of Object.entries(equipmentCatalog)) {
     assert.ok(
       entry.model &&
@@ -573,7 +573,9 @@ test("Every catalog contact is addressable in snapshots and procedures", () => {
     const points = coords(data.devices);
     for (const w of data.wires)
       assert.ok(points.get(w.to)?.every(Number.isFinite));
-    const step = { ...d.steps[0], leads: ["check0"] };
+    // A mechanical part has no contact a lead could use.
+    const step = { ...d.steps[0], leads: entry.pins.length ? ["check0"] : [] };
+    assert.equal(entry.capabilities.wiring, entry.pins.length > 0);
     delete step.meter;
     delete step.mode;
     delete step.actions;
@@ -1985,7 +1987,8 @@ test("Electrical rules each have a case that raises them and one that does not",
     assert.deepEqual(pick(good, code), [], code + " raised without reason");
   }
   // Blocked holes need the mounted board of the photo tests.
-  const tested = new Set([...ruleCases.map(([code]) => code), "blocked-hole", "inserted-pin"]);
+  // Protection rules have their own test below.
+  const tested = new Set([...ruleCases.map(([code]) => code), "blocked-hole", "inserted-pin", "protection-reversed", "rating-exceeded", "rating-unknown"]);
   assert.deepEqual(Object.keys(rules).filter((c) => !tested.has(c)), []);
   for (const r of Object.values(rules)) assert.ok(severities.includes(r.severity) && r.about);
 });
@@ -2298,4 +2301,92 @@ test("Schematic separates grounds, open ends and meter taps", () => {
   const photo = { ...fixture("photo-reconstruction"), steps: [] };
   assert.ok(sheetOf(photo).parts.some((p) => p.rows.some((r) => r.kind === "open" || r.flag)));
   assert.deepEqual(sheetOf(empty({ en: "x" })).parts, []);
+});
+
+import { rated, splices } from "./src/catalog.ts";
+test("Connector facts all name a source and match the mating data", () => {
+  let count = 0;
+  for (const [type, m] of Object.entries(catalog)) {
+    for (const { name, pins, ...facts } of m.ports || []) {
+      assert.ok(name && pins.every((id) => m.pins.some((p) => p.id === id)), type);
+      for (const [key, fact] of Object.entries(facts)) {
+        assert.deepEqual(Object.keys(fact).sort(), ["source", "value"], type + " " + key);
+        assert.match(fact.source, /^https:\/\//, type + " " + key);
+        assert.ok([fact.value].flat().every((v) => (typeof v === "number" ? v > 0 : v)), type + " " + key);
+        count++;
+      }
+    }
+    // Barrel plugs and jacks mate by the same kind and gender they document.
+    for (const p of m.pins.filter((p) => p.connector)) {
+      const port = m.ports?.find((port) => port.pins.includes(p.id));
+      assert.deepEqual([port?.kind.value, port?.gender.value], [p.connector.kind, p.connector.gender], type);
+    }
+  }
+  assert.ok(count > 30);
+  const [socket, plug] = ["dfr0845", "gravityCable"].map((t) => catalog[t].ports[0]);
+  assert.deepEqual([socket.kind.value, socket.contacts.value], [plug.kind.value, plug.contacts.value]);
+  assert.deepEqual(equipmentCatalog.leverSplice.ports, catalog.leverSplice.ports);
+  // Undocumented values stay absent instead of guessed.
+  assert.equal(catalog.hookLead.ports[0].maxVolts, undefined);
+  assert.equal(catalog.dcJackScrew.ports[0].maxAmps, undefined);
+  assert.equal(plug.maxAmps, undefined);
+});
+test("Headers, splices and test leads join exactly their own contacts", () => {
+  const d = rig({ a: "pinHeader", b: { type: "pinHeader", x: 400 }, s: "leverSplice", t: { type: "leverSplice", x: 900 }, h: "hookLead", g: "cableGland" }, [["s:1", "a:1b"]]);
+  const { net } = analyze(d);
+  assert.equal(net("a:1a"), net("s:3"));
+  assert.equal(new Set(["a:1a", "a:2a", "a:3a", "a:4a", "b:1a", "t:1", "h:hook"].map(net)).size, 7);
+  assert.equal(net("h:banana"), net("h:hook"));
+  assert.equal(net("t:1"), net("t:3"));
+  assert.deepEqual(catalog.cableGland.pins, []);
+  assert.throws(() => checked({ ...d, wires: [{ id: "x", kind: "circuit", from: "g:1", to: "s:1", color: "#ffffff" }] }));
+  // Two strips on one board keep their own holes and leave the next rows free.
+  const board = { id: "bb", type: "bb830", x: 0, y: 0 };
+  const seat = (id, hole) => {
+    const part = { id, type: "pinHeader", x: 0, y: 0, mount: "bb" };
+    const [u, v] = coords([board]).get("bb:" + hole), [a, b] = coords([part]).get(id + ":1a");
+    return { ...part, x: u - a, y: v - b };
+  };
+  const on = { ...emptyState(), kind: "walkthrough", devices: [board, seat("p", "a10"), seat("q", "a20")], wires: [] };
+  const { mounts } = analyze(checked(on));
+  assert.deepEqual(["p:1a", "p:4a", "q:1a"].map((k) => mounts.get(k)), ["bb:a10", "bb:a13", "bb:a20"]);
+  assert.equal(covered(board, catalog.bb830.pins.find((p) => p.id === "b10"), [on.devices[1]]), false);
+  assert.ok(splices.every((t) => catalog[t]));
+});
+const guard = (type, up, low, rating, extra = {}) =>
+  rig({ d: "dc12", w: "dfr0457", ...soil, x: { type, ...(rating && { rating }) }, ...extra }, [[up, "x:K"], [low, "x:A"]]);
+test("Protection parts report reversed polarity and never assume a rating", () => {
+  const codes = (d) => found(d).map((f) => f.code).filter((c) => /protection|rating-/.test(c));
+  const full = { volts: 40, amps: 1 };
+  for (const type of ["diode", "tvs"]) {
+    assert.deepEqual(codes(guard(type, "d:+", "d:-", full)), [], type);
+    assert.deepEqual(codes(guard(type, "d:-", "d:+", full)), ["protection-reversed"], type);
+    // Also across a switched output whose voltage nobody stored.
+    assert.deepEqual(codes(guard(type, "w:VOUT", "w:GND", full)), []);
+    assert.deepEqual(codes(guard(type, "w:GND", "w:VOUT", full)), ["protection-reversed"]);
+    const [f] = pick(guard(type, "d:+", "d:-"), "rating-unknown");
+    assert.deepEqual([f.severity, f.certainty], ["unknown", "unknown"]);
+  }
+  // Series diode against reverse polarity.
+  assert.deepEqual(codes(guard("diode", "soil:VCC", "d:+", full)), []);
+  assert.deepEqual(codes(guard("diode", "d:+", "soil:VCC", full)), ["protection-reversed"]);
+  assert.deepEqual(codes(guard("tvs", "d:-", "d:+", { volts: 13, bidirectional: true })), []);
+  assert.deepEqual(codes(guard("tvs", "d:+", "d:-", { volts: 5 })), ["rating-exceeded"]);
+  assert.deepEqual(codes(guard("diode", "d:+", "d:-", { volts: 40 })), ["rating-unknown"]);
+  assert.deepEqual(codes(rig({ x: "diode", y: "fuse" }, [])), []);
+  const fused = (rating) => rig({ d: "dc12", ...soil, x: { type: "fuse", ...(rating && { rating }) } }, [["d:+", "x:1"], ["x:2", "soil:VCC"]], { requiredNets: [["d:+", "soil:VCC"]] });
+  assert.deepEqual(codes(fused({ volts: 250, amps: 1 })), []);
+  assert.deepEqual(codes(fused()), ["rating-unknown"]);
+  assert.deepEqual(codes(fused({ volts: 5, amps: 1 })), ["rating-exceeded"]);
+  assert.deepEqual(pick(fused({ volts: 250, amps: 1 }), "supply-unknown"), []);
+  assert.ok(sheetOf(fused()).parts.find((p) => p.id === "x").rows.length === 2, "The sheet shows the fuse in the line");
+  const ok = guard("tvs", "d:+", "d:-", { volts: 13, bidirectional: true });
+  assert.deepEqual(checked(JSON.parse(JSON.stringify(ok))), ok);
+  for (const [type, rating] of [["diode", { volts: 0 }], ["diode", { bidirectional: true }], ["tvs", { watts: 600 }], ["fuse", { amps: "1" }]])
+    assert.throws(() => checked(guard(type, "d:+", "d:-", rating)), type);
+  assert.throws(() => checked(rig({ r: { type: "resistor", rating: { volts: 5 } } }, [])));
+  assert.deepEqual(rated, ["diode", "tvs", "fuse"]);
+  // A changed rating is another bench, an absent one keeps old records valid.
+  assert.notEqual(wiringKey(fused({ amps: 1 })), wiringKey(fused({ amps: 2 })));
+  assert.deepEqual(compare(fused({ amps: 1 }), fused({ amps: 2 })).changes.map((c) => c.change), ["settings"]);
 });

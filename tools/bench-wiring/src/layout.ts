@@ -187,7 +187,9 @@ export function footprint(x: Device) {
       ? model(x).pins.slice(0, 30)
       : x.type === "gravityCable"
         ? model(x).pins.filter((p) => /^\d$/.test(p.id))
-      : x.type === "resistor" || x.type === "sh1106"
+      : x.type === "pinHeader"
+        ? model(x).pins.filter((p) => p.id.endsWith("a"))
+      : ["resistor", "sh1106", "diode", "tvs"].includes(x.type)
         ? model(x).pins
         : [];
 }
@@ -300,7 +302,8 @@ export function covered(
 ) {
   const [x, y] = position(board, p);
   return covers.some((a) => {
-    if (a.mount !== board.id || a.type === "resistor") return false;
+    // Upright pins and thin leads leave the holes beside them free.
+    if (a.mount !== board.id || ["resistor", "pinHeader"].includes(a.type)) return false;
     if (a.type === "esp") return !!espRegion(a, [x, y], usbAttached(a,wires));
     const [cx, cy] = center(a);
     const [u, v] = turn(x - cx, y - cy, -(a.rotation || 0));

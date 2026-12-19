@@ -523,6 +523,94 @@ await reviewInBrowser(gravity, {
     console.log("Schematic selection, stability, read-only keys, languages and offline files verified");
   },
 });
+// Two of each new connector and protection part, wired and edited separately.
+const extras = ["pinHeader", "leverSplice", "hookLead", "cableGland", "diode", "tvs", "fuse"];
+const kitOf = {
+  ...empty({ en: "Accessories", ru: "Аксессуары" }), kind: "temporary",
+  devices: [
+    ...extras.flatMap((type, row) => [1, 2].map((n) => ({ id: type + n, type, x: (n - 1) * 800, y: row * 190 }))),
+    { id: "supply", type: "dc12", x: 1700, y: 300 },
+  ],
+  wires: [
+    ["supply:+", "fuse1:1"], ["fuse1:2", "leverSplice1:1"], ["leverSplice1:2", "diode1:K"], ["diode1:A", "supply:-"],
+    ["leverSplice1:3", "diode2:A"], ["diode2:K", "supply:-"], ["pinHeader1:1b", "pinHeader2:1b"],
+  ].map(([from, to], i) => ({ id: "k" + i, kind: "circuit", from, to, color: "#d73b3b" })),
+};
+await reviewInBrowser(kitOf, {
+  url, prepare,
+  async inspect(page, download, exported) {
+    const json = async () => JSON.parse(await download("JSON"));
+    const part = (id) => page.locator(`.workspace [data-t="device"][data-id="${id}"]`);
+    for (const type of extras) for (const n of [1, 2]) {
+      assert.ok(await part(type + n).locator("path, rect").count() > 1, type + n);
+      const pins = part(type + n).locator('[data-t="pin"]');
+      assert.deepEqual(await pins.evaluateAll((l) => l.map((e) => e.dataset.id)), catalog[type].pins.map((p) => type + n + ":" + p.id));
+    }
+    if (process.env.SEN_SHOT) await page.screenshot({ path: process.env.SEN_SHOT + "-kit.png" });
+    // The second diode is the wrong way round, the first is not.
+    const failure = page.locator('[data-failure="protection-reversed"]');
+    assert.equal(await failure.count(), 1);
+    assert.match(await failure.textContent(), /diode2:K/);
+    // The name above belongs to the part too, so aim at the body.
+    await part("diode1").locator("rect").nth(1).click();
+    const rating = page.locator("[data-rating]");
+    await rating.locator("[name=volts]").fill("40");
+    await rating.locator("[name=amps]").fill("1");
+    let now = await json();
+    assert.deepEqual(now.devices.filter((x) => x.type === "diode").map((x) => x.rating), [{ volts: 40, amps: 1 }, undefined]);
+    await page.locator("[data-erc] > summary").click();
+    const unknown = page.locator('[data-finding="rating-unknown"]');
+    assert.equal((await unknown.allTextContents()).some((t) => t.includes("diode1")), false);
+    assert.equal((await unknown.allTextContents()).some((t) => t.includes("diode2")), true);
+    await rating.locator("[name=volts]").fill("");
+    await rating.locator("[name=amps]").fill("");
+    assert.deepEqual((await json()).devices, kitOf.devices);
+    // Documented facts with their source, and no guessed voltage for the lead.
+    await part("hookLead2").locator("path").nth(5).click();
+    const ports = page.locator("[data-ports]");
+    await ports.locator("summary").click();
+    assert.deepEqual(await ports.locator("[data-fact]").evaluateAll((l) => l.map((e) => e.dataset.fact)), ["gender", "maxAmps"]);
+    assert.ok((await ports.locator("a").evaluateAll((l) => l.map((e) => e.href))).every((h) => h.startsWith("https://")));
+    // Moving one instance leaves its twin alone.
+    const box = await part("cableGland1").boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 12, { steps: 5 });
+    await page.mouse.up();
+    now = await json();
+    const at = (d, id) => { const x = d.devices.find((x) => x.id === id); return [x.x, x.y]; };
+    assert.notDeepEqual(at(now, "cableGland1"), at(kitOf, "cableGland1"));
+    assert.deepEqual(at(now, "cableGland2"), at(kitOf, "cableGland2"));
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    for (let i = 0; i < 8 && JSON.stringify(await json()) !== JSON.stringify(kitOf); i++) await undo.click();
+    await exported();
+    await page.getByRole("button", { name: "Schematic", exact: true }).click();
+    const sheet = page.locator("svg[data-schematic]").first();
+    await sheet.waitFor();
+    assert.deepEqual((await sheet.locator("[data-part]").evaluateAll((l) => l.map((e) => e.dataset.part))).sort(), ["diode1", "diode2", "fuse1", "fuse2", "supply", "tvs1", "tvs2"]);
+    // The bar of a diode symbol stands on the side where K is printed.
+    for (const id of ["diode1", "diode2", "tvs1"]) {
+      const symbol = sheet.locator(`[data-part="${id}"]`);
+      const [bar, k] = await Promise.all([
+        symbol.locator("[data-cathode]").evaluate((e) => {
+          const box = e.getBoundingClientRect(), m = e.getScreenCTM();
+          const x = e.getPointAtLength(14).matrixTransform(m).x;
+          return x < box.x + box.width / 2 ? "left" : "right";
+        }),
+        symbol.evaluate((e, id) => {
+          const body = e.querySelector("rect").getBoundingClientRect();
+          const text = e.querySelector(`[data-row="${id}:K"] text`).getBoundingClientRect();
+          return text.x + text.width / 2 < body.x + body.width / 2 ? "left" : "right";
+        }, id),
+      ]);
+      assert.equal(bar, k, id);
+    }
+    assert.deepEqual(await sheet.locator('[data-part^="diode"] [data-cathode]').evaluateAll((l) => l.map((e) => e.dataset.cathode)), ["right", "right"]);
+    if (process.env.SEN_SHOT) await page.screenshot({ path: process.env.SEN_SHOT + "-kitsheet.png" });
+    await page.getByRole("button", { name: "Schematic", exact: true }).click();
+    console.log("Accessories twice, polarity, ratings, facts and schematic verified");
+  },
+});
 // Compare a proposal with a recorded bench and turn the difference into a guide.
 const bench = { ...structuredClone(gravity), kind: "current-state", requiredNets: undefined };
 bench.wires[0].to = "rx:test";

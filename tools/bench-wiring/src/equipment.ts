@@ -5,6 +5,7 @@ export const levels = {
   functional: "Documented terminal functions with schematic positions.",
   partial:
     "Only the listed functions are represented. Verify variant, plug or markings.",
+  mechanical: "No electrical contact. Drawn for space and cable routing only.",
   unsupported: "No native device type. Do not invent endpoints.",
 };
 type Level = Exclude<keyof typeof levels, "unsupported">;
@@ -283,6 +284,13 @@ export const equipment: Record<string, ReturnType<typeof item>> = {
     "Passive, rating of the actual part",
     "Each way joins its a and b sides only. Adjacent ways stay separate.",
   ),
+  pinHeader: item("Generic", "2.54 mm male header, 4 pins", "cable", "physical", "Passive", "Lower ends fit a breadboard, upper ends take female Dupont sockets. No pump current."),
+  leverSplice: item("WAGO", "221-413", "cable", "physical", "Passive", "Joins three stripped wires. Use conductors from 0.2 to 4 mm²."),
+  hookLead: item("Generic / Pomona 3782 style", "Banana to hook test lead", "cable", "functional", "Passive", "For a meter socket and a component lead. Sources disagree on the voltage rating, so check the lead."),
+  cableGland: item("Adam Tech", "CG-P-M16", "cable", "mechanical", "None", "Sealed entry for one cable of 4.5 to 8.5 mm. Outline is estimated."),
+  diode: item("Generic", "Axial diode, DO-41", "passive", "functional", "Passive", "Enter voltage and current from the printed type. Forward drop and heat are not checked."),
+  tvs: item("Generic", "Axial TVS diode, DO-15", "passive", "functional", "Passive", "Enter the stand-off voltage. Clamping and pulse power are not checked."),
+  fuse: item("Generic", "Inline holder for 5 × 20 mm fuses", "passive", "functional", "Passive", "Enter the rating printed on the fuse. Wire size and breaking capacity are not checked."),
   loose: item(
     "Generic",
     "Loose wire end",
@@ -319,10 +327,9 @@ export const inventory: Entry[] = [
   ["LEAK-01", "sen0454", "1"],
   [
     "CASE-01",
-    null,
+    "cableGland",
     "3",
     "Adam Tech CG-P-M16",
-    "Cable gland, no electrical interface.",
   ],
   [
     "CASE-02",
@@ -402,4 +409,11 @@ export const descriptions: Record<string, string> = {
   gravityCable: "Plug to four Dupont sockets",
   dcJackScrew: "DC barrel jack adapter",
   terminalBlock: "Wire splice",
+  pinHeader: "Male header pins",
+  leverSplice: "Three-wire lever splice",
+  hookLead: "Banana plug to hook",
+  cableGland: "Cable entry · mechanical",
+  diode: "Flyback or reverse protection",
+  tvs: "Surge protection",
+  fuse: "Fuse in a supply line",
 };

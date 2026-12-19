@@ -13,6 +13,7 @@ import {
   gravitySockets,
   gravityConductors,
   cableTails,
+  rated,
 } from "./src/catalog.ts";
 import { rules } from "./src/ruleset.ts";
 import { panels } from "./src/controls.ts";
@@ -64,10 +65,10 @@ export const devices = Object.fromEntries(
         .map(([id, , , variant]) => ({ id, variant })),
       capabilities: {
         rotation: [0, 90, 180, 270],
-        wiring: true,
+        wiring: m.pins.length > 0,
         nativeJson: true,
         currentState: true,
-        terminalVerification:
+        terminalVerification: !m.pins.length ? "no terminals" :
           equipment[type].level === "partial"
             ? "partial"
             : "documented functions",
@@ -207,6 +208,18 @@ const device = object(
     },
     ratio: { enum: [1, 10] },
     ohms: { ...number, minimum: 0 },
+    rating: {
+      ...object(
+        {
+          volts: { ...number, exclusiveMinimum: 0 },
+          amps: { ...number, exclusiveMinimum: 0 },
+          bidirectional: bool,
+        },
+        [],
+      ),
+      description:
+        "Only diode, tvs and fuse. Values read from the part: volts is the maximum reverse voltage of a diode, the stand-off voltage of a tvs or the voltage rating of a fuse. bidirectional is for tvs only. Omit what nobody read.",
+    },
     mode,
     part: text,
     ports: { ...array({ ...text, pattern: "^[^:]+$" }), uniqueItems: true },
@@ -228,6 +241,9 @@ device.allOf = [
   },
   {
     if:{required:["cableEnd"]}, then:{properties:{type:{enum:Object.keys(cableTails)}}},
+  },
+  {
+    if:{required:["rating"]}, then:{properties:{type:{enum:rated}}},
   },
   {
     if: { required: ["evidence"] },

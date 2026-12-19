@@ -26,7 +26,7 @@ const sections: Record<string, string> = {
 function category(type: string) {
   if (type === "probe" || type === "resistor") return type;
   if (type === "post") return "cable";
-  const key = equipment[type].category;
+  const key = equipment[type].category === "passive" ? "resistor" : equipment[type].category;
   return sections[key] ? key : "other";
 }
 

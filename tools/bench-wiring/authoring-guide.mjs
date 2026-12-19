@@ -113,6 +113,12 @@ const artwork = [
   ["`float`", "[Standex LS03 series datasheet, distributor copy](https://www.triopak.fi/files/product/Meder/MLS31A-PP.pdf)", "M16 stem, nut, hinged float and two stripped leads"],
   ["`pico`", "[PicoScope 2200A guide, page 11](https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/PicoScope_2200A_Series_Oscilloscope_Users_Guide.pdf)", "Front A, B and AWG BNCs, LED and rear USB"],
   ["`xvf3800`", "[Seeed wiki](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/)", "Round enclosure, light ring and edge ports. Speaker access through the enclosure is unconfirmed"],
+  ["`leverSplice`", "[WAGO 221-413 data sheet, distributor copy](https://cdn.yesss.co.uk/documents/59435.pdf)", "Transparent housing, three orange levers, common bar"],
+  ["`hookLead`", "[Pomona 3782 listing](https://nz.element14.com/pomona/3782-36-0/test-lead-blk-914-4mm-60v-5a/dp/3704257)", "Stackable banana plug and spring hook. Drawn from text, no measured outline"],
+  ["`cableGland`", "[DigiKey, Adam Tech CG-P-M16](https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937)", "Thread, seal, hexagon and dome nut. Typical outline"],
+  ["`diode`", "[Vishay 1N5817 to 1N5819](https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf)", "DO-41 body with cathode band"],
+  ["`tvs`", "[ST P6KE series](https://st.com/resource/en/datasheet/p6ke18a.pdf)", "DO-15 body with cathode band"],
+  ["`fuse`", "[Littelfuse 150 series listing](https://uk.rs-online.com/web/p/fuse-holders/8783882)", "Inline holder with wire leads. Typical outline"],
   ["`usb3`", "[SparkFun CAB-14724](https://www.sparkfun.com/usb-3-0-micro-b-cable-1m.html)", "Blue USB-A tongue and two-part wide Micro-B"],
 ];
 const report =
@@ -121,11 +127,11 @@ const report =
     "Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has " +
       inventory.length +
       " unique rows including TEST-04. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.",
-    "Before this audit, 26 catalog types represented 28 inventory rows. The new ReSpeaker, wide Micro-B and USB extension types bring coverage to " +
+    "Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to " +
       coverage.representedRows +
       " rows with " +
       Object.keys(devices).length +
-      " catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block and the DFR0845 cable are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining " +
+      " catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, the pin header, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining " +
       coverage.unsupported.length +
       " items have no supported low-voltage wiring role.",
     legend,
@@ -159,7 +165,9 @@ const report =
                 : d.visualCarrier
                   ? " / visual carrier"
                   : ""),
-            d.level === "partial"
+            d.level === "mechanical"
+              ? "No contacts"
+              : d.level === "partial"
               ? "Partial, check unit"
               : d.level === "physical"
                 ? "Documented layout"
@@ -181,6 +189,17 @@ const report =
       "|---|---|---|---|",
       ...Object.entries(catalog).map(
         ([type, m]) => "| " + [code(type), m.size.mm.join(" × "), m.size.source, m.size.ref].join(" | ") + " |",
+      ),
+    ].join("\n"),
+    "## Connector facts",
+    "Every value names the document it was read in. A missing value is not documented and must not be assumed. The DFRobot cable and the Adafruit jack publish no current rating. Sources for the Pomona 3782 lead disagree on its voltage, so none is stored.",
+    [
+      "| Type | Connector | Contacts | Documented values |",
+      "|---|---|---|---|",
+      ...Object.entries(catalog).flatMap(([type, m]) =>
+        (m.ports || []).map(({ name, pins, ...facts }) =>
+          `| ${code(type)} | ${name} | ${pins.map(code).join(", ") || "-"} | ${Object.entries(facts).map(([key, f]) => `${key} [${[f.value].flat().join(" to ")}](${f.source})`).join(", ")} |`,
+        ),
       ),
     ].join("\n"),
     "## Artwork sources",

@@ -1,4 +1,4 @@
-import type { Pin } from "./catalog.ts";
+import { catalog, isBoard, splices, type Pin } from "./catalog.ts";
 import { drawn, pinRole, wireRole } from "./chain.ts";
 import { contacts } from "./layout.ts";
 import { endpoint, instrument, looseEnd, model, type Device, type Diagram, type Wire } from "./model.ts";
@@ -52,7 +52,7 @@ const stub = 16,
 export const textWidth = (s: string, size = 12) => s.length * size * 0.62;
 export const flagWidth = (s: string) => textWidth(s) + 18;
 // Plain carriers of a connection have no symbol.
-const hidden = ["bb830", "prt12615", "mb102", "post", "loose", "gravityCable", "jumper", "terminalBlock"];
+const hidden = (type: string) => isBoard(type) || splices.includes(type) || !catalog[type]?.pins.length;
 
 export function schematic(
   d: Diagram,
@@ -62,9 +62,10 @@ export function schematic(
 ): Sheet {
   // A wire into open space joins nothing, even if two of them share the end.
   const joined = wires.filter((w) => !looseEnd(d, w));
-  const g = drawn(d, joined);
+  // A fuse joins its ends, but a reader must see that it is in the line.
+  const g = drawn(d, joined, ["fuse"]);
   const net = (key: string) => g.nets.get(key)!;
-  const shown = d.devices.filter((x) => !hidden.includes(x.type));
+  const shown = d.devices.filter((x) => (x.type === "unknown" || !hidden(x.type)));
   const visible = new Set(shown.map((x) => x.id));
   const owner = (key: string) => key.slice(0, key.indexOf(":"));
   const free = new Map<number, Wire[]>();
