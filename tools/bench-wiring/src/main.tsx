@@ -22,6 +22,7 @@ import { Sparkles, PanelRightOpen,
   Plug,
 } from "lucide-react";
 import { helpFor } from "./help.ts";
+import { Measurements } from "./Measurements";
 import { forStep, editLayout } from "./stepLayout";
 import { Endpoints } from "./Endpoints";
 import { ResultEditor } from "./ResultEditor";
@@ -743,6 +744,24 @@ function App() {
     device: device?.id,
     pins: wire ? [wire.from, wire.to] : pin ? [target] : undefined,
   });
+  const results = (
+    <Measurements
+      key={"results-" + (active ? index : "shared")}
+      source={id && rev && rev !== "new" ? { kind: temporary ? "preview" : "diagram", id, revision: rev } : undefined}
+      dirty={dirty}
+      base={base}
+      view={d}
+      step={active}
+      index={index}
+      role={(k) => {
+        const e = graph.pins.get(k);
+        return e ? ui(pinRole(e.device.type, e.pin)) : "";
+      }}
+      openCopy={(data) => {
+        if (discard()) install(importFile(data));
+      }}
+    />
+  );
   const [plan, setPlan] = useState<TidyOptions>();
   const tidied = plan && tidy(editing ? { ...d, steps: [] } : base, wires, plan);
   const proposal = tidied && forStep(tidied, editing ? undefined : active);
@@ -1714,6 +1733,7 @@ function App() {
           revision={rev}
           dirty={dirty}
           name={id || "diagram"}
+          evidence={id && "/api/measurements?kind=" + (temporary ? "preview" : "diagram") + "&id=" + id}
           missing={translationError(base, fresh.current)}
           close={() => setExporting(false)}
         />
@@ -2394,6 +2414,7 @@ function App() {
                   <b>{ui("Stop condition")}</b>
                   <div>{local(step.stop)}</div>
                 </div>
+                {results}
                 {(d.reviewRequired ||
                   resolveText(d.verification).startsWith("Edited")) && (
                   <div className="warn">
@@ -3055,6 +3076,7 @@ function App() {
               </h3>
               {standing}
               {rows(wires)}
+              {!device && !wire && !pin && results}
             </>
           )}
           {!step && reference}

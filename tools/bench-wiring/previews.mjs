@@ -21,7 +21,8 @@ export const revision = (b) => createHash("sha256").update(b).digest("hex");
 export const fail = (status, message) => {
   throw Object.assign(Error(message), { status });
 };
-export function read(file) {
+export const read = (file) => readBytes(file).toString();
+export function readBytes(file) {
   const fd = openSync(
     file,
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,

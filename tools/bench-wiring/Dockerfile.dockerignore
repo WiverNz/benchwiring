@@ -8,3 +8,4 @@
 !tools/bench-wiring/server.mjs
 !tools/bench-wiring/schema.mjs
 !tools/bench-wiring/previews.mjs
+!tools/bench-wiring/measurements.mjs

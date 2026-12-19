@@ -4,6 +4,7 @@ import Canvas from "./Canvas";
 import { local, ui } from "./i18n";
 import { analyze, visible, type Diagram, type Step } from "./model";
 import { forStep } from "./stepLayout";
+import type { Measurement } from "./measurements.ts";
 
 const backgrounds = { Dark: "#101c2a", Light: "#ffffff", Transparent: "none" };
 type Background = keyof typeof backgrounds;
@@ -68,6 +69,27 @@ async function png(pic: Picture, scale: number) {
     }, "image/png"),
   );
 }
+// Records with their images and the exact diagram revision each belongs to.
+async function measured(url: string | undefined) {
+  const files: Record<string, Uint8Array> = {};
+  if (!url) return files;
+  const load = async (path: string) => {
+    const r = await fetch(path);
+    if (!r.ok) throw Error(path);
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  const text = await load(url);
+  const list: Measurement[] = JSON.parse(new TextDecoder().decode(text));
+  if (!list.length) return files;
+  files["measurements.json"] = new TextEncoder().encode(JSON.stringify(list, null, 2));
+  for (const m of list) {
+    const root = "/api/measurements/" + m.id;
+    const copy = "measurements/diagrams/" + m.source.revision + ".json";
+    files[copy] ??= await load(root + "/diagram");
+    for (const a of m.attachments || []) files["measurements/" + m.id + "/" + a.name] = await load(root + "/attachments/" + a.name);
+  }
+  return files;
+}
 function download(name: string, blob: Blob) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
@@ -83,6 +105,7 @@ export function ExportDialog({
   revision,
   dirty,
   name,
+  evidence,
   missing,
   close,
 }: {
@@ -92,6 +115,8 @@ export function ExportDialog({
   revision: string;
   dirty: boolean;
   name: string;
+  // List of the measurements that belong to this diagram.
+  evidence?: string;
   missing?: string | null;
   close: () => void;
 }) {
@@ -164,6 +189,7 @@ export function ExportDialog({
       else if (kind === "png") blob = await png(pic, scale);
       else {
         const { zipSync, strToU8 } = await import("fflate");
+        const results = await measured(evidence);
         const metadata = {
           title: base.title,
           revision: revision || null,
@@ -173,6 +199,8 @@ export function ExportDialog({
           exportedAt: new Date().toISOString(),
           step: step ? base.steps.indexOf(step) + 1 : null,
           action: step?.actions?.length ? actionIndex + 1 : null,
+          expectedValues: "steps[].preview in diagram.json is an illustration, never a result.",
+          measuredValues: results["measurements.json"] ? "measurements.json" : null,
           notice:
             "Visual observation and user-confirmed placement do not establish electrical continuity. The diagram is not proof of safe wiring.",
         };
@@ -183,6 +211,7 @@ export function ExportDialog({
             ),
             "diagram.json": strToU8(JSON.stringify(base, null, 2)),
             "metadata.json": strToU8(JSON.stringify(metadata, null, 2)),
+            ...results,
           },
           { level: 0 },
         );

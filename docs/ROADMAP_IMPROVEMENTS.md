@@ -1,0 +1,102 @@
+# Improvement roadmap
+
+Small tasks that each leave a working feature. Order follows practical value for Rhizo Edge M10, the ESP32 to DFR0845 to SEN0601 bench. Work from the top. The next task is the first one that is not done and whose dependencies are done. `node check-docs.mjs` in `tools/bench-wiring` prints it and fails when this table and the issue files disagree.
+
+## Boundaries for every task
+
+- The diagram JSON stays version 1. New data that is not part of a drawing lives outside it.
+- One connection model. Reuse `analyze`, `drawn`, `tidy`, the catalog and step layouts instead of adding a second one.
+- A drawing, an expectation, a check mark and a measurement are four different things and stay separate on screen, in JSON and in the API.
+- No control of real hardware. No route switches a supply, relay or pump or talks to an instrument.
+- The current bench state changes only through its existing confirmed and revision-checked route.
+
+## What already exists
+
+| Need | Present today | Missing |
+|---|---|---|
+| Measurements | Expected meter and scope previews, `min` and `max`, stop text, step check marks, creation and save dates | Any place for a real value, image or trace |
+| Rule checking | `analyze` finds shorts, GPIO overvoltage, isolation bridges, pump supply, meter and probe mistakes, connector mismatch, missing required nets. `POST /api/diagnostics/layout` returns layout codes | Codes, severity and certainty for electrical results, signal direction, coverage of unknowns, API access |
+| Comparison | Revisions, one rolling backup, step deltas in `src/stepLayout.ts`, focus and chain highlighting | Any comparison of two diagrams |
+| Schematic | Nets from `analyze`, the drawn graph in `src/chain.ts`, a lane router in `src/tidy.ts` | A second view |
+| Connectors | True-scale terminal block, DC jack, Gravity cable, USB, jumpers, plug and jack matching | Ratings, pitch and gender as data, headers, protection parts |
+| Agents | Discovery, schema, catalog, guide, previews with revisions, layout diagnostics, guarded bench state | Electrical findings, comparison, evidence, one documented workflow |
+
+## Ideas taken from other tools
+
+| Tool | Useful idea | Decision |
+|---|---|---|
+| [KiCad 9 schematic editor](https://docs.kicad.org/9.0/en/eeschema/eeschema.html) | Typed pins with a conflict map, severity per rule, excluded markers, net navigator. [Command line ERC](https://docs.kicad.org/9.0/en/cli/cli.html) with severity filter and exit code | Codes, severity, exclusions and an API result. No symbol editor or layout |
+| [Wokwi](https://docs.wokwi.com/wokwi-ci/cli-usage) | `lint` for a diagram, scripted [pin expectations](https://docs.wokwi.com/wokwi-ci/automation-scenarios), [logic traces](https://docs.wokwi.com/guides/logic-analyzer) as files | Checks and captures for real hardware. No simulation, because a simulated value must never look measured |
+| [Fritzing](https://github.com/fritzing/fritzing-app/wiki/2.1-Part-file-format) | One part file with connectors shared by breadboard and schematic views | One model with two views. No PCB view |
+| [Cirkit Designer](https://www.cirkitdesigner.com/docs/) | Assistance with wiring and large part library | Agent API over a small catalog with sources. No generated part data |
+
+## Tasks
+
+### Milestone 1 · Measurement history
+
+Answers the M10 question that blocks work today: what was actually measured, on which wiring, and when.
+
+| Task | Result | Depends on | Status |
+|---|---|---|---|
+| [BW1-001](issues/M1/001-measurements-manual.md) | Record manual measurements | - | done |
+| [BW1-002](issues/M1/002-measurements-attachments.md) | Attach photos and screenshots | BW1-001 | done |
+| [BW1-003](issues/M1/003-rigol-import.md) | Import DHO814 captures | BW1-001 | done |
+| [BW1-004](issues/M1/004-expected-vs-measured.md) | Compare expected and measured | BW1-001, BW1-003 | done |
+| [BW1-005](issues/M1/005-measurement-history.md) | History across revisions | BW1-001, BW1-002, BW1-003 | done |
+
+### Milestone 2 · Electrical rule checking
+
+Catches a wrong T/R, supply or ground before power is applied, and says what is unknown.
+
+| Task | Result | Depends on | Status |
+|---|---|---|---|
+| [BW2-001](issues/M2/001-erc-findings.md) | Structured findings | - | todo |
+| [BW2-002](issues/M2/002-erc-esp32.md) | ESP32 pin rules | BW2-001 | todo |
+| [BW2-003](issues/M2/003-erc-rs485.md) | RS485 and sensor rules | BW2-001 | todo |
+| [BW2-004](issues/M2/004-erc-pump.md) | Pump driver rules | BW2-001 | todo |
+| [BW2-005](issues/M2/005-erc-unknowns.md) | Coverage of unknowns | BW2-001, BW2-002, BW2-003, BW2-004 | todo |
+
+### Milestone 3 · Comparison and assembly
+
+Turns a proposal into an ordered list of changes against the recorded bench.
+
+| Task | Result | Depends on | Status |
+|---|---|---|---|
+| [BW3-001](issues/M3/001-diff-engine.md) | Diagram comparison engine | - | todo |
+| [BW3-002](issues/M3/002-diff-view.md) | Show changes on the diagram | BW3-001 | todo |
+| [BW3-003](issues/M3/003-assembly-guide.md) | Ordered assembly guide | BW3-001, BW2-001 | todo |
+
+### Milestone 4 · Schematic view
+
+Shows the same nets without physical clutter. Read-only.
+
+| Task | Result | Depends on | Status |
+|---|---|---|---|
+| [BW4-001](issues/M4/001-schematic-view.md) | Read-only schematic | - | todo |
+| [BW4-002](issues/M4/002-schematic-export.md) | Schematic export | BW4-001 | todo |
+
+### Milestone 5 · Connectors and accessories
+
+Adds the parts needed to assemble M10 with documented data only.
+
+| Task | Result | Depends on | Status |
+|---|---|---|---|
+| [BW5-001](issues/M5/001-connector-facts.md) | Connector facts | - | todo |
+| [BW5-002](issues/M5/002-connector-parts.md) | Headers, splices and test leads | BW5-001 | todo |
+| [BW5-003](issues/M5/003-protection-parts.md) | Protection parts | BW5-001, BW2-001 | todo |
+
+### Milestone 6 · Agent workflow
+
+Lets Claude Code and Codex do the above through the API with clear boundaries.
+
+| Task | Result | Depends on | Status |
+|---|---|---|---|
+| [BW6-001](issues/M6/001-agent-guide.md) | Agent guide and discovery | BW1-001, BW2-001 | todo |
+| [BW6-002](issues/M6/002-agent-proposals.md) | Proposal round trip | BW3-001, BW3-003, BW6-001 | todo |
+
+## Keeping status honest
+
+1. Set `in progress` in the issue and in the table before changing code. One task at a time.
+2. Tick an acceptance criterion only after checking it. Name the check in the issue when it is not obvious.
+3. Set `done` in both places when every criterion is ticked, tests pass and docs are updated. Otherwise leave `in progress` and write a short Remaining section.
+4. Record a deliberate change of scope in the issue. Do not reword a criterion to make it pass.

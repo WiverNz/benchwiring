@@ -17,6 +17,9 @@ const docs = [
   ...readdirSync(new URL("docs/", root))
     .filter((name) => name.endsWith(".md"))
     .map((name) => "docs/" + name),
+  ...readdirSync(new URL("docs/issues/", root), { recursive: true })
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => "docs/issues/" + name.replaceAll("\\", "/")),
 ];
 // Enforce the repository punctuation rule without scanning user diagrams.
 for (const [dir, pattern] of [
@@ -50,11 +53,42 @@ for (const name of docs) {
       );
     }
   }
+  // An open task names files it is going to create.
+  if (name.startsWith("docs/issues/") && !text.includes("**Status:** done")) continue;
   for (const [, path] of text.matchAll(
     /`((?:src\/[\w.-]+\.(?:tsx?|css)|[\w-]+\.mjs|index\.html|Dockerfile|compose\.yml))`/g,
   ))
     assert(existsSync(new URL(path, app)), name + " missing module " + path);
 }
+// The roadmap table and each issue must tell the same story.
+const roadmap = read(new URL("docs/ROADMAP_IMPROVEMENTS.md", root));
+const tasks = [
+  ...roadmap.matchAll(
+    /^\| \[(BW\d-\d{3})\]\(([^)]+)\) \| ([^|]+) \| ([^|]+) \| (todo|in progress|done) \|$/gm,
+  ),
+].map(([, id, path, title, deps, status]) => ({
+  id, path, title, status, deps: deps.match(/BW\d-\d{3}/g) || [],
+}));
+const issueFiles = docs.filter((name) => name.startsWith("docs/issues/"));
+assert.deepEqual(tasks.map((t) => "docs/" + t.path).sort(), issueFiles.sort(), "Roadmap and issue files differ");
+for (const t of tasks) {
+  const issue = read(new URL("docs/" + t.path, root));
+  const [, status, , , depends] = issue.match(/^\*\*Status:\*\* (todo|in progress|done) (·) \*\*Milestone:\*\* (.+) · \*\*Depends on:\*\* (.+)$/m) || [];
+  assert(issue.startsWith("# " + t.id + " · " + t.title + "\n"), t.id + " title differs from the roadmap");
+  assert.equal(status, t.status, t.id + " status differs from the roadmap");
+  assert.deepEqual(depends.match(/BW\d-\d{3}/g) || [], t.deps, t.id + " dependencies differ");
+  const open = issue.match(/^- \[ \]/gm)?.length || 0;
+  if (status === "done") assert.equal(open, 0, t.id + " is done with open criteria");
+  if (status !== "todo")
+    for (const id of t.deps)
+      assert.equal(tasks.find((o) => o.id === id)?.status, "done", t.id + " started before " + id);
+}
+assert(tasks.filter((t) => t.status === "in progress").length < 2, "More than one task in progress");
+const nextTask =
+  tasks.find((t) => t.status === "in progress") ||
+  tasks.find(
+    (t) => t.status === "todo" && t.deps.every((id) => tasks.find((o) => o.id === id).status === "done"),
+  );
 assert(read(new URL("CLAUDE.md", root)).includes("@AGENTS.md"));
 for (const [, json] of read(new URL("README.md", root)).matchAll(
   /^```json\n([\s\S]*?)\n```$/gm,
@@ -75,6 +109,8 @@ for (const file of readdirSync(src).filter((f) => f.endsWith(".tsx"))) {
 console.log(
   "Checked npm scripts, local links, module paths, README JSON and literal UI keys.",
 );
+
+console.log(nextTask ? `Next task: ${nextTask.id} · ${nextTask.title} (docs/${nextTask.path})` : "Roadmap complete.");
 
 if (process.argv.includes("--live")) {
   async function get(path) {

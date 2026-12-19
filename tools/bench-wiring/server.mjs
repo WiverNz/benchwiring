@@ -18,6 +18,7 @@ import {
   stamped,
   modified,
 } from "./previews.mjs";
+import { measurements, imageLimit } from "./measurements.mjs";
 function localizedCatalog(url) {
   const lang = new URLSearchParams(url.split("?")[1]).get("lang");
   if (!lang || lang === "en" || !Object.hasOwn(languages, lang)) return devices;
@@ -35,6 +36,7 @@ function localizedCatalog(url) {
 const store = previews(
   process.env.PREVIEW_DIR || homedir() + "/.local/share/bench-wiring/previews",
 );
+const evidence = measurements(process.env.MEASUREMENTS_DIR || "diagrams/measurements");
 const version = JSON.parse(readFileSync("package.json")).version;
 const isSlug = /^[a-z0-9][a-z0-9_-]{0,80}$/;
 const guide = "../../docs/JSON_AUTHORING_GUIDE.md";
@@ -61,6 +63,11 @@ const routes = {
   "/api/docs/json-authoring-guide": ["GET"],
   "/api/diagrams": ["GET", "POST"],
   "/api/diagrams/{id}": ["GET", "PUT", "PATCH", "DELETE"],
+  "/api/measurements": ["GET", "POST"],
+  "/api/measurements/{id}": ["GET", "DELETE"],
+  "/api/measurements/{id}/diagram": ["GET"],
+  "/api/measurements/{id}/attachments": ["POST"],
+  "/api/measurements/{id}/attachments/{name}": ["GET"],
   "/preview/{id}": ["GET"],
   "/diagrams/{slug}": ["GET"],
   "/api": ["GET"],
@@ -113,6 +120,8 @@ function info(base) {
       update:
         "PUT replaces, PATCH replaces supplied top-level fields including whole arrays. Send If-Match with revision or ETag. Expiration stays fixed.",
       delete: "DELETE apiUrl removes a preview. Optional If-Match.",
+      measurements:
+        "POST an actual result to /api/measurements with source {kind, id, revision}, an optional one-based step, quantity, value and unit or state, from and to. Only record what a person or instrument really read. GET filters with kind and id. POST PNG, JPEG or WebP bytes to {id}/attachments to add an image. import-capture.mjs attaches a saved DHO814 capture folder. Records are immutable and keep the diagram revision. They never change evidence, completion or the bench state.",
       preview:
         "Optional steps[].preview shows expected scope or meter output, never live data. See schema definitions.step.properties.preview.",
       permanent:
@@ -128,23 +137,26 @@ function info(base) {
 async function body(req) {
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || ""))
     fail(415, "Use application/json");
-  if (Number(req.headers["content-length"]) > limit)
-    fail(413, "Diagram too large");
+  const data = await bytes(req, limit, "Diagram too large");
+  try {
+    return JSON.parse(data.toString());
+  } catch {
+    fail(400, "Malformed JSON");
+  }
+}
+async function bytes(req, limit, message) {
+  if (Number(req.headers["content-length"]) > limit) fail(413, message);
   const chunks = [];
   let size = 0;
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
     if (size > limit) {
       req.resume();
-      fail(413, "Diagram too large");
+      fail(413, message);
     }
     chunks.push(chunk);
   }
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString());
-  } catch {
-    fail(400, "Malformed JSON");
-  }
+  return Buffer.concat(chunks);
 }
 function metadata(base, item) {
   const { id, created, diagram, revision } = item;
@@ -170,6 +182,16 @@ const slugs = () =>
         isSlug.test(f.name.slice(0, -5)),
     )
     .map((f) => f.name.slice(0, -5));
+// The exact stored text of a saved diagram, for measurement snapshots.
+function loadSource({ kind, id }) {
+  if (kind === "preview") {
+    const { diagram, revision } = store.get(id);
+    return { diagram, revision, text: JSON.stringify(diagram) };
+  }
+  if (!isSlug.test(id)) fail(404, "Unknown diagram");
+  const bytes = read("diagrams/" + id + ".json");
+  return { diagram: validate(JSON.parse(bytes)), revision: revision(bytes), text: bytes };
+}
 // One unreadable file must not hide the others.
 function describe(slug) {
   const file = "diagrams/" + slug + ".json";
@@ -302,6 +324,44 @@ http
             return send(304);
         }
         return send(200, get ? item.diagram : metadata(base, item));
+      }
+      const picture = path.match(/^\/api\/measurements\/([^/]+)\/attachments(?:\/([^/]+))?$/);
+      if (picture) {
+        const [, id, name] = picture;
+        if (name) {
+          if (!get) fail(405, "Use GET");
+          const { type, bytes } = evidence.image(id, name);
+          return send(200, bytes, type);
+        }
+        if (method !== "POST") fail(405, "Use POST");
+        evidence.get(id);
+        const type = (req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+        if (!/^image\/(png|jpeg|webp)$/.test(type)) fail(415, "Use a PNG, JPEG or WebP image");
+        return send(201, evidence.attach(id, await bytes(req, imageLimit, "Images may have up to 10 MB"), type));
+      }
+      const result = path.match(/^\/api\/measurements(?:\/([^/]+)(\/diagram)?)?$/);
+      if (result) {
+        const [, id, copy] = result;
+        if (!id) {
+          if (get) {
+            const query = new URLSearchParams(req.url.split("?")[1]);
+            return send(200, evidence.list({ kind: query.get("kind"), id: query.get("id") }));
+          }
+          if (method !== "POST") fail(405, "Use GET or POST");
+          const saved = evidence.create(await body(req), loadSource);
+          res.setHeader("Location", base + "/api/measurements/" + saved.id);
+          return send(201, saved);
+        }
+        if (copy) {
+          if (!get) fail(405, "Use GET");
+          return send(200, evidence.diagram(id));
+        }
+        if (method === "DELETE") {
+          evidence.remove(id);
+          return send(204);
+        }
+        if (!get) fail(405, "Use GET or DELETE");
+        return send(200, evidence.get(id));
       }
       if (Object.hasOwn(routes, path) && !get) fail(405, "Read-only endpoint");
       if (path === "/api/info") return send(200, info(base));

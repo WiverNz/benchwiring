@@ -17,5 +17,8 @@ Thumbs.db
 /tools/bench-wiring/diagrams/.????????-????-????-????-????????????
 /tools/bench-wiring/diagrams/.current-bench-state.previous.json
 
+# Measurement records, photos and diagram snapshots of this bench
+/tools/bench-wiring/diagrams/measurements/
+
 # Local photo review screenshots
 /tools/bench-wiring/review-*.png

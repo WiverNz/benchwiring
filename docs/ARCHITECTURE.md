@@ -112,6 +112,11 @@ Vite copies `public/icon.png` into the build. The tab, home screen shortcut and 
 | `/api/state/current` | GET, PUT | Native snapshot and ETag |
 | `/api/diagrams` | GET, POST | List preview metadata or create and return metadata with links |
 | `/api/diagrams/{id}` | GET, PUT, PATCH, DELETE | GET native JSON, updates return metadata, deletion returns 204 |
+| `/api/measurements` | GET, POST | List by `kind` and `id` or store one actual result |
+| `/api/measurements/{id}` | GET, DELETE | Immutable record. Deletion returns 204 |
+| `/api/measurements/{id}/diagram` | GET | Diagram revision the record belongs to |
+| `/api/measurements/{id}/attachments` | POST | Add one PNG, JPEG or WebP image |
+| `/api/measurements/{id}/attachments/{name}` | GET | Stored image |
 | `/preview/{id}` | GET | Check existence and expiry before serving HTML |
 | `/diagrams/{slug}` | GET | Serve editor shell. File availability is checked separately |
 
@@ -119,6 +124,7 @@ The server also serves `/`, built assets and legacy single-slug API reads where 
 
 - The root URL opens the current bench state. Permanent files live in `diagrams/`. Test examples live in `fixtures/` outside the permanent index and preview store. Revisions hash file bytes. `src/current.ts` builds a blank fallback or flattens a selected layout for promotion. The server verifies the precondition, backs up the old bytes and replaces the canonical file. [Recovery and promotion](JSON_AUTHORING_GUIDE.md#current-bench-state) describe the separate confirmation workflow.
 - `stamped` in `previews.mjs` assigns `createdAt` and `updatedAt` on every save route and ignores submitted values. The editor takes the dates from the save response, so an export right after saving matches the store. Lists use the file time for diagrams without `updatedAt`. Reading or opening a diagram changes nothing.
+- `measurements.mjs` keeps actual results in `diagrams/measurements/`, or `MEASUREMENTS_DIR`, with one file per record and one diagram snapshot per revision. `src/measurements.ts` validates a record against that diagram and computes the wiring identity on both sides. `src/Measurements.tsx` shows records beside the expected result and blocks entry while the diagram has unsaved changes. Images lie in `files/<id>` under their content hash, so the record file itself never changes. `src/capture.ts` reads scope folders in the browser and in `import-capture.mjs`, and `src/Trace.tsx` draws the stored minimum and maximum of each time slot. `threads` groups records for the history dialog. `src/Export.tsx` adds records, images and diagram snapshots to the ZIP. The folder is ignored by Git. **Tests** - `Measurements keep`, `Measurements refuse`, `Only real wiring`, `Images are checked`, `Scope captures` and `imported capture`.
 - Previews store a generated ID, creation time, diagram and content revision. PATCH replaces supplied collections with targeted language merges. [API examples](JSON_AUTHORING_GUIDE.md#publish-through-the-local-api) explain correspondence. Reads and listing enforce the 168-hour boundary, with startup and minute sweeps for cleanup.
 - `Dockerfile` builds with Node 24 and copies the client bundle, runtime modules, shared TypeScript and authoring guide into the runtime image. The build context is the repository root. `Dockerfile.dockerignore` limits inputs to application files and the guide. The [published image configuration](../compose.ghcr.yml) uses separate volumes for diagrams and previews and starts with an empty store. `compose.yml` publishes only `127.0.0.1:8765`, bind-mounts diagrams and the guide, and uses a separate named preview volume. Native `npm start` also needs a built client and runs from the application directory.
 

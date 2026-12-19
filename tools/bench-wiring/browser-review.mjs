@@ -19,7 +19,7 @@ export async function reviewInBrowser(diagram, {
     async function load(json) {
       await page.goto(url);
       await page.waitForSelector(".steps,aside .scopeEdit");
-      await page.locator("input[type=file]").setInputFiles({
+      await page.locator("header input[type=file]").setInputFiles({
         name: "draft.json",
         mimeType: "application/json",
         buffer: Buffer.from(json),

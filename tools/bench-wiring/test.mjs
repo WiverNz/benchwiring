@@ -1587,3 +1587,257 @@ test("Tidy changes free geometry only and shortens an untidy layout", () => {
   assert.notEqual(now.x, cable.x);
   assert.deepEqual([moved.steps[0].layout.devices[0].x, moved.steps[0].layout.devices[0].y], [now.x, now.y + 70]);
 });
+
+import { measurements } from "./measurements.mjs";
+import { meterContacts, wiringKey } from "./src/measurements.ts";
+import { revision as hashOf } from "./previews.mjs";
+const meterGuide = () => checked(JSON.parse(readFileSync("fixtures/peaktech-gpio5.json")));
+function bench(t) {
+  const dir = mkdtempSync(join(tmpdir(), "bw-measured-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  let diagram = meterGuide(), clock = Date.UTC(2026, 5, 1);
+  const load = () => {
+    const text = JSON.stringify(diagram);
+    return { diagram, text, revision: hashOf(text) };
+  };
+  const store = measurements(dir + "/measurements", () => clock++);
+  const input = (more = {}) => ({
+    source: { kind: "diagram", id: "guide", revision: load().revision },
+    step: 3, quantity: "resistance", value: 9.91, unit: "kΩ", from: "board:j30", to: "board:j21", ...more,
+  });
+  return { store, load, input, dir, edit: (f) => f(diagram) };
+}
+test("Measurements keep the reading, step and exact revision", (t) => {
+  const { store, load, input, edit, dir } = bench(t);
+  assert.deepEqual(store.list(), []);
+  const before = load().text;
+  const saved = store.create(input({ verdict: "pass", power: "off", note: "R1 in circuit", measuredAt: "2026-05-31T10:00:00+02:00" }), load);
+  assert.deepEqual([saved.value, saved.unit, saved.from, saved.to, saved.power, saved.origin], [9.91, "kΩ", "board:j30", "board:j21", "off", "manual"]);
+  assert.equal(saved.measuredAt, "2026-05-31T08:00:00.000Z");
+  assert.deepEqual(saved.step, { index: 3, title: meterGuide().steps[2].title });
+  assert.equal(load().text, before, "Recording never edits the diagram");
+  // A later edit leaves the record and its stored diagram alone.
+  edit((d) => { d.title = "Edited"; d.wires.pop(); });
+  const reopened = measurements(dir + "/measurements");
+  assert.deepEqual(reopened.get(saved.id), saved);
+  assert.equal(JSON.stringify(reopened.diagram(saved.id)), before);
+  assert.throws(() => store.create({ ...input(), source: saved.source }, load), { status: 412 });
+  const second = store.create(input(), load);
+  assert.equal(second.verdict, undefined, "No verdict unless the author gives one");
+  assert.equal(second.power, "unknown");
+  assert.equal(store.list({ kind: "diagram", id: "guide" }).length, 2);
+  assert.equal(store.list({ kind: "preview", id: "guide" }).length, 0);
+  store.remove(saved.id);
+  assert.throws(() => store.get(saved.id), { status: 404 });
+  assert.throws(() => store.get("../guide"), { status: 404 });
+});
+test("Measurements refuse incomplete, invented or misplaced readings", (t) => {
+  const { store, load, input } = bench(t);
+  const bad = [
+    [{ value: undefined }, /value you read/], [{ state: "overload" }, /value you read/],
+    [{ value: "9.9" }, /number/], [{ value: NaN }, /number/], [{ unit: "V" }, /unit/], [{ unit: undefined }, /unit/],
+    [{ quantity: undefined }, /quantity/], [{ quantity: "smell" }, /quantity/],
+    [{ from: "board:z99" }, /Unknown contact/], [{ to: undefined }, /both measured contacts/], [{ to: "board:j30" }, /both measured contacts/],
+    [{ step: 99 }, /guide step/], [{ step: 0 }, /guide step/], [{ verdict: "verified" }, /verdict/], [{ power: "maybe" }, /power/],
+    [{ measuredAt: "2031-01-01T00:00:00Z" }, /future/], [{ measuredAt: "soon" }, /time/],
+    [{ expected: 10 }, /Unknown measurement field/], [{ evidence: "verified" }, /Unknown measurement field/], [{ id: "x" }, /Unknown measurement field/],
+    [{ quantity: "continuity", value: 0, unit: undefined }, /unit/],
+  ];
+  for (const [change, message] of bad)
+    assert.throws(() => store.create(input(change), load), (e) => e.status === 422 && message.test(e.message), JSON.stringify(change));
+  assert.throws(() => store.create({ ...input(), source: undefined }, load), { status: 422 });
+  assert.deepEqual(store.list(), []);
+  const nothing = { quantity: undefined, value: undefined, unit: undefined, from: undefined, to: undefined };
+  assert.throws(() => store.create(input(nothing), load), /reading or a note/);
+  assert.equal(store.create(input({ ...nothing, note: "Smell of heat near U2" }), load).value, undefined);
+  assert.equal(store.create(input({ quantity: "continuity", value: undefined, unit: undefined, state: "open" }), load).state, "open");
+});
+test("Only real wiring changes separate a measurement from the drawing", () => {
+  const d = meterGuide(), step = d.steps[2], key = wiringKey(d, step);
+  const changed = (f) => { const e = structuredClone(d); f(e); return wiringKey(e, e.steps[2]); };
+  for (const f of [
+    (e) => (e.steps[2].completed = true), (e) => (e.title = "x"), (e) => (e.updatedAt = "2026-01-01T00:00:00Z"),
+    (e) => (e.wires[0].via = [[1, 2]]), (e) => (e.wires[0].evidence = "verified"), (e) => (e.wires[0].color = "#ffffff"),
+    (e) => e.wires.reverse(), (e) => e.devices.reverse(), (e) => (e.devices.find((x) => x.type === "meter").x += 50),
+    (e) => Object.assign(e.wires[0], { from: e.wires[0].to, to: e.wires[0].from }),
+  ]) assert.equal(changed(f), key, String(f));
+  for (const f of [
+    (e) => e.wires.splice(e.wires.findIndex((w) => w.kind === "circuit"), 1),
+    (e) => (e.wires.find((w) => w.kind === "circuit").to = "board:a60"),
+    (e) => (e.devices.find((x) => x.type === "resistor").ohms = 4700),
+    (e) => (e.devices.find((x) => x.type === "esp").x += 16),
+  ]) assert.notEqual(changed(f), key, String(f));
+  const { from, to } = meterContacts(d, step);
+  const meter = step.meter + ":", ends = d.wires.filter((w) => step.leads.includes(w.id)).flatMap((w) => [w.from, w.to]);
+  assert.ok(ends.includes(from) && ends.includes(to) && !from.startsWith(meter) && from !== to);
+  assert.deepEqual(meterContacts(d, undefined), {});
+});
+
+import { captureFixture, asFiles } from "./capture-fixture.mjs";
+import { readCapture, slots } from "./src/capture.ts";
+import { channelContact } from "./src/measurements.ts";
+import { deflateSync } from "node:zlib";
+test("Scope captures keep true limits and narrow spikes without private metadata", async () => {
+  const folder = captureFixture();
+  const { analysis } = JSON.parse(folder["metadata.json"]).captures[0].channels[0];
+  const csv = { ...folder };
+  delete csv["capture-0001-CH1.u16le"];
+  delete csv["capture-0001-CH2.u16le"];
+  const [raw, text] = [await readCapture(asFiles(folder)), await readCapture(asFiles(csv))];
+  for (const c of [raw, text]) {
+    assert.deepEqual(c.channels.map((x) => x.name), ["CH1", "CH2"]);
+    const [ch] = c.channels;
+    assert.ok(Math.abs(ch.min - analysis.min_v) < 1e-9 && Math.abs(ch.max - analysis.max_v) < 1e-9);
+    assert.equal(ch.samples, 50000);
+    assert.ok(ch.low.length <= slots && ch.low.length === ch.high.length);
+    // Two samples out of 50000 stay visible, in one slot only.
+    assert.equal(ch.high.filter((v) => v > 4.9).length, 1);
+    assert.ok(Math.abs(ch.start + 0.0002) < 1e-12);
+    assert.deepEqual(c.trigger, { source: "CH1", edge: "rising", level: 1.5, forced: false });
+    assert.equal(c.capturedAt, "2026-06-01T10:00:00.000Z");
+    assert.doesNotMatch(JSON.stringify(c), /secret/i);
+  }
+  assert.equal(raw.files.length, 3);
+  assert.equal(raw.files[1].sha256, hashOf(folder["capture-0001-CH1.u16le"]));
+
+  const refuse = async (change, message) => {
+    const next = { ...folder }, meta = JSON.parse(folder["metadata.json"]);
+    change(next, meta);
+    if (next["metadata.json"]) next["metadata.json"] = Buffer.from(JSON.stringify(meta));
+    await assert.rejects(readCapture(asFiles(next)), message);
+  };
+  await refuse((f) => delete f["metadata.json"], /metadata\.json/);
+  await refuse((f) => (f["capture-0001-CH1.u16le"] = f["capture-0001-CH1.u16le"].subarray(0, 100)), /incomplete/);
+  await refuse((f) => { delete f["capture-0001-CH2.u16le"]; delete f["capture-0001-CH2.csv"]; }, /Also select capture-0001-CH2/);
+  await refuse((f) => (f["capture-0001-CH1.u16le"] = f["capture-0001-CH2.u16le"].map(() => 0)), /does not match/);
+  await refuse((f, m) => { m.status = "FAILED"; m.captured = false; m.captures = []; }, /no valid capture/);
+  await refuse((f, m) => (m.backend = "other"), /not a capture/);
+  await refuse((f, m) => (m.captures[0].channels[0].analysis.lost_data = true), /lost samples/);
+
+  // PicoScope runs list many captures. Exactly one has to be chosen.
+  const shot = (n) => ({ status: "CAPTURED", valid: true, triggered: null, trigger_direction: "none", sample_count: 3, sample_interval_s: 1e-6,
+    nominal_pretrigger_samples: 0, completed_utc: "2026-06-01T10:00:00Z", raw_csv: `capture-000${n}.csv`, analysis: { min_v: 0, max_v: n, lost_data: false } });
+  const run = {
+    "metadata.json": Buffer.from(JSON.stringify({ schema_version: 1, backend: "windows-ps2000", status: "CAPTURED", captured: true, model: "2205A", channel: "A", probe_attenuation: 10, captures: [shot(1), shot(2)] })),
+    "capture-0001.csv": Buffer.from("sample_index,probe_tip_v\r\n0,0\r\n1,1\r\n2,0.5\r\n"),
+    "capture-0002.csv": Buffer.from("sample_index,probe_tip_v\n0,0\n1,2\n2,0.5\n"),
+  };
+  await assert.rejects(readCapture(asFiles(run)), /one capture/);
+  delete run["capture-0001.csv"];
+  const pico = await readCapture(asFiles(run));
+  assert.deepEqual([pico.instrument, pico.channels[0].name, pico.channels[0].max, pico.channels[0].probe, pico.trigger], ["PicoScope 2205A", "A", 2, 10, undefined]);
+});
+test("An imported capture is stored as measured data and checked again", async (t) => {
+  const { store, load, input } = bench(t);
+  const capture = await readCapture(asFiles(captureFixture(4000)));
+  capture.channels[0].at = "board:j30";
+  const only = (change = {}) => ({ source: input().source, step: 3, capture: { ...structuredClone(capture), ...change } });
+  const saved = store.create(only(), load);
+  assert.deepEqual([saved.origin, saved.measuredAt, saved.value, saved.verdict], ["capture", capture.capturedAt, undefined, undefined]);
+  assert.deepEqual(store.get(saved.id).capture, capture);
+  const broken = (f) => { const c = structuredClone(capture); f(c); return () => store.create(only(c), load); };
+  for (const f of [
+    (c) => (c.channels[0].max = 99), (c) => c.channels[0].low.pop(), (c) => (c.channels[0].high[0] = -5), (c) => (c.serial = "x"),
+    (c) => (c.channels[0].at = "nowhere:1"), (c) => (c.files[0].name = "../x"), (c) => (c.channels[1].name = "CH1"),
+    (c) => (c.channels[0].low = Array(slots + 1).fill(0)), (c) => delete c.channels[0].low,
+  ]) assert.throws(broken(f), { status: 422 }, String(f));
+  const guide = checked(JSON.parse(readFileSync("fixtures/gpio5-boot-check.json")));
+  const step = guide.steps.find((s) => channelContact(guide, s, "CH1"));
+  assert.match(channelContact(guide, step, "CH1"), /:/);
+  assert.equal(channelContact(guide, step, "CH4"), undefined);
+});
+// Smallest valid image, so no binary file is needed in the repository.
+const pixel = (() => {
+  const crcTable = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const crc = (b) => { let c = ~0; for (const v of b) c = crcTable[(c ^ v) & 255] ^ (c >>> 8); return ~c >>> 0; };
+  const part = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]), head = Buffer.alloc(4), tail = Buffer.alloc(4);
+    head.writeUInt32BE(data.length); tail.writeUInt32BE(crc(body));
+    return Buffer.concat([head, body, tail]);
+  };
+  return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), part("IHDR", Buffer.from("00000001000000010802000000", "hex")),
+    part("IDAT", deflateSync(Buffer.from([0, 200, 30, 30]))), part("IEND", Buffer.alloc(0))]);
+})();
+test("Images are checked by content and stay beside an unchanged record", (t) => {
+  const { store, load, input, dir } = bench(t);
+  const saved = store.create(input(), load);
+  const file = dir + "/measurements/" + saved.id + ".json", before = readFileSync(file, "utf8");
+  const withImage = store.attach(saved.id, pixel, "image/png");
+  const [image] = withImage.attachments;
+  assert.deepEqual([image.type, image.size, image.sha256], ["image/png", pixel.length, hashOf(pixel)]);
+  assert.equal(readFileSync(file, "utf8"), before);
+  assert.deepEqual(store.image(saved.id, image.name).bytes, pixel);
+  assert.equal(store.attach(saved.id, pixel, "image/png").attachments.length, 1, "The same image is stored once");
+  assert.deepEqual(store.list()[0].attachments, [image]);
+  for (const [bytes, type, status] of [
+    [Buffer.from("<svg onload=alert(1)>"), "image/png", 415], [Buffer.from("<html>"), "image/webp", 415], [pixel, "image/jpeg", 415],
+    [Buffer.alloc(0), "image/png", 413], [Buffer.concat([pixel, Buffer.alloc(10_000_001)]), "image/png", 413],
+  ]) assert.throws(() => store.attach(saved.id, bytes, type), { status });
+  for (const name of ["../" + saved.id + ".json", "x.png", "0".repeat(64) + ".png"])
+    assert.throws(() => store.image(saved.id, name), { status: 404 });
+  assert.throws(() => store.attach("../x", pixel, "image/png"), { status: 404 });
+  store.remove(saved.id);
+  assert.throws(() => readFileSync(dir + "/measurements/files/" + saved.id + "/" + image.name), { code: "ENOENT" });
+});
+
+import { compareReading, expectedTrace } from "./src/measurements.ts";
+test("Expected limits are compared on display only and never become a pass", (t) => {
+  const { store, load, input } = bench(t);
+  const d = meterGuide(), step = d.steps[2], key = wiringKey(d, step);
+  assert.deepEqual([step.preview.range, step.preview.unit, step.power], [[9.2, 10], "kΩ", "off"]);
+  const read = (change, s = step) => compareReading(store.create(input({ power: "off", ...change }), load), s, key);
+  assert.equal(read({}).result, "inside");
+  assert.equal(read({ value: 9910, unit: "Ω" }).result, "inside");
+  assert.equal(read({ value: 10, unit: "kΩ" }).result, "inside");
+  assert.equal(read({ value: 0.2 }).result, "outside");
+  for (const [change, reason] of [
+    [{ power: undefined }, /power state/], [{ power: "on" }, /another power state/], [{ value: undefined, unit: undefined, state: "overload" }, /no number/],
+    [{ quantity: "voltage", unit: "V", value: 9.5 }, /another quantity/],
+  ]) {
+    const c = read(change);
+    assert.equal(c.result, "none", JSON.stringify(change));
+    assert.match(c.reason, reason);
+  }
+  assert.equal(compareReading(store.create(input({ power: "off" }), load), step, "other").result, "none");
+  // No limits, no result.
+  const { preview, min, max, ...plain } = step;
+  assert.equal(read({}, plain), undefined);
+  assert.equal(read({ quantity: "voltage", unit: "V", value: 3.28 }, { ...plain, min: 3.2, unit: "V" }).result, "inside");
+  assert.equal(read({ quantity: "voltage", unit: "mV", value: 3700 }, { ...plain, max: 3.6, unit: "V" }).result, "outside");
+  for (const m of store.list()) assert.ok(!("verdict" in m) && !("comparison" in m));
+});
+test("An expected trace shares the time axis only with the same trigger", async () => {
+  const guide = checked(JSON.parse(readFileSync("fixtures/gpio5-boot-check.json")));
+  const step = guide.steps.find((s) => s.preview?.kind === "scope" && s.preview.trigger);
+  const capture = await readCapture(asFiles(captureFixture(4000)));
+  const source = "CH" + step.preview.trigger.source;
+  const on = expectedTrace(step, { ...capture, trigger: { source, edge: "rising", forced: false } });
+  assert.ok(on.length && on.some((c) => c.points.length > 1));
+  for (const trigger of [undefined, { source, forced: true }, { source: "CH4", forced: false }])
+    assert.ok(expectedTrace(step, { ...capture, trigger }).every((c) => !c.points.length));
+  assert.deepEqual(expectedTrace(undefined, capture), []);
+});
+
+import { threads } from "./src/measurements.ts";
+test("History groups readings by contact and quantity whatever happened to the step", async (t) => {
+  const { store, load, input, edit } = bench(t);
+  const one = store.create(input(), load);
+  edit((d) => (d.steps[2].title = "Renamed"));
+  const two = store.create(input({ value: 9.7 }), load);
+  edit((d) => d.steps.splice(2, 1));
+  const volts = store.create(input({ step: undefined, quantity: "voltage", value: 3.31, unit: "V" }), load);
+  const capture = await readCapture(asFiles(captureFixture(4000)));
+  capture.channels[0].at = "board:j30";
+  capture.channels[1].at = "board:j21";
+  const wave = store.create({ source: input().source, capture }, load);
+  const note = store.create({ source: input().source, note: "Observation" }, load);
+  const list = threads(store.list()).map((g) => [g.quantity, g.at, g.records.map((m) => m.id)]);
+  assert.deepEqual(list, [
+    ["waveform", "board:j21", [wave.id]],
+    ["resistance", "board:j30", [two.id, one.id]],
+    ["voltage", "board:j30", [volts.id]],
+    ["waveform", "board:j30", [wave.id]],
+    ["note", undefined, [note.id]],
+  ]);
+  assert.equal(store.diagram(one.id).steps.length, store.diagram(note.id).steps.length + 1);
+});

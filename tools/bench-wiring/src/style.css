@@ -2221,3 +2221,136 @@ main:not(.folded) .guide {
   height: 14px;
   flex: none;
 }
+
+/* Measured data never shares the look of an expectation. */
+.measured {
+  border: 2px solid light-dark(#2f6f9f, #5aa6d8);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 14px 0;
+  font-size: 13px;
+}
+.measured > .line {
+  justify-content: space-between;
+}
+.measured article {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0 2px;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.measured article strong {
+  display: block;
+  font-size: 18px;
+  color: var(--ink);
+}
+.measured article strong span {
+  font-size: 12px;
+  font-weight: normal;
+  color: var(--secondary);
+}
+.measured article p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.measured .tag {
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  color: light-dark(#1f5c8a, #8accf5);
+}
+.measured .stale {
+  color: light-dark(#8a4b00, #ffc57a);
+  font-weight: bold;
+}
+.measured form {
+  display: grid;
+  gap: 9px;
+  margin-top: 10px;
+}
+.measured form label {
+  display: grid;
+  gap: 3px;
+  font-weight: normal;
+}
+.measured form .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.measured form :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+
+.measured label.button {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  width: auto;
+  margin-top: 8px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.measured label.button:focus-within {
+  outline: 2px solid light-dark(#2f6f9f, #5aa6d8);
+}
+.measured label.button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.measured label.button[aria-disabled="true"] {
+  opacity: 0.5;
+}
+.measured .tools {
+  display: grid;
+  gap: 6px;
+}
+.measured .tools label.button {
+  margin: 0;
+}
+.measured article > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.measured .trace {
+  width: 100%;
+  display: block;
+  margin: 6px 0;
+}
+.measured .pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.measured .pictures img {
+  width: 92px;
+  height: 69px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  display: block;
+}
+
+.measured [data-compare] {
+  font-weight: bold;
+  color: var(--secondary);
+}
+.measured [data-compare="outside"] {
+  color: var(--alert);
+}
+
+dialog.measured {
+  margin: auto;
+  width: min(720px, 95vw);
+  padding: 24px;
+}

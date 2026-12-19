@@ -1,10 +1,17 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
 import { reviewInBrowser } from "./browser-review.mjs";
 import { clearanceFixture, usbFixture } from "./clearance-fixture.mjs";
 import { empty } from "./src/model.ts";
 import { catalog } from "./src/catalog.ts";
+import { strFromU8, unzipSync } from "fflate";
+import { captureFixture } from "./capture-fixture.mjs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { measurements } from "./measurements.mjs";
+import { revision as hashOf } from "./previews.mjs";
 
 
 const url = "http://localhost/diagrams/smoke";
@@ -20,6 +27,7 @@ async function prepare(page) {
     if (origin === new URL(url).origin && req.method() === "GET") {
       if (pathname === "/api") return route.fulfill({ json: { smoke: "1" } });
       if (pathname === "/api/diagrams") return route.fulfill({ json: [] });
+      if (pathname === "/api/measurements") return route.fulfill({ json: [] });
       if (pathname === "/api/files") return route.fulfill({ json: [{
         slug: "smoke", title: { en: "Blank", ru: "Пусто" }, revision: "1", completed: false,
         createdAt: "2026-01-02T03:04:05.000Z", updatedAt: "2026-02-03T04:05:06.000Z",
@@ -661,5 +669,148 @@ await reviewInBrowser(guide, {
     console.log("Guide actions, preview enlargement, safety, completion and pinned footer verified");
   },
 });
+// Real results use the actual store in a temporary folder.
+const results = mkdtempSync(tmpdir() + "/bw-smoke-");
+try {
+  const store = measurements(results);
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("dialog", (dialog) => dialog.accept());
+  await prepare(page);
+  let shown = JSON.parse(readFileSync(new URL("./fixtures/peaktech-gpio5.json", import.meta.url)));
+  const load = () => ({ diagram: shown, text: JSON.stringify(shown), revision: hashOf(JSON.stringify(shown)) });
+  await page.context().route("**/api", (r) => r.fulfill({ json: { smoke: load().revision } }));
+  await page.context().route("**/api/files/smoke", (r) => r.fulfill({ json: { diagram: shown, revision: load().revision } }));
+  await page.context().route("**/api/measurements**", (r) => {
+    const { pathname, searchParams } = new URL(r.request().url());
+    const id = pathname.split("/")[3], method = r.request().method();
+    if (method === "POST" && pathname.endsWith("/attachments"))
+      return r.fulfill({ status: 201, json: store.attach(id, r.request().postDataBuffer(), r.request().headers()["content-type"]) });
+    if (method === "POST")
+      try {
+        return r.fulfill({ status: 201, json: store.create(r.request().postDataJSON(), load) });
+      } catch (e) {
+        return r.fulfill({ status: e.status, json: { error: { message: e.message } } });
+      }
+    if (pathname.endsWith("/diagram")) return r.fulfill({ json: store.diagram(id) });
+    if (pathname.includes("/attachments/")) {
+      // Like the server, answer 404 for an image whose record was just deleted.
+      try {
+        const { type, bytes } = store.image(id, pathname.split("/")[5]);
+        return r.fulfill({ contentType: type, body: bytes });
+      } catch (e) {
+        return r.fulfill({ status: e.status });
+      }
+    }
+    if (method === "DELETE") { store.remove(id); return r.fulfill({ status: 204 }); }
+    return r.fulfill({ json: store.list({ kind: searchParams.get("kind"), id: searchParams.get("id") }) });
+  });
+  await page.goto(url);
+  const steps = page.locator(".steps select");
+  await steps.selectOption("2");
+  const panel = page.locator("[data-measurements]");
+  await panel.getByText("Nothing has been measured here yet.").waitFor();
+  await panel.getByRole("button", { name: "Record a result" }).click();
+  const field = (name) => panel.locator(`[name="${name}"]`);
+  // The expected 9.6 kΩ is on screen but must never reach the form.
+  assert.equal(await field("quantity").inputValue(), "");
+  await field("quantity").selectOption("resistance");
+  assert.deepEqual([await field("value").inputValue(), await field("unit").inputValue(), await field("verdict").inputValue()], ["", "", ""]);
+  assert.ok((await field("from").inputValue()) && (await field("to").inputValue()));
+  await panel.getByRole("button", { name: "Save result" }).click();
+  assert.equal(store.list().length, 0, "An empty reading cannot be saved");
+  await field("value").fill("9,91");
+  await field("unit").selectOption("kΩ");
+  await field("power").selectOption("off");
+  await field("note").fill("R1 in circuit");
+  await panel.getByRole("button", { name: "Save result" }).click();
+  const record = panel.locator("[data-measurement]");
+  await record.waitFor();
+  assert.match(await record.textContent(), /MEASURED.*9\.91 kΩ.*Power OFF/);
+  assert.equal(await record.locator("[data-stale], [data-verdict]").count(), 0);
+  assert.match(await record.locator('[data-compare="inside"]').textContent(), /expected/);
+  assert.equal(store.list()[0].verdict, undefined, "A comparison is never stored");
+  assert.equal(store.list()[0].value, 9.91);
+  assert.equal(await page.locator("header .dirty").count(), 0, "Recording leaves the diagram clean");
+  await steps.selectOption("3");
+  assert.equal(await record.count(), 0);
+  await steps.selectOption("2");
+  const photo = await page.screenshot({ clip: { x: 0, y: 0, width: 80, height: 60 } });
+  await record.locator('[name="addImages"]').setInputFiles({ name: "bench.png", mimeType: "image/png", buffer: photo });
+  await record.locator(".pictures img").waitFor();
+  await page.waitForFunction(() => document.querySelector(".pictures img").naturalWidth === 80);
+  // A real capture folder, read in the browser. Its channel limits are shown, nothing is judged.
+  const folder = Object.entries(captureFixture()).map(([name, buffer]) => ({ name, mimeType: "application/octet-stream", buffer }));
+  const picker = panel.locator('[name="capture"]');
+  await picker.setInputFiles(folder.filter((f) => f.name === "metadata.json"));
+  await panel.locator('[role="alert"]', { hasText: "Also select capture-0001-CH1" }).waitFor();
+  await picker.setInputFiles(folder.filter((f) => !f.name.endsWith(".csv")));
+  await panel.locator("form [data-trace]").waitFor();
+  assert.equal(await panel.locator('[name="verdict"]').inputValue(), "");
+  await panel.locator('[name="at-CH1"]').fill("board:j30");
+  await panel.getByRole("button", { name: "Save result" }).click();
+  const wave = panel.locator("[data-measurement]").filter({ has: page.locator("[data-trace]") });
+  await wave.waitFor();
+  assert.equal(await wave.locator("[data-recorded]").count(), 2);
+  assert.match(await wave.locator('[data-channel-result="CH1"]').textContent(), /board · j30.* 5 V/);
+  const stored = store.list().find((m) => m.capture);
+  assert.equal(stored.origin, "capture");
+  assert.doesNotMatch(JSON.stringify(stored), /secret/i);
+  await wave.getByRole("button", { name: "Delete" }).click();
+  await wave.waitFor({ state: "detached" });
+  // A completed step is the same wiring. A removed jumper is not.
+  shown = structuredClone(shown);
+  shown.steps[2].completed = true;
+  await page.reload();
+  await steps.selectOption("2");
+  await record.waitFor();
+  assert.equal(await record.locator("[data-stale]").count(), 0);
+  shown = structuredClone(shown);
+  shown.wires.splice(shown.wires.findIndex((w) => w.kind === "circuit"), 1);
+  await page.reload();
+  await steps.selectOption("2");
+  await record.locator("[data-stale]").waitFor();
+  await page.locator(".guideNav input").click();
+  assert.ok(await panel.getByRole("button", { name: "Record a result" }).isDisabled());
+  await page.locator(".guideNav input").click();
+  for (const [lang, text] of [["ru", "ИЗМЕРЕНО"], ["de", "GEMESSEN"], ["es", "MEDIDO"], ["en", "MEASURED"]]) {
+    await page.locator("header .lang").selectOption(lang);
+    assert.match(await record.textContent(), new RegExp(text));
+    assert.ok(await page.locator(".guideBody").evaluate((el) => el.clientWidth >= el.scrollWidth), lang);
+  }
+  // The ZIP carries the record, its photo and the revision it belongs to.
+  const [item] = store.list();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const [zip] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /ZIP/ }).click()]);
+  const archive = unzipSync(new Uint8Array(readFileSync(await zip.path())));
+  const text = (name) => JSON.parse(strFromU8(archive[name]));
+  assert.deepEqual(text("measurements.json"), store.list());
+  assert.deepEqual(text("measurements/diagrams/" + item.source.revision + ".json"), store.diagram(item.id));
+  assert.equal(hashOf(Buffer.from(archive["measurements/" + item.id + "/" + item.attachments[0].name])), item.attachments[0].sha256);
+  assert.deepEqual(text("diagram.json"), shown);
+  // A removed step keeps its result in the history, with the old diagram.
+  shown = structuredClone(shown);
+  shown.steps.splice(2, 1);
+  await page.reload();
+  await steps.selectOption("0");
+  await panel.getByRole("button", { name: "All results of this diagram" }).click();
+  const past = panel.locator("[data-history]");
+  await past.locator("[data-removed-step]").waitFor();
+  assert.match(await panel.locator("[data-thread]").textContent(), /resistance.*9\.91 kΩ/);
+  await past.getByRole("button", { name: "Open the diagram of that time" }).click();
+  await page.locator("header .dirty").waitFor();
+  assert.equal(await steps.locator("option").count(), store.diagram(item.id).steps.length);
+  assert.equal(await panel.count(), 0, "An unsaved copy cannot receive results");
+  store.remove(item.id);
+  await page.goto(url);
+  assert.equal(store.list().length, 0);
+  assert.deepEqual(errors, []);
+  await browser.close();
+  console.log("Measurement form, persistence, photo, capture import, changed wiring, languages and deletion verified");
+} finally {
+  rmSync(results, { recursive: true, force: true });
+}
 assert.deepEqual(unexpected, []);
 console.log("JSON export, reimport and second export match");

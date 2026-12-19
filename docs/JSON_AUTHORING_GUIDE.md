@@ -226,6 +226,41 @@ To remove this example later in the same Python session, run `call(url, "DELETE"
 - Use application/json with a maximum of 2,000,000 bytes. Unknown properties are rejected except inside opaque `original`. Malformed JSON returns 400. Schema or reference failures return 422 with `error.message` and, for schema errors, `error.issue`. Successful validation cannot establish physical wiring or safety.
 - Preview storage uses a named Docker volume independent of the repository. Restarts and rebuilds preserve previews. Expiration is exactly **168 hours from creation**, unaffected by edits. Expired and deleted resources and browser links return 404. Cleanup runs on access, startup and every minute. Removing the volume destroys its contents. Permanent files have no TTL.
 
+## Record actual measurements
+
+An expected value belongs in `steps[].preview`. A value somebody really read belongs in the measurement store at `/api/measurements`, outside the diagram JSON. Never send an expected, calculated or remembered value as a measurement. If the user has not given a reading, ask for it or leave the record out.
+
+```http
+POST /api/measurements
+Content-Type: application/json
+
+{"source": {"kind": "diagram", "id": "gpio5-boot-check", "revision": "<revision>"},
+ "step": 3, "quantity": "resistance", "value": 9.91, "unit": "kΩ",
+ "from": "board:j30", "to": "board:j21", "instrument": "PeakTech P4390",
+ "power": "off", "measuredAt": "2026-12-19T09:30:00Z", "recordedBy": "Claude Code, value read by the user"}
+```
+
+- `source.kind` is `diagram` for a permanent file, including `current-bench-state`, or `preview`. `revision` must be the latest one, otherwise the answer is 412. Permanent revisions come from `GET /api/files`, preview revisions from `GET /api/diagrams`.
+- `step` is one-based. Omit it for a reading on the shared wiring.
+- Units are V, mV for `voltage`, Ω, kΩ, MΩ for `resistance`, A, mA, µA for `current` and Hz, kHz, MHz for `frequency`. Instead of `value` and `unit` send `state`, which is `overload`, or `closed` and `open` for `continuity`. `from` is the red lead and `to` the reference.
+- `note` can stand alone for an observation. `power` defaults to `unknown`. `verdict` is `pass`, `fail` or `inconclusive` and only records the opinion of the person who measured. Nothing derives it.
+- The server adds `id`, `createdAt`, the step title, a copy of the diagram revision and `wiring`. The same `wiring` means the same contacts, mounts and part values in that step. Moves, colors, bends, evidence and check marks do not change it.
+- `GET /api/measurements?kind=diagram&id=<slug>` lists newest first. `GET /api/measurements/<id>/diagram` returns the stored diagram. Records cannot be edited. Add a new one to correct a mistake. Delete only when the user asks.
+
+**Images.** Send the bytes of a PNG, JPEG or WebP file up to 10 MB with `POST /api/measurements/<id>/attachments` and the matching Content-Type. The answer lists `attachments` with name, size and SHA-256. The file type is checked by content. An image documents a reading and never verifies a wire. Phone photos can contain a location. Remove it first if the folder will be shared.
+
+**Scope captures.** A folder written by the Rhizo Edge DHO814 or PicoScope tool can be attached without the instrument. From `tools/bench-wiring` run
+
+```text
+node import-capture.mjs <folder> --diagram m10-dfr0845-sen0601 --step 6 --at CH1=board:a56 --at CH2=board:a45 --power on
+```
+
+Add `--dry-run` to read the folder only. `--capture <n>` chooses one capture of a PicoScope run. The importer scales the raw samples, compares both limits with the analysis in `metadata.json` and refuses failed, incomplete or foreign data. It sends `capture` with up to 1000 time slots per channel. Each slot keeps its lowest and highest sample, so a spike stays visible while its exact time is limited to the slot. File names and SHA-256 identify the originals, which stay where they are. Serial numbers, host names and paths are not stored. The contact of each channel comes from the person who connected the probe. Native CSV, BIN and WFM exports saved on the scope itself are not supported.
+
+**Comparison.** The panel places a numeric reading against `min`, `max` and `unit` of the step, otherwise against the `range` of its meter preview. It says why when quantity, power state or wiring do not fit, and shows nothing without limits. A scope preview appears as a dashed outline over an imported capture. Its time axis is used only if both have the same trigger channel. The comparison is never stored. Write limits into the step if a result should be comparable.
+
+A measurement never sets `evidence`, `completed` or the current bench state. Propose such a change separately and let the user decide.
+
 ## Native data contract
 
 The root is a single object. All keys and IDs are case-sensitive. “Text” in the localized fields above means a language map or legacy nonempty string. Other string fields remain plain strings. Use meaningful text even though whitespace alone can pass the length check. “Number” means a finite JSON number. Use `true` and `false` for booleans. Arrays are ordered and may be empty unless otherwise indicated. There is no field to import a new catalog definition. Use only documented fields. The REST API rejects unsupported properties.

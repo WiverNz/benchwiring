@@ -1,5 +1,5 @@
 import { languages, resolveText, type LocalText } from "./language.ts";
-import { messages } from "./messages.ts";
+import { english, messages } from "./messages.ts";
 export type Language = keyof typeof languages;
 export let locale: Language = "en";
 const slots = { ru: 0, de: 1, es: 2 };
@@ -10,7 +10,8 @@ export function setLanguage(code: string) {
 }
 export const local = (v?: LocalText) => resolveText(v, locale);
 export function translate(key: string, lang: Language) {
-  if (lang === "en" || !Object.hasOwn(messages, key)) return key;
+  if (lang === "en") return english[key] ?? key;
+  if (!Object.hasOwn(messages, key)) return key;
   return messages[key][slots[lang]];
 }
 export const ui = (key: string, value = "") =>
