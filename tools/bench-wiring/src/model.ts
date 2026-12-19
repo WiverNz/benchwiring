@@ -1,6 +1,7 @@
 import { forStep, checkLayout, type Layout } from "./stepLayout.ts";
 import { type LocalText, isText, resolveText } from "./language.ts";
 import { checkOutput, type Output } from "./outputs.ts";
+import { rules, type Exclusion, type Finding } from "./ruleset.ts";
 import {
   control,
   modeForDial,
@@ -118,6 +119,8 @@ export type Diagram = {
   power: "off" | "on" | "unknown";
   reviewRequired?: boolean;
   requiredNets?: string[][];
+  // Findings somebody reviewed and accepted, see electrical.ts.
+  exclusions?: Exclusion[];
   original?: unknown;
 };
 export function model(d: Device): Model {
@@ -216,6 +219,20 @@ export function validate(d: Diagram) {
       Array.isArray(d.wires) &&
       Array.isArray(d.steps),
     "Missing devices, wires or steps",
+  );
+  // Contacts may be gone by now. Such an exclusion has expired and stays readable.
+  check(
+    d.exclusions === undefined ||
+      (Array.isArray(d.exclusions) &&
+        d.exclusions.every(
+          (x) =>
+            Object.hasOwn(rules, x?.code) &&
+            Array.isArray(x.contacts) &&
+            x.contacts.length > 0 &&
+            x.contacts.every(string) &&
+            isText(x.reason),
+        )),
+    "Invalid exclusion",
   );
   check(
     d.kind !== "current-state" || !d.steps.length,
@@ -554,6 +571,47 @@ export const finished = (d: Pick<Diagram, "steps">) =>
   d.steps.length > 0 && d.steps.every((s) => s.completed);
 export const visible = (d: Diagram, s?: Step) =>
   d.wires.filter((w) => w.kind === "circuit" || !s || s.leads.includes(w.id));
+// Parts that only carry a connection or only look at one.
+const carriers = ["post", "loose", "gravityCable", "jumper", "terminalBlock", "dcJackScrew"];
+export const plumbing = (type?: string) => isBoard(type) || carriers.includes(type!);
+export const instrument = (type?: string) => ["meter", "probe", "scope", "pico"].includes(type!);
+// Places a message on the drawing. `whole` takes every part on the nets of the
+// given contacts instead of these contacts alone.
+export function locate(
+  d: Diagram,
+  { net, pins }: { net: (k: string) => string; pins: Map<string, Pin> },
+  wires: Wire[],
+  code: string,
+  message: LocalText,
+  keys: string[],
+  whole: boolean,
+): Finding {
+  const rule = rules[code];
+  const nets = new Set(keys.map(net));
+  const type = new Map(d.devices.map((x) => [x.id, x.type]));
+  const on = (k: string) => (whole ? nets.has(net(k)) : keys.includes(k));
+  // Holes, splices and instruments show where a net runs, not what it joins.
+  const minor = (k: string) => {
+    const t = type.get(k.split(":")[0]);
+    return plumbing(t) || instrument(t);
+  };
+  const contacts = new Set(keys.filter((k) => pins.has(k) && !(whole && isBoard(type.get(k.split(":")[0])))));
+  if (whole) for (const k of pins.keys()) if (on(k) && !minor(k)) contacts.add(k);
+  const links: (Wire | Device)[] = wires.filter((w) => on(w.from) || on(w.to));
+  const used = links.map((w) => w.id);
+  for (const x of d.devices)
+    if (x.mount && model(x).pins.some((p) => on(endpoint(x, p)))) links.push(x);
+  const proven = links.length > 0 && links.every((x) => x.evidence === "verified");
+  return {
+    code,
+    severity: rule.severity,
+    certainty: rule.limit ?? (proven ? "certain" : "drawn"),
+    message,
+    contacts: [...contacts],
+    wires: used,
+    ...(rule.source && { source: rule.source }),
+  };
+}
 export function analyze(base: Diagram, s?: Step) {
   const d = s?.layout ? forStep(base, s) : base;
   const roots = new Map<string, string>(),
@@ -585,9 +643,17 @@ export function analyze(base: Diagram, s?: Step) {
     }
   }
   const warnings = new Set(d.warnings);
+  // Contacts are resolved at the end, when every join is known.
+  const raised: [code: string, text: LocalText, keys: string[], whole: boolean][] =
+    d.warnings.map((w) => ["author-warning", w, [], false]);
+  function warn(code: string, text: string, keys: string[] = [], whole = false) {
+    warnings.add(text);
+    if (!raised.some(([c, t, k]) => c === code && t === text && k.join() === keys.join()))
+      raised.push([code, text, keys, whole]);
+  }
   for (const x of d.devices) {
     const m = model(x);
-    if (m.note) warnings.add(x.id + " · " + m.note);
+    if (m.note) warn("part-note", x.id + " · " + m.note);
     for (const p of m.pins) {
       const key = endpoint(x, p);
       const group = contactGroup(x, p);
@@ -611,7 +677,7 @@ export function analyze(base: Diagram, s?: Step) {
     );
     if (!b) return false;
     const reason = blocked.get(key);
-    if (reason) warnings.add(key + " · " + clearanceReason[reason]);
+    if (reason) warn("blocked-hole", key + " · " + clearanceReason[reason], [key]);
     return true;
   }
   for (const x of d.devices) {
@@ -619,11 +685,15 @@ export function analyze(base: Diagram, s?: Step) {
     const board = d.devices.find((b) => b.id === x.mount);
     const links = board && contacts(x, board);
     if (!links?.size) {
-      warnings.add(x.id + " disconnected. Align all leads to holes.");
+      warn(
+        "mount-misaligned",
+        x.id + " disconnected. Align all leads to holes.",
+        model(x).pins.map((p) => endpoint(x, p)),
+      );
       continue;
     }
     for (const [pin, hole] of links) {
-      if (occupied.has(hole)) warnings.add(hole + " occupied twice.");
+      if (occupied.has(hole)) warn("hole-conflict", hole + " occupied twice.", [hole, pin]);
       if (x.type !== "esp") checkHole(hole);
       occupied.add(hole);
       mounts.set(pin, hole);
@@ -641,7 +711,11 @@ export function analyze(base: Diagram, s?: Step) {
           pair.some((k) => k.startsWith(x.id + ":")),
         )
       )
-        warnings.add(x.id + " disconnected from breadboard.");
+        warn(
+          "not-on-board",
+          x.id + " disconnected from breadboard.",
+          model(x).pins.map((p) => endpoint(x, p)),
+        );
     }
   for (const x of d.devices) if (x.type === "scope") join(x.id + ":GND", "#PE");
   const wires = visible(d, s).filter((w) => {
@@ -654,12 +728,14 @@ export function analyze(base: Diagram, s?: Step) {
         (isBoard(type) && plug === "socket") ||
         (type === "sh1106" && plug === "pin")
       ) {
-        warnings.add(
+        warn(
+          "connector-gender",
           k +
             " · " +
             (plug === "pin"
               ? "A bare OLED header needs a female socket."
               : "A breadboard hole needs a male pin."),
+          [w.from, w.to],
         );
         compatible = false;
       }
@@ -667,7 +743,8 @@ export function analyze(base: Diagram, s?: Step) {
     // A barrel plug carries two conductors, so it only joins a matching jack.
     const ends = [pins.get(w.from)?.connector, pins.get(w.to)?.connector];
     if (ends.some(Boolean) && !mated(w)) {
-      warnings.add(
+      warn(
+        "barrel-mismatch",
         w.from +
           " ↔ " +
           w.to +
@@ -675,6 +752,7 @@ export function analyze(base: Diagram, s?: Step) {
           (ends.every(Boolean)
             ? "Barrel connectors do not match."
             : "A barrel plug needs a matching jack. Use + and - for single conductors."),
+        [w.from, w.to],
       );
       compatible = false;
     }
@@ -682,15 +760,19 @@ export function analyze(base: Diagram, s?: Step) {
   });
   const usbOn = d.devices.some((x) => x.type === "usb" && x.usbPower === "on");
   if (usbOn && (s?.power ?? d.power) === "off")
-    warnings.add("USB marked ON while the diagram requires power OFF.");
+    warn(
+      "usb-power-state",
+      "USB marked ON while the diagram requires power OFF.",
+      d.devices.filter((x) => x.type === "usb" && x.usbPower === "on").map((x) => x.id + ":USB"),
+    );
   const usedHoles = new Set(occupied);
   // Physical occupancy also applies when continuity is unknown.
   for (const w of visible(d, s)) {
     if (handheld(d, w)) continue;
     for (const k of [w.from, w.to]) {
       if (mounts.has(k))
-        warnings.add(k + " is inserted. Use an exposed breadboard contact.");
-      if (usedHoles.has(k)) warnings.add(k + " occupied twice.");
+        warn("inserted-pin", k + " is inserted. Use an exposed breadboard contact.", [k]);
+      if (usedHoles.has(k)) warn("hole-conflict", k + " occupied twice.", [k]);
       if (checkHole(k)) usedHoles.add(k);
     }
   }
@@ -698,7 +780,7 @@ export function analyze(base: Diagram, s?: Step) {
     if (w.kind === "circuit") connect(w);
   }
   for (const [a, b] of d.requiredNets || [])
-    if (net(a) !== net(b)) warnings.add("Disconnected · " + a + " ↔ " + b);
+    if (net(a) !== net(b)) warn("required-net-open", "Disconnected · " + a + " ↔ " + b, [a, b]);
   for (const w of wires) connect(w);
   // Check each clip against its own board contact before combining scope shells.
   for (const x of d.devices.filter((a) => a.type === "probe")) {
@@ -712,7 +794,7 @@ export function analyze(base: Diagram, s?: Step) {
           (p.domain === "logic" || (p.id === "GND" && p.domain === "earth")),
       )
     )
-      warnings.add(x.id + " clip has no logic or compensation GND path.");
+      warn("clip-open", x.id + " clip has no logic or compensation GND path.", [clip]);
   }
   for (const x of d.devices.filter((a) => a.type === "probe")) {
     if (
@@ -740,28 +822,39 @@ export function analyze(base: Diagram, s?: Step) {
     }
   }
   const groups = new Map<string, Pin[]>();
+  const firstKey = new Map<string, string>();
   for (const [k, p] of pins) {
     const n = net(k);
-    if (!groups.has(n)) groups.set(n, []);
+    if (!groups.has(n)) {
+      groups.set(n, []);
+      firstKey.set(n, k);
+    }
     groups.get(n)!.push(p);
   }
   const at = (k: string) => groups.get(net(k)) || [];
   for (const x of d.devices.filter((a) => a.type === "scope")) {
     if (net(x.id + ":COMP") === net("#PE"))
-      warnings.add("Compensation output shorted to earth.");
+      warn("compensation-short", "Compensation output shorted to earth.", [x.id + ":COMP"], true);
   }
-  for (const ps of groups.values()) {
+  for (const [n, ps] of groups) {
+    const here = [firstKey.get(n)!];
     const v = ps.flatMap((p) => (p.volts === undefined ? [] : [p.volts]));
     const domains = ps.map((p) => p.domain);
     if (new Set(v).size > 1)
-      warnings.add(
+      warn(
+        "rail-short",
         "Short between supply rails or ground (" +
           [...new Set(v)].join(" / ") +
           " V).",
+        here,
+        true,
       );
     if (ps.some((p) => p.signal.startsWith("GPIO")) && v.some((n) => n > 3.3))
-      warnings.add(
+      warn(
+        "gpio-overvoltage",
         "Overvoltage on ESP32 GPIO. Disconnect " + Math.max(...v) + " V.",
+        here,
+        true,
       );
     if (
       domains.includes("isolated") &&
@@ -769,14 +862,14 @@ export function analyze(base: Diagram, s?: Step) {
         domains.includes("earth") ||
         domains.includes("pc"))
     )
-      warnings.add("Connection bypasses RS485 isolation.");
+      warn("isolation-bypass", "Connection bypasses RS485 isolation.", here, true);
     // A diode-fed module rail may share a net with one external supply.
     if (
       [true, false].some(
         (diode) => ps.filter((p) => p.source && !!p.diode === diode).length > 1,
       )
     )
-      warnings.add("Multiple power sources on one net.");
+      warn("multiple-sources", "Multiple power sources on one net.", here, true);
   }
   for (const x of d.devices) {
     const k = (p: string) => x.id + ":" + p;
@@ -787,12 +880,12 @@ export function analyze(base: Diagram, s?: Step) {
       ["USB", "J1.2", "J1.13"].filter((t) => at(k(t)).some((p) => p.source))
         .length > 1
     )
-      warnings.add("Use only one ESP32 power input.");
+      warn("esp-inputs", "Use only one ESP32 power input.", ["USB", "J1.2", "J1.13"].map(k), true);
     const voltsAt = (pin: string) =>
       at(k(pin)).flatMap((p) => (p.volts === undefined ? [] : [p.volts]));
     if (x.type === "dfr0523" && used("+")) {
       if (voltsAt("+").some((v) => v < 5 || v > 6))
-        warnings.add("DFR0523 requires 5–6 V at +.");
+        warn("pump-supply", "DFR0523 requires 5–6 V at +.", [k("+")], true);
       if (
         d.devices.some(
           (b) =>
@@ -800,7 +893,7 @@ export function analyze(base: Diagram, s?: Step) {
             model(b).pins.some((p) => net(endpoint(b, p)) === net(k("+"))),
         )
       )
-        warnings.add("Keep pump power off breadboards, jumpers and the ESP32.");
+        warn("pump-path", "Keep pump power off breadboards, jumpers and the ESP32.", [k("+")], true);
     }
     if (
       x.type === "dfr0845" &&
@@ -808,9 +901,9 @@ export function analyze(base: Diagram, s?: Step) {
       // Both UART lines have pull-ups to the module supply.
       ["T", "R"].some((t) => at(k(t)).some((p) => p.signal.startsWith("GPIO")))
     )
-      warnings.add("Use 3.3 V at DFR0845 + with ESP32 UART pins.");
+      warn("logic-supply", "Use 3.3 V at DFR0845 + with ESP32 UART pins.", [k("+")], true);
     if (x.type === "esp" && at(k("USB")).some((p) => p.id === "MicroB3"))
-      warnings.add("Wide USB 3.0 Micro-B does not fit the ESP32.");
+      warn("usb-plug", "Wide USB 3.0 Micro-B does not fit the ESP32.", [k("USB")], true);
     if (x.type === "probe" && used("clip")) {
       const ps = at(k("clip"));
       if (
@@ -826,10 +919,13 @@ export function analyze(base: Diagram, s?: Step) {
             p.domain === "isolated",
         )
       )
-        warnings.add(
+        warn(
+          "clip-ground",
           "Check " +
             x.id +
             " ground clip. Use verified earth-compatible GND only.",
+          [k("clip")],
+          true,
         );
     }
     if (x.type === "meter") {
@@ -843,7 +939,7 @@ export function analyze(base: Diagram, s?: Step) {
         (usbOn || (s?.power ?? d.power) !== "off") &&
         ["resistance", "continuity"].includes(mode || "")
       )
-        warnings.add("Disconnect power before Ω or continuity tests.");
+        warn("meter-powered", "Disconnect power before Ω or continuity tests.", [k("COM"), k("VΩ")]);
       if (current || mode === "current") {
         if (
           !current ||
@@ -852,19 +948,25 @@ export function analyze(base: Diagram, s?: Step) {
           !used("COM") ||
           (used("10A") && used("mA"))
         )
-          warnings.add("Incorrect current mode or meter sockets.");
+          warn("meter-sockets", "Incorrect current mode or meter sockets.", ["COM", "VΩ", "mA", "10A"].map(k));
         for (const pin of ["10A", "mA"])
           if (
             used(pin) &&
             at(k(pin)).some((p) => p.volts !== undefined) &&
             at(k("COM")).some((p) => p.volts !== undefined)
           )
-            warnings.add("Current input across rails can short the supply.");
-        warnings.add(
+            warn("meter-short", "Current input across rails can short the supply.", [k(pin), k("COM")], true);
+        warn(
+          "meter-current",
           "Verify rated current input and series connection before power.",
+          [k("10A"), k("mA")],
         );
       }
     }
   }
-  return { net, pins, mounts, warnings: [...warnings] };
+  const seen = visible(d, s);
+  const findings = raised.map(([code, text, keys, whole]) =>
+    locate(d, { net, pins }, seen, code, text, keys, whole),
+  );
+  return { net, pins, mounts, warnings: [...warnings], findings };
 }

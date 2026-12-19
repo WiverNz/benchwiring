@@ -1897,3 +1897,169 @@ test("A sensor conductor is one bare wire, while test leads still reach it", () 
   // Existing files with several wires on one contact remain valid.
   validate({ ...flow, wires: [...flow.wires, { ...yellow, id: "second", to: "dongle:5V" }] });
 });
+
+import { electrical, reviewElectrical } from "./src/electrical.ts";
+import { rules, severities } from "./src/ruleset.ts";
+import { isBoard } from "./src/catalog.ts";
+import { messages } from "./src/messages.ts";
+const rig = (parts, links, extra = {}) =>
+  checked({
+    ...emptyState(), kind: "walkthrough",
+    devices: Object.entries(parts).map(([id, x], i) => ({ id, x: i * 1200, y: 0, ...(typeof x === "string" ? { type: x } : x) })),
+    wires: links.map(([from, to, more], i) => ({ id: "w" + i, kind: "circuit", from, to, color: "#ffffff", ...more })),
+    ...extra,
+  });
+const found = (d, s) => electrical(d, s).findings;
+const pick = (d, code, s) => found(d, s).filter((f) => f.code === code);
+const esp = { esp: "esp" }, iso = { iso: "dfr0845" }, soil = { soil: "sen0601" };
+const usbCable = (usbPower) => ({ usb: { type: "usb", usbPower } });
+const uart = [["esp:J3.13", "iso:T"], ["esp:J3.14", "iso:R"], ["esp:J1.1", "iso:-"], ["esp:J1.2", "iso:+"]];
+const sensor = [["iso:12V", "soil:VCC"], ["iso:GND", "soil:GND"], ["iso:A", "soil:A"], ["iso:B", "soil:B"]];
+const pumpOk = [["esp:J3.10", "p:D"], ["esp:J1.1", "p:-"], ["R:1", "p:D"], ["R:2", "esp:J1.1"]];
+const R = { R: { type: "resistor", ohms: 10000 } }, P = { p: "dfr0523" };
+// [code, severity, certainty with untested links, diagram that has it, diagram that must not]
+const ruleCases = [
+  ["output-conflict", "error", "drawn", rig({ a: "dfr0845", b: "dfr0845" }, [["a:R", "b:R"]]), rig({ a: "dfr0845", b: "dfr0845" }, [["a:R", "b:T"]])],
+  ["output-conflict", "error", "drawn", rig(P, [["p:M+", "p:M-"]]), rig({ ...P, i: "ina260", j: "ina260" }, [["i:Alert", "j:Alert"]])],
+  ["gpio-joined", "risk", "unknown", rig(esp, [["esp:J3.10", "esp:J3.11"]]), rig({ ...esp, ...R }, [["esp:J3.10", "R:1"], ["R:2", "esp:J3.11"]])],
+  ["strap-low", "risk", "drawn", rig({ ...esp, ...R }, [["esp:J3.5", "R:1"], ["R:2", "esp:J1.1"]]), rig({ ...esp, ...R }, [["esp:J3.5", "R:1"], ["R:2", "esp:J1.2"]])],
+  ["strap-load", "risk", "unknown", rig({ ...esp, o: "sh1106" }, [["esp:J1.4", "o:SDA"]]), rig({ ...esp, o: "sh1106" }, [["esp:J1.5", "o:SDA"]])],
+  ["strap-load", "risk", "unknown", rig({ ...esp, o: "sh1106" }, [["esp:J3.6", "o:SDA"]]), rig({ ...esp, q: "probe" }, [["esp:J3.6", "q:tip"]])],
+  ["native-usb", "risk", "unknown", rig({ ...esp, ...iso }, uart), rig({ ...esp, ...iso }, [["esp:J3.8", "iso:T"], ["esp:J3.9", "iso:R"]])],
+  ["esp-second-supply", "risk", "drawn", rig({ ...esp, ...usbCable("off"), t: "tps63070" }, [["usb:USB", "esp:USB"], ["t:OUT", "esp:J1.2"]]), rig({ ...esp, t: "tps63070" }, [["t:OUT", "esp:J1.2"]])],
+  ["esp-second-supply", "error", "drawn", rig({ ...esp, ...usbCable("on"), t: "tps63070" }, [["usb:USB", "esp:USB"], ["t:OUT", "esp:J1.2"]], { power: "on" }), rig({ ...esp, ...usbCable("on") }, [["usb:USB", "esp:USB"]], { power: "on" })],
+  ["uart-swapped", "risk", "unknown", rig({ ...esp, ...iso }, [["esp:J3.3", "iso:T"], ["esp:J3.2", "iso:R"]]), rig({ ...esp, ...iso }, [["esp:J3.2", "iso:T"], ["esp:J3.3", "iso:R"]])],
+  ["uart-direction", "unknown", "unknown", rig({ ...esp, ...iso }, uart), rig({ ...esp, ...iso }, [["esp:J3.2", "iso:T"], ["esp:J3.3", "iso:R"]])],
+  ["bus-swapped", "error", "drawn", rig({ ...iso, ...soil, s: "terminalBlock" }, [["iso:A", "s:1a"], ["iso:B", "s:2a"], ["s:1b", "soil:B"], ["s:2b", "soil:A"]]), rig({ ...iso, ...soil, s: "terminalBlock" }, [["iso:A", "s:1a"], ["iso:B", "s:2a"], ["s:1b", "soil:A"], ["s:2b", "soil:B"]])],
+  ["bus-short", "error", "drawn", rig(iso, [["iso:A", "iso:B"]]), rig({ ...iso, ...soil }, sensor)],
+  ["bus-open", "risk", "drawn", rig({ ...iso, ...soil }, sensor.slice(0, 3)), rig({ ...iso, ...soil }, sensor)],
+  ["bus-reference", "risk", "drawn", rig({ ...iso, ...soil }, sensor.filter((w) => w[0] !== "iso:GND")), rig({ ...iso, ...soil }, sensor)],
+  ["sensor-supply", "risk", "drawn", rig({ ...iso, ...soil }, sensor.slice(1)), rig({ ...iso, ...soil }, sensor)],
+  ["sensor-ground", "error", "drawn", rig({ ...esp, ...iso, ...soil }, [...sensor.slice(2), ["esp:J1.1", "soil:GND"]]), rig({ ...esp, ...iso, ...soil }, sensor)],
+  ["supply-range", "error", "drawn", rig({ ...esp, ...soil }, [["esp:J1.2", "soil:VCC"]]), rig({ ...iso, ...soil }, sensor)],
+  ["supply-range", "error", "drawn", rig({ ...iso, ...soil }, [["iso:GND", "soil:VCC"]]), rig({ d: "dc5", ...soil }, [["d:+", "soil:VCC"]])],
+  ["supply-unknown", "unknown", "unknown", rig({ t: "tps63070", ...soil }, [["t:OUT", "soil:VCC"]]), rig(soil, [])],
+  ["dual-feed", "note", "drawn", rig({ ...iso, d: "dc12" }, [["d:+", "iso:IN+"], ["d:-", "iso:IN-"]]), rig({ ...iso, ...soil }, sensor)],
+  ["termination-unknown", "unknown", "unknown", rig({ ...iso, ...soil }, sensor), rig({ ...esp, ...iso }, uart)],
+  ["control-floating", "risk", "drawn", rig({ ...esp, ...P }, [["esp:J3.10", "p:D"]]), rig({ ...esp, ...P, ...R }, pumpOk)],
+  ["control-floating", "risk", "drawn", rig({ ...esp, p: "dfr0457", ...R }, [["esp:J3.10", "p:control"], ["R:1", "p:control"], ["R:2", "esp:J1.2"]]), rig({ ...esp, p: "dfr0457", ...R }, [["esp:J3.10", "p:control"], ["R:1", "p:control"], ["R:2", "p:GND"], ["p:GND", "esp:J1.1"]])],
+  ["control-open", "risk", "drawn", rig({ ...P, d: "dc5" }, [["d:+", "p:+"]]), rig({ ...P, ...R, d: "dc5" }, [["d:+", "p:+"], ["R:1", "p:D"], ["R:2", "p:-"]])],
+  ["pulldown-unknown", "unknown", "unknown", rig({ ...esp, ...P, R: "resistor" }, pumpOk), rig({ ...esp, ...P, ...R }, pumpOk)],
+  ["control-reference", "risk", "drawn", rig({ ...esp, ...P }, [["esp:J3.10", "p:D"]]), rig({ ...esp, ...P, ...R }, pumpOk)],
+  ["load-rating", "unknown", "unknown", rig({ ...P, d: "dc595" }, [["d:+", "p:+"]]), rig({ ...esp, ...P, ...R }, pumpOk)],
+  ["pump-path", "error", "drawn", rig({ ...esp, p: "dfr0457" }, [["esp:J1.13", "p:VIN"]]), rig({ d: "dc12", p: "dfr0457" }, [["d:+", "p:VIN"]])],
+  ["pump-supply", "error", "drawn", rig({ ...P, d: "dc12" }, [["d:+", "p:+"]]), rig({ ...P, d: "dc595" }, [["d:+", "p:+"]])],
+  ["required-net-swapped", "error", "drawn",
+    rig({ ...esp, ...iso }, [["esp:J3.14", "iso:T"], ["esp:J3.13", "iso:R"]], { requiredNets: [["esp:J3.13", "iso:T"], ["iso:R", "esp:J3.14"]] }),
+    rig({ ...esp, ...iso }, uart, { requiredNets: [["esp:J3.13", "iso:T"], ["iso:R", "esp:J3.14"]] })],
+  ["required-net-open", "error", "drawn", rig({ ...esp, ...iso }, [], { requiredNets: [["esp:J3.13", "iso:T"]] }), rig({ ...esp, ...iso }, uart, { requiredNets: [["esp:J3.13", "iso:T"]] })],
+  ["rail-short", "error", "drawn", rig(esp, [["esp:J1.1", "esp:J1.2"]]), rig(esp, [["esp:J1.1", "esp:J1.6"]])],
+  ["gpio-overvoltage", "error", "drawn", rig(esp, [["esp:J1.13", "esp:J3.10"]]), rig(esp, [["esp:J1.2", "esp:J3.10"]])],
+  ["isolation-bypass", "error", "drawn", rig(iso, [["iso:-", "iso:GND"]]), rig({ ...esp, ...iso }, uart)],
+  ["multiple-sources", "error", "drawn", rig({ a: "dc5", b: "dc5" }, [["a:+", "b:+"]]), rig({ a: "dc5", b: "dc5" }, [["a:-", "b:-"]])],
+  ["logic-supply", "error", "drawn", rig({ ...esp, ...iso }, [...uart.slice(0, 3), ["esp:J1.13", "iso:+"]]), rig({ ...esp, ...iso }, uart)],
+  ["esp-inputs", "error", "drawn", rig({ ...esp, ...usbCable("on"), d: "dc5" }, [["usb:USB", "esp:USB"], ["d:+", "esp:J1.13"]], { power: "on" }), rig({ ...esp, ...usbCable("on") }, [["usb:USB", "esp:USB"]], { power: "on" })],
+  ["usb-plug", "error", "drawn", rig({ ...esp, c: "usb3" }, [["c:MicroB3", "esp:USB"]]), rig({ ...esp, ...usbCable("off") }, [["usb:USB", "esp:USB"]])],
+  ["usb-power-state", "risk", "drawn", rig({ ...esp, ...usbCable("on") }, []), rig({ ...esp, ...usbCable("on") }, [], { power: "on" })],
+  ["barrel-mismatch", "error", "drawn", rig({ d: "dc595", j: "dcJackScrew" }, [["d:plug", "j:jack"]]), rig({ d: "dc12", j: "dcJackScrew" }, [["d:plug", "j:jack"]])],
+  ["connector-gender", "error", "drawn", rig({ b: "bb830", ...esp }, [["b:a1", "esp:J3.10", { fromConnector: "socket" }]]), rig({ b: "bb830", ...esp }, [["b:a1", "esp:J3.10", { fromConnector: "pin" }]])],
+  ["hole-conflict", "error", "drawn", rig({ b: "bb830", ...esp }, [["b:a1", "esp:J3.10"], ["b:a1", "esp:J3.11"]]), rig({ b: "bb830", ...esp }, [["b:a1", "esp:J3.10"], ["b:b1", "esp:J3.11"]])],
+  ["not-on-board", "error", "drawn", rig({ b: "bb830", ...esp }, [], { requiredNets: [["esp:J3.10", "b:a1"]] }), rig({ b: "bb830", ...esp }, [])],
+  ["mount-misaligned", "error", "drawn", rig({ b: "bb830", R: { type: "resistor", mount: "b", x: 5 } }, []), rig({ b: "bb830", R: { type: "resistor", mount: "b", leadHoles: ["a1", "a6"] } }, [])],
+  ["clip-open", "risk", "drawn", rig({ ...esp, q: "probe" }, [["q:clip", "esp:J3.10"]]), rig({ ...esp, q: "probe" }, [["q:clip", "esp:J1.1"]])],
+  ["clip-ground", "risk", "drawn", rig({ ...esp, q: "probe" }, [["q:clip", "esp:J1.2"]]), rig({ ...esp, q: "probe" }, [["q:clip", "esp:J1.1"]])],
+  ["compensation-short", "error", "drawn", rig({ o: "scope" }, [["o:COMP", "o:GND"]]), rig({ o: "scope", q: "probe" }, [["o:COMP", "q:tip"]])],
+  ["meter-powered", "error", "drawn", rig({ m: { type: "meter", mode: "resistance" } }, [], { power: "on" }), rig({ m: { type: "meter", mode: "resistance" } }, [])],
+  ["meter-sockets", "error", "drawn", rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [["m:10A", "esp:J1.2"]]), rig({ m: { type: "meter", mode: "current" }, ...esp }, [["m:10A", "esp:J3.10"], ["m:COM", "esp:J3.11"]])],
+  ["meter-short", "error", "drawn", rig({ m: { type: "meter", mode: "current" }, ...esp }, [["m:10A", "esp:J1.2"], ["m:COM", "esp:J1.1"]]), rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [["m:VΩ", "esp:J1.2"], ["m:COM", "esp:J1.1"]])],
+  ["meter-current", "risk", "unknown", rig({ m: { type: "meter", mode: "current" }, ...esp }, []), rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [])],
+  ["author-warning", "note", "unknown", rig(esp, [], { warnings: ["Careful"] }), rig(esp, [])],
+  ["part-note", "note", "unknown", rig(iso, []), rig(esp, [])],
+];
+test("Electrical rules each have a case that raises them and one that does not", () => {
+  for (const [code, severity, certainty, bad, good] of ruleCases) {
+    const [f] = pick(bad, code);
+    assert.ok(f, code + " not raised");
+    assert.deepEqual([f.severity, f.certainty], [severity, certainty], code);
+    assert.ok(f.contacts.every((k) => bad.devices.some((x) => k.startsWith(x.id + ":"))), code);
+    assert.deepEqual(pick(good, code), [], code + " raised without reason");
+  }
+  // Blocked holes need the mounted board of the photo tests.
+  const tested = new Set([...ruleCases.map(([code]) => code), "blocked-hole", "inserted-pin"]);
+  assert.deepEqual(Object.keys(rules).filter((c) => !tested.has(c)), []);
+  for (const r of Object.values(rules)) assert.ok(severities.includes(r.severity) && r.about);
+});
+test("Electrical findings keep every old warning and its text", () => {
+  const mounted = structuredClone(d);
+  mounted.wires.push({ id: "bad", kind: "circuit", from: d.devices.find((x) => x.type === "esp").id + ":J3.10", to: d.devices.find((x) => isBoard(x.type)).id + ":f42", color: "#ffffff" });
+  const codes = new Set(analyze(mounted).findings.map((f) => f.code));
+  assert.ok(codes.has("inserted-pin") && codes.has("blocked-hole"), [...codes].join());
+  for (const x of [mounted, ...ruleCases.map((c) => c[3])]) {
+    const { warnings, findings } = analyze(x);
+    assert.deepEqual([...new Set(findings.map((f) => f.message))], warnings);
+    const all = electrical(x).findings.map((f) => f.message);
+    assert.ok(warnings.every((w) => all.includes(w)));
+  }
+});
+test("Electrical findings are certain only when every link was verified", () => {
+  const links = (a, b) => rig(esp, [["esp:J1.1", "esp:J3.10", { evidence: a }], ["esp:J3.10", "esp:J1.2", { evidence: b }]]);
+  const sure = (x) => pick(x, "rail-short").map((f) => f.certainty);
+  assert.deepEqual(sure(links("verified", "verified")), ["certain"]);
+  for (const weak of ["observed", "inferred", "unverified", undefined])
+    assert.deepEqual(sure(links("verified", weak)), ["drawn"], String(weak));
+  // An untested link is checked, but it is neither continuity nor a warning.
+  const seen = links("verified", "observed");
+  assert.doesNotMatch(analyze(seen).warnings.join(), /Short/);
+  for (const [, , , bad] of ruleCases)
+    for (const f of found({ ...bad, kind: "current-state" })) assert.notEqual(f.certainty, "certain", f.code);
+  const untested = rig({ ...esp, ...iso }, [["esp:J3.13", "iso:T", { evidence: "observed" }]], { requiredNets: [["esp:J3.13", "iso:T"]] });
+  assert.deepEqual(pick(untested, "required-net-open").map((f) => [f.severity, f.certainty]), [["unknown", "unknown"]]);
+});
+test("Electrical rules follow the M10 chain through the Gravity cable", () => {
+  const good = gravity();
+  assert.deepEqual(found(good).filter((f) => f.severity === "error"), []);
+  assert.deepEqual(pick(good, "uart-direction").map((f) => f.contacts.sort()), [["esp:J3.13", "iso:T"], ["esp:J3.14", "iso:R"]]);
+  const bad = gravity();
+  [bad.wires[0].to, bad.wires[1].to] = [bad.wires[1].to, bad.wires[0].to];
+  assert.equal(pick(checked(bad), "required-net-swapped").length, 1);
+  for (const w of bad.wires) w.evidence = "observed";
+  assert.equal(pick(checked(bad), "required-net-swapped")[0].certainty, "drawn");
+  assert.match(pick(ruleCases.find((c) => c[0] === "control-floating")[3], "control-floating")[0].message, /GPIO5/);
+});
+test("Electrical coverage counts what nobody could check", () => {
+  const none = rig({ o: "sh1106", x: "xvf3800", m: "meter" }, [["o:VCC", "x:SPK"]]);
+  const { findings, coverage } = electrical(none);
+  assert.deepEqual(findings.filter((f) => f.code !== "part-note"), []);
+  assert.deepEqual(coverage, { contacts: 2, unknownContacts: ["o:VCC", "x:SPK"], partsWithoutRules: ["o", "x"], links: 1, unverifiedLinks: 1 });
+});
+test("Electrical exclusions need a reason, never hide an error and expire", () => {
+  const base = rig({ ...esp, ...iso }, uart);
+  const [f] = pick(base, "native-usb");
+  const exclusions = [{ code: f.code, contacts: [...f.contacts].reverse(), reason: { en: "USB-JTAG is off" } }];
+  const ok = checked({ ...base, exclusions });
+  assert.deepEqual(pick(ok, "native-usb").map((x) => !!x.excluded), [true, false]);
+  assert.deepEqual(reviewElectrical(ok).expiredExclusions, []);
+  assert.deepEqual(checked(importFile(JSON.parse(JSON.stringify(ok)))), ok);
+  // Any other part on the same net brings the finding back.
+  const more = checked({ ...ok, devices: [...ok.devices, { id: "b", type: "ina260", x: 9000, y: 0 }], wires: [...ok.wires, { id: "n", kind: "circuit", from: "b:Alert", to: "iso:T", color: "#ffffff" }] });
+  assert.ok(pick(more, "native-usb").every((x) => !x.excluded));
+  assert.deepEqual(reviewElectrical(more).expiredExclusions, exclusions);
+  // Deleting a part must not make the file invalid.
+  checked({ ...ok, devices: ok.devices.filter((x) => x.id !== "iso"), wires: [] });
+  const short = rig(esp, [["esp:J1.1", "esp:J1.2"]]);
+  const [e] = pick(short, "rail-short");
+  const tried = checked({ ...short, exclusions: [{ code: e.code, contacts: e.contacts, reason: "ok" }] });
+  assert.equal(pick(tried, "rail-short")[0].excluded, undefined);
+  for (const bad of [{ code: "nope" }, { contacts: [] }, { reason: "" }])
+    assert.throws(() => checked({ ...ok, exclusions: [{ ...exclusions[0], ...bad }] }));
+});
+test("Electrical finding texts are translated", () => {
+  for (const [code, , , bad] of ruleCases) {
+    if (["author-warning", "part-note"].includes(code)) continue;
+    for (const { message } of pick(bad, code)) {
+      const body = message.slice(message.indexOf(" · ") + 3);
+      const known = Object.keys(messages).some((k) => k === message || k === body || (k.includes("{0}") && message.startsWith(k.split("{0}")[0]) && message.endsWith(k.split("{0}")[1])));
+      assert.ok(known, message);
+    }
+  }
+});

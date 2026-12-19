@@ -1,4 +1,5 @@
 import { reviewLayout } from "./src/photo.ts";
+import { reviewElectrical } from "./src/electrical.ts";
 import { currentSlug, currentPath, emptyState } from "./src/current.ts";
 import { technical } from "./src/i18n.ts";
 import { languages } from "./src/language.ts";
@@ -58,6 +59,7 @@ const routes = {
   "/api/state/current": ["GET", "PUT"],
   "/api/info": ["GET"],
   "/api/diagnostics/layout": ["POST"],
+  "/api/diagnostics/electrical": ["POST"],
   "/api/schema": ["GET"],
   "/api/catalog": ["GET"],
   "/api/docs/json-authoring-guide": ["GET"],
@@ -114,6 +116,8 @@ function info(base) {
         "Manual v1 editing with searchable catalog, drop or click placement, duplication, mounting, independent leads, wire routing, endpoint snapping, open ends, evidence, independent physical placement confirmation (placementConfirmed), undo/redo and explicit saves. New manual connections are unverified.",
       layout:
         "POST native JSON to /api/diagnostics/layout for non-mutating geometry warnings. Review a screenshot before publishing.",
+      electrical:
+        "POST native JSON to /api/diagnostics/electrical for non-mutating electrical findings per step with code, severity (error, risk, unknown, note), certainty (certain, drawn, unknown), contacts and wires, plus coverage of what could not be checked. An empty list is not proof of safe wiring.",
       create:
         "POST a native diagram as application/json to /api/diagrams. Use browserUrl and apiUrl from the response.",
       read: "GET apiUrl returns native JSON with ETag. GET /api/diagrams lists metadata.",
@@ -255,6 +259,10 @@ http
       if (path === "/api/diagnostics/layout") {
         if (method !== "POST") fail(405, "Use POST");
         return send(200, reviewLayout(checked(await body(req))));
+      }
+      if (path === "/api/diagnostics/electrical") {
+        if (method !== "POST") fail(405, "Use POST");
+        return send(200, reviewElectrical(checked(await body(req))));
       }
       if (path === "/api/state/current") {
         if (!get && method !== "PUT") fail(405, "Use GET or PUT");

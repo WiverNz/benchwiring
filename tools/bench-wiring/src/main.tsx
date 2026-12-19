@@ -27,6 +27,9 @@ import { forStep, editLayout } from "./stepLayout";
 import { Endpoints } from "./Endpoints";
 import { ResultEditor } from "./ResultEditor";
 import { Translations, translationError } from "./Translations";
+import { Findings, findingId } from "./Findings";
+import { electrical, expired, reviewElectrical } from "./electrical.ts";
+import type { Finding } from "./ruleset.ts";
 import {
   local,
   ui,
@@ -45,7 +48,7 @@ import { ContinuityIndicator, ExpectedResult } from "./Expected";
 import { activeOutput, outputDevice, checkOutput } from "./outputs.ts";
 import { PanelEditor, GuidePanel, Lens, panelState } from "./Instruments";
 import { control } from "./controls.ts";
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Target,
@@ -65,7 +68,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { PhysicalPlacement, EvidenceField } from "./Physical";
-import { chain, drawn, pinRole, proof, wireRole } from "./chain.ts";
+import { type Chain, chain, drawn, pinRole, proof, wireRole } from "./chain.ts";
 import { crossings, tidy, wireLength, type TidyOptions } from "./tidy.ts";
 import { cableEnds, cableKit, conductor, crimped, crimpEnd, fixedEnd, fixedText, ownConductor, seatCable } from "./cable.ts";
 import { catalog, isBoard, boardDefaults, railsSplit, gravitySockets } from "./catalog.ts";
@@ -407,6 +410,7 @@ function App() {
   }
   const fieldHistory = useRef<HTMLInputElement | null>(null);
   const positionStart = useRef<Diagram | null>(null);
+  const [picked, setPicked] = useState<{ id: string; at: string }>();
   const skip = useRef(false);
   const fresh = useRef(false);
   const input = useRef<HTMLInputElement>(null);
@@ -708,6 +712,17 @@ function App() {
       ),
     ];
   }
+  const check = useMemo(
+    () => (active ? electrical(base, active) : electrical({ ...d, wires })),
+    [base, active, guide, kind, physicalView],
+  );
+  const stale = useMemo(
+    () =>
+      base.exclusions?.length
+        ? expired(base, [...reviewElectrical(base).steps.flatMap((s) => s.findings), ...check.findings])
+        : [],
+    [base, check],
+  );
   // Guide keeps authored warnings and analyzer findings outside disclosures.
   const advisory = new Set(d.warnings);
   for (const part of d.devices) {
@@ -740,7 +755,16 @@ function App() {
   const device = d.devices.find((x) => type === "device" && x.id === target);
   // Follows the drawing for the eye. Continuity stays with the analyzer.
   const graph = drawn(d, wires);
-  const trail = chain(graph, {
+  // A picked finding lasts until something else is selected.
+  const pickedAt = [guide, index, ...selection].join("|");
+  const shownFinding =
+    picked?.at === pickedAt ? check.findings.find((f) => findingId(f) === picked.id) : undefined;
+  const trail: Chain | undefined = shownFinding ? {
+    pins: new Set(shownFinding.contacts),
+    wires: new Set(shownFinding.wires),
+    devices: new Set(shownFinding.contacts.map((k) => k.split(":")[0])),
+    order: [],
+  } : chain(graph, {
     device: device?.id,
     pins: wire ? [wire.from, wire.to] : pin ? [target] : undefined,
   });
@@ -1486,8 +1510,20 @@ function App() {
     </>
   );
   const safetyNotes = notes.filter((w) => d.warnings.includes(w));
+  const pickFinding = (f: Finding) => {
+    const id = findingId(f);
+    setPicked(shownFinding && picked?.id === id ? undefined : { id, at: pickedAt });
+  };
+  const failures = check.findings.filter(
+    (f) => f.severity === "error" && !analysis.warnings.includes(f.message),
+  );
   const warnings = (
     <>
+      {failures.map((f) => (
+        <button type="button" className="warn hazard" data-failure={f.code} key={findingId(f)} onClick={() => pickFinding(f)}>
+          <TriangleAlert /> {message(f.message as string)}
+        </button>
+      ))}
       {alerts.map((w, i) => (
         <div className="warn hazard" key={i}>
           <TriangleAlert /> {warningText(w)}
@@ -1510,6 +1546,37 @@ function App() {
             )}
           </div>
         </div>
+      )}
+      {d.devices.length > 0 && (
+        <Findings
+          check={check}
+          expired={stale}
+          picked={shownFinding && picked?.id}
+          pick={pickFinding}
+          exclude={
+            guide
+              ? undefined
+              : (f, reason) =>
+                  record({
+                    ...base,
+                    exclusions: [
+                      ...(base.exclusions || []),
+                      { code: f.code, contacts: f.contacts, reason: { [locale]: reason } },
+                    ],
+                  })
+          }
+          restore={
+            guide
+              ? undefined
+              : (x) => {
+                  const exclusions = (base.exclusions || []).filter(
+                    (e) => e.code !== x.code || e.contacts.join() !== x.contacts.join(),
+                  );
+                  const { exclusions: _, ...rest } = base;
+                  record(exclusions.length ? { ...base, exclusions } : rest);
+                }
+          }
+        />
       )}
     </>
   );
@@ -2128,9 +2195,9 @@ function App() {
               {modeControls}
             </nav>
           )}
-          {folded && analysis.warnings.length > 0 && (
+          {folded && analysis.warnings.length + failures.length > 0 && (
             <button
-              className={"warningStrip" + (alerts.length ? " hazard" : "")}
+              className={"warningStrip" + (alerts.length + failures.length ? " hazard" : "")}
               onClick={() => {
                 collapse(false);
                 requestAnimationFrame(() =>
@@ -2140,8 +2207,8 @@ function App() {
                 );
               }}
             >
-              <TriangleAlert /> {ui("Warnings")} ({analysis.warnings.length}){" "}
-              <span>{warningText(alerts[0] ?? notes[0])}</span>
+              <TriangleAlert /> {ui("Warnings")} ({analysis.warnings.length + failures.length}){" "}
+              <span>{warningText(failures[0]?.message ?? alerts[0] ?? notes[0])}</span>
             </button>
           )}
           {proposal && plan && (

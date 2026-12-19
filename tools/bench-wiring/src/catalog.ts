@@ -11,6 +11,13 @@ export type Pin = {
   source?: boolean;
   // The module already feeds this rail through its own series diode.
   diode?: boolean;
+  // Who drives the contact. `io` depends on firmware, `od` only pulls low,
+  // `supply` is a converter output whose voltage depends on a setting.
+  dir?: "in" | "out" | "io" | "od" | "supply";
+  // Documented limits of a supply input in volts.
+  range?: [number, number];
+  // Line of an RS485 pair.
+  bus?: "A" | "B";
   // How a conductor or cable physically attaches. Drawing metadata only.
   contact?: "screw" | "lead" | "pad" | "port";
   // Two-pole DC connector. A plug in a jack of the same kind joins both poles.
@@ -101,6 +108,7 @@ const esp = headers.flatMap((row, i) =>
         group: volts === undefined ? undefined : label,
         volts,
         domain: "logic",
+        ...(volts === undefined && { dir: label === "RST" ? "in" : "io" }),
       },
     );
   }),
@@ -322,14 +330,14 @@ partDef(
   "DFRobot DFR0845",
   [320, 256],
   [
-    ["T", 126, 242, "port", "UART T · from controller TX", { domain: "logic" }],
-    ["R", 150, 242, "port", "UART R · to controller RX", { domain: "logic" }],
+    ["T", 126, 242, "port", "UART T · from controller TX", { domain: "logic", dir: "in" }],
+    ["R", 150, 242, "port", "UART R · to controller RX", { domain: "logic", dir: "out" }],
     ["-", 174, 242, "port", "Logic GND", ret("logic")],
-    ["+", 198, 242, "port", "3.3–5 V", { domain: "logic" }],
+    ["+", 198, 242, "port", "3.3–5 V", { domain: "logic", range: [3.3, 5] }],
     ["12V", 243, 32, "screw", "12 V out · 2 W", { volts: 12, domain: "isolated", source: true, diode: true, group: "12V_1", label: "12V OUT" }],
     ["GND", 210, 32, "screw", "RS485 GND", { ...ret("isolated"), group: "PGND", label: "ISO GND" }],
-    ["A", 177, 32, "screw", "485 A", { domain: "isolated" }],
-    ["B", 143, 32, "screw", "485 B", { domain: "isolated" }],
+    ["A", 177, 32, "screw", "485 A", { domain: "isolated", bus: "A" }],
+    ["B", 143, 32, "screw", "485 B", { domain: "isolated", bus: "B" }],
     ["IN+", 110, 32, "screw", "12 V IN", { volts: 12, domain: "external", group: "12V_1", label: "12V IN" }],
     ["IN-", 77, 32, "screw", "Input return", { ...ret("external"), group: "PGND", label: "12V IN GND" }],
   ],
@@ -351,10 +359,10 @@ partDef(
   "DFRobot SEN0601",
   [430, 136],
   [
-    ["VCC", 420, 23, "lead", "Brown · 5–30 V", { domain: "sensor" }],
+    ["VCC", 420, 23, "lead", "Brown · 5–30 V", { domain: "sensor", range: [5, 30] }],
     ["GND", 420, 53, "lead", "Black · return", ret("sensor")],
-    ["A", 420, 83, "lead", "Yellow · 485 A"],
-    ["B", 420, 113, "lead", "Blue · 485 B"],
+    ["A", 420, 83, "lead", "Yellow · 485 A", { bus: "A" }],
+    ["B", 420, 113, "lead", "Blue · 485 B", { bus: "B" }],
   ],
   df("sen0601"),
   "Loose stripped conductors. Verify each color before wiring.",
@@ -364,8 +372,8 @@ partDef(
   "DFRobot FIT0737",
   [390, 128],
   [
-    ["A", 378, 78, "screw", "485 A", { label: "A+" }],
-    ["B", 378, 50, "screw", "485 B", { label: "B-" }],
+    ["A", 378, 78, "screw", "485 A", { label: "A+", bus: "A" }],
+    ["B", 378, 50, "screw", "485 B", { label: "B-", bus: "B" }],
     ["USB", 8, 64, "port", "Host"],
     ["GND", 378, 22, "screw", "RS485 ground · isolation unverified", ret("pc")],
     ["5V", 378, 106, "screw", "5 V from USB host", { volts: 5, domain: "pc", source: true }],
@@ -379,11 +387,11 @@ partDef(
   "DFRobot DFR0523",
   [664, 306],
   [
-    ["D", 69, 66, "port", "PPM"],
-    ["+", 96, 66, "port", "5–6 V", { domain: "pump" }],
+    ["D", 69, 66, "port", "PPM", { dir: "in" }],
+    ["+", 96, 66, "port", "5–6 V", { domain: "pump", range: [5, 6] }],
     ["-", 123, 66, "port", "Pump return", ret("pump")],
-    ["M+", 30, 170, "pad", "Motor +"],
-    ["M-", 162, 170, "pad", "Motor −"],
+    ["M+", 30, 170, "pad", "Motor +", { dir: "out" }],
+    ["M-", 162, 170, "pad", "Motor −", { dir: "out" }],
   ],
   df("dfr0523"),
   "Verify driver labels. Keep pump disconnected until startup safety is proven. Never use breadboard power.",
@@ -393,10 +401,10 @@ partDef(
   "DFRobot DFR0457",
   [300, 222],
   [
-    ["VIN", 14, 56, "screw", "5–36 V"],
+    ["VIN", 14, 56, "screw", "5–36 V", { range: [5, 36] }],
     ["GND", 14, 111, "screw", "Return", ret("load")],
-    ["VOUT", 14, 166, "screw", "Switched load"],
-    ["control", 286, 111, "port", "3.3–10 V"],
+    ["VOUT", 14, 166, "screw", "Switched load", { dir: "supply" }],
+    ["control", 286, 111, "port", "3.3–10 V", { dir: "in" }],
   ],
   df("dfr0457"),
   undefined,
@@ -407,13 +415,13 @@ partDef(
   "Adafruit INA260 #4226",
   [236, 244],
   [
-    ["VCC", 24, 226, "pad", "2.7–5.5 V"],
+    ["VCC", 24, 226, "pad", "2.7–5.5 V", { range: [2.7, 5.5] }],
     ["GND", 51, 226, "pad", "Return", ret("logic")],
-    ["SDA", 105, 226, "pad", "I²C data"],
-    ["SCL", 78, 226, "pad", "I²C clock"],
+    ["SDA", 105, 226, "pad", "I²C data", { dir: "od" }],
+    ["SCL", 78, 226, "pad", "I²C clock", { dir: "od" }],
     ["VIN+", 92, 14, "screw", "Source"],
     ["VIN-", 144, 14, "screw", "Load"],
-    ["Alert", 132, 226, "pad", "Interrupt output"],
+    ["Alert", 132, 226, "pad", "Interrupt output", { dir: "od" }],
     ["VBus", 159, 226, "pad", "Bus sense · check VB"],
   ],
   "https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts",
@@ -428,8 +436,8 @@ catalog.sh1106 = {
   pins: [
     p("VCC", 88, 10, "Verify rating"),
     p("GND", 104, 10, "Return", "GND", { volts: 0 }),
-    p("SCL", 120, 10, "I²C clock", "SCK"),
-    p("SDA", 136, 10, "I²C data"),
+    p("SCL", 120, 10, "I²C clock", "SCK", { dir: "od" }),
+    p("SDA", 136, 10, "I²C data", "SDA", { dir: "od" }),
   ],
   url: "https://www.ktron.in/wp-content/uploads/2024/08/1.3-Inch-I2C-IIC-Blue-1.pdf",
   note: "Unverified PCB. Read labels and check supply and pull-ups.",
@@ -540,7 +548,7 @@ partDef(
   "DFRobot SEN0454",
   [490, 300],
   [
-    ["V+", 480, 60, "lead", "Red · 7–18 V", { domain: "leak" }],
+    ["V+", 480, 60, "lead", "Red · 7–18 V", { domain: "leak", range: [7, 18] }],
     ["GND", 480, 105, "lead", "Black · return", ret("leak")],
     ["COM", 480, 150, "lead", "Blue", { domain: "relay" }],
     ["NO", 480, 195, "lead", "Green", { domain: "relay" }],
@@ -554,11 +562,11 @@ partDef(
   "SparkFun COM-15208",
   [300, 300],
   [
-    ["IN", 26, 132, "pad", "3–16 V", { label: "VIN" }],
-    ["OUT", 274, 136, "pad", "Verify setting", { label: "VOUT" }],
+    ["IN", 26, 132, "pad", "3–16 V", { label: "VIN", range: [3, 16] }],
+    ["OUT", 274, 136, "pad", "Verify setting", { label: "VOUT", dir: "supply" }],
     ["GND", 26, 166, "pad", "Return", { ...ret("converter"), group: "GND" }],
-    ["EN", 102, 16, "pad", "Enable · VIN pull-up"],
-    ["PG", 198, 16, "pad", "Power good · open drain"],
+    ["EN", 102, 16, "pad", "Enable · VIN pull-up", { dir: "in" }],
+    ["PG", 198, 16, "pad", "Power good · open drain", { dir: "od" }],
     ["GND2", 274, 170, "pad", "Return", { ...ret("converter"), group: "GND", label: "GND" }],
   ],
   "https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all",
@@ -570,9 +578,9 @@ partDef(
   "Adafruit #6091",
   [290, 246],
   [
-    ["DCIN", 270, 82, "pad", "5–18 V"],
+    ["DCIN", 270, 82, "pad", "5–18 V", { range: [5, 18] }],
     ["BATT", 88, 232, "port", "Cell port"],
-    ["LOAD", 176, 232, "port", "Variable output"],
+    ["LOAD", 176, 232, "port", "Variable output", { dir: "supply" }],
     ["GND", 270, 56, "pad", "Return", { ...ret("charger"), group: "GND" }],
     ["USB", 146, 12, "port", "USB-C · 5 V", { volts: 5 }],
     ["BATT-", 116, 232, "port", "Return", { ...ret("charger"), group: "GND" }],

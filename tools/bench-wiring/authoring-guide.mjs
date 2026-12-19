@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { catalog, isBoard, breadboards, espClearance } from "./src/catalog.ts";
 import { analyze, importFile, modes } from "./src/model.ts";
+import { rules } from "./src/ruleset.ts";
 
 const guide = new URL("../../docs/JSON_AUTHORING_GUIDE.md", import.meta.url);
 const doc = readFileSync(guide, "utf8");
@@ -217,6 +218,15 @@ const section = [
   pins.join("\n"),
   "### Instrument control IDs",
   controls.join("\n"),
+  "### Electrical rules",
+  "Returned by `POST /api/diagnostics/electrical` and shown under Electrical check. Severity can change with the case, as the text says. Highest certainty is what the rule can reach when every link involved is electrically verified.",
+  [
+    "| Code | Severity | Highest certainty | Finds | Source |",
+    "|---|---|---|---|---|",
+    ...Object.entries(rules).map(
+      ([id, r]) => `| ${code(id)} | ${r.severity} | ${r.limit || "certain"} | ${r.about} | ${r.source ? `[link](${r.source})` : "-"} |`,
+    ),
+  ].join("\n"),
   "### Built-in module cautions",
   notes.join("\n"),
   end,

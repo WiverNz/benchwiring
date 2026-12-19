@@ -79,6 +79,14 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 **Tests** - `breadboard paths`, `isolation, powered meter`, `Supply compatibility`, `Barrel plugs` and `Observed, inferred`.
 
+### Findings
+
+`src/ruleset.ts` holds every rule code with severity, highest certainty and source. `analyze` raises its findings together with the unchanged `warnings` text, and `locate` adds contacts, wires and certainty. `electrical` in `src/electrical.ts` runs `analyze` twice, on the diagram and on a copy whose recorded links all count as made. The second run and the rules for ESP32, RS485 and pump drivers use that copy, so a mistake on an untested link is found but never called certain. There is no second connection model. Pin facts (`dir`, `range`, `bus`) live in `src/catalog.ts`.
+
+`coverage` counts links without an electrical test, contacts without data and parts without own rules. `reviewElectrical` repeats this for every step and lists expired `exclusions`. `src/Findings.tsx` shows the result, and a picked finding replaces the signal chain highlight.
+
+**Tests** - `Electrical`.
+
 ## Guides and localization
 
 `App` passes the resolved layout and action index to the canvas and inspector. `src/controls.ts` defines control rectangles, option values and dial mappings. `src/Instruments.tsx` uses `panelState` to replay earlier scope and probe targets and explicit meter socket settings, then current actions up to the selected index. Wiring never accumulates this way. `src/help.ts` supplies offline context. `src/outputs.ts` checks previews, timing and scaling. `src/ResultEditor.tsx` edits valid preview values live and `src/Expected.tsx` renders illustrative displays and enlarged results. `fromAction` is one-based. Without it a multi-action preview starts on the last action. The optional boolean `steps[].completed` travels through native import, export and revision-checked saves. `setCompleted` records a document change without changing the action, wiring evidence or review flag. Other procedure edits clear marks. Undo and redo restore them with the document. Step-free snapshots exclude progress. Command text is never executed.
@@ -106,6 +114,7 @@ Vite copies `public/icon.png` into the build. The tab, home screen shortcut and 
 | `/api/catalog` | GET | Devices, equipment and connector conventions |
 | `/api/docs/json-authoring-guide` | GET | Standalone Markdown |
 | `/api/diagnostics/layout` | POST | Validate and review without saving |
+| `/api/diagnostics/electrical` | POST | Electrical findings and coverage per step without saving |
 | `/api` | GET | Permanent slug to file revision |
 | `/api/files` | GET | Permanent diagrams with title, dates, revision and completion |
 | `/api/files/{slug}` | GET, PUT | GET wraps diagram and revision. Editor PUT returns revision and dates. Current slug is read-only here |

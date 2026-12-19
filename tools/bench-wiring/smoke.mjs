@@ -423,6 +423,45 @@ for (const rotation of [0, 90]) {
   });
 }
 const gravity = JSON.parse(readFileSync(new URL("./fixtures/gravity-cable.json", import.meta.url)));
+// Findings are visible, lead to their contacts and keep a reviewed reason in the file.
+await reviewInBrowser(gravity, {
+  url, prepare,
+  async inspect(page, download, exported) {
+    const json = async () => JSON.parse(await download("JSON"));
+    const erc = page.locator("[data-erc]");
+    assert.match(await erc.locator("> summary").textContent(), /Electrical check.*Risk 2.*Unknown 2.*Not checked 10/);
+    await erc.locator("> summary").click();
+    assert.match(await erc.locator("[data-coverage]").textContent(), /10 \/ 10/);
+    const open = erc.locator('> ul > [data-finding="native-usb"]');
+    assert.equal(await open.count(), 2);
+    const row = open.first().locator("button").first();
+    await row.click();
+    assert.equal(await row.getAttribute("aria-pressed"), "true");
+    const wire = (id) => page.locator(`[data-t="wire"][data-id="${id}"]`);
+    const lit = (id) => wire(id).locator('path[stroke="#44f5cc"]').count();
+    assert.deepEqual([await lit(gravity.wires[0].id), await lit(gravity.wires[3].id)], [1, 0]);
+    if (process.env.SEN_SHOT) await page.screenshot({ path: process.env.SEN_SHOT + "-erc.png" });
+    await row.click();
+    assert.equal(await lit(gravity.wires[0].id), 0);
+    await open.first().getByRole("button", { name: "Mark as reviewed" }).click();
+    await erc.getByRole("textbox").fill("USB-JTAG is off in firmware");
+    await erc.getByRole("button", { name: "Confirm" }).click();
+    assert.equal(await open.count(), 1);
+    const [x] = (await json()).exclusions;
+    assert.deepEqual([x.code, x.contacts.sort(), x.reason], ["native-usb", ["esp:J3.13", "iso:T"], { en: "USB-JTAG is off in firmware" }]);
+    await erc.locator("[data-reviewed] > summary").click();
+    await erc.getByRole("button", { name: "Show again" }).click();
+    assert.equal(await open.count(), 2);
+    await exported();
+    for (const lang of ["ru", "de", "es", "en"]) {
+      await page.locator("header select").first().selectOption(lang);
+      const text = await erc.textContent();
+      assert.equal(/Electrical check|USB-JTAG uses this pin/.test(text), lang === "en", lang);
+      assert.doesNotMatch(text, /severity\.|certainty\./);
+    }
+    console.log("Electrical findings, highlight, reviewed reason and languages verified");
+  },
+});
 await reviewInBrowser(gravity, {
   url, prepare,
   async inspect(page, download, exported) {
@@ -829,6 +868,8 @@ try {
   const photo = await page.screenshot({ clip: { x: 0, y: 0, width: 80, height: 60 } });
   await record.locator('[name="addImages"]').setInputFiles({ name: "bench.png", mimeType: "image/png", buffer: photo });
   await record.locator(".pictures img").waitFor();
+  // Images load lazily, so bring this one into view.
+  await record.locator(".pictures img").scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelector(".pictures img").naturalWidth === 80);
   // A real capture folder, read in the browser. Its channel limits are shown, nothing is judged.
   const folder = Object.entries(captureFixture()).map(([name, buffer]) => ({ name, mimeType: "application/octet-stream", buffer }));

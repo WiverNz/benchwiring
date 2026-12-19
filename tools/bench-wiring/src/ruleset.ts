@@ -1,0 +1,101 @@
+import type { LocalText } from "./language.ts";
+
+// Every electrical finding has one entry here. Codes are stable for agents and
+// saved exclusions, so never rename or reuse one.
+export const severities = ["error", "risk", "unknown", "note"] as const;
+export type Severity = (typeof severities)[number];
+// certain: every link it rests on has an electrical check.
+// drawn: follows from the drawing, at least one link was never measured.
+// unknown: depends on data, firmware or a setting the diagram does not hold.
+export type Certainty = "certain" | "drawn" | "unknown";
+export type Rule = {
+  severity: Severity;
+  about: string;
+  // Highest certainty the rule can reach, even when every link is verified.
+  limit?: "drawn" | "unknown";
+  source?: string;
+};
+export type Finding = {
+  code: string;
+  severity: Severity;
+  certainty: Certainty;
+  message: LocalText;
+  // Contacts of the parts involved, without breadboard holes and splices.
+  contacts: string[];
+  wires: string[];
+  source?: string;
+  // Reason of a reviewed exclusion. The finding itself stays in the result.
+  excluded?: LocalText;
+};
+export type Exclusion = { code: string; contacts: string[]; reason: LocalText };
+
+const kit =
+  "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html";
+const boot =
+  "https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/boot-mode-selection.html";
+const gpio =
+  "https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html";
+const rs485 = "https://wiki.dfrobot.com/dfr0845/";
+const soil = "https://wiki.dfrobot.com/sen0601/";
+const pump = "https://wiki.dfrobot.com/dfr0523/";
+
+export const rules: Record<string, Rule> = {
+  // Physical contact
+  "mount-misaligned": { severity: "error", about: "A mounted part does not line up with its holes" },
+  "hole-conflict": { severity: "error", about: "Two leads use one breadboard hole" },
+  "blocked-hole": { severity: "error", about: "A lead uses a hole covered by the ESP32 or its plug" },
+  "not-on-board": { severity: "error", about: "A required part is not on the breadboard", limit: "drawn" },
+  "inserted-pin": { severity: "error", about: "A wire ends on a pin that is already inserted" },
+  "connector-gender": { severity: "error", about: "A Dupont end does not fit its contact" },
+  "barrel-mismatch": { severity: "error", about: "Barrel plug and jack differ or a single wire uses a barrel contact" },
+  "usb-plug": { severity: "error", about: "A wide USB 3.0 Micro-B plug is used on the ESP32", source: kit },
+  // Nets and supplies
+  "required-net-open": { severity: "error", about: "Contacts that must be connected are not", limit: "drawn" },
+  "required-net-swapped": { severity: "error", about: "Two required connections are exchanged", limit: "drawn" },
+  "rail-short": { severity: "error", about: "Contacts with different supply voltages share a net" },
+  "gpio-overvoltage": { severity: "error", about: "More than 3.3 V on an ESP32 GPIO" },
+  "isolation-bypass": { severity: "error", about: "The isolated RS485 side is joined to logic, earth or PC ground" },
+  "multiple-sources": { severity: "error", about: "Two sources feed one net" },
+  "supply-range": { severity: "error", about: "A supply input gets a voltage outside its documented range" },
+  "supply-unknown": { severity: "unknown", about: "A supply input is wired but its voltage is not in the data", limit: "unknown" },
+  "output-conflict": { severity: "error", about: "Two outputs drive one net" },
+  "usb-power-state": { severity: "risk", about: "USB is marked on while the diagram requires power off", limit: "drawn" },
+  // ESP32-C3-DevKitM-1
+  "esp-inputs": { severity: "error", about: "The board has more than one active power input", source: kit },
+  "esp-second-supply": { severity: "risk", about: "Another supply is wired to 3V3 or 5V while the USB cable is attached. Error when USB is on", source: kit },
+  "gpio-joined": { severity: "risk", about: "Two GPIOs are joined. Firmware decides whether both drive", limit: "unknown", source: gpio },
+  "strap-low": { severity: "risk", about: "GPIO2, GPIO8 or GPIO9 is pulled low at reset", source: boot },
+  "strap-load": { severity: "risk", about: "GPIO2, GPIO8 or GPIO9 is wired to another part", limit: "unknown", source: kit },
+  "native-usb": { severity: "risk", about: "GPIO18 or GPIO19 is used. Both belong to USB-JTAG until firmware changes them", limit: "unknown", source: gpio },
+  // RS485 chain
+  "logic-supply": { severity: "error", about: "DFR0845 logic runs above 3.3 V with ESP32 UART pins", source: rs485 },
+  "uart-swapped": { severity: "risk", about: "DFR0845 T is on U0RXD or R is on U0TXD. Firmware can move UART pins", limit: "unknown", source: kit },
+  "uart-direction": { severity: "unknown", about: "Firmware must send on the GPIO at T and receive on the GPIO at R", limit: "unknown", source: gpio },
+  "bus-swapped": { severity: "error", about: "RS485 A of one part meets B of another", source: rs485 },
+  "bus-short": { severity: "error", about: "RS485 A and B of one part are joined", source: rs485 },
+  "bus-open": { severity: "risk", about: "Only one of the two RS485 lines is connected", limit: "drawn" },
+  "bus-reference": { severity: "risk", about: "Sensor and transceiver have no common ground on the bus side", limit: "drawn", source: rs485 },
+  "sensor-supply": { severity: "risk", about: "A sensor is on the bus without a drawn supply", limit: "drawn", source: soil },
+  "sensor-ground": { severity: "error", about: "Sensor ground is on the logic side of the isolated transceiver", source: rs485 },
+  "dual-feed": { severity: "note", about: "External and internal 12 V feed the same DFR0845 rail through its diode", source: rs485 },
+  "termination-unknown": { severity: "unknown", about: "Position of the 120 Ω switch is not stored", limit: "unknown", source: rs485 },
+  // Pump drivers
+  "pump-supply": { severity: "error", about: "DFR0523 supply is outside 5 to 6 V", source: pump },
+  "pump-path": { severity: "error", about: "Pump or load current runs through a breadboard, jumper or the ESP32" },
+  "control-floating": { severity: "risk", about: "A driver input on a GPIO has no pull-down, so its level at reset is open", limit: "drawn" },
+  "control-open": { severity: "risk", about: "A supplied driver has no drawn control signal or pull-down", limit: "drawn" },
+  "pulldown-unknown": { severity: "unknown", about: "Resistance of the control pull-down is not recorded", limit: "unknown" },
+  "control-reference": { severity: "risk", about: "Driver and ESP32 have no common ground", limit: "drawn" },
+  "load-rating": { severity: "unknown", about: "Current ratings of supply, wiring and load are not in the data", limit: "unknown" },
+  // Instruments
+  "clip-open": { severity: "risk", about: "A probe ground clip has no ground path", limit: "drawn" },
+  "clip-ground": { severity: "risk", about: "A probe ground clip is on a contact that is not a safe ground" },
+  "compensation-short": { severity: "error", about: "The scope compensation output is joined to earth" },
+  "meter-powered": { severity: "error", about: "Resistance or continuity test with power on", limit: "drawn" },
+  "meter-sockets": { severity: "error", about: "Meter mode and sockets do not match", limit: "drawn" },
+  "meter-short": { severity: "error", about: "A current input is connected across rails" },
+  "meter-current": { severity: "risk", about: "A current test needs a rated input in series", limit: "unknown" },
+  // Text that belongs to the diagram or the part
+  "author-warning": { severity: "note", about: "Warning written by the diagram author", limit: "unknown" },
+  "part-note": { severity: "note", about: "Standing caution of a catalog part", limit: "unknown" },
+};

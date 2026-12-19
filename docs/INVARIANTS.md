@@ -18,6 +18,10 @@ Treat these as review criteria. **Code** describes the present guard or behavior
 | Resizing a drawing keeps published contact positions of parts that a cable mounts on. | `dfr0845` socket contacts and the default `sen0601` lead ends are fixed. | **Test** `Resized parts`. |
 | A conductor of a fixed cable is one wire that starts under the jacket. | `cableTails` in `src/catalog.ts` and `fixedEnd` in `src/cable.ts`. The editor allows one circuit wire per conductor and only its far end moves. Meter and probe leads may still touch it. Files with more wires stay valid. `cableEnd` moves contacts but never nets. | **Test** `Sensor cable`, `sensor conductor`. |
 
+| A finding never claims more than its links prove. | `locate` in `src/model.ts` gives `certain` only if every link involved is `verified`. Rules on absence, firmware or missing data have a lower limit in `src/ruleset.ts`. The as-drawn run in `src/electrical.ts` never changes `net`, `warnings` or `requiredNets` results. | **Test** `certain only`, `old warning`. |
+| An empty result is not a safe result. | The check always shows untested links, contacts without data and parts without rules. | **Test** `Electrical coverage`. |
+| A reviewed exclusion hides no error and lasts only while its contacts stay the same. | `excludes` in `src/electrical.ts`. The finding stays in the API result with its reason. | **Test** `Electrical exclusions`. **Manual** read the reason again after changing wires. |
+
 ### Evidence is part of topology
 
 `conducts`, `looseEnd` and connector checks in `src/model.ts` determine eligibility. Internal catalog groups remain independent of this decision.

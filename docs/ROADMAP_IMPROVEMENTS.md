@@ -15,11 +15,11 @@ Small tasks that each leave a working feature. Order follows practical value for
 | Need | Present today | Missing |
 |---|---|---|
 | Measurements | Expected meter and scope previews, `min` and `max`, stop text, step check marks, creation and save dates | Any place for a real value, image or trace |
-| Rule checking | `analyze` finds shorts, GPIO overvoltage, isolation bridges, pump supply, meter and probe mistakes, connector mismatch, missing required nets. `POST /api/diagnostics/layout` returns layout codes | Codes, severity and certainty for electrical results, signal direction, coverage of unknowns, API access |
+| Rule checking | Coded findings with severity, certainty and source for nets, supplies, ESP32 pins, RS485, pump drivers and instruments. Coverage of unknowns, reviewed exclusions and `POST /api/diagnostics/electrical` | Rules for the remaining catalog parts, current ratings |
 | Comparison | Revisions, one rolling backup, step deltas in `src/stepLayout.ts`, focus and chain highlighting | Any comparison of two diagrams |
 | Schematic | Nets from `analyze`, the drawn graph in `src/chain.ts`, a lane router in `src/tidy.ts` | A second view |
 | Connectors | True-scale terminal block, DC jack, Gravity cable, USB, jumpers, plug and jack matching | Ratings, pitch and gender as data, headers, protection parts |
-| Agents | Discovery, schema, catalog, guide, previews with revisions, layout diagnostics, guarded bench state | Electrical findings, comparison, evidence, one documented workflow |
+| Agents | Discovery, schema, catalog, guide, previews with revisions, layout diagnostics, electrical findings, guarded bench state | Comparison, one documented workflow |
 
 ## Ideas taken from other tools
 
@@ -50,11 +50,11 @@ Catches a wrong T/R, supply or ground before power is applied, and says what is 
 
 | Task | Result | Depends on | Status |
 |---|---|---|---|
-| [BW2-001](issues/M2/001-erc-findings.md) | Structured findings | - | todo |
-| [BW2-002](issues/M2/002-erc-esp32.md) | ESP32 pin rules | BW2-001 | todo |
-| [BW2-003](issues/M2/003-erc-rs485.md) | RS485 and sensor rules | BW2-001 | todo |
-| [BW2-004](issues/M2/004-erc-pump.md) | Pump driver rules | BW2-001 | todo |
-| [BW2-005](issues/M2/005-erc-unknowns.md) | Coverage of unknowns | BW2-001, BW2-002, BW2-003, BW2-004 | todo |
+| [BW2-001](issues/M2/001-erc-findings.md) | Structured findings | - | done |
+| [BW2-002](issues/M2/002-erc-esp32.md) | ESP32 pin rules | BW2-001 | done |
+| [BW2-003](issues/M2/003-erc-rs485.md) | RS485 and sensor rules | BW2-001 | done |
+| [BW2-004](issues/M2/004-erc-pump.md) | Pump driver rules | BW2-001 | done |
+| [BW2-005](issues/M2/005-erc-unknowns.md) | Coverage of unknowns | BW2-001, BW2-002, BW2-003, BW2-004 | done |
 
 ### Milestone 3 · Comparison and assembly
 

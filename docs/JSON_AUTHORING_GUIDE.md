@@ -226,6 +226,25 @@ To remove this example later in the same Python session, run `call(url, "DELETE"
 - Use application/json with a maximum of 2,000,000 bytes. Unknown properties are rejected except inside opaque `original`. Malformed JSON returns 400. Schema or reference failures return 422 with `error.message` and, for schema errors, `error.issue`. Successful validation cannot establish physical wiring or safety.
 - Preview storage uses a named Docker volume independent of the repository. Restarts and rebuilds preserve previews. Expiration is exactly **168 hours from creation**, unaffected by edits. Expired and deleted resources and browser links return 404. Cleanup runs on access, startup and every minute. Removing the volume destroys its contents. Permanent files have no TTL.
 
+## Check the wiring electrically
+
+```sh
+curl -fsS -H 'Content-Type: application/json' --data-binary @draft.json http://localhost:8765/api/diagnostics/electrical
+```
+
+The response has one entry in `steps` for each guide step, or a single one without `step`. Nothing is saved. Each finding has:
+
+- `code` from the [rule table](#electrical-rules) and an English `message`.
+- `severity`. `error` contradicts the documented data. `risk` can fail or depends on firmware. `unknown` needs an answer from the board, the firmware or a datasheet. `note` is information.
+- `certainty`. `certain` means every link involved has `evidence: "verified"`. `drawn` means it follows from the drawing. `unknown` means the diagram lacks the deciding fact.
+- `contacts` and `wires` to look at, and `source` if the rule has one.
+
+`coverage` lists what was not checked. Report it together with the findings. An empty list is never proof of safe wiring.
+
+Set `requiredNets` for the intended UART and bus connections. Only then can the check tell a swapped T and R from a firmware choice.
+
+A person can accept a finding that is not an error. Store it in the root field `exclusions` with the same `code` and `contacts` and the reason they gave. Never invent a reason. The exclusion expires when the contacts change and then appears in `expiredExclusions`.
+
 ## Record actual measurements
 
 An expected value belongs in `steps[].preview`. A value somebody really read belongs in the measurement store at `/api/measurements`, outside the diagram JSON. Never send an expected, calculated or remembered value as a measurement. If the user has not given a reading, ask for it or leave the record out.
@@ -282,6 +301,7 @@ The root is a single object. All keys and IDs are case-sensitive. “Text” in 
 | `wires` | Yes | Array of wire objects, including all possible temporary leads. |
 | `steps` | Yes | Ordered array of step objects. `[]` opens the wiring editor without a walkthrough. |
 | `requiredNets` | No | Array of two-element endpoint arrays, for example `[["esp:J3.10","R1:1"]]`. No checks when omitted. Each pair asserts permanent continuity. It creates no connection. |
+| `exclusions` | No | Reviewed [electrical findings](#check-the-wiring-electrically) as `{code, contacts, reason}`. Errors cannot be excluded. |
 | `reviewRequired` | No | Boolean, effectively false when absent. Set true for instructions needing review. The editor sets it on many edits to guided diagrams. It is a reminder, never a safety interlock. |
 | `original` | No | Arbitrary JSON retained by the Wokwi converter. Omit for new native diagrams. Preserve if editing a conversion. |
 
@@ -424,7 +444,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 e66da4c7715734a413f994b4ef5f32415a078ecf53cdbfbb679707e4e34c7357 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 c0ac050ec719e0852924e9349bd5a5c3b2a483e24d8d5db79e762546deebd7a0 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -751,6 +771,64 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `probe` | `tip` | Probe tip | Free text |
 | `probe` | `clip` | Ground clip | Free text |
 | `probe` | `ratio` | Physical attenuation switch | `1X`, `10X` |
+
+### Electrical rules
+
+Returned by `POST /api/diagnostics/electrical` and shown under Electrical check. Severity can change with the case, as the text says. Highest certainty is what the rule can reach when every link involved is electrically verified.
+
+| Code | Severity | Highest certainty | Finds | Source |
+|---|---|---|---|---|
+| `mount-misaligned` | error | certain | A mounted part does not line up with its holes | - |
+| `hole-conflict` | error | certain | Two leads use one breadboard hole | - |
+| `blocked-hole` | error | certain | A lead uses a hole covered by the ESP32 or its plug | - |
+| `not-on-board` | error | drawn | A required part is not on the breadboard | - |
+| `inserted-pin` | error | certain | A wire ends on a pin that is already inserted | - |
+| `connector-gender` | error | certain | A Dupont end does not fit its contact | - |
+| `barrel-mismatch` | error | certain | Barrel plug and jack differ or a single wire uses a barrel contact | - |
+| `usb-plug` | error | certain | A wide USB 3.0 Micro-B plug is used on the ESP32 | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `required-net-open` | error | drawn | Contacts that must be connected are not | - |
+| `required-net-swapped` | error | drawn | Two required connections are exchanged | - |
+| `rail-short` | error | certain | Contacts with different supply voltages share a net | - |
+| `gpio-overvoltage` | error | certain | More than 3.3 V on an ESP32 GPIO | - |
+| `isolation-bypass` | error | certain | The isolated RS485 side is joined to logic, earth or PC ground | - |
+| `multiple-sources` | error | certain | Two sources feed one net | - |
+| `supply-range` | error | certain | A supply input gets a voltage outside its documented range | - |
+| `supply-unknown` | unknown | unknown | A supply input is wired but its voltage is not in the data | - |
+| `output-conflict` | error | certain | Two outputs drive one net | - |
+| `usb-power-state` | risk | drawn | USB is marked on while the diagram requires power off | - |
+| `esp-inputs` | error | certain | The board has more than one active power input | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `esp-second-supply` | risk | certain | Another supply is wired to 3V3 or 5V while the USB cable is attached. Error when USB is on | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `gpio-joined` | risk | unknown | Two GPIOs are joined. Firmware decides whether both drive | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
+| `strap-low` | risk | certain | GPIO2, GPIO8 or GPIO9 is pulled low at reset | [link](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/boot-mode-selection.html) |
+| `strap-load` | risk | unknown | GPIO2, GPIO8 or GPIO9 is wired to another part | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `native-usb` | risk | unknown | GPIO18 or GPIO19 is used. Both belong to USB-JTAG until firmware changes them | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
+| `logic-supply` | error | certain | DFR0845 logic runs above 3.3 V with ESP32 UART pins | [link](https://wiki.dfrobot.com/dfr0845/) |
+| `uart-swapped` | risk | unknown | DFR0845 T is on U0RXD or R is on U0TXD. Firmware can move UART pins | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `uart-direction` | unknown | unknown | Firmware must send on the GPIO at T and receive on the GPIO at R | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
+| `bus-swapped` | error | certain | RS485 A of one part meets B of another | [link](https://wiki.dfrobot.com/dfr0845/) |
+| `bus-short` | error | certain | RS485 A and B of one part are joined | [link](https://wiki.dfrobot.com/dfr0845/) |
+| `bus-open` | risk | drawn | Only one of the two RS485 lines is connected | - |
+| `bus-reference` | risk | drawn | Sensor and transceiver have no common ground on the bus side | [link](https://wiki.dfrobot.com/dfr0845/) |
+| `sensor-supply` | risk | drawn | A sensor is on the bus without a drawn supply | [link](https://wiki.dfrobot.com/sen0601/) |
+| `sensor-ground` | error | certain | Sensor ground is on the logic side of the isolated transceiver | [link](https://wiki.dfrobot.com/dfr0845/) |
+| `dual-feed` | note | certain | External and internal 12 V feed the same DFR0845 rail through its diode | [link](https://wiki.dfrobot.com/dfr0845/) |
+| `termination-unknown` | unknown | unknown | Position of the 120 Ω switch is not stored | [link](https://wiki.dfrobot.com/dfr0845/) |
+| `pump-supply` | error | certain | DFR0523 supply is outside 5 to 6 V | [link](https://wiki.dfrobot.com/dfr0523/) |
+| `pump-path` | error | certain | Pump or load current runs through a breadboard, jumper or the ESP32 | - |
+| `control-floating` | risk | drawn | A driver input on a GPIO has no pull-down, so its level at reset is open | - |
+| `control-open` | risk | drawn | A supplied driver has no drawn control signal or pull-down | - |
+| `pulldown-unknown` | unknown | unknown | Resistance of the control pull-down is not recorded | - |
+| `control-reference` | risk | drawn | Driver and ESP32 have no common ground | - |
+| `load-rating` | unknown | unknown | Current ratings of supply, wiring and load are not in the data | - |
+| `clip-open` | risk | drawn | A probe ground clip has no ground path | - |
+| `clip-ground` | risk | certain | A probe ground clip is on a contact that is not a safe ground | - |
+| `compensation-short` | error | certain | The scope compensation output is joined to earth | - |
+| `meter-powered` | error | drawn | Resistance or continuity test with power on | - |
+| `meter-sockets` | error | drawn | Meter mode and sockets do not match | - |
+| `meter-short` | error | certain | A current input is connected across rails | - |
+| `meter-current` | risk | unknown | A current test needs a rated input in series | - |
+| `author-warning` | note | unknown | Warning written by the diagram author | - |
+| `part-note` | note | unknown | Standing caution of a catalog part | - |
 
 ### Built-in module cautions
 
@@ -2150,6 +2228,8 @@ This is an illustrative placement. The OLED generates its normal module verifica
 
 ### Example 8 · Isolated soil sensor · UART1
 
+The electrical check asks which GPIO the firmware uses as TX and RX and where the 120 Ω switch stands. Neither is in the drawing.
+
 The reference assignment uses J3.13 GPIO18 TX to T and J3.14 GPIO19 RX from R. The V1.0 schematic routes T to the transceiver input and R from its output, so equal names connect. These pins also have native USB functions. Check the firmware configuration. The single sensor here uses the isolated output as a design option. Leave external IN+ and IN- open. No automatic supply switching is implied.
 
 ```json
@@ -2182,6 +2262,8 @@ The reference assignment uses J3.13 GPIO18 TX to T and J3.14 GPIO19 RX from R. T
 ```
 
 ### Example 9 · DFR0523 control review · unpowered
+
+The electrical check looks for a control pull-down and a common ground. It does not judge whether a pump may be powered.
 
 GPIO5 is J3.10. The D line and signal reference below describe a proposed interface only. The driver + and both motor terminals are open. M+ denotes the motor positive function. Inspect the marking on the actual driver. The documented 500 Hz and 2500 µs maximum pulse do not fit one period. No timing command is implied.
 
@@ -2322,6 +2404,8 @@ Each stripped sensor conductor enters its own way of the block. The 12 V plug ma
 ```
 
 ### Example 13 · DFR0845 with the supplied cable
+
+`requiredNets` names the intended UART pairs, so the electrical check reports exchanged T and R as `required-net-swapped`.
 
 The plug sits in the Gravity socket. Each female Dupont end goes onto the exposed male end of a jumper, shown as a `post`. Remove `mount` from the cable to represent it unplugged.
 

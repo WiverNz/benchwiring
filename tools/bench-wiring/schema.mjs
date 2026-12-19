@@ -14,6 +14,7 @@ import {
   gravityConductors,
   cableTails,
 } from "./src/catalog.ts";
+import { rules } from "./src/ruleset.ts";
 import { panels } from "./src/controls.ts";
 import {
   kinds,
@@ -513,6 +514,20 @@ export const schema = {
       steps: array({ $ref: "#/definitions/step" }),
       reviewRequired: bool,
       requiredNets: array(pair(pin)),
+      exclusions: {
+        ...array(
+          object(
+            {
+              code: { enum: Object.keys(rules) },
+              contacts: { ...array(text), minItems: 1 },
+              reason: localized,
+            },
+            ["code", "contacts", "reason"],
+          ),
+        ),
+        description:
+          "Electrical findings a person reviewed and accepted. Copy code and contacts from the finding. Errors cannot be excluded. An exclusion expires when the contacts of the finding change. Only add one when the user gave the reason.",
+      },
       original: {},
     },
     [

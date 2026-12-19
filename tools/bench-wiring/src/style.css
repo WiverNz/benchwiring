@@ -2354,3 +2354,85 @@ dialog.measured {
   width: min(720px, 95vw);
   padding: 24px;
 }
+.erc {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 11px;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.erc > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.erc > summary svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+.erc > summary span {
+  display: inline-block;
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--secondary);
+}
+.erc [data-count="error"],
+.erc [data-severity="error"] b {
+  color: var(--alert);
+}
+.erc [data-count="risk"],
+.erc [data-severity="risk"] b {
+  color: var(--caution);
+}
+.erc ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.erc li {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+.erc li button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  border: 0;
+  padding: 2px 4px;
+  background: none;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.erc li button[aria-pressed="true"] {
+  background: var(--tint);
+}
+.erc li button.quiet,
+.erc small button {
+  display: inline;
+  width: auto;
+  color: var(--accent);
+}
+.erc li form {
+  display: flex;
+  gap: 6px;
+}
+.erc li form button {
+  width: auto;
+}
+.erc li form input {
+  flex: 1;
+  min-width: 0;
+}
+.erc p {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+button.hazard {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+}

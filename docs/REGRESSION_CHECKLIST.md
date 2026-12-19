@@ -13,6 +13,7 @@ node --test --test-name-pattern='mount|breadboard|axial|OLED|endpoint|isolation|
 | Area | Pattern or command | Evidence |
 |---|---|---|
 | Geometry and electrical rules | `mount\|breadboard\|axial\|OLED\|endpoint\|isolation\|continuity` | Exact holes, rail splits, independent tips, evidence, reference warnings and blocked drops |
+| Electrical findings | `Electrical` | A raising and a clean case for every rule, certainty, coverage, exclusions, translations and the M10 chain |
 | Guides and JSON | `Step\|Scope\|Instrument\|Schema\|catalog\|Localized\|Wokwi\|Offline` | Resolved data, reference validation, instrument targets, language and compatibility |
 | Equipment faces and plugs | `Drawn contacts\|Barrel plugs\|Gravity cable\|DFR0845\|real size\|Resized parts\|ensor c` | Stable pin IDs, contact spacing, pole joins, size mismatch and separate terminal ways |
 | Persistence | `Preview survives\|PATCH\|current state` | Temporary directories, clock boundary, stale preview rejection, translations and snapshot flattening |
