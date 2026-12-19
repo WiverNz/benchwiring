@@ -238,7 +238,7 @@ export function criterion(p: Reading) {
   if (p.range)
     return ui(
       "OK {0} · else STOP",
-      p.range.map((v) => num(v, p.precision ?? 2)).join("–") + " " + p.unit,
+      p.range.map((v) => num(v, p.precision ?? 2)).join(" - ") + " " + p.unit,
     );
   return p.state === "continuity"
     ? ui("OK: tone · silence = STOP")
@@ -315,7 +315,7 @@ function summary(c: Trace) {
         ? voltage(c.low ?? c.high!)
         : ui("Custom"),
   ];
-  if (c.range) parts.push(c.range.map(fmt).join("–") + " V · " + ui("band"));
+  if (c.range) parts.push(c.range.map(fmt).join(" - ") + " V · " + ui("band"));
   if (["square", "train"].includes(c.wave)) {
     const period = periodOf(c),
       width = c.duration ?? period * (c.duty ?? 0.5);
@@ -381,7 +381,7 @@ export function ExpectedResult({
           ))
         : p.range && (
             <b>
-              {p.range.map((v) => num(v, p.precision ?? 2)).join("–")} {p.unit}
+              {p.range.map((v) => num(v, p.precision ?? 2)).join(" - ")} {p.unit}
             </b>
           )}
       <p>{local(step.expected)}</p>

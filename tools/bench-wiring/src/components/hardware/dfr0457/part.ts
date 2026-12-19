@@ -8,10 +8,10 @@ export default definePart({
   grid: [300, 222],
   k: 0.923,
   terminals: [
-    ["VIN", 14, 56, "screw", "5–36 V", { range: [5, 36] }],
+    ["VIN", 14, 56, "screw", "5-36 V", { range: [5, 36] }],
     ["GND", 14, 111, "screw", "Return", ret("load")],
     ["VOUT", 14, 166, "screw", "Switched load", { dir: "supply" }],
-    ["control", 286, 111, "port", "3.3–10 V", { dir: "in" }],
+    ["control", 286, 111, "port", "3.3-10 V", { dir: "in" }],
   ],
   size: { mm: [44, 32], source: "verified", ref: "DFRobot wiki" },
   about: {
@@ -19,7 +19,7 @@ export default definePart({
     model: "DFR0457",
     category: "actuator",
     level: "partial",
-    supply: "5–36 V VIN, 3.3–10 V control",
+    supply: "5-36 V VIN, 3.3-10 V control",
     limitations: "Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver.",
   },
   caption: "MOSFET switch",

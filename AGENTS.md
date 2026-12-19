@@ -2,7 +2,7 @@
 
 ## Writing style
 
-- Use the short ASCII hyphen (-) instead of an em dash (U+2014) in code, comments, UI strings, documentation, examples and generated references in every language. Preserve mathematical symbols, identifiers and imported user data.
+- Never write an em dash (U+2014) or an en dash (U+2013). Use the short ASCII hyphen (-) instead, also in ranges such as `5-30 V` and `a-e`. This applies to code, comments, UI strings, documentation, examples and generated references in every language. Preserve mathematical symbols, identifiers and imported user data.
 
 ## Development
 

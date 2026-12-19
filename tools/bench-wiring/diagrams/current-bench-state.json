@@ -36,8 +36,8 @@
         "ru": "ESP32-C3 плата №2 · USB слева"
       },
       "description": {
-        "en": "B/I 58–44. Estimated antenna obstruction D–G 43–41. Board #2 replaced #1 on 2026-12-18 (user-reported, same holes; no new photo).",
-        "ru": "B/I 58–44. Выступ антенны перекрывает примерно D–G 43–41. Плата №2 установлена вместо №1 2026-12-18 (со слов пользователя, те же отверстия; нового фото нет)."
+        "en": "B/I 58-44. Estimated antenna obstruction D-G 43-41. Board #2 replaced #1 on 2026-12-18 (user-reported, same holes; no new photo).",
+        "ru": "B/I 58-44. Выступ антенны перекрывает примерно D-G 43-41. Плата №2 установлена вместо №1 2026-12-18 (со слов пользователя, те же отверстия; нового фото нет)."
       },
       "evidence": "unverified"
     },
@@ -51,8 +51,8 @@
         "ru": "SH1106 OLED на breadboard (синяя плата)"
       },
       "description": {
-        "en": "VCC, GND, SCK (SCL), SDA in B10–B7. Jumpers in A10–A7.",
-        "ru": "VCC, GND, SCK (SCL), SDA в B10–B7. Перемычки в A10–A7."
+        "en": "VCC, GND, SCK (SCL), SDA in B10-B7. Jumpers in A10-A7.",
+        "ru": "VCC, GND, SCK (SCL), SDA в B10-B7. Перемычки в A10-A7."
       },
       "rotation": 0,
       "mount": "board",
@@ -500,8 +500,8 @@
   ],
   "warnings": [
     {
-      "en": "UNRESOLVED: both ESP32-C3 boards overshoot 3V3 at USB hot plug (DHO814, 2026-12-18): #1 to 3.93–4.03 V, #2 (fitted now) to 3.93 V, above 3.6 V for 57 µs. No routine USB hot plug; no additional 3.3 V peripherals on the 3V3 rail; pump disconnected.",
-      "ru": "НЕ УСТРАНЕНО: обе платы ESP32-C3 дают выброс 3V3 при горячем подключении USB (DHO814, 2026-12-18): №1 до 3,93–4,03 В, №2 (установлена сейчас) до 3,93 В, выше 3,6 В в течение 57 мкс. Без горячего подключения USB; никаких дополнительных 3,3-В устройств на шине 3V3; насос отключён."
+      "en": "UNRESOLVED: both ESP32-C3 boards overshoot 3V3 at USB hot plug (DHO814, 2026-12-18): #1 to 3.93-4.03 V, #2 (fitted now) to 3.93 V, above 3.6 V for 57 µs. No routine USB hot plug; no additional 3.3 V peripherals on the 3V3 rail; pump disconnected.",
+      "ru": "НЕ УСТРАНЕНО: обе платы ESP32-C3 дают выброс 3V3 при горячем подключении USB (DHO814, 2026-12-18): №1 до 3,93-4,03 В, №2 (установлена сейчас) до 3,93 В, выше 3,6 В в течение 57 мкс. Без горячего подключения USB; никаких дополнительных 3,3-В устройств на шине 3V3; насос отключён."
     },
     {
       "en": "Board #2: hole positions, R1 and OLED wiring are carried over from board #1 and not re-verified by photo or measurement record. Firmware not identified.",
@@ -530,5 +530,5 @@
     "ru": "После перестановки на BB830. Положение по описанию владельца и трём фотографиям. Прозвонка не подтверждена."
   },
   "requiredNets": [],
-  "updatedAt": "2026-12-18T22:23:42.619Z"
+  "updatedAt": "2026-12-19T15:35:38.340Z"
 }

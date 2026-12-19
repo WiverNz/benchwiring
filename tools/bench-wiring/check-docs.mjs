@@ -22,18 +22,24 @@ const docs = [
     .map((name) => "docs/issues/" + name.replaceAll("\\", "/")),
 ];
 // Enforce the repository punctuation rule without scanning user diagrams.
+// Neither an em dash nor an en dash, also not in ranges.
+const longDash = /[\u2013\u2014]/;
 for (const [dir, pattern, recursive] of [
   [app, /\.(mjs|html)$/],
   [new URL("src/", app), /\.(tsx?|css|mjs)$/, true],
   [new URL("fixtures/", app), /\.json$/],
+  [app, /^(Dockerfile.*|compose\.yml)$/],
+  [root, /^compose.*\.yml$/],
+  [new URL("scripts/", root), /\.(sh|ps1)$/],
+  [new URL(".github/", root), /\.(yml|sh)$/, true],
 ]) {
   for (const file of readdirSync(dir, { recursive }).filter(name => pattern.test(name)))
-    assert(!read(new URL(file, dir)).includes("\u2014"), file + ": use an ASCII hyphen");
+    assert(!longDash.test(read(new URL(file, dir))), file + ": use an ASCII hyphen");
 }
 for (const name of docs) {
   const file = new URL(name, root);
   const text = read(file);
-  assert(!text.includes("\u2014"), name + ": use an ASCII hyphen");
+  assert(!longDash.test(text), name + ": use an ASCII hyphen");
   for (const [, script] of text.matchAll(/\bnpm run ([\w:-]+)/g))
     assert(Object.hasOwn(scripts, script), name + " missing npm script " + script);
   for (const [, path] of text.matchAll(/\]\(([^)\s]+)\)/g)) {

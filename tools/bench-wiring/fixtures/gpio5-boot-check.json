@@ -431,7 +431,7 @@
     {
       "title": {"en": "Check the pull-down", "ru": "Проверьте подтяжку к земле"},
       "instruction": {"en": "Unplug USB and all supplies. Keep actuators disconnected. Verify zero voltage before Ω. Check R1 via the exposed IO5 and COM jumper ends.", "ru": "Отключите USB и все источники питания. Не подключайте исполнительные устройства. Перед измерением сопротивления убедитесь, что напряжение равно нулю. Проверьте R1 на открытых концах перемычек IO5 и COM."},
-      "expected": {"en": "9.2–10 kΩ after settling", "ru": "9,2–10 kΩ после стабилизации показаний"},
+      "expected": {"en": "9.2-10 kΩ after settling", "ru": "9,2-10 kΩ после стабилизации показаний"},
       "stop": {"en": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.", "ru": "Если отображается OL, значение близко к нулю или выходит за пределы диапазона для этого стенда, остановитесь. Проверьте R1 и его контакты."},
       "leads": [
         "black",

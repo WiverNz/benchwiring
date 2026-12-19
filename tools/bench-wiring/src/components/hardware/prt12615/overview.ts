@@ -9,10 +9,10 @@ export const overview: Overview = {
     "Una placa de pruebas sin soldadura de tamaño completo de SparkFun. Sus carriles están partidos en el centro, así que las dos mitades son independientes.",
   ],
   works: [
-    "Push in the leads of parts and jumper wires. The five holes a–e or f–j of one column are joined inside. The long rails at the edges distribute supply and ground.",
-    "Вставьте выводы деталей и перемычки в отверстия. Пять отверстий a–e или f–j одной колонки соединены внутри. Длинные шины по краям разводят питание и землю.",
-    "Bauteildrähte und Steckbrücken in die Löcher stecken. Die fünf Löcher a–e oder f–j einer Spalte sind innen verbunden. Die langen Schienen am Rand verteilen Versorgung und Masse.",
-    "Inserta las patas de los componentes y los puentes. Los cinco orificios a–e o f–j de una columna están unidos por dentro. Los carriles largos del borde reparten alimentación y masa.",
+    "Push in the leads of parts and jumper wires. The five holes a-e or f-j of one column are joined inside. The long rails at the edges distribute supply and ground.",
+    "Вставьте выводы деталей и перемычки в отверстия. Пять отверстий a-e или f-j одной колонки соединены внутри. Длинные шины по краям разводят питание и землю.",
+    "Bauteildrähte und Steckbrücken in die Löcher stecken. Die fünf Löcher a-e oder f-j einer Spalte sind innen verbunden. Die langen Schienen am Rand verteilen Versorgung und Masse.",
+    "Inserta las patas de los componentes y los puentes. Los cinco orificios a-e o f-j de una columna están unidos por dentro. Los carriles largos del borde reparten alimentación y masa.",
   ],
   uses: [
     "First versions of a circuit, learning and tests, before anything is soldered.",

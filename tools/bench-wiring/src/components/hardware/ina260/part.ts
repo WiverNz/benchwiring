@@ -8,7 +8,7 @@ export default definePart({
   grid: [236, 244],
   k: 0.61,
   terminals: [
-    ["VCC", 24, 226, "pad", "2.7–5.5 V", { range: [2.7, 5.5] }],
+    ["VCC", 24, 226, "pad", "2.7-5.5 V", { range: [2.7, 5.5] }],
     ["GND", 51, 226, "pad", "Return", ret("logic")],
     ["SDA", 105, 226, "pad", "I²C data", { dir: "od" }],
     ["SCL", 78, 226, "pad", "I²C clock", { dir: "od" }],
@@ -23,7 +23,7 @@ export default definePart({
     model: "INA260 #4226",
     category: "sensor",
     level: "physical",
-    supply: "2.7–5.5 V logic",
+    supply: "2.7-5.5 V logic",
     limitations: "Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating.",
   },
   caption: "Current and voltage monitor",

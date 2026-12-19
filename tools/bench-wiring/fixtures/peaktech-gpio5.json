@@ -215,8 +215,8 @@
     },
     {
       "title": {"en": "Measure the pull-down", "ru": "Измерьте сопротивление подтяжки"},
-      "instruction": {"en": "Verify R1 at h44–h51. IO5 reaches h44 through j30–g44. GND reaches h51 through j28–g51.", "ru": "Проверьте R1 в h44–h51. IO5 соединён с h44 через j30–g44, GND с h51 через j28–g51."},
-      "expected": {"en": "9.2–10 kΩ after settling for this bench check.", "ru": "Для этого стенда после стабилизации ожидается 9,2–10 kΩ."},
+      "instruction": {"en": "Verify R1 at h44-h51. IO5 reaches h44 through j30-g44. GND reaches h51 through j28-g51.", "ru": "Проверьте R1 в h44-h51. IO5 соединён с h44 через j30-g44, GND с h51 через j28-g51."},
+      "expected": {"en": "9.2-10 kΩ after settling for this bench check.", "ru": "Для этого стенда после стабилизации ожидается 9,2-10 kΩ."},
       "stop": {"en": "Stop on OL, near zero or outside the proposed range. Lift both tips before moving the dial.", "ru": "При OL, показании вблизи нуля или за пределами указанного диапазона остановитесь. Перед поворотом переключателя отведите оба щупа."},
       "leads": [
         "black",

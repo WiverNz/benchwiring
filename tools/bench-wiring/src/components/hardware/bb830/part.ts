@@ -17,7 +17,7 @@ const part = defineBoard({
   },
   board: {
     dimensionsMm: [165.1, 54.6, 8.5], splitRails: false, columnStep: 16,
-    print: "1 and multiples of 5 to 60, A–J on right, 63 at left in factory view",
+    print: "1 and multiples of 5 to 60, A-J on right, 63 at left in factory view",
     photo: "https://www.busboard.com/images/products/BPS-BB830_Top.jpg",
   },
   size: { mm: [165.1, 54.6], source: "verified", ref: "BusBoard BB830 datasheet", at: [8, -6, 1040, 344] },

@@ -8,7 +8,7 @@ export default definePart({
   note: "Verify relay isolation before wiring.",
   grid: [490, 300],
   terminals: [
-    ["V+", 480, 60, "lead", "Red · 7–18 V", { domain: "leak", range: [7, 18] }],
+    ["V+", 480, 60, "lead", "Red · 7-18 V", { domain: "leak", range: [7, 18] }],
     ["GND", 480, 105, "lead", "Black · return", ret("leak")],
     ["COM", 480, 150, "lead", "Blue", { domain: "relay" }],
     ["NO", 480, 195, "lead", "Green", { domain: "relay" }],
@@ -20,7 +20,7 @@ export default definePart({
     model: "SEN0454",
     category: "sensor",
     level: "functional",
-    supply: "7–18 V DC",
+    supply: "7-18 V DC",
     limitations: "Verify dry contacts before logic use. No relay switching modeled.",
   },
   caption: "Leak sensor",
@@ -33,7 +33,7 @@ export default definePart({
   texts: {
     "Verify relay isolation before wiring.": ["Перед монтажом проверьте изоляцию реле.", "Vor der Verdrahtung Relaistrennung prüfen.", "Verifica el aislamiento del relé antes de conectar."],
     "Leak sensor": ["Датчик протечки", "Lecksensor", "Sensor de fugas"],
-    "Red · 7–18 V": ["Красный · 7–18 V", "Rot · 7–18 V", "Rojo · 7–18 V"],
+    "Red · 7-18 V": ["Красный · 7-18 V", "Rot · 7-18 V", "Rojo · 7-18 V"],
     "Blue": ["Синий", "Blau", "Azul"],
     "Green": ["Зелёный", "Grün", "Verde"],
     "Yellow": ["Жёлтый", "Gelb", "Amarillo"],

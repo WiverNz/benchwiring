@@ -499,7 +499,7 @@ const common: Record<string, [string, string, string]> = {
  "Schematic":["Условная схема","Schematisch","Esquema"],
  "Verify layout":["Сверьте разъёмы","Anordnung prüfen","Verificar posición"],
  "USB-A plug":["Штекер USB-A","USB-A-Stecker","Conector USB-A macho"],
- "DFR0523 requires 5–6 V at +.":["DFR0523 требует 5–6 В на +.","DFR0523 benötigt 5–6 V an +.","DFR0523 requiere 5–6 V en +."],
+ "DFR0523 requires 5-6 V at +.":["DFR0523 требует 5-6 В на +.","DFR0523 benötigt 5-6 V an +.","DFR0523 requiere 5-6 V en +."],
  "Keep pump power off breadboards, jumpers and the ESP32.":["Не питайте насос через макетную плату, перемычки или ESP32.","Pumpenstrom nicht über Steckbrett, Jumper oder ESP32 führen.","No alimentes la bomba a través de la protoboard, puentes o ESP32."],
  "Use 3.3 V at DFR0845 + with ESP32 UART pins.":["Питайте + модуля DFR0845 от 3,3 В при работе с UART ESP32.","DFR0845 an + mit 3,3 V versorgen, wenn UART am ESP32 liegt.","Alimenta + de DFR0845 con 3,3 V si la UART va al ESP32."],
  "Wide USB 3.0 Micro-B does not fit the ESP32.":["Широкий USB 3.0 Micro-B не подходит к ESP32.","Breiter USB 3.0 Micro-B passt nicht zum ESP32.","USB 3.0 Micro-B ancho no encaja en el ESP32."],

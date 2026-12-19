@@ -2,7 +2,7 @@
 
 Use this file alone to write one native Bench Wiring diagram. Save the contents of any **one** JSON block in the examples as UTF-8 with a `.json` extension. Open Bench Wiring, choose **Import**, then select the file. **Save as** gives the imported copy a local filename. **Export → JSON** downloads the current diagram. No repository checkout, diagram generator or hardware connection is needed to author a file.
 
-For the common GPIO5 boot task, start with **Example 4**. It combines pre-power checks and a two-channel capture. Examples 1–3 isolate the circuit, oscilloscope and multimeter respectively. Reusing the coordinate sets avoids alignment errors.
+For the common GPIO5 boot task, start with **Example 4**. It combines pre-power checks and a two-channel capture. Examples 1-3 isolate the circuit, oscilloscope and multimeter respectively. Reusing the coordinate sets avoids alignment errors.
 
 ## Instructions for ChatGPT and Other AI Assistants
 
@@ -50,9 +50,9 @@ Make a working checklist outside the JSON. These are review notes, not additiona
 
 1. Establish the local reference with column numbers increasing left to right, then apply physical rotation. Read the actual letters and rail signs. Use the default for A at the top and J below, or `reversedMarkings: true` for J at the top and A below with minus above plus on each rail pair. Use visible letters and numbers on opposite edges to detect mirrored images. Rotate the view mentally or transform it before assigning holes. A 180° photo is not evidence that column 1 became column 63.
 2. Use at least two distant numbered columns and two row bands. For a perspective view identify four non-collinear known hole centers on the board plane, for example a1, a63, j1 and j63. Rectify that quadrilateral to their canvas coordinates or interpolate locally between nearby numbered holes. Check several unused holes in the center and at both ends. If they disagree, re-register. Elevated connector housings shift with viewing angle. Estimate these from the top view and confirm with a side view.
-3. For an unrotated BB830 at (X,Y), column n is at X + 32 + 16(n − 1). The y offsets for a through j (j through a with reversed markings) are 78,94,110,126,142,190,206,222,238,254. The e–f gap is three pitches. Rail numbering skips physical spaces every five holes. Use the model-specific breadboard formulas below. Interpolate a free point in the same grid, retaining fractional offsets. Only call a hole exact if the entry point is distinguishable from its neighbors.
+3. For an unrotated BB830 at (X,Y), column n is at X + 32 + 16(n − 1). The y offsets for a through j (j through a with reversed markings) are 78,94,110,126,142,190,206,222,238,254. The e-f gap is three pitches. Rail numbering skips physical spaces every five holes. Use the model-specific breadboard formulas below. Interpolate a free point in the same grid, retaining fractional offsets. Only call a hole exact if the entry point is distinguishable from its neighbors.
 4. Work in canvas units throughout. For a device with catalog dimensions W,H, the center is C = (x + W/2, y + H/2). For a local pin (u,v), subtract (W/2,H/2), multiply by its catalog scale (ESP 2/3, others 1), rotate clockwise about zero, then add C. In screen coordinates a 90° turn maps (a,b) to (−b,a). To place a known pin, subtract that transformed offset from the observed world point to find C, then subtract the half dimensions to find x,y. Device x,y remain absolute even with a parent. Wire `via` points are absolute world positions and never local device offsets.
-5. For the fictional board at (0,340) in Example 11, the visible ESP rows occupy b11–b25 and i11–i25. USB points left. With rotation 90°, J1.k occupies b(26−k) and J3.k occupies i(26−k). Therefore J3.10 is i16 at (272,578) and j16 is a **different**, exposed hole at (272,594). The center is (304,506), giving x=181, y=296 for the 246×420 catalog box. Verify all 30 pins and the USB end. Never shift a pin one column to satisfy validation. If the alignment cannot be established, omit `mount`, explain the approximate body placement and keep the affected wire ends open.
+5. For the fictional board at (0,340) in Example 11, the visible ESP rows occupy b11-b25 and i11-i25. USB points left. With rotation 90°, J1.k occupies b(26−k) and J3.k occupies i(26−k). Therefore J3.10 is i16 at (272,578) and j16 is a **different**, exposed hole at (272,594). The center is (304,506), giving x=181, y=296 for the 246×420 catalog box. Verify all 30 pins and the USB end. Never shift a pin one column to satisfy validation. If the alignment cannot be established, omit `mount`, explain the approximate body placement and keep the affected wire ends open.
 
 ### Place contacts and preserve uncertainty
 
@@ -128,7 +128,7 @@ The browser remembers its interface language independently of files. It starts i
 The editor, imports and API use the same version 1 document. There are no editor-only diagram fields. **New diagram** in the header starts an empty, unsaved walkthrough. Edit the bilingual title in **Translations**.
 
 1. In **Edit wiring**, choose **Add component**. Search by model, maker, function or pin. Drag a card onto the canvas or click the card and then click the placement point. The point centers the unconnected device. **Duplicate** copies settings and labels with a new ID and no wires or mounting. Equipment belongs to shared wiring. Change **Edit scope** to work on one step's placement and wires.
-2. Select a device for its label, X/Y (unrotated box origin), rotation, exact pin IDs and settings. Valid edits update the diagram immediately, including expected instrument readings. Use **Save** to persist them. For an ESP32 select the breadboard and the first header hole for J1.1. Before occupancy checks, the choices are b15–b63 and i1–i49 on the legacy BB830 and PRT-12615. Use i15–i63 and b1–b49 on a BB830 with reversed markings or the MB-102. Inspect the resulting pin list. For a resistor, enter each lead hole independently of its body. Clear a hole field to leave that lead loose. Drag or rotate the body without moving those ends. For a SH1106 choose the exact VCC hole to mount it. On row i, **Move OLED wires to row J** explicitly relocates direct OLED wire ends to the same columns, clearing their routes and confirmations. The optional carrier remains visual only.
+2. Select a device for its label, X/Y (unrotated box origin), rotation, exact pin IDs and settings. Valid edits update the diagram immediately, including expected instrument readings. Use **Save** to persist them. For an ESP32 select the breadboard and the first header hole for J1.1. Before occupancy checks, the choices are b15-b63 and i1-i49 on the legacy BB830 and PRT-12615. Use i15-i63 and b1-b49 on a BB830 with reversed markings or the MB-102. Inspect the resulting pin list. For a resistor, enter each lead hole independently of its body. Clear a hole field to leave that lead loose. Drag or rotate the body without moving those ends. For a SH1106 choose the exact VCC hole to mount it. On row i, **Move OLED wires to row J** explicitly relocates direct OLED wire ends to the same columns, clearing their routes and confirmations. The optional carrier remains visual only.
 3. In **Select / Move**, clicking two holes only inspects them. Drag an existing colored endpoint directly or select the wire first and drag a white end handle. **Move endpoint** also lets you do this without moving devices. Check the exact ID next to the green target before dropping. A red occupied or covered target cancels the drop. The highlighted strip describes internal connectivity, even if the wire has no measured continuity. Drop on empty canvas in shared wiring to pull a connector free. Escape cancels a drag. Reconnecting can trim bends that double back or create a large detour.
 4. Choose **Add wire**, a color and **Circuit** or **Test leads**. Click two exposed contacts in either order. In shared wiring, click blank canvas for the second end to create a movable `loose` socket instead. Select its body to change the connector. A wire starts straight. Select it to change **From**, **To**, evidence, label or color. Drag a teal midpoint to add a bend, drag a white handle to move it, double-click a bend to remove it. Select **Straighten** to remove all bends. Change the kind in shared wiring and review guide lead membership.
 5. Manual wires and newly seated parts start with `evidence: "unverified"`. Unverified, inferred, observed and loose links do not establish continuity. Physical occupancy still matters. For a proposed topology in a walkthrough, explicitly choose **Planned circuit** to omit evidence on the relevant wires and mounts. Never select verified solely to make a net highlight. Hover over individual holes to inspect the strip. Check rail splits separately.
@@ -466,7 +466,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 4e40963a2b4411edc8ffbf4d0b40703f0bc46a45d63f4002b7a890f5b7d08867 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 5605178bce0b3412be167a0102a018b7ed148a193cb0145c46153a1beea5d848 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -489,13 +489,13 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `bb830` | BusBoard Prototype Systems BB830 | prototyping | physical | Continuous rails | Passive | Check rail splits. No pump current. |
 | `prt12615` | SparkFun PRT-12615 | prototyping | physical | Split rails | Passive | Split rails. Opposing printed scales. Use physical hole IDs. |
 | `mb102` | Generic MB-102 | prototyping | physical | Continuous rails | Passive | Representative continuous rails. Check the actual print and rail breaks. |
-| `dfr0845` | DFRobot DFR0845 | communication | physical | None | 3.3–5 V logic, use 3.3 V with ESP | T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug. |
+| `dfr0845` | DFRobot DFR0845 | communication | physical | None | 3.3-5 V logic, use 3.3 V with ESP | T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug. |
 | `gravityCable` | DFRobot Gravity-4pin UART cable, supplied with DFR0845 | cable | physical | None. Plugs into `dfr0845` | Passive | White PH2.0 plug to four female Dupont ends. Socket position sets the function. Conductor length is illustrative. |
-| `sen0601` | DFRobot SEN0601 | sensor | functional | None | 5–30 V DC | Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
+| `sen0601` | DFRobot SEN0601 | sensor | functional | None | 5-30 V DC | Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
 | `fit0737` | DFRobot FIT0737 | communication | physical | None | USB host | USB stick with a pluggable 4-way screw block. Check A/B on unit. 5V comes from the host. No assumed isolation. |
-| `dfr0523` | DFRobot DFR0523 | actuator | physical | None | 5–6 V DC, 1.8 A continuous, 2.5 A peak | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
-| `dfr0457` | DFRobot DFR0457 | actuator | partial | None | 5–36 V VIN, 3.3–10 V control | Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver. |
-| `ina260` | Adafruit INA260 #4226 | sensor | physical | None | 2.7–5.5 V logic | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
+| `dfr0523` | DFRobot DFR0523 | actuator | physical | None | 5-6 V DC, 1.8 A continuous, 2.5 A peak | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
+| `dfr0457` | DFRobot DFR0457 | actuator | partial | None | 5-36 V VIN, 3.3-10 V control | Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver. |
+| `ina260` | Adafruit INA260 #4226 | sensor | physical | None | 2.7-5.5 V logic | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
 | `sh1106` | Binghe 1.3″ SH1106 128×64 | display | partial | Contacts VCC, GND, SCL, SDA | Check PCB and pull-ups | Reported VCC-first variant. Optional four-hole breadboard mount or visual carrier. Verify PCB order and pitch. |
 | `loose` | Generic Loose wire end | cable | partial | None | Open | No electrical continuity. Connector illustration only. |
 | `dc12` | Seeed Studio 110061506 | power | partial | None | 12 V DC, 2 A output | DC side only. 5.5 × 2.1 mm plug, fits dcJackScrew. Verify polarity. Never feed ESP or DFR0523. |
@@ -505,9 +505,9 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `terminalBlock` | Generic 4-way pass-through screw terminal block | cable | physical | None | Passive, rating of the actual part | Each way joins its a and b sides only. Adjacent ways stay separate. |
 | `float` | Standex-Meder LS03-1A66-PA-500W | sensor | functional | None | Passive reed contact | 1/2 denote the two leads. Check float orientation and contact state. No motor current. |
 | `jumper` | SparkFun / generic 12794 / 12795 / 12796 / Dupont | cable | functional | None | Passive | Signal only. Drawn as male to female. Check gender and continuity. |
-| `sen0454` | DFRobot SEN0454 | sensor | functional | None | 7–18 V DC | Verify dry contacts before logic use. No relay switching modeled. |
-| `tps63070` | SparkFun COM-15208 (IC: TI TPS63070) | power | physical | None | 3–16 V input | Buck-boost converter board. Regulates VOUT to 3.3 V, 5 V or a custom 2.5–9 V, set by the switch. Check it before connecting a load. EN pulled toward VIN. PG open drain. |
-| `bq25185` | Adafruit #6091 (IC: TI BQ25185) | power | physical | None | 5 V USB-C or 5–18 V DCIN | Charger and power path board. One compatible cell. Verify polarity and charge setting. LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Battery not inventoried. |
+| `sen0454` | DFRobot SEN0454 | sensor | functional | None | 7-18 V DC | Verify dry contacts before logic use. No relay switching modeled. |
+| `tps63070` | SparkFun COM-15208 (IC: TI TPS63070) | power | physical | None | 3-16 V input | Buck-boost converter board. Regulates VOUT to 3.3 V, 5 V or a custom 2.5-9 V, set by the switch. Check it before connecting a load. EN pulled toward VIN. PG open drain. |
+| `bq25185` | Adafruit #6091 (IC: TI BQ25185) | power | physical | None | 5 V USB-C or 5-18 V DCIN | Charger and power path board. One compatible cell. Verify polarity and charge setting. LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Battery not inventoried. |
 | `solar` | Voltaic / Adafruit P126 #5366 | power | partial | None | 6 V nominal, 2 W unregulated | Open circuit about 8.51 V. 3.5 × 1.1 mm plug. Verify polarity. No direct GPIO or pump. |
 | `pico` | Pico Technology PicoScope 2205A | measurement | physical | None | USB host | Backup. Two inputs and AWG. Treat shells as common PC ground. No MSO, instrument controls or live capture. |
 | `xvf3800` | Seeed Studio ReSpeaker XMOS XVF3800 with enclosure | audio | partial | None | USB-C power and data | Check enclosure access and firmware. No assumed XIAO, I²S or I²C header. USB-C cable unconfirmed. |
@@ -624,7 +624,7 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dfr0845` | `T` | T | 126, 242 | UART T · from controller TX | logic |
 | `dfr0845` | `R` | R | 150, 242 | UART R · to controller RX | logic |
 | `dfr0845` | `-` | - | 174, 242 | Logic GND | logic |
-| `dfr0845` | `+` | + | 198, 242 | 3.3–5 V | logic |
+| `dfr0845` | `+` | + | 198, 242 | 3.3-5 V | logic |
 | `dfr0845` | `12V` | 12V OUT | 243, 32 | 12 V out · 2 W (source) | isolated |
 | `dfr0845` | `GND` | ISO GND | 210, 32 | RS485 GND | isolated |
 | `dfr0845` | `A` | A | 177, 32 | 485 A | isolated |
@@ -639,7 +639,7 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `gravityCable` | `black` | black | 64, 50 | Crimped conductor · black | - |
 | `gravityCable` | `4` | 4 | 88, 12 | Plug position 4 | - |
 | `gravityCable` | `red` | red | 88, 50 | Crimped conductor · red | - |
-| `sen0601` | `VCC` | VCC | 420, 23 | Brown · 5–30 V | sensor |
+| `sen0601` | `VCC` | VCC | 420, 23 | Brown · 5-30 V | sensor |
 | `sen0601` | `GND` | GND | 420, 53 | Black · return | sensor |
 | `sen0601` | `A` | A | 420, 83 | Yellow · 485 A | - |
 | `sen0601` | `B` | B | 420, 113 | Blue · 485 B | - |
@@ -649,15 +649,15 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `fit0737` | `GND` | GND | 507, 29 | RS485 ground · isolation unverified | pc |
 | `fit0737` | `5V` | 5V | 507, 142 | 5 V from USB host (source) | pc |
 | `dfr0523` | `D` | D | 69, 66 | PPM | - |
-| `dfr0523` | `+` | + | 96, 66 | 5–6 V | pump |
+| `dfr0523` | `+` | + | 96, 66 | 5-6 V | pump |
 | `dfr0523` | `-` | - | 123, 66 | Pump return | pump |
 | `dfr0523` | `M+` | M+ | 30, 170 | Motor + | - |
 | `dfr0523` | `M-` | M- | 162, 170 | Motor − | - |
-| `dfr0457` | `VIN` | VIN | 13, 52 | 5–36 V | - |
+| `dfr0457` | `VIN` | VIN | 13, 52 | 5-36 V | - |
 | `dfr0457` | `GND` | GND | 13, 102 | Return | load |
 | `dfr0457` | `VOUT` | VOUT | 13, 153 | Switched load | - |
-| `dfr0457` | `control` | control | 264, 102 | 3.3–10 V | - |
-| `ina260` | `VCC` | VCC | 15, 138 | 2.7–5.5 V | - |
+| `dfr0457` | `control` | control | 264, 102 | 3.3-10 V | - |
+| `ina260` | `VCC` | VCC | 15, 138 | 2.7-5.5 V | - |
 | `ina260` | `GND` | GND | 31, 138 | Return | logic |
 | `ina260` | `SDA` | SDA | 64, 138 | I²C data | - |
 | `ina260` | `SCL` | SCL | 48, 138 | I²C clock | - |
@@ -693,20 +693,20 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `float` | `2` | 2 | 12, 110 | Contact | - |
 | `jumper` | `1` | 1 | 8, 18 | End A | - |
 | `jumper` | `2` | 2 | 294, 18 | End B | - |
-| `sen0454` | `V+` | V+ | 480, 60 | Red · 7–18 V | leak |
+| `sen0454` | `V+` | V+ | 480, 60 | Red · 7-18 V | leak |
 | `sen0454` | `GND` | GND | 480, 105 | Black · return | leak |
 | `sen0454` | `COM` | COM | 480, 150 | Blue | relay |
 | `sen0454` | `NO` | NO | 480, 195 | Green | relay |
 | `sen0454` | `NC` | NC | 480, 240 | Yellow | relay |
-| `tps63070` | `IN` | VIN | 17, 88 | 3–16 V | - |
+| `tps63070` | `IN` | VIN | 17, 88 | 3-16 V | - |
 | `tps63070` | `OUT` | VOUT | 183, 91 | 3.3 V, 5 V or custom · by switch | - |
 | `tps63070` | `GND` | GND | 17, 111 | Return | converter |
 | `tps63070` | `EN` | EN | 68, 11 | Enable · VIN pull-up | - |
 | `tps63070` | `PG` | PG | 132, 11 | Power good · open drain | - |
 | `tps63070` | `GND2` | GND | 183, 113 | Return | converter |
-| `bq25185` | `DCIN` | DCIN | 188, 57 | 5–18 V | - |
+| `bq25185` | `DCIN` | DCIN | 188, 57 | 5-18 V | - |
 | `bq25185` | `BATT` | BATT | 61, 161 | Cell port | - |
-| `bq25185` | `LOAD` | LOAD | 122, 161 | 3.0–4.5 V · no 3.3 V regulation | - |
+| `bq25185` | `LOAD` | LOAD | 122, 161 | 3.0-4.5 V · no 3.3 V regulation | - |
 | `bq25185` | `GND` | GND | 188, 39 | Return | charger |
 | `bq25185` | `USB` | USB | 102, 8 | USB-C · 5 V | - |
 | `bq25185` | `BATT-` | BATT- | 81, 161 | Return | charger |
@@ -930,17 +930,17 @@ Each model has 830 contacts. Use the same ID ranges listed below for all three. 
 
 | Type | Published length × width × height (mm) | Face and numbering | Default electrical rails |
 |---|---|---|---|
-| `bb830` | 165.1 × 54.6 × 8.5 | [BusBoard drawing, page 2](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf#page=2) and [top photo](https://www.busboard.com/images/products/BPS-BB830_Top.jpg). Readable view has A–J on the right, 63 at the left, 1 at the right. Only 1 and multiples of five through 60 are printed. Red + above black − on each edge. | Four continuous conductors of 50 contacts. |
-| `prt12615` | 165.1 × 54.29 × 9.68 | [SparkFun specifications](https://www.sparkfun.com/breadboard-full-size-bare.html) and [top photo](https://www.sparkfun.com/media/catalog/product/1/2/12615-02.jpg). A–J on the left. The right letters and lower scale face the opposite reader. Red + and blue −. | Each of the four conductors breaks at the middle, giving eight segments of 25. |
-| `mb102` | 165 × 55 × 10 | [Representative MB-102 photo and dimensions](https://images.100y.com.tw/pdf_file/26-MB-102.pdf). Lowercase a–j at both ends. With rotation 270 the lettering is upright, position 1 at the top. In local landscape coordinates 1 is on the right. Both scales mark 1 and multiples of five through 60. Red + and blue −. | Four continuous 50-contact conductors in this profile. Verify the specimen. |
+| `bb830` | 165.1 × 54.6 × 8.5 | [BusBoard drawing, page 2](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf#page=2) and [top photo](https://www.busboard.com/images/products/BPS-BB830_Top.jpg). Readable view has A-J on the right, 63 at the left, 1 at the right. Only 1 and multiples of five through 60 are printed. Red + above black − on each edge. | Four continuous conductors of 50 contacts. |
+| `prt12615` | 165.1 × 54.29 × 9.68 | [SparkFun specifications](https://www.sparkfun.com/breadboard-full-size-bare.html) and [top photo](https://www.sparkfun.com/media/catalog/product/1/2/12615-02.jpg). A-J on the left. The right letters and lower scale face the opposite reader. Red + and blue −. | Each of the four conductors breaks at the middle, giving eight segments of 25. |
+| `mb102` | 165 × 55 × 10 | [Representative MB-102 photo and dimensions](https://images.100y.com.tw/pdf_file/26-MB-102.pdf). Lowercase a-j at both ends. With rotation 270 the lettering is upright, position 1 at the top. In local landscape coordinates 1 is on the right. Both scales mark 1 and multiples of five through 60. Red + and blue −. | Four continuous 50-contact conductors in this profile. Verify the specimen. |
 
-**SparkFun scales.** The top scale increases left to right and the bottom decreases. Both show 0, 5, …, 60. Count physical positions 1–63 from the left with A at upper left. Position 32 aligns with 30 on both scales. The artwork centers ticks on positions 2, 7, …, 62, an interpretation of the photograph. Positions 1 and 63 have no number. For example, the top 5 is at `a7`, the lower 5 at `j57`. There is no `a0`. Use the editor's exact hole ID when connecting wires. The printed scale does not number rail contacts.
+**SparkFun scales.** The top scale increases left to right and the bottom decreases. Both show 0, 5, …, 60. Count physical positions 1-63 from the left with A at upper left. Position 32 aligns with 30 on both scales. The artwork centers ticks on positions 2, 7, …, 62, an interpretation of the photograph. Positions 1 and 63 have no number. For example, the top 5 is at `a7`, the lower 5 at `j57`. There is no `a0`. Use the editor's exact hole ID when connecting wires. The printed scale does not number rail contacts.
 
 **MB-102 variants.** The generic name does not specify a single design. The [ME080 kit sheet, page 2](https://cdn-reichelt.de/documents/datenblatt/A300/ME080.pdf#page=2) describes 167 × 57 × 10 mm with 126 five-contact strips and four 50-contact buses. [Another MB-102 sheet](https://cdn-reichelt.de/documents/datenblatt/A300/ST1184.pdf) shows a different rail color order. The editor uses the first photo in the table for the case and lettering and the ME080 topology as a representative choice. Check rail continuity with power removed. If all four rails break at the midpoint set `splitRails:true`. A different print, asymmetric breaks or a different contact count require separate review. No supplier's drawing establishes the wiring of an unidentified board.
 
 **Placement formulas.** Use the catalog box center (W/2,H/2) before rotation. The case outline uses the published metric dimensions at 16 units per 2.54 mm. Boxes are rounded for placement and the BB830 retains its original v1 pivot. Rail offsets and print alignment are drawing conventions based on photographs. These are not manufacturing tolerances.
 
-- For `prt12615` use W = 1040, H = 342 and x = 24 + 16(n − 1). For `mb102` use W = 1040, H = 346 and x = 1016 − 16(n − 1). For both, a–j have y offsets from H/2 of −88, −72, −56, −40, −24, 24, 40, 56, 72, 88. The e–f gap spans three pitches.
+- For `prt12615` use W = 1040, H = 342 and x = 24 + 16(n − 1). For `mb102` use W = 1040, H = 346 and x = 1016 − 16(n − 1). For both, a-j have y offsets from H/2 of −88, −72, −56, −40, −24, 24, 40, 56, 72, 88. The e-f gap spans three pitches.
 - For both, T+, T−, B+, B− have y offsets from H/2 of −146, −130, 130, 146. Use ASCII minus in IDs. Rail positions count from local left even on MB-102. With j = n − 1, start at x = 56 + 16 × (j + floor(j / 5)). For SparkFun only subtract 8 for n ≤ 25 and add 8 for n ≥ 26. This leaves three pitches between 25 and 26. An electrical override never moves sockets.
 - Center a 90° ESP across b and i with x = X + 397 and y = Y − 39 on SparkFun or Y − 37 on MB-102. J1.1 is at b39 on SparkFun and b25 on MB-102. The same transform and evidence rules below apply to headers, test posts, carriers and resistor legs.
 
@@ -962,7 +962,7 @@ In shared editing, select the board and choose **BB830 markings · top to bottom
 For BB830 strips, n is the physical column, including numbers omitted from the print. For a rail contact numbered n, let j = n − 1. Its local x is `64 + 16 × (j + floor(j / 5))`. The spaces every five holes are visual gaps. Do not treat them as five-hole electrical groups.
 
 - `board:a30` through `board:e30` share one net. `board:f30` through `board:j30` share another. The gap between e and f separates them. Adjacent columns are independent. There are 63 × 2 strips of five holes.
-- The four rail prefixes name separate conductors. `board:T+1` and `board:T+50` ordinarily share a net. With `splitRails: true`, each of the four rails has two independent segments, contacts 1–25 and 26–50. There is no per-rail split setting. Verify the actual board with power removed. A rail marking does not supply power or select a voltage.
+- The four rail prefixes name separate conductors. `board:T+1` and `board:T+50` ordinarily share a net. With `splitRails: true`, each of the four rails has two independent segments, contacts 1-25 and 26-50. There is no per-rail split setting. Verify the actual board with power removed. A rail marking does not supply power or select a voltage.
 - Each physical hole should have only one inserted lead at a time. Avoid holes under a module body even if the validator accepts them. The editor warns on double use and direct wiring to inserted pins. A meter lead is exempt: its tip touches exposed metal instead of being inserted. It cannot verify mechanical clearance.
 - Each ESP instance internally groups all its GND pins, its two 3V3 pins, and its two 5V pins as three distinct nets. USB is a whole connector, not an alias for a header pin. A `post` joins `leg` to `test`. A `jumper` joins `1` to `2`. Resistor terminals stay on distinct nets unless externally shorted. No resistance, switch state, relay action or voltage conversion is simulated. Same labels or domain names on different devices do not connect them automatically.
 - `requiredNets` is checked after internal groups, mounts and circuit wires, **before temporary leads**. A pair means “these endpoints must already be on the same conductor.” Never assert continuity across the resistor itself. To check a pull-down, pair the GPIO with one resistor end and logic GND with the other. The app does not assert that the two nets remain distinct.
@@ -971,7 +971,7 @@ For BB830 strips, n is the physical column, including numbers omitted from the p
 
 ### Readable BB830 with column 63 on the left
 
-Use `"reversedMarkings":true,"rotation":180` on the board. The alternate physical print is upside down at zero rotation. After turning, A is above J and the plus rail is above minus. Keep the actual IDs. For board origin (0,360), column n is at x = 32 + 16 × (63 − n). A, B, I and J are at y = 438, 454, 598 and 614. An ESP at (101,316), rotation 90, mounted across columns 58–44 has USB left, J3.10 at i53, J3.7 at i50 and J1.2 at b45. An OLED seated with VCC at b10 continues through b9, b8 and b7.
+Use `"reversedMarkings":true,"rotation":180` on the board. The alternate physical print is upside down at zero rotation. After turning, A is above J and the plus rail is above minus. Keep the actual IDs. For board origin (0,360), column n is at x = 32 + 16 × (63 − n). A, B, I and J are at y = 438, 454, 598 and 614. An ESP at (101,316), rotation 90, mounted across columns 58-44 has USB left, J3.10 at i53, J3.7 at i50 and J1.2 at b45. An OLED seated with VCC at b10 continues through b9, b8 and b7.
 
 **ESP markings.** The front silkscreen prints GPIO numbers without the IO prefix. For instance, printed `5` is catalog label `IO5` and endpoint `esp:J3.10`. Use the header ID in JSON. With antenna up and USB down, J1 is left and J3 right, both starting at the antenna. See the [Espressif header tables](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html).
 
@@ -979,12 +979,12 @@ Use `"reversedMarkings":true,"rotation":180` on the board. The alternate physica
 
 | Occupancy or clearance | Hole IDs |
 |---|---|
-| Inserted header pins | b44–b58 and i44–i58 |
-| PCB interior | c through h at 44–58 |
-| Antenna overhang | d through g at 41–43 |
-| Additional clearance with plug present | e/f at 59–63 |
+| Inserted header pins | b44-b58 and i44-i58 |
+| PCB interior | c through h at 44-58 |
+| Antenna overhang | d through g at 41-43 |
+| Additional clearance with plug present | e/f at 59-63 |
 
-With the cable fitted, a59–d59, g59–j59, d60–d63 and g60–g63 remain accessible to the model. Check g59 against the actual plug housing. The grip estimate is specific to the photographed cable. A visible wire with either endpoint at `esp:USB` (substitute the actual instance ID) implies a plug, including observed or unpowered cables. Omitting that wire from an active step removes its additional clearance. A USB device alone does not insert a plug.
+With the cable fitted, a59-d59, g59-j59, d60-d63 and g60-g63 remain accessible to the model. Check g59 against the actual plug housing. The grip estimate is specific to the photographed cable. A visible wire with either endpoint at `esp:USB` (substitute the actual instance ID) implies a plug, including observed or unpowered cables. Omitting that wire from an active step removes its additional clearance. A USB device alone does not insert a plug.
 
 For other placements use the inverse pin transform on each hole center. The catalog exposes `placement.clearance` in ESP local coordinates. The PCB spans x = 0…246, y = 25…392. The antenna spans x = 59…187, y = −35…25. There are no fixed edge keepouts. Without the cable, e59 and f59 are available if otherwise free. With a cable include the neck x = 84…162, y = 395…412 and grip x = 75…171, y = 412…512. These are drawing estimates. Do not infer blocked sockets from the bounding box or an arbitrary wire route. Resolve `blocked-hole` diagnostics before suggesting a placement. Covered sockets retain their electrical groups.
 
@@ -1013,12 +1013,12 @@ The editor's **Tidy** button previews shorter parallel routes and can move parts
 
 Let the board origin be (X,Y). The breadboard examples use (0,360).
 
-- **ESP**. Front view at 0° has Micro-B down, J1 on the left and J3 on the right, numbered from the top. Mounted at 90° USB faces left. Use `x = X + 405` and `y = Y − 44`. The center is (X + 528, Y + 166). J1.1 through J1.15 occupy b39 down to b25. J3.1 through J3.15 occupy i39 down to i25. Pin number k maps to column 40 − k. At 270° with the same center, J1 occupies i25 through i39 and J3 occupies b25 through b39. Shift the device by 16 units per column and adjust wiring and test posts accordingly. Keep all columns within 1–63. The drag editor seats the ESP across b and i, leaving a and j exposed. USB is never inserted as a header pin.
+- **ESP**. Front view at 0° has Micro-B down, J1 on the left and J3 on the right, numbered from the top. Mounted at 90° USB faces left. Use `x = X + 405` and `y = Y − 44`. The center is (X + 528, Y + 166). J1.1 through J1.15 occupy b39 down to b25. J3.1 through J3.15 occupy i39 down to i25. Pin number k maps to column 40 − k. At 270° with the same center, J1 occupies i25 through i39 and J3 occupies b25 through b39. Shift the device by 16 units per column and adjust wiring and test posts accordingly. Keep all columns within 1-63. The drag editor seats the ESP across b and i, leaving a and j exposed. USB is never inserted as a header pin.
 - **Resistor without explicit holes**. The default shape has tips seven pitches apart (112 units). This is only the legacy geometry when no explicit tips are given. At 270° terminal 1 is left, terminal 2 right. For terminal 1 at world (U,V), use `x = U + 35`, `y = V − 60`. At h44, (U,V) = (720,582), giving (755,522). Terminal 2 lands at h51. At 0° terminal 1 is the upper lead. To place it at (U,V) use `x = U − 21`, `y = V − 4`. Check the center gap before assuming which row the other lead reaches.
 - **Independent axial leads** (SparkFun COM-10969, PROTO-02). For a horizontal resistor above h21 and h25 on a BB830 named `board` at (0,360), use this device object within `devices`: `{"id":"R1","type":"resistor","ohms":10000,"x":363,"y":490,"rotation":270,"mount":"board","leadHoles":["h21","h25"],"leadVia":[[[352,550]],[[416,550]]],"evidence":"unverified"}`. Body center is (x + 21, y + 60). The short axial stubs end at local (21,34) and (21,86), then each lead passes through its bends and ends at its tip. For one floating tip use `"leadHoles":["h21",[427,571]]`. For two floating tips use `"leadHoles":[[352,582],[427,571]]` and omit `mount`. Coordinates alone never seat a lead, even over a hole. Each inserted terminal joins only its own strip under the usual evidence rules. The resistor never shorts the two terminals internally.
 - Select the body in Edit wiring. Drag numbered tips to available holes on one board or release in empty space. Teal midpoints add bends, white nodes move them, double-click removes one. Blank hole fields leave that tip free. Moving or rotating the body preserves explicit tips and bends. Moving the carrier transforms the attached assembly. Changing a seat resets mount evidence to unverified. A path over ten board pitches including bends triggers an advisory. This is a drawing heuristic, not a measured length or a guaranteed fit. No automatic shortening or relocation.
 - **Test point**. Only `leg` is inserted. For a top-facing `post` at world hole (U,V), use rotation 0 and `(x,y) = (U − 8,V − 28)`. For a bottom-facing post use 180 and `(U − 8,V − 4)`. `test` is the accessible free end 24 units above or below the hole. Use `postID:test` for a measurement wire. Keep neighboring exposed ends physically separated.
-- **SH1106**. For a hypothetical BB830 at (0,360), `{"id":"oled","type":"sh1106","mount":"board","x":744,"y":396,"rotation":180,"evidence":"unverified"}` seats VCC, GND, SCL, SDA in i54, i53, i52, i51. Each wire can occupy the corresponding j54, j53, j52, j51 on the same f–j strip. These are distinct contacts. Row j appears below i in the default view. Rotate the board 180° for j above i. The editor orients the body inward on f–j (180°) and a–e (0°) relative to the board. No rail mounting. For a standalone module omit `mount` and attach a female end directly, for example `{"id":"clock","kind":"circuit","from":"oled:SCL","fromConnector":"socket","to":"board:j52","toConnector":"pin","color":"#ef9931","evidence":"unverified"}`. Only use direct header connections on an unseated module.
+- **SH1106**. For a hypothetical BB830 at (0,360), `{"id":"oled","type":"sh1106","mount":"board","x":744,"y":396,"rotation":180,"evidence":"unverified"}` seats VCC, GND, SCL, SDA in i54, i53, i52, i51. Each wire can occupy the corresponding j54, j53, j52, j51 on the same f-j strip. These are distinct contacts. Row j appears below i in the default view. Rotate the board 180° for j above i. The editor orients the body inward on f-j (180°) and a-e (0°) relative to the board. No rail mounting. For a standalone module omit `mount` and attach a female end directly, for example `{"id":"clock","kind":"circuit","from":"oled:SCL","fromConnector":"socket","to":"board:j52","toConnector":"pin","color":"#ef9931","evidence":"unverified"}`. Only use direct header connections on an unseated module.
 - **Other types**. The catalog defines no other mounting footprints. Use explicit wiring to labeled contacts. Never model a module card as a physical connector layout. Moving a board normally carries mounted parts. Alt-drag detaches them. A seated ESP rotates 180° in the editor.
 
 ### Worked signal paths
@@ -1041,7 +1041,7 @@ The names IO5, COM, GND1, GND2, 3V3 and RST here are **post instance IDs**. The 
 
 These are defaults for planned procedures. For photographs preserve the observed arrangement and use the Photo-to-JSON Reconstruction section above.
 
-1. Start with the shared board geometry. Reserve roughly 1056 × 332 units for the BB830. Keep 40–80 units of clearance for labels and cable turns. Place the scope above the board, meter below or beside it, and probes near their destinations. The view auto-fits all device boxes and all stored bends, even those for other steps. A distant unused bend can make everything tiny.
+1. Start with the shared board geometry. Reserve roughly 1056 × 332 units for the BB830. Keep 40-80 units of clearance for labels and cable turns. Place the scope above the board, meter below or beside it, and probes near their destinations. The view auto-fits all device boxes and all stored bends, even those for other steps. A distant unused bend can make everything tiny.
 2. Use short IDs. Route leads around equipment and through distinct lanes. A vertical-then-horizontal path from (x₁,y₁) to (x₂,y₂) needs a single bend at (x₁,y₂). Long wires going around an edge can use two bends with a shared outside x or y. Keep bends away from hole centers and labels. Keep actual scope ground leads short regardless of the schematic path.
 3. Translating a group in JSON requires adding the same offset to its devices, mounted parts and associated absolute bends. Rotation does not rewrite bend coordinates on import. Avoid changing board and instrument scale to fit a page. No `zoom`, `viewport`, `scale` or per-device size field exists. The UI offers Fit, Board and 100% controls.
 
@@ -1078,7 +1078,7 @@ Both kinds accept optional nonempty `note` text for settling, provenance or assu
 
 ### Meter preview
 
-Use `kind: "meter"` and the step's existing `meter` instance ID. Choose one `dial` matching the step `mode` and every selector action. The pointer uses this detent throughout the step. The reading appears only at the specified stage. Before that stage the canvas LCD keeps the mode and adds `Expected ≈` the reading with its pass criterion. With `range` the criterion reads `OK min–max · else STOP`. `continuity` adds `OK: tone · silence = STOP` and `noTone` adds `OK: no tone · steady tone = STOP`. These are illustrations; `expected` and `stop` stay authoritative. Include the active black COM lead and the correct red lead together. For a display-only illustration both may be absent. Do not mix active red sockets.
+Use `kind: "meter"` and the step's existing `meter` instance ID. Choose one `dial` matching the step `mode` and every selector action. The pointer uses this detent throughout the step. The reading appears only at the specified stage. Before that stage the canvas LCD keeps the mode and adds `Expected ≈` the reading with its pass criterion. With `range` the criterion reads `OK min-max · else STOP`. `continuity` adds `OK: tone · silence = STOP` and `noTone` adds `OK: no tone · steady tone = STOP`. These are illustrations; `expected` and `stop` stay authoritative. Include the active black COM lead and the correct red lead together. For a display-only illustration both may be absent. Do not mix active red sockets.
 
 | Step mode | Preview dial | Numeric unit | Red socket |
 |---|---|---|---|
@@ -1090,14 +1090,14 @@ Use `kind: "meter"` and the step's existing `meter` instance ID. Choose one `dia
 
 Choose exactly one form.
 
-- Numeric readings require finite `value` and `unit`. Optional integer `precision` selects 0–6 fractional digits, default 2. Optional `range: [minimum, maximum]` uses the display unit and must contain the example value. No unit conversions occur. Choose digits appropriate to the instrument range. For example `{"kind":"meter","dial":"dc","value":3.3,"unit":"V","precision":3}` displays 3.300 V as an illustration.
+- Numeric readings require finite `value` and `unit`. Optional integer `precision` selects 0-6 fractional digits, default 2. Optional `range: [minimum, maximum]` uses the display unit and must contain the example value. No unit conversions occur. Choose digits appropriate to the instrument range. For example `{"kind":"meter","dial":"dc","value":3.3,"unit":"V","precision":3}` displays 3.300 V as an illustration.
 - State-only readings require `state` instead of all numeric fields. Use `OL`, `overload` or `blank` (dash for no reading). For continuity, `continuity` shows the sound symbol and `noTone` indicates no sustained tone. These symbols describe expected behavior rather than reproducing every LCD annunciator. Never invent a resistance for a capacitor charging or a rail of unknown impedance.
 
 ### Scope preview
 
 Use `kind: "scope"`, `device` (the scope instance ID), positive `timeDiv` in **seconds per division**, and `channels` with one to four unique entries. The preview sets the visible channels and their scales. Keep setup instructions, channel settings and attenuation actions consistent with these values. Voltages are already corrected for probe attenuation.
 
-The optional `trigger` object requires `source` (visible channel number 1–4), `level` (volts), `edge` (`rising` or `falling`) and `position` (fraction from 0 to 1 across the ten horizontal divisions). The marker is at time zero. With position 0.1 and timeDiv 0.1 the visible interval is −0.1 to +0.9 seconds. Without a trigger, time zero is the left edge. Trigger level must fit the screen and cross the source levels. A threshold locates an edge and is independent of pass criteria.
+The optional `trigger` object requires `source` (visible channel number 1-4), `level` (volts), `edge` (`rising` or `falling`) and `position` (fraction from 0 to 1 across the ten horizontal divisions). The marker is at time zero. With position 0.1 and timeDiv 0.1 the visible interval is −0.1 to +0.9 seconds. Without a trigger, time zero is the left edge. Trigger level must fit the screen and cross the source levels. A threshold locates an edge and is independent of pass criteria.
 
 Each channel requires integer `channel` from 1 to 4, positive `vDiv` in volts per division and `wave` from the table. Optional `zeroDiv` places 0 V in divisions above the bottom of the eight-division grid (default 2). Optional `label` annotates the trace, with up to ten characters shown on the instrument. Optional `color` is six-digit hex with #. Defaults follow the physical channel colors. Optional `range: [minV,maxV]` shades a horizontal voltage band. Times are seconds relative to the trigger. `low` and `high` are volts, with high greater than low for two-level traces.
 
@@ -1113,7 +1113,7 @@ Each channel requires integer `channel` from 1 to 4, positive `vDiv` in volts pe
 
 Use `start` to specify the beginning of a transition, pulse, reset interval, UART burst or periodic HIGH phase. Otherwise non-triggered ramps start at zero. Explicit starts and custom points are drawn as supplied. Align them with the trigger yourself. At most 500 periods or bit times may fit in the viewport. Only supply fields relevant to the selected wave. Traces are ideal sketches clipped to the display. They do not predict noise, edge shape or timing.
 
-Example 2 shows the two-channel boot reference. Examples 3–5 show meter values and nonnumeric checks. Example 6 uses earlier compensation observations (approximately −0.020 V and 3.002 V plateaus, 1.49 V threshold and 1.000 ms period), rounded to equal 500 µs halves. Its scales are illustrative. No new acquisition is performed. The REST schema exposes these fields under `definitions.step.properties.preview`. POST the complete version 1 document as before.
+Example 2 shows the two-channel boot reference. Examples 3-5 show meter values and nonnumeric checks. Example 6 uses earlier compensation observations (approximately −0.020 V and 3.002 V plateaus, 1.49 V threshold and 1.000 ms period), rounded to equal 500 µs halves. Its scales are illustrative. No new acquisition is performed. The REST schema exposes these fields under `definitions.step.properties.preview`. POST the complete version 1 document as before.
 
 ## Instruments and step sequencing
 
@@ -1135,7 +1135,7 @@ Set each probe's numeric `ratio`, match the physical switch and channel ratio, a
 2. Each step is a **complete snapshot**. The guide shows all devices, every circuit wire, and exactly the temporary wires named in that step's `leads`. It highlights the endpoint nets of these leads. It does not carry over any previous lead. The Connections list follows diagram wire order. A step with `leads: []` shows no temporary wiring. An instrument action can emphasize a visible wire without changing its connections.
 3. Separate power-off setup, arming and power-on capture. Remove meter routes before powering. Repeat both BNCs, clips and tips for every scope step. Add the USB lead only when it should be connected. The power badge describes the required state and does not change connections by itself. Include an explicit instruction to wait for the real instrument to arm.
 4. To move CH2 from 3V3 to reset, make a new tip wire to `RST:test`. Replace the old tip ID in each subsequent step. Remove power and verify zero voltage before changing the probe. Do not include both destinations at once. The existing breadboard coordinate for RST is given above.
-5. Text must state when to proceed or stop. Numeric bounds are descriptive metadata. The 9.2–10 kΩ range below is the requested in-circuit bench criterion, not a universal resistor tolerance. The 1.5 V rising trigger is an example capture setting, not a GPIO safety limit.
+5. Text must state when to proceed or stop. Numeric bounds are descriptive metadata. The 9.2-10 kΩ range below is the requested in-circuit bench criterion, not a universal resistor tolerance. The 1.5 V rising trigger is an example capture setting, not a GPIO safety limit.
 6. In Edit mode, **Circuit only** omits leads and **All test leads** overlays even mutually exclusive routes. Interpret a measurement in Guide. In the all-leads view, warnings for guided diagrams are computed per step with unassigned leads added to each. Keep no orphan leads.
 
 ### What the analyzer can miss
@@ -1203,8 +1203,8 @@ A board, a mounted 10 kΩ resistor and two physical jumpers. The inspection step
       "title": {"en": "Inspect the unpowered circuit", "ru": "Осмотрите обесточенную схему"},
       "power": "off",
       "leads": [],
-      "instruction": {"en": "Unplug USB and all other power. Keep actuators disconnected. Confirm zero voltage. Verify USB faces left, J1 spans b39 to b25 and J3 spans i39 to i25. Check R1 at h44 and h51 and the two jumpers.", "ru": "Отключите USB и остальные источники питания. Не подключайте исполнительные устройства. Убедитесь в отсутствии напряжения. Проверьте, что USB слева, J1 занимает b39–b25, а J3 - i39–i25. Проверьте R1 в h44 и h51 и обе перемычки."},
-      "expected": {"en": "IO5 reaches h44 via j30 to g44. GND reaches h51 via j28 to g51. R1 is 10 kΩ.", "ru": "IO5 соединён с h44 через j30–g44. GND соединён с h51 через j28–g51. R1 имеет сопротивление 10 kΩ."},
+      "instruction": {"en": "Unplug USB and all other power. Keep actuators disconnected. Confirm zero voltage. Verify USB faces left, J1 spans b39 to b25 and J3 spans i39 to i25. Check R1 at h44 and h51 and the two jumpers.", "ru": "Отключите USB и остальные источники питания. Не подключайте исполнительные устройства. Убедитесь в отсутствии напряжения. Проверьте, что USB слева, J1 занимает b39-b25, а J3 - i39-i25. Проверьте R1 в h44 и h51 и обе перемычки."},
+      "expected": {"en": "IO5 reaches h44 via j30 to g44. GND reaches h51 via j28 to g51. R1 is 10 kΩ.", "ru": "IO5 соединён с h44 через j30-g44. GND соединён с h51 через j28-g51. R1 имеет сопротивление 10 kΩ."},
       "stop": {"en": "Keep power off if any label, placement or value differs. Inspect for shorts before proceeding.", "ru": "Если маркировка, расположение или номинал отличаются, не подавайте питание. Перед продолжением исключите короткие замыкания."}
     }
   ]
@@ -1363,7 +1363,7 @@ The meter uses the same black reference in both steps. The red destination and t
         "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
       },
       "instruction": {"en": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.", "ru": "Отключите все источники питания, безопасно разрядите цепь и убедитесь в отсутствии напряжения. Не подключайте исполнительные устройства. Выберите Ω. Подключите чёрный COM к точке GND на j25, красный VΩ - к точке IO5 на j44."},
-      "expected": {"en": "9.2–10 kΩ after settling", "ru": "9,2–10 kΩ после стабилизации показаний"},
+      "expected": {"en": "9.2-10 kΩ after settling", "ru": "9,2-10 kΩ после стабилизации показаний"},
       "stop": {"en": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.", "ru": "Если отображается OL, значение близко к нулю или выходит за пределы диапазона для этого стенда, остановитесь. Проверьте R1 и его контакты."},
       "leads": ["black", "red"],
       "mode": "resistance",
@@ -1460,7 +1460,7 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
         "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
       },
       "instruction": {"en": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.", "ru": "Отключите все источники питания, безопасно разрядите цепь и убедитесь в отсутствии напряжения. Не подключайте исполнительные устройства. Выберите Ω. Подключите чёрный COM к точке GND на j25, красный VΩ - к точке IO5 на j44."},
-      "expected": {"en": "9.2–10 kΩ after settling", "ru": "9,2–10 kΩ после стабилизации показаний"},
+      "expected": {"en": "9.2-10 kΩ after settling", "ru": "9,2-10 kΩ после стабилизации показаний"},
       "stop": {"en": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.", "ru": "Если отображается OL, значение близко к нулю или выходит за пределы диапазона для этого стенда, остановитесь. Проверьте R1 и его контакты."},
       "leads": ["black", "red"],
       "mode": "resistance",
@@ -1796,8 +1796,8 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
     },
     {
       "title": {"en": "Measure the pull-down", "ru": "Измерьте сопротивление подтяжки"},
-      "instruction": {"en": "Verify R1 at h44–h51. IO5 reaches h44 through j30–g44. GND reaches h51 through j28–g51.", "ru": "Проверьте R1 в h44–h51. IO5 соединён с h44 через j30–g44, GND с h51 через j28–g51."},
-      "expected": {"en": "9.2–10 kΩ after settling for this bench check.", "ru": "Для этого стенда после стабилизации ожидается 9,2–10 kΩ."},
+      "instruction": {"en": "Verify R1 at h44-h51. IO5 reaches h44 through j30-g44. GND reaches h51 through j28-g51.", "ru": "Проверьте R1 в h44-h51. IO5 соединён с h44 через j30-g44, GND с h51 через j28-g51."},
+      "expected": {"en": "9.2-10 kΩ after settling for this bench check.", "ru": "Для этого стенда после стабилизации ожидается 9,2-10 kΩ."},
       "stop": {"en": "Stop on OL, near zero or outside the proposed range. Lift both tips before moving the dial.", "ru": "При OL, показании вблизи нуля или за пределами указанного диапазона остановитесь. Перед поворотом переключателя отведите оба щупа."},
       "leads": [
         "black",
@@ -2148,7 +2148,7 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
             "duty": 0.5
           }
         ],
-        "note": {"en": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0–3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
+        "note": {"en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
       }
     },
     {
@@ -2204,7 +2204,7 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
             "duty": 0.5
           }
         ],
-        "note": {"en": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0–3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
+        "note": {"en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
       }
     },
     {
@@ -2258,7 +2258,7 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
             "duty": 0.5
           }
         ],
-        "note": {"en": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0–3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
+        "note": {"en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
       }
     }
   ],
@@ -2405,7 +2405,7 @@ Use the full drawing below as a coordinate example only. It does not represent t
     {"id": "board", "type": "bb830", "x": 0, "y": 340},
     {"id": "esp", "type": "esp", "x": 181, "y": 296, "rotation": 90, "mount": "board", "evidence": "observed"},
     {"id": "oled", "type": "sh1106", "x": 768, "y": 398, "carrier": "board"},
-    {"id": "R1", "type": "resistor", "x": 547, "y": 502, "mount": "board", "rotation": 270, "leadHoles": ["h31", "i38"], "evidence": "inferred", "ohms": 10000, "description": {"en": "Body centered above h34–h35. The second hole is an estimate.", "ru": "Корпус над h34–h35. Положение второго вывода приблизительное."}},
+    {"id": "R1", "type": "resistor", "x": 547, "y": 502, "mount": "board", "rotation": 270, "leadHoles": ["h31", "i38"], "evidence": "inferred", "ohms": 10000, "description": {"en": "Body centered above h34-h35. The second hole is an estimate.", "ru": "Корпус над h34-h35. Положение второго вывода приблизительное."}},
     {"id": "rigol", "type": "scope", "x": 20, "y": 20},
     {"id": "P1", "type": "probe", "x": 440, "y": 164, "ratio": 10},
     {"id": "P2", "type": "probe", "x": 440, "y": 54, "ratio": 10},

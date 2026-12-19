@@ -162,7 +162,7 @@ export function Library({
                     <br />
                     <em>{ui(e.level)}</em> · {pins.length} {ui("contacts")}
                     <small title={isBoard(type) ? undefined : pins.join(" · ")}>
-                      {isBoard(type) ? "a1–j63 · T± / B±" : pins.join(" · ")}
+                      {isBoard(type) ? "a1-j63 · T± / B±" : pins.join(" · ")}
                     </small>
                   </span>
                   <span className="summary">

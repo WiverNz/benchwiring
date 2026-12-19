@@ -34,8 +34,8 @@
         "ru": "ESP32-C3 плата №2 · USB слева"
       },
       "description": {
-        "en": "B/I 58–44. Estimated antenna obstruction D–G 43–41. Board #2 replaced #1 on 2026-12-18 (user-reported, same holes; no new photo).",
-        "ru": "B/I 58–44. Выступ антенны перекрывает примерно D–G 43–41. Плата №2 установлена вместо №1 2026-12-18 (со слов пользователя, те же отверстия; нового фото нет)."
+        "en": "B/I 58-44. Estimated antenna obstruction D-G 43-41. Board #2 replaced #1 on 2026-12-18 (user-reported, same holes; no new photo).",
+        "ru": "B/I 58-44. Выступ антенны перекрывает примерно D-G 43-41. Плата №2 установлена вместо №1 2026-12-18 (со слов пользователя, те же отверстия; нового фото нет)."
       },
       "evidence": "unverified"
     },
@@ -49,8 +49,8 @@
         "ru": "SH1106 OLED на breadboard (синяя плата)"
       },
       "description": {
-        "en": "VCC, GND, SCK (SCL), SDA in B10–B7. Jumpers in A10–A7.",
-        "ru": "VCC, GND, SCK (SCL), SDA в B10–B7. Перемычки в A10–A7."
+        "en": "VCC, GND, SCK (SCL), SDA in B10-B7. Jumpers in A10-A7.",
+        "ru": "VCC, GND, SCK (SCL), SDA в B10-B7. Перемычки в A10-A7."
       },
       "rotation": 0,
       "mount": "board",

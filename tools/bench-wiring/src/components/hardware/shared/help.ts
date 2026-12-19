@@ -15,7 +15,7 @@ export const entry = (page: number, en: string, ru: string, de: string, es: stri
 export const microUsb = entry(
   0,
   "The Micro-USB port supplies the board and connects the computer through a USB-to-UART bridge. Use only one board power source.",
-  "Micro-USB питает плату и связывает её с компьютером через мост USB–UART. Используйте один источник питания платы.",
+  "Micro-USB питает плату и связывает её с компьютером через мост USB-UART. Используйте один источник питания платы.",
   "Micro-USB versorgt die Platine und verbindet sie über die USB-UART-Brücke mit dem Rechner. Nur eine Versorgungsquelle nutzen.",
   "Micro-USB alimenta la placa y enlaza el ordenador mediante el puente USB-UART. Usa una sola fuente de alimentación.",
 );

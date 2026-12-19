@@ -11,7 +11,7 @@
     {"id": "board", "type": "bb830", "x": 0, "y": 340},
     {"id": "esp", "type": "esp", "x": 181, "y": 296, "rotation": 90, "mount": "board", "evidence": "observed"},
     {"id": "oled", "type": "sh1106", "x": 768, "y": 398, "carrier": "board"},
-    {"id": "R1", "type": "resistor", "x": 547, "y": 502, "mount": "board", "rotation": 270, "leadHoles": ["h31", "i38"], "evidence": "inferred", "ohms": 10000, "description": {"en": "Body centered above h34–h35. The second hole is an estimate.", "ru": "Корпус над h34–h35. Положение второго вывода приблизительное."}},
+    {"id": "R1", "type": "resistor", "x": 547, "y": 502, "mount": "board", "rotation": 270, "leadHoles": ["h31", "i38"], "evidence": "inferred", "ohms": 10000, "description": {"en": "Body centered above h34-h35. The second hole is an estimate.", "ru": "Корпус над h34-h35. Положение второго вывода приблизительное."}},
     {"id": "rigol", "type": "scope", "x": 20, "y": 20},
     {"id": "P1", "type": "probe", "x": 440, "y": 164, "ratio": 10},
     {"id": "P2", "type": "probe", "x": 440, "y": 54, "ratio": 10},

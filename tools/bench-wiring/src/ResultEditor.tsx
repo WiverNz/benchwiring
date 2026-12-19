@@ -109,7 +109,7 @@ function ScopeFields({ p }: { p?: Scope }) {
         </select>
       </label>
       {numberField("level", ui("Trigger") + " · V", p?.trigger?.level)}
-      {numberField("position", ui("Trigger") + " · 0–1", p?.trigger?.position)}
+      {numberField("position", ui("Trigger") + " · 0-1", p?.trigger?.position)}
       <label>
         {ui("Edge")}
         <select name="edge" defaultValue={p?.trigger?.edge}>
@@ -146,7 +146,7 @@ function ScopeFields({ p }: { p?: Scope }) {
             {numberField(i + "duration", ui("duration") + " · s", c?.duration)}
             {numberField(i + "frequency", "Hz", c?.frequency)}
             {numberField(i + "period", ui("Period") + " · s", c?.period)}
-            {numberField(i + "duty", ui("Duty cycle") + " · 0–1", c?.duty)}
+            {numberField(i + "duty", ui("Duty cycle") + " · 0-1", c?.duty)}
           </details>
         );
       })}

@@ -27,7 +27,7 @@ export function defineBoard({ railGap = 0, ...input }: Input) {
   for (let n = 1; n <= 63; n++) {
     const x = w / 2 + (n - 32) * input.board.columnStep;
     for (const [j, letter] of [..."abcdefghij"].entries()) {
-      const group = (j < 5 ? "a–e" : "f–j") + n;
+      const group = (j < 5 ? "a-e" : "f-j") + n;
       const y = h / 2 - 88 + j * 16 + (j >= 5 ? 32 : 0);
       pins.push(pin(letter + n, x, y, "Strip " + group, letter + n, { group }));
     }

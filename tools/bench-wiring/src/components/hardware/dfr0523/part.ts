@@ -9,7 +9,7 @@ export default definePart({
   grid: [664, 306],
   terminals: [
     ["D", 69, 66, "port", "PPM", { dir: "in" }],
-    ["+", 96, 66, "port", "5–6 V", { domain: "pump", range: [5, 6] }],
+    ["+", 96, 66, "port", "5-6 V", { domain: "pump", range: [5, 6] }],
     ["-", 123, 66, "port", "Pump return", ret("pump")],
     ["M+", 30, 170, "pad", "Motor +", { dir: "out" }],
     ["M-", 162, 170, "pad", "Motor −", { dir: "out" }],
@@ -20,7 +20,7 @@ export default definePart({
     model: "DFR0523",
     category: "actuator",
     level: "physical",
-    supply: "5–6 V DC, 1.8 A continuous, 2.5 A peak",
+    supply: "5-6 V DC, 1.8 A continuous, 2.5 A peak",
     limitations: "Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs.",
   },
   caption: "Peristaltic pump",
@@ -32,7 +32,7 @@ export default definePart({
   ownRange: true,
   check({ volts, used, thin, warn }) {
     if (!used("+")) return;
-    if (volts("+").some((v) => v < 5 || v > 6)) warn("pump-supply", "DFR0523 requires 5–6 V at +.", ["+"], true);
+    if (volts("+").some((v) => v < 5 || v > 6)) warn("pump-supply", "DFR0523 requires 5-6 V at +.", ["+"], true);
     if (thin("+")) warn("pump-path", "Keep pump power off breadboards, jumpers and the ESP32.", ["+"], true);
   },
   artwork: {

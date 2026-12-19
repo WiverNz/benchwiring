@@ -13,7 +13,7 @@ export const help: Help = {
     nativeUsb: entry(
       0,
       "Native USB data line on the ESP32-C3. The board’s Micro-USB socket instead communicates via its USB-to-UART bridge.",
-      "Линия данных встроенного USB контроллера ESP32-C3. Разъём Micro-USB на этой плате передаёт данные через отдельный мост USB–UART.",
+      "Линия данных встроенного USB контроллера ESP32-C3. Разъём Micro-USB на этой плате передаёт данные через отдельный мост USB-UART.",
       "Datenleitung des internen USB-Controllers. Die Micro-USB-Buchse der Platine nutzt dagegen die USB-UART-Brücke.",
       "Línea de datos del USB integrado del ESP32-C3. El conector Micro-USB de la placa usa un puente USB-UART independiente.",
     ),
@@ -71,14 +71,14 @@ export const help: Help = {
     TX: entry(
       0,
       "UART0 transmits serial data here. This interface is also connected to the USB-to-UART bridge.",
-      "Выход передачи данных UART0. Интерфейс также соединён с мостом USB–UART.",
+      "Выход передачи данных UART0. Интерфейс также соединён с мостом USB-UART.",
       "Hier sendet UART0 serielle Daten. Die Schnittstelle ist auch mit der USB-UART-Brücke verbunden.",
       "UART0 transmite datos serie por este pin. La interfaz también se conecta al puente USB-UART.",
     ),
     RX: entry(
       0,
       "UART0 receives serial data here. This interface is also connected to the USB-to-UART bridge.",
-      "Вход приёма данных UART0. Интерфейс также соединён с мостом USB–UART.",
+      "Вход приёма данных UART0. Интерфейс также соединён с мостом USB-UART.",
       "Hier empfängt UART0 serielle Daten. Die Schnittstelle ist auch mit der USB-UART-Brücke verbunden.",
       "UART0 recibe datos serie por este pin. La interfaz también se conecta al puente USB-UART.",
     ),

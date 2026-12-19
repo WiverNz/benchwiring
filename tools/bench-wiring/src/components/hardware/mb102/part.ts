@@ -8,7 +8,7 @@ export default defineBoard({
   box: [1040, 346],
   board: {
     dimensionsMm: [165, 55, 10], splitRails: false, columnStep: -16,
-    print: "Representative portrait print, lowercase a–j, 1 and multiples of 5 to 60",
+    print: "Representative portrait print, lowercase a-j, 1 and multiples of 5 to 60",
     photo: "https://images.100y.com.tw/pdf_file/26-MB-102.pdf",
   },
   size: { mm: [165, 55], source: "estimated", ref: "Representative MB-102 drawing" },

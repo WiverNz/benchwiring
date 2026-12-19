@@ -289,7 +289,7 @@ async function inspect(page, download, exported, fixture) {
     const undo = page.getByRole("button", { name: "Undo", exact: true });
     for (let i = 0; i < accessible.length; i++) await undo.click();
     await exported();
-    console.log("USB plug blocks e59/f59, accepts a59, b59 and d/g60–63, undo verified");
+    console.log("USB plug blocks e59/f59, accepts a59, b59 and d/g60-63, undo verified");
   }
   await checkImages(page, download, fixture);
 }

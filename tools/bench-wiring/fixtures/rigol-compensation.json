@@ -221,7 +221,7 @@
             "duty": 0.5
           }
         ],
-        "note": {"en": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0–3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
+        "note": {"en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
       }
     },
     {
@@ -277,7 +277,7 @@
             "duty": 0.5
           }
         ],
-        "note": {"en": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0–3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
+        "note": {"en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
       }
     },
     {
@@ -331,7 +331,7 @@
             "duty": 0.5
           }
         ],
-        "note": {"en": "Approximate 0–3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0–3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
+        "note": {"en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
       }
     }
   ],
