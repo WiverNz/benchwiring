@@ -23,11 +23,16 @@ export function Face({
   active,
   contacts,
   plugged,
+  wired,
+  tint,
 }: {
   d: Device;
   active?: string;
   contacts?: Pin[];
   plugged?: boolean;
+  wired?: string[];
+  // Insulation of the wire that ends in a loose connector.
+  tint?: string;
 }) {
   const { w, h, pins } = model(d);
   const box = (fill: string, r = 10) => (
@@ -279,7 +284,10 @@ export function Face({
         <>
           <rect x="0" y="0" width="18" height="46" fill="transparent" />
           {d.connector === "bare" ? (
-            <path d="M9 5V24" stroke="#425c77" strokeWidth="8" />
+            <>
+              <path d="M9 5V24" stroke="#8592a0" strokeWidth={tint ? 7 : 8} />
+              <path d="M9 5V24" stroke={tint || "#425c77"} strokeWidth={tint ? 5 : 8} />
+            </>
           ) : (
             <rect
               x="1"
@@ -443,7 +451,12 @@ export function Face({
       return (
         <>
           <rect width={w} height={h} fill="transparent" />
-          <EquipmentArt type={d.type} pins={pins} plugged={!!d.mount} />
+          <EquipmentArt
+            type={d.type}
+            pins={(d.cableEnd && contacts) || pins}
+            plugged={!!d.mount}
+            wired={wired}
+          />
         </>
       );
   }

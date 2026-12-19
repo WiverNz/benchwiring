@@ -67,7 +67,7 @@ import {
 import { PhysicalPlacement, EvidenceField } from "./Physical";
 import { chain, drawn, pinRole, proof, wireRole } from "./chain.ts";
 import { crossings, tidy, wireLength, type TidyOptions } from "./tidy.ts";
-import { cableEnds, cableKit, crimped, crimpEnd, seatCable } from "./cable.ts";
+import { cableEnds, cableKit, conductor, crimped, crimpEnd, fixedEnd, fixedText, ownConductor, seatCable } from "./cable.ts";
 import { catalog, isBoard, boardDefaults, railsSplit, gravitySockets } from "./catalog.ts";
 import {
   importFile,
@@ -838,8 +838,8 @@ function App() {
   }
   function moveEndpoint(w: Wire, side: Side, { key, point, problem }: Drop) {
     if (problem || key === w.from || key === w.to || (!key && editing)) return;
-    if (crimped(d, w[side]) || (key && crimped(d, key)))
-      return alert(ui("Crimped in the cable plug"));
+    const held = [w[side], key].find((k) => k && crimped(d, k, w.kind));
+    if (held) return alert(ui(fixedText(d.devices, held)));
     const points = coords(d.devices);
     const previous = d.devices.find(
       (x) => x.type === "loose" && w[side] === x.id + ":test",
@@ -868,7 +868,7 @@ function App() {
       loose.connector =
         (side === "from" ? w.fromConnector : w.toConnector) ||
         previous?.connector ||
-        (w.kind === "lead" ? "unknown" : "pin");
+        (ownConductor(d.devices, w) ? "bare" : w.kind === "lead" ? "unknown" : "pin");
       devices = [...devices, { ...(disposable ? previous : {}), ...loose }];
       key = loose.id + ":test";
     }
@@ -914,8 +914,10 @@ function App() {
       moveEndpoint(wire, side, { key, point: coords(d.devices).get(key)! });
   }
   function connect(to: string, free?: Device) {
-    if (crimped(d, target) || crimped(d, to))
-      return alert(ui("Crimped in the cable plug"));
+    const held = [target, to].find((k) => crimped(d, k, kind));
+    if (held) return alert(ui(fixedText(d.devices, held)));
+    const own = kind === "circuit" ? conductor(d.devices, target) || conductor(d.devices, to) : undefined;
+    if (own && free) free = { ...free, connector: "bare" };
     const w: Wire = {
       // Restoring a removed conductor of the cable keeps its female end.
       ...(crimpEnd(d.devices, target) && { toConnector: "socket" }),
@@ -927,7 +929,7 @@ function App() {
       id: uid(),
       from: target,
       to,
-      color,
+      color: own || color,
       kind,
       evidence: "unverified",
     };
@@ -937,6 +939,20 @@ function App() {
     });
     setTool("select");
     choose(["", ""]);
+    select(["wire", w.id]);
+  }
+  function pullConductor(from: string, { key, point, problem }: Drop) {
+    if (problem || (!key && editing) || crimped(d, from)) return;
+    const free = key ? undefined : { ...freeConnector(point, coords(d.devices).get(from)!), connector: "bare" as const };
+    const w: Wire = {
+      id: uid(),
+      from,
+      to: key || free!.id + ":test",
+      color: conductor(d.devices, from)!,
+      kind: "circuit",
+      evidence: "unverified",
+    };
+    edit({ wires: [...d.wires, w], ...(free && { devices: [...d.devices, free] }) });
     select(["wire", w.id]);
   }
   function freeConnector([x, y]: number[], [a, b]: number[]): Device {
@@ -2178,6 +2194,7 @@ function App() {
             )}
             <Canvas
               moveEndpoint={moveEndpoint}
+              pullConductor={pullConductor}
               reconnect={!!reconnect}
               canDetach={!editing}
               fitId={fitId}
@@ -3032,7 +3049,7 @@ function App() {
                   {!editing && (
                     <div className="line">
                       {(["from", "to"] as const).map((side) =>
-                        crimpEnd(d.devices, wire[side]) ||
+                        fixedEnd(d.devices, wire, wire[side]) ||
                         d.devices.some(
                           (x) =>
                             x.type === "loose" && wire[side] === x.id + ":test",

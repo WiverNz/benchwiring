@@ -1,6 +1,6 @@
 import { catalog, isBoard } from "./catalog.ts";
 import { covered } from "./layout.ts";
-import { crimped } from "./cable.ts";
+import { conductor, crimped, fixedText } from "./cable.ts";
 import type { Diagram, Wire, analyze } from "./model.ts";
 
 export type Side = "from" | "to";
@@ -20,6 +20,8 @@ export function hasDupontEnds(
   for (const key of [wire.from, wire.to]) {
     const [id, pin] = key.split(":");
     const type = devices.find((x) => x.id === id)?.type;
+    // Stripped wire, with no Dupont part on either end.
+    if (conductor(devices, key)) return false;
     if (type === "probe") {
       if (pin !== "tip" || ++tips > 1) return false;
     } else if (type === "gravityCable" || type === "usb" || type === "scope" || type === "meter") {
@@ -53,14 +55,14 @@ export function dropTarget(
     best = dist;
   }
   // This end is fixed in the cable housing. Unplug the housing instead.
-  if (crimped({ devices: d.devices, wires }, wire[side]))
-    return { key, point, problem: "Crimped in the cable plug" };
+  if (crimped({ devices: d.devices, wires }, wire[side], wire.kind))
+    return { key, point, problem: fixedText(d.devices, wire[side]) };
   if (!key)
     return { point, problem: canDetach ? undefined : "Drop on a contact" };
   const result = { key, point: points.get(key)! };
   if (key === wire[side]) return result;
-  if (crimped({ devices: d.devices, wires }, key))
-    return { ...result, problem: "Crimped in the cable plug" };
+  if (crimped({ devices: d.devices, wires }, key, wire.kind))
+    return { ...result, problem: fixedText(d.devices, key) };
   const board = d.devices.find(
     (x) => isBoard(x.type) && key!.startsWith(x.id + ":"),
   );

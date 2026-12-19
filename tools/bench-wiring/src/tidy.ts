@@ -1,5 +1,5 @@
 import { isBoard } from "./catalog.ts";
-import { coords, nameBox, nameSpot, place, position, worldBox } from "./layout.ts";
+import { bodyBox, coords, nameBox, nameSpot, place, position, worldBox } from "./layout.ts";
 import { resolveText } from "./language.ts";
 import { model, type Device, type Diagram, type Wire } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
@@ -78,7 +78,7 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
   const points = coords(d.devices);
   const board = d.devices.find((x) => isBoard(x.type));
   const [hx, hy] = board ? position(board, model(board).pins[0]) : [0, 0];
-  const boxes = d.devices.map((x) => ({ x, box: worldBox(x) }));
+  const boxes = d.devices.map((x) => ({ x, box: bodyBox(x) }));
   const todo = wires.filter((w) => ids.has(w.id));
   const out = new Map<string, Point[]>();
   if (!todo.length) return { out, total: 0 };
@@ -107,6 +107,8 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
     if (["loose", "post", "gravityCable"].includes(x.type)) paint(grow(box, 2), 8);
     else if (isBoard(x.type)) paint(box, 1.7);
     else {
+      // The space of a fixed cable is costly too, not only the rigid body.
+      paint(worldBox(x), 4);
       paint(grow(box, 12), 4);
       paint(box, 40);
     }

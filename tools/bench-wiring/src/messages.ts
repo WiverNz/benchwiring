@@ -759,6 +759,10 @@ export const messages:Record<string,[string,string,string]>={
  "This step no longer exists.":["Этого шага больше нет.","Dieser Schritt existiert nicht mehr.","Este paso ya no existe."],
  "measured.waveform":["осциллограмма","Signalverlauf","forma de onda"],
  "measured.note":["заметка","Notiz","nota"],
+ "Fixed in the cable. Move the other end of this wire.":["Закреплён в кабеле. Перемещайте другой конец этого провода.","Im Kabel fixiert. Das andere Ende dieser Ader bewegen.","Fijo en el cable. Mueve el otro extremo de este hilo."],
+ "Drag the cable end":["Потяните за конец кабеля","Kabelende ziehen","Arrastra el extremo del cable"],
+ "Drag a bare wire end to a terminal. Drag the end of the cable to move all four.":["Потяните оголённый конец провода к клемме. Чтобы сдвинуть все четыре, потяните за конец кабеля.","Ein blankes Aderende auf eine Klemme ziehen. Am Kabelende ziehen, um alle vier zu bewegen.","Arrastra un extremo pelado hasta un borne. Arrastra el extremo del cable para mover los cuatro."],
+ "Reset cable position":["Сбросить положение кабеля","Kabellage zurücksetzen","Restablecer la posición del cable"],
 }
 // English text for keys that are identifiers rather than phrases.
 export const english: Record<string, string> = {

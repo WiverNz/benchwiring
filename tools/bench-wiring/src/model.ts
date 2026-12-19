@@ -11,6 +11,7 @@ import {
 import { contacts, footprint, hosts, espObstructions, clearanceReason } from "./layout.ts";
 import {
   catalog,
+  cableTails,
   reversedBoard,
   type Model,
   type Pin,
@@ -47,6 +48,7 @@ export type Device = {
   carrier?: string;
   usbPower?: "on" | "off" | "unknown";
   clipPosition?: number[];
+  cableEnd?: number[];
   connector?: (typeof connectors)[number];
   leadHoles?: [string | number[], string | number[]];
   leadVia?: [number[][], number[][]];
@@ -253,6 +255,8 @@ export function validate(d: Diagram) {
             (x.usbPower === "unknown" || power(x.usbPower)))) &&
         (x.clipPosition === undefined ||
           (x.type === "probe" && point(x.clipPosition))) &&
+        (x.cableEnd === undefined ||
+          (Object.hasOwn(cableTails, x.type) && point(x.cableEnd))) &&
         (x.carrier === undefined ||
           (x.type === "sh1106" &&
             !x.mount &&

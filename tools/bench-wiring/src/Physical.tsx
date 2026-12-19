@@ -21,6 +21,7 @@ import {
   position,
   footprint,
   hosts,
+  cableEnd,
 } from "./layout.ts";
 
 export function EvidenceField({
@@ -117,6 +118,15 @@ export function PhysicalPlacement({
           onClick={() => change({ clipPosition: undefined })}
         >
           {ui("Reset clip position")}
+        </button>
+      </div>
+    );
+  if (cableEnd(x))
+    return (
+      <div className="physical">
+        <small>{ui("Drag a bare wire end to a terminal. Drag the end of the cable to move all four.")}</small>
+        <button type="button" disabled={!x.cableEnd} onClick={() => change({ cableEnd: undefined })}>
+          {ui("Reset cable position")}
         </button>
       </div>
     );

@@ -15,7 +15,7 @@ Physical sizes and their basis are listed below. Reference means documented cont
 |---|---|---|---|---|---|---|---|---|
 | MCU-01 | [Espressif ESP32-C3-DevKitM-1-N4X](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) | 2 | `esp` | physical | reference / breadboard | Documented layout | Yes | Use one input. Check strap pins. GPIO5 reserved for pump control. |
 | PROTO-01 | [BusBoard Prototype Systems BB830](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf) | 1 | `bb830` | physical | reference | Documented layout | Yes | Check rail splits. No pump current. |
-| SENSOR-01 | [DFRobot SEN0601](https://wiki.dfrobot.com/sen0601/) | 3 | `sen0601` | functional | schematic | Functional labels | Yes | Four stripped conductors on a 2 m cable. Use screw terminals. Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
+| SENSOR-01 | [DFRobot SEN0601](https://wiki.dfrobot.com/sen0601/) | 3 | `sen0601` | functional | schematic | Functional labels | Yes | Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
 | COMM-01 | [DFRobot DFR0845](https://wiki.dfrobot.com/dfr0845/) | 1 | `dfr0845` | physical | reference | Documented layout | Yes | T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug. |
 | COMM-02 | [DFRobot FIT0737](https://www.dfrobot.com/product-2189.html) | 1 | `fit0737` | physical | reference | Documented layout | Yes | USB stick with a pluggable 4-way screw block. Check A/B on unit. 5V comes from the host. No assumed isolation. |
 | MON-01 | [Adafruit INA260 #4226](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts) | 1 | `ina260` | physical | reference | Documented layout | Yes | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
@@ -74,7 +74,7 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `mb102` | 165 × 55 | estimated | Representative MB-102 drawing |
 | `dfr0845` | 47 × 37 | verified | DFRobot dimension drawing V1.0. Gravity socket pitch enlarged |
 | `gravityCable` | 9.9 × 6 | compact | PH2.0 plug enlarged about 1.6 times so its contacts can be selected |
-| `sen0601` | 123 × 45 | verified | DFRobot dimension drawing V1.0 |
+| `sen0601` | 123 × 45 | compact | DFRobot dimension drawing V1.0, drawn at 83 percent to leave room for its cable. 2 m cable shortened |
 | `fit0737` | 83 × 26 | verified | DFRobot product page |
 | `dfr0523` | 67.5 × 40.3 | verified | DFRobot pump drawing. Driver 27.4 × 28.7 mm shown separately |
 | `dfr0457` | 44 × 32 | verified | DFRobot wiki |

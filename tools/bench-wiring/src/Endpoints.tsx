@@ -2,7 +2,7 @@ import { isBoard } from "./catalog.ts";
 import { analyze, model, endpoint, type Diagram, type Wire } from "./model.ts";
 import { ui, local, technical } from "./i18n.ts";
 import { covered } from "./layout.ts";
-import { crimped, crimpEnd } from "./cable.ts";
+import { crimped, fixedEnd, fixedText } from "./cable.ts";
 
 // Use only permanent paths, excluding the edited wire, when naming a test point.
 // A clip must never make the point it touches look like a known ground.
@@ -45,7 +45,7 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
       const key = endpoint(a, p),
         hole = mounts.get(key);
       // A plugged cable covers these contacts. Its crimps hold their own wire.
-      if (seated.has(key) || (key !== wire.from && key !== wire.to && crimped(d, key)))
+      if (seated.has(key) || (key !== wire.from && key !== wire.to && crimped(d, key, wire.kind)))
         continue;
       const name =
         a.id +
@@ -113,13 +113,13 @@ export function Endpoints({
         const name = ui(side === "from" ? "From" : "To"),
           opposite = wire[side === "from" ? "to" : "from"];
         const seen = new Set<string>();
-        const fixed = crimpEnd(d.devices, wire[side]);
+        const fixed = fixedEnd(d.devices, wire, wire[side]);
         return (
           <div key={side} className="ends">
             <button
               disabled={fixed}
               onClick={() => pick(side)}
-              title={ui(fixed ? "Crimped in the cable plug" : "Pick on canvas")}
+              title={ui(fixed ? fixedText(d.devices, wire[side]) : "Pick on canvas")}
             >
               {name} · {wire[side].replace(":", " · ")}
             </button>

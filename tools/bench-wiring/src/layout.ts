@@ -1,4 +1,4 @@
-import { espClearance, oppositeMarking, isBoard, gravitySockets } from "./catalog.ts";
+import { espClearance, oppositeMarking, isBoard, gravitySockets, cableTails } from "./catalog.ts";
 import { model, endpoint, type Device, type Diagram } from "./model.ts";
 export const scale = (x: Device) => (x.type === "esp" ? 2 / 3 : 1);
 export const center = (x: Device) => [
@@ -10,17 +10,26 @@ export const center = (x: Device) => [
 export function extent(x: Device) {
   const m = model(x);
   const [l, t, w, h] = m.size?.at ?? [0, 0, m.w, m.h];
-  const left = Math.min(0, l),
-    top = Math.min(0, t);
+  const [u, v] = x.cableEnd || [0, 0];
+  const left = Math.min(0, l, u - 24),
+    top = Math.min(0, t, x.cableEnd ? v - 68 : 0);
   return {
     x: left,
     y: top,
-    w: Math.max(m.w, l + w) - left,
-    h: Math.max(m.h, t + h) - top,
+    w: Math.max(m.w, l + w, x.cableEnd ? u + 130 : 0) - left,
+    h: Math.max(m.h, t + h, x.cableEnd ? v + 68 : 0) - top,
   };
 }
-export function worldBox(x: Device) {
-  const e = extent(x);
+// Where the jacket of a fixed cable ends, in local coordinates.
+export const cableEnd = (x: Device) =>
+  x.cableEnd ?? (Object.hasOwn(cableTails, x.type) ? cableTails[x.type].tail : undefined);
+// The rigid part only. Wires and names may use the space around a cable.
+export function bodyBox(x: Device) {
+  const at = Object.hasOwn(cableTails, x.type) && model(x).size?.at;
+  return at ? cornerBox(x, { x: at[0], y: at[1], w: at[2], h: at[3] }) : worldBox(x);
+}
+export const worldBox = (x: Device) => cornerBox(x, extent(x));
+function cornerBox(x: Device, e: { x: number; y: number; w: number; h: number }) {
   const [a, b] = position(x, { x: e.x, y: e.y }),
     [c, d] = position(x, { x: e.x + e.w, y: e.y + e.h });
   return { l: Math.min(a, c), t: Math.min(b, d), r: Math.max(a, c), b: Math.max(b, d) };
@@ -28,7 +37,7 @@ export function worldBox(x: Device) {
 // Where a free part shows its name: above, unless wires leave there. `used`
 // holds the world positions of its wired contacts.
 export function nameSpot(x: Device, used: number[][]) {
-  const { l, t, r, b } = worldBox(x);
+  const { l, t, r, b } = bodyBox(x);
   const near = (test: (p: number[]) => boolean) => used.filter(test).length;
   const mid = (l + r) / 2;
   const edge = Math.min(48, (b - t) / 4);
@@ -66,6 +75,10 @@ export function physicalPins(x: Device, devices: Device[]) {
   if (x.type === "probe" && x.clipPosition) {
     const [u, v] = x.clipPosition;
     return pins.map((p) => (p.id === "clip" ? { ...p, x: u, y: v } : p));
+  }
+  if (x.cableEnd && Object.hasOwn(cableTails, x.type)) {
+    const [u, v] = cableTails[x.type].tail;
+    return pins.map((p) => ({ ...p, x: p.x + x.cableEnd![0] - u, y: p.y + x.cableEnd![1] - v }));
   }
   const holes = x.leadHoles;
   if (!holes) return pins;

@@ -298,6 +298,7 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `mount` | No | ID of an existing `bb830`, `prt12615` or `mb102`. Supported by `esp`, `resistor`, `sh1106` and `post`. For `gravityCable` it is the ID of a `dfr0845`. Omit for a loose device. This is not a map of pin names to holes. |
 | `usbPower` | No | Only `usb`. Recorded source state `"on"`, `"off"` or `"unknown"` (default). No sensing or control. Independent of diagram and step power instructions. ON during an OFF instruction warns. OFF removes the modeled USB source, unknown retains conservative legacy supply checks. |
 | `clipPosition` | No | Only `probe`. Local absolute contact `[x,y]` before rotation, default `[152,58]`. Drag the clip in Select mode within 100 drawing units of this default. The wire still references `clip`. The control close-up shows the standard position. |
+| `cableEnd` | No | Only `sen0601`. Local `[x,y]` of the cable jacket end before rotation, default `[300,68]`. Its four conductor contacts move along. |
 | `carrier` | No | For `sh1106`, a breadboard instance ID. Moves the drawing with the board without inserting any pins. Absolute x,y remain required. |
 | `leadHoles` | No | Resistor only. Two entries in terminal 1, 2 order. Each is a breadboard hole ID or an absolute floating `[x,y]` pair. Hole IDs must be distinct. Supply `mount` exactly when at least one entry is a hole ID. |
 | `leadVia` | No | Resistor only. Two arrays of absolute finite `[x,y]` bend points, one per lead in order from body to tip. Empty arrays mean no extra bends. |
@@ -359,6 +360,12 @@ These are catalog facts. Do not add them to the diagram JSON. Connect a `lead` t
 
 A barrel plug carries two conductors. Pins with a catalog `connector` (`dc12:plug`, `dc595:plug`, `solar:plug`, `dcJackScrew:jack`) connect as a whole. One wire from a plug to a jack of the same `kind` joins center to center and sleeve to sleeve. Different sizes, two plugs, or a plug wired to a plain contact give a warning and join nothing. The `+` and `-` contacts beside a supply plug are its center and sleeve. Use them for a meter or a separately wired conductor, not together with a mated `plug` wire for the same path.
 
+### SEN0601 and its fixed cable
+
+The sensor has its own cable. `VCC`, `GND`, `A` and `B` are its brown, black, yellow and blue conductors. Connect each with one circuit wire from the sensor contact straight to the terminal, for example `soil:A` to `dongle:A`. That wire is the conductor, so add no extension wire, no `loose` part between and no Dupont `fromConnector` or `toConnector`. Use the conductor color. An unused conductor needs no wire.
+
+`cableEnd` moves the end of the cable jacket together with all four contacts. Omit it for the default `[300,68]`. Stored `via` bends stay where they are. The drawn length is illustrative. The real cable is 2 m long.
+
 ### DFR0845 and its Gravity cable
 
 The socket order is T, R, -, + with the screws at the top, as printed on the board and drawn in the V1.0 documents. T receives controller TX. R drives controller RX. Both lines have pull-ups to the + supply, so use 3.3 V at + with an ESP32.
@@ -404,7 +411,7 @@ Each step starts with the shared devices and wires. Apply only that step’s opt
 
 All four arrays inside `layout` are optional.
 
-- `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `usbPower`, `clipPosition`, `leadHoles`, `leadVia`, `connector`, `carrier`, `evidence`, `splitRails`, `ohms`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
+- `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `usbPower`, `clipPosition`, `cableEnd`, `leadHoles`, `leadVia`, `connector`, `carrier`, `evidence`, `splitRails`, `ohms`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
 - `wires` contains changes keyed by an existing wire `id`. Each object requires that ID. Override `from`, `to`, `color`, `fromConnector`, `toConnector`, `evidence`, `placementConfirmed` or `via`. Each device or wire ID can occur once per change array. Use `null` to clear an optional inherited property, such as `via` or `mount`. Required fields cannot be cleared.
 - `added` holds complete wire objects local to this step, with new IDs and no `label`. Include the IDs of local measurement leads in `leads`.
 - `removed` lists unique IDs of shared circuit wires to omit in this step. To omit a test lead, leave it out of `leads`. Keep action references consistent with visible connections.
@@ -417,7 +424,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 08c17ae7224c4946c1ccb59cba65da9600ca9690b0ce20e918384e72245d3e9f -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 e66da4c7715734a413f994b4ef5f32415a078ecf53cdbfbb679707e4e34c7357 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -441,7 +448,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `mb102` | Generic MB-102 | prototyping | physical | Continuous rails | Passive | Representative continuous rails. Check the actual print and rail breaks. |
 | `dfr0845` | DFRobot DFR0845 | communication | physical | None | 3.3–5 V logic, use 3.3 V with ESP | T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug. |
 | `gravityCable` | DFRobot Gravity-4pin UART cable, supplied with DFR0845 | cable | physical | None. Plugs into `dfr0845` | Passive | White PH2.0 plug to four female Dupont ends. Socket position sets the function. Conductor length is illustrative. |
-| `sen0601` | DFRobot SEN0601 | sensor | functional | None | 5–30 V DC | Four stripped conductors on a 2 m cable. Use screw terminals. Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
+| `sen0601` | DFRobot SEN0601 | sensor | functional | None | 5–30 V DC | Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
 | `fit0737` | DFRobot FIT0737 | communication | physical | None | USB host | USB stick with a pluggable 4-way screw block. Check A/B on unit. 5V comes from the host. No assumed isolation. |
 | `dfr0523` | DFRobot DFR0523 | actuator | physical | None | 5–6 V DC, 1.8 A continuous, 2.5 A peak | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
 | `dfr0457` | DFRobot DFR0457 | actuator | partial | None | 5–36 V VIN, 3.3–10 V control | Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver. |
@@ -480,7 +487,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `mb102` | Generic MB-102 | 1040 × 346 | 165 × 55 | estimated | See breadboard ranges below |
 | `dfr0845` | DFRobot DFR0845 | 320 × 256 | 47 × 37 | verified | `T`, `R`, `-`, `+`, `12V`, `GND`, `A`, `B`, `IN+`, `IN-` |
 | `gravityCable` | Gravity 4-pin cable | 104 × 60 | 9.9 × 6 | compact | `1`, `green`, `2`, `blue`, `3`, `black`, `4`, `red` |
-| `sen0601` | DFRobot SEN0601 | 430 × 136 | 123 × 45 | verified | `VCC`, `GND`, `A`, `B` |
+| `sen0601` | DFRobot SEN0601 | 430 × 136 | 123 × 45 | compact | `VCC`, `GND`, `A`, `B` |
 | `fit0737` | DFRobot FIT0737 | 523 × 172 | 83 × 26 | verified | `A`, `B`, `USB`, `GND`, `5V` |
 | `dfr0523` | DFRobot DFR0523 | 664 × 306 | 67.5 × 40.3 | verified | `D`, `+`, `-`, `M+`, `M-` |
 | `dfr0457` | DFRobot DFR0457 | 277 × 205 | 44 × 32 | verified | `VIN`, `GND`, `VOUT`, `control` |
@@ -854,7 +861,7 @@ To place a pin on a world hole H₀, solve `(x,y) = H₀ − (W/2,H/2) − scale
 
 ### Physical scale and drawn extent
 
-Sixteen units equal 2.54 mm. Catalog `size` gives the real dimensions, their basis and `at`, the drawn rectangle `[x, y, w, h]` in local coordinates. A body can reach outside the box. `sen0601` extends from local x −460 to 430 and `usb` from −322 to 148. Origin, rotation pivot and contacts still use the box, so older diagrams keep their connections. Plan free space with `at`. Scope, meter, probe, jumper ends and the Gravity plug are not to scale.
+Sixteen units equal 2.54 mm. Catalog `size` gives the real dimensions, their basis and `at`, the drawn rectangle `[x, y, w, h]` in local coordinates. A body can reach outside the box. `sen0601` extends from local x −682 to 430 and `usb` from −322 to 148. Origin, rotation pivot and contacts still use the box, so older diagrams keep their connections. Plan free space with `at`. Scope, meter, probe, jumper ends and the Gravity plug are not to scale.
 
 The editor's **Tidy** button previews shorter parallel routes and can move parts that are not on a board. It never changes a contact, a hole, a mount, evidence or a probe position. For generated JSON prefer square routes with one lane of 16 units between wires of the same bundle.
 

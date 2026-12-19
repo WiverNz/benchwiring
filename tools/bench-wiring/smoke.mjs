@@ -333,6 +333,95 @@ await reviewInBrowser(flow, {
     console.log("Screw-terminal flow, contacts and lead move verified");
   },
 });
+// The sensor's own cable ends go straight to terminals, at two orientations.
+for (const rotation of [0, 90]) {
+  const bare = structuredClone(flow);
+  bare.devices = bare.devices.filter((x) => ["soil", "splice"].includes(x.id));
+  Object.assign(bare.devices.find((x) => x.id === "soil"), { x: 300, y: 398, ...(rotation && { rotation }) });
+  bare.wires = [];
+  delete bare.requiredNets;
+  await reviewInBrowser(bare, {
+    url, prepare,
+    async inspect(page, download, exported) {
+      const json = async () => JSON.parse(await download("JSON"));
+      const undo = page.getByRole("button", { name: "Undo", exact: true });
+      const center = async (key) => {
+        const b = await page.locator(`[data-t="pin"][data-id="${key}"]`).last().boundingBox();
+        return [b.x + b.width / 2, b.y + b.height / 2];
+      };
+      const drag = async (from, to, snap) => {
+        await page.mouse.move(...from);
+        await page.mouse.down();
+        await page.mouse.move(...to, { steps: 8 });
+        if (snap) await page.locator(`[data-snap="${snap}"][data-blocked="false"]`).waitFor();
+        await page.mouse.up();
+      };
+      const art = (id) => page.locator(`[data-conductor="${id}"]`);
+      assert.equal(await page.locator('[data-conductor][data-wired="false"]').count(), 4);
+      // Straight to a terminal: one wire, no extra part, no Dupont ends.
+      await drag(await center("soil:A"), await center("splice:2a"), "splice:2a");
+      let now = await json();
+      assert.deepEqual(now.devices, bare.devices);
+      const { id, ...wire } = now.wires[0];
+      assert.equal(now.wires.length, 1);
+      assert.deepEqual(wire, { from: "soil:A", to: "splice:2a", color: "#f2cf2c", kind: "circuit", evidence: "unverified" });
+      assert.equal(await art("A").getAttribute("data-wired"), "true");
+      assert.ok(await page.locator('select[data-end="from"]').isDisabled());
+      // The other end moves to a free terminal, then off into open space.
+      await drag(await center("splice:2a"), await center("splice:1a"), "splice:1a");
+      now = await json();
+      assert.deepEqual([now.wires[0].id, now.wires[0].from, now.wires[0].to], [id, "soil:A", "splice:1a"]);
+      const [x, y] = await center("splice:1a");
+      await drag([x, y], [x + 60, y + 190], "loose");
+      now = await json();
+      const end = now.devices.at(-1);
+      assert.deepEqual([end.type, end.connector, now.wires[0].to], ["loose", "bare", end.id + ":test"]);
+      await drag(await center(end.id + ":test"), await center("splice:2a"), "splice:2a");
+      now = await json();
+      assert.deepEqual([now.devices, now.wires[0].to], [bare.devices, "splice:2a"]);
+      // An unused end can also be laid aside, still bare and in its own color.
+      const [u, v] = await center("soil:B");
+      await drag([u, v], rotation ? [u - 110, v - 20] : [u + 50, v + 120], "loose");
+      now = await json();
+      assert.deepEqual([now.devices.at(-1).connector, now.wires[1].from, now.wires[1].color], ["bare", "soil:B", "#2b6fd6"]);
+      // Moving the cable end moves all four contacts. Destinations stay.
+      const tail = page.locator('[data-t="tail"][data-id="soil"]');
+      const before = now;
+      const start = await center("soil:VCC");
+      const b = await tail.boundingBox();
+      const grip = [b.x + b.width / 2, b.y + b.height / 2];
+      await drag(grip, [grip[0] + 30, grip[1] - 40]);
+      now = await json();
+      const part = now.devices.find((x) => x.id === "soil");
+      assert.equal(part.cableEnd.length, 2);
+      const after = await center("soil:VCC");
+      assert.ok(Math.hypot(after[0] - start[0] - 30, after[1] - start[1] + 40) < 3, "Contacts follow the pointer");
+      assert.deepEqual(now.wires.map((w) => [w.from, w.to]), before.wires.map((w) => [w.from, w.to]));
+      if (process.env.SEN_SHOT) await page.screenshot({ path: process.env.SEN_SHOT + rotation + ".png" });
+      // Save and load keeps the cable end and the wires.
+      await page.locator("header input[type=file]").evaluate((e) => (e.value = ""));
+      page.once("dialog", (d) => d.accept());
+      await page.locator("header input[type=file]").setInputFiles({ name: "again.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(now)) });
+      await page.waitForFunction(() => !document.querySelector("aside select[data-end]"));
+      assert.deepEqual(await json(), now);
+      await page.locator('[data-t="tail"][data-id="soil"]').click();
+      await page.getByRole("button", { name: "Reset cable position" }).click();
+      assert.equal((await json()).devices.find((x) => x.id === "soil").cableEnd, undefined);
+      page.once("dialog", (d) => d.accept());
+      await page.locator("header input[type=file]").setInputFiles({ name: "start.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(bare)) });
+      await page.waitForFunction(() => document.querySelectorAll('[data-conductor][data-wired="false"]').length === 4);
+      await exported();
+      // Undo returns to the unconnected sensor.
+      await drag(await center("soil:GND"), await center("splice:3a"), "splice:3a");
+      now = await json();
+      assert.equal(now.wires.length, 1);
+      await checkImages(page, download, now);
+      await undo.click();
+      await exported();
+      console.log("Sensor cable ends, cable end move, reload and undo verified at", rotation);
+    },
+  });
+}
 const gravity = JSON.parse(readFileSync(new URL("./fixtures/gravity-cable.json", import.meta.url)));
 await reviewInBrowser(gravity, {
   url, prepare,

@@ -1,4 +1,4 @@
-import { crimpEnd } from "./cable.ts";
+import { conductor, conductorWired, crimpEnd, fixedEnd, ownConductor } from "./cable.ts";
 import { drawn, wireRole, type Chain } from "./chain.ts";
 import { useFlag } from "./prefs.ts";
 import {
@@ -28,6 +28,8 @@ import {
   worldBox,
   nameSpot,
   nameBox,
+  bodyBox,
+  cableEnd,
   espObstructions,
   clearanceReason,
   usbAttached,
@@ -46,6 +48,8 @@ import {
 import { Face } from "./Faces";
 type Props = {
   moveEndpoint: (wire: Wire, side: Side, drop: Drop) => void;
+  // Takes an unused conductor of a fixed cable to a contact or to free space.
+  pullConductor?: (key: string, drop: Drop) => void;
   reconnect: boolean;
   canDetach: boolean;
   tool: string;
@@ -116,6 +120,7 @@ function smooth(pts: number[][]) {
 }
 export default function Canvas({
   moveEndpoint,
+  pullConductor,
   reconnect,
   canDetach,
   tool,
@@ -305,6 +310,10 @@ export default function Canvas({
       if (guide && w.kind === "lead") active.add(net(k));
     }
   }
+  // Stand-in for the conductor while it is being dragged.
+  const pulled = (key: string): Wire => ({
+    id: "", from: key, to: "", kind: "circuit", color: conductor(d.devices, key)!,
+  });
   function destination(w: Wire, side: Side, x: number, y: number) {
     const point = world(x, y);
     const rect = svg.current!.getBoundingClientRect();
@@ -404,6 +413,9 @@ export default function Canvas({
   function drawnPoints(w: Wire) {
     return meterLeadRoute(scene.devices, w, pathPoints(w));
   }
+  // The insulation runs through this contact, so it needs no dot.
+  const covers = (k: string) =>
+    crimpEnd(scene.devices, k) || conductorWired({ devices: scene.devices, wires: shown }, k);
   function wiredAt(x: Device) {
     return [...new Set(shown.flatMap((w) => [w.from, w.to]))]
       .filter((k) => k.startsWith(x.id + ":"))
@@ -418,7 +430,7 @@ export default function Canvas({
   function wireTags() {
     const graph = drawn(scene, shown);
     type Box = { l: number; t: number; r: number; b: number };
-    const taken: Box[] = scene.devices.filter((x) => !isBoard(x.type)).map(worldBox);
+    const taken: Box[] = scene.devices.filter((x) => !isBoard(x.type)).map(bodyBox);
     for (const x of scene.devices)
       if (!x.mount && !["loose", "post", "probe"].includes(x.type)) {
         const text = local(x.label);
@@ -552,6 +564,7 @@ export default function Canvas({
               return;
             }
           }
+          if (!guide && a.t === "tail") pick("device", a.id);
           if (!guide && a.t === "clip") {
             pick("device", a.id);
             onControl(a.id, "clip");
@@ -567,6 +580,22 @@ export default function Canvas({
               : (a.t === "pin" && !reconnect) || loose
                 ? wires.find((w) => w.from === endKey || w.to === endKey)
                 : undefined;
+            if (match && a.t === "pin" && fixedEnd(d.devices, match, endKey) && !crimpEnd(d.devices, endKey)) {
+              // Here the conductor only leaves its jacket.
+              pick("wire", match.id);
+              return;
+            }
+            if (
+              !match && a.t === "pin" && !reconnect && !moving && tool === "select" &&
+              pullConductor && conductor(d.devices, a.id)
+            ) {
+              drag.current = {
+                ...a, t: "pull", start: [e.clientX, e.clientY], pan: [view.x, view.y], independent: false,
+              };
+              trace("");
+              e.currentTarget.setPointerCapture(e.pointerId);
+              return;
+            }
             if (match) {
               const side = handle ? a.t : match.from === endKey ? "from" : "to";
               drag.current = {
@@ -666,6 +695,13 @@ export default function Canvas({
           const p = world(e.clientX, e.clientY);
           if (a.lead !== undefined) {
             draw(dragLead(a, a.lead, e.clientX, e.clientY));
+          } else if (a.t === "pull") {
+            setSnap(destination(pulled(a.id), "to", e.clientX, e.clientY));
+          } else if (a.t === "tail") {
+            const part = d.devices.find((x) => x.id === a.id)!;
+            const [u, v] = cableEnd(part)!;
+            const [x, y] = turn(dx / view.z, dy / view.z, -(part.rotation || 0));
+            draw(replacePart({ ...part, cableEnd: [Math.round(u + x), Math.round(v + y)] }));
           } else if (a.t === "from" || a.t === "to") {
             const w = wires.find((w) => w.id === a.id);
             if (w) {
@@ -725,6 +761,13 @@ export default function Canvas({
             ) {
               const next = dragLead(a, a.lead, e.clientX, e.clientY);
               if (next) edit(next);
+            }
+          } else if (a?.t === "pull") {
+            if (Math.hypot(e.clientX - a.start[0], e.clientY - a.start[1]) < 3) pick("pin", a.id);
+            else {
+              const dest = destination(pulled(a.id), "to", e.clientX, e.clientY);
+              if (dest.problem) hint([dest.key, ui(dest.problem)].filter(Boolean).join(" · "));
+              else pullConductor?.(a.id, dest);
             }
           } else if (a && (a.t === "from" || a.t === "to")) {
             const w = wires.find((w) => w.id === a.id);
@@ -866,6 +909,17 @@ export default function Canvas({
                         }
                         plugged={x.type === "esp" && usbAttached(x, shown)}
                         contacts={contacts}
+                        wired={
+                          cableEnd(x) &&
+                          contacts
+                            .filter((p) => conductorWired({ devices: scene.devices, wires: shown }, endpoint(x, p)))
+                            .map((p) => p.id)
+                        }
+                        tint={
+                          x.type === "loose"
+                            ? shown.find((w) => [w.from, w.to].includes(x.id + ":test"))?.color
+                            : undefined
+                        }
                         active={sel ? selectedControl : undefined}
                       />
                     )}
@@ -891,7 +945,7 @@ export default function Canvas({
                           post ||
                           ["loose", "sh1106", "resistor"].includes(x.type),
                         // The drawn insulation already shows a crimped conductor.
-                        c = crimpEnd(scene.devices, k) ? undefined : colors.get(k),
+                        c = covers(k) ? undefined : colors.get(k),
                         light = hit(k) || !!chain?.pins.has(k) || active.has(net(k));
                       if (m.panel)
                         return (
@@ -960,7 +1014,7 @@ export default function Canvas({
                               r={c ? 5 : 7.5}
                               fill={c || "#16283655"}
                               visibility={
-                                !c && (crimpEnd(scene.devices, k) || (x.type === "gravityCable" && x.mount) || socketed.has(k))
+                                !c && (covers(k) || (x.type === "gravityCable" && x.mount) || socketed.has(k))
                                   ? "hidden"
                                   : undefined
                               }
@@ -1061,7 +1115,7 @@ export default function Canvas({
           })}
           {shown.map((w) => {
             const pts = drawnPoints(w);
-            const path = [w.from, w.to].some((k) => crimpEnd(scene.devices, k))
+            const path = ownConductor(scene.devices, w) || [w.from, w.to].some((k) => crimpEnd(scene.devices, k))
               ? square(pts)
                 ? rounded(pts, 22)
                 : smooth(pts)
@@ -1124,6 +1178,29 @@ export default function Canvas({
                   }
                 />
                 <path d={path} stroke={w.color} strokeWidth="5" />
+                {ownConductor(scene.devices, w) &&
+                  [w.from, w.to].map((k, i) => {
+                    // Stripped end of the sensor's own wire in a terminal.
+                    const [p, q] = i ? [pts.at(-1)!, pts.at(-2)!] : [pts[0], pts[1]];
+                    const own = scene.devices.find((x) => k.startsWith(x.id + ":") && conductor([x], k));
+                    if (own) {
+                      // Hide the seam where the wire leaves the drawn cable.
+                      const [x, y] = turn(-5, 0, own.rotation || 0);
+                      return <path key={i} d={`M${p[0] + x} ${p[1] + y}L${p}`} stroke={w.color} strokeWidth="5" strokeLinecap="butt" />;
+                    }
+                    if (open || (i ? w.toConnector : w.fromConnector)) return null;
+                    const n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+                    const tip = Math.min(15, n / 2) / n;
+                    return (
+                      <path
+                        key={i}
+                        data-bare={k}
+                        d={`M${p} L${p[0] + (q[0] - p[0]) * tip} ${p[1] + (q[1] - p[1]) * tip}`}
+                        stroke="#f0a96e"
+                        strokeWidth="4"
+                      />
+                    );
+                  })}
                 {([w.fromConnector, w.toConnector] as const).map((plug, i) => {
                   if (
                     !plug ||
@@ -1297,7 +1374,7 @@ export default function Canvas({
                   strokeWidth="3"
                 />
               ))}
-          {[...colors].filter(([k]) => !crimpEnd(scene.devices, k)).map(([k, c]) => (
+          {[...colors].filter(([k]) => !covers(k)).map(([k, c]) => (
             <circle
               key={k}
               className="plug"
@@ -1383,6 +1460,39 @@ export default function Canvas({
                   </g>
                 );
               })}
+          {!guide &&
+            tool === "select" &&
+            !snapshot &&
+            !reconnect &&
+            scene.devices.filter(cableEnd).map((x) => {
+              const [u, v] = cableEnd(x)!;
+              const [cx, cy] = position(x, { x: u, y: v });
+              return (
+                <g
+                  key={x.id}
+                  data-t="tail"
+                  data-id={x.id}
+                  transform={`translate(${cx} ${cy}) rotate(${x.rotation || 0})`}
+                  style={{ cursor: "grab" }}
+                >
+                  <title>{ui("Drag the cable end")}</title>
+                  <rect x="-44" y="-15" width="48" height="30" fill="transparent" />
+                  {selected === x.id && (
+                    <circle cx="-8" r={Math.max(7, 8 / view.z)} fill="white" stroke="#008671" strokeWidth={2.5 / view.z} />
+                  )}
+                </g>
+              );
+            })}
+          {snap && drag.current?.t === "pull" && (
+            <path
+              d={`M${points.get(drag.current.id)} L${snap.point}`}
+              stroke={conductor(scene.devices, drag.current.id)}
+              strokeWidth="5"
+              strokeLinecap="round"
+              pointerEvents="none"
+              data-pulling
+            />
+          )}
           {resistor &&
             [0, 1].map((i) => {
               const pin = resistor.id + ":" + (i + 1);

@@ -105,7 +105,7 @@ export const equipment: Record<string, ReturnType<typeof item>> = {
     "sensor",
     "functional",
     "5–30 V DC",
-    "Four stripped conductors on a 2 m cable. Use screw terminals. Modbus RTU. Assign distinct addresses separately. Verify conductor colors.",
+    "Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU. Assign distinct addresses separately. Verify conductor colors.",
   ),
   sen0454: item(
     "DFRobot",

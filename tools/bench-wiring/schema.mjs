@@ -12,6 +12,7 @@ import {
   isBoard,
   gravitySockets,
   gravityConductors,
+  cableTails,
 } from "./src/catalog.ts";
 import { panels } from "./src/controls.ts";
 import {
@@ -115,6 +116,9 @@ export const devices = Object.fromEntries(
             freeEnds: "socket",
           }
         : {}),
+      ...(cableTails[type]
+        ? { cableEnd: cableTails[type].tail, conductors: cableTails[type].conductors, freeEnds: "bare" }
+        : {}),
       ...(type === "usb" ? { usbPower: ["unknown", "on", "off"] } : {}),
       ...(type === "probe" ? { movableClip: true } : {}),
       ...(type === "resistor"
@@ -164,6 +168,11 @@ const device = object(
       ...pair(number),
       description:
         "Probe clip contact in unrotated probe-local coordinates. Default [152,58].",
+    },
+    cableEnd: {
+      ...pair(number),
+      description:
+        "End of the fixed cable jacket of a sen0601 in unrotated local coordinates. Default [300,68]. Its four conductor contacts move along.",
     },
     carrier: {
       ...id,
@@ -215,6 +224,9 @@ device.allOf = [
   },
   {
     if:{required:["clipPosition"]}, then:{properties:{type:{const:"probe"}}},
+  },
+  {
+    if:{required:["cableEnd"]}, then:{properties:{type:{enum:Object.keys(cableTails)}}},
   },
   {
     if: { required: ["evidence"] },

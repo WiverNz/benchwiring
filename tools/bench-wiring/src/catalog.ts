@@ -306,6 +306,15 @@ export const gravityConductors: Record<string, string> = {
   black: "#161c27",
   red: "#d9302c",
 };
+// Parts with a fixed cable. Its jacket ends at `tail`, where each contact is the
+// start of a conductor that belongs to the part. A circuit wire on such a
+// contact is that conductor, not an extension.
+export const cableTails: Record<string, { tail: [number, number]; conductors: Record<string, string> }> = {
+  sen0601: {
+    tail: [300, 68],
+    conductors: { VCC: "#8a5630", GND: "#161c27", A: "#f2cf2c", B: "#2b6fd6" },
+  },
+};
 // V1.0 schematic. T drives the transceiver input and R carries its output.
 // P2 and P4 share 12V_1 and PGND, so both 12 V screw pairs are the same rail.
 partDef(
@@ -656,7 +665,7 @@ const sizes: [string, [number, number], Size["source"], string, Size["at"]?][] =
   ["sh1106", [35.4, 33.5], "estimated", "DisplayModule DM-OLED13-637, same format. Actual PCB maker unconfirmed"],
   ["resistor", [2.4, 6.3], "estimated", "Typical 1/4 W axial body", [13, 40, 16, 40]],
   ["dfr0845", [47, 37], "verified", "DFRobot dimension drawing V1.0. Gravity socket pitch enlarged", [12, 19, 296, 237]],
-  ["sen0601", [123, 45], "verified", "DFRobot dimension drawing V1.0", [-460, -74, 760, 284]],
+  ["sen0601", [123, 45], "compact", "DFRobot dimension drawing V1.0, drawn at 83 percent to leave room for its cable. 2 m cable shortened", [-682, -53, 643, 242]],
   ["fit0737", [83, 26], "verified", "DFRobot product page"],
   ["dfr0523", [67.5, 40.3], "verified", "DFRobot pump drawing. Driver 27.4 × 28.7 mm shown separately", [230, 43, 425, 254]],
   ["dfr0457", [44, 32], "verified", "DFRobot wiki"],

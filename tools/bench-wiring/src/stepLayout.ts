@@ -8,6 +8,7 @@ export const deviceKeys = [
   "mount",
   "carrier",
   "clipPosition",
+  "cableEnd",
   "usbPower",
   "evidence",
   "connector",

@@ -1,4 +1,4 @@
-import { catalog, gravityConductors } from "./catalog.ts";
+import { cableTails, catalog, gravityConductors } from "./catalog.ts";
 import { position, seatCable } from "./layout.ts";
 import { endpoint, type Device, type Diagram, type Wire } from "./model.ts";
 
@@ -11,10 +11,34 @@ export function crimpEnd(devices: Device[], key = "") {
   const [id, pin] = key.split(":");
   return isCrimp(pin) && isCable(devices.find((x) => x.id === id));
 }
-export function crimped(d: Pick<Diagram, "devices" | "wires">, key: string) {
+// Color of the part's own conductor that starts at this contact.
+export function conductor(devices: Device[], key = ""): string | undefined {
+  const [id, pin] = key.split(":");
+  const tail = cableTails[devices.find((x) => x.id === id)?.type || ""];
+  return tail && Object.hasOwn(tail.conductors, pin) ? tail.conductors[pin] : undefined;
+}
+// Meter and probe leads only touch a conductor. A circuit wire is one.
+export const ownConductor = (devices: Device[], w: Pick<Wire, "from" | "to" | "kind">) =>
+  w.kind === "circuit" && [w.from, w.to].some((k) => conductor(devices, k));
+export const conductorWired = (d: Pick<Diagram, "devices" | "wires">, key: string) =>
+  !!conductor(d.devices, key) &&
+  d.wires.some((w) => w.kind === "circuit" && (w.from === key || w.to === key));
+// The end of a wire that is fixed in a plug or under a cable jacket.
+export const fixedEnd = (devices: Device[], w: Pick<Wire, "kind">, key: string) =>
+  crimpEnd(devices, key) || (w.kind === "circuit" && !!conductor(devices, key));
+export const fixedText = (devices: Device[], key: string) =>
+  crimpEnd(devices, key)
+    ? "Crimped in the cable plug"
+    : "Fixed in the cable. Move the other end of this wire.";
+// A contact that already holds its own wire cannot take another one.
+export function crimped(
+  d: Pick<Diagram, "devices" | "wires">,
+  key: string,
+  kind: Wire["kind"] = "circuit",
+) {
   return (
-    crimpEnd(d.devices, key) &&
-    d.wires.some((w) => w.from === key || w.to === key)
+    (crimpEnd(d.devices, key) && d.wires.some((w) => w.from === key || w.to === key)) ||
+    (kind === "circuit" && conductorWired(d, key))
   );
 }
 
