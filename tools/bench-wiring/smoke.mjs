@@ -424,6 +424,105 @@ for (const rotation of [0, 90]) {
   });
 }
 const gravity = JSON.parse(readFileSync(new URL("./fixtures/gravity-cable.json", import.meta.url)));
+// The schematic shares its selection with the wiring and changes nothing.
+await reviewInBrowser(gravity, {
+  url, prepare,
+  async inspect(page, download, exported) {
+    const toggle = page.getByRole("button", { name: "Schematic", exact: true });
+    const sheet = page.locator("svg[data-schematic]").first();
+    await toggle.click();
+    await sheet.waitFor();
+    assert.deepEqual(await sheet.locator("[data-part]").evaluateAll((l) => l.map((e) => e.dataset.part)), ["esp", "iso"]);
+    // A bent line rarely runs through the middle of its box.
+    const onLine = async (path, at = 0.4) => {
+      const [x, y] = await path.evaluate((e, at) => {
+        const p = e.getPointAtLength(e.getTotalLength() * at).matrixTransform(e.getScreenCTM());
+        return [p.x, p.y];
+      }, at);
+      await page.mouse.click(x, y);
+    };
+    const look = () => sheet.locator("> g").evaluate((e) => e.innerHTML);
+    const first = await look();
+    // Part and net selection, both ways.
+    await sheet.locator('[data-part="iso"] rect').first().click();
+    assert.equal(await sheet.locator('[data-part="iso"]').getAttribute("data-selected"), "true");
+    await page.keyboard.press("Delete");
+    await exported();
+    await toggle.click();
+    assert.match(await page.locator("#inspector").textContent(), /DFR0845 · iso/);
+    await onLine(page.locator('.workspace [data-t="wire"][data-id="' + gravity.wires[0].id + '"] path').first());
+    await toggle.click();
+    const net = sheet.locator('[data-net][data-selected="true"]');
+    assert.equal(await net.count(), 1);
+    assert.equal(await net.getAttribute("data-wires"), gravity.wires[0].id);
+    assert.equal(await net.getAttribute("data-proven"), "false");
+    const other = sheet.locator('[data-net][data-wires="' + gravity.wires[1].id + '"]');
+    await onLine(other.locator("path").first(), 0.15);
+    assert.equal(await other.getAttribute("data-selected"), "true");
+    assert.equal(await net.count(), 1);
+    await page.keyboard.press("Delete");
+    await exported();
+    if (process.env.SEN_SHOT) await page.screenshot({ path: process.env.SEN_SHOT + "-sheet.png" });
+    await toggle.click();
+    const lit = page.locator('.workspace [data-t="wire"][data-id="' + gravity.wires[1].id + '"] path[stroke="#44f5cc"]');
+    assert.equal(await lit.count(), 1);
+    // A part moved on the canvas stays where it is in the schematic.
+    const box = await page.locator('[data-t="device"][data-id="iso"] rect').first().boundingBox();
+    await page.mouse.move(box.x + 60, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 200, box.y + 20, { steps: 6 });
+    await page.mouse.up();
+    const moved = JSON.parse(await download("JSON"));
+    assert.notDeepEqual(moved.devices, gravity.devices);
+    await page.keyboard.press("Escape");
+    await page.mouse.click(box.x - 60, box.y + 5);
+    await toggle.click();
+    assert.equal(await look(), first);
+    // Files carry every label without page styles or outside references.
+    const labels = await sheet.locator("text").allTextContents();
+    assert.ok(labels.some((s) => s.includes("DFR0845")) && labels.includes("IO18"));
+    const svg = (await download("SVG")).toString();
+    assert.doesNotMatch(svg, /var\(|light-dark|foreignObject|href|<style|@import/);
+    const png = (await download("PNG")).toString("base64");
+    const offline = await page.context().browser().newContext({ offline: true });
+    try {
+      const alone = await offline.newPage();
+      await alone.setContent(svg);
+      assert.deepEqual(await alone.locator("svg text").allTextContents(), labels);
+      const boxes = await alone.locator("svg").evaluate((e) => {
+        const { x, y, width, height } = e.viewBox.baseVal;
+        return [...e.querySelectorAll("text")].every((t) => {
+          const b = t.getBBox();
+          return b.width > 0 && b.x >= x && b.y >= y && b.x + b.width <= x + width && b.y + b.height <= y + height;
+        });
+      });
+      assert.ok(boxes, "A label is cut off");
+      const size = await alone.evaluate(async ([png, svg]) => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + png;
+        await image.decode();
+        const { width, height } = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement.viewBox.baseVal;
+        return [image.width / width, image.height / height];
+      }, [png, svg]);
+      assert.deepEqual(size, [2, 2]);
+    } finally {
+      await offline.close();
+    }
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    const [zip] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /ZIP/ }).click()]);
+    const names = Object.keys(unzipSync(new Uint8Array(readFileSync(await zip.path()))));
+    assert.ok(["diagram.png", "schematic.png", "diagram.json"].every((n) => names.includes(n)));
+    for (const lang of ["ru", "de", "es", "en"]) {
+      await page.locator("header .lang").selectOption(lang);
+      assert.equal((await sheet.textContent()).includes("Only drawn"), lang === "en", lang);
+    }
+    await toggle.click();
+    for (let i = 0; i < 4 && JSON.stringify(JSON.parse(await download("JSON"))) !== JSON.stringify(gravity); i++)
+      await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await exported();
+    console.log("Schematic selection, stability, read-only keys, languages and offline files verified");
+  },
+});
 // Compare a proposal with a recorded bench and turn the difference into a guide.
 const bench = { ...structuredClone(gravity), kind: "current-state", requiredNets: undefined };
 bench.wires[0].to = "rx:test";

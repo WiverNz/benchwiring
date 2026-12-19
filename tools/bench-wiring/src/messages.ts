@@ -826,6 +826,13 @@ export const messages:Record<string,[string,string,string]>={
  "change.remounted":["Переставлено","Umgesteckt","Recolocado"],
  "change.rewired":["Переподключено","Umverdrahtet","Reconectado"],
  "change.settings":["Настройка","Einstellung","Ajuste"],
+ "Wiring":["Монтаж","Verdrahtung","Cableado"],
+ "Content":["Содержимое","Inhalt","Contenido"],
+ "Every link electrically tested":["Все соединения проверены электрически","Alle Verbindungen elektrisch geprüft","Todas las conexiones probadas eléctricamente"],
+ "Only drawn, not fully tested":["Только нарисовано, проверено не всё","Nur gezeichnet, nicht vollständig geprüft","Solo dibujado, sin probar del todo"],
+ "Unused contacts":["Свободные контакты","Freie Kontakte","Contactos libres"],
+ "Read-only view. Select a part or a net to find it in the wiring.":["Только просмотр. Выберите деталь или цепь, чтобы найти её в монтаже.","Nur Ansicht. Teil oder Netz wählen, um es in der Verdrahtung zu finden.","Solo lectura. Elige una pieza o red para encontrarla en el cableado."],
+ "view.schematic":["Принципиальная схема","Schaltplan","Esquema eléctrico"],
 }
 // English text for keys that are identifiers rather than phrases.
 export const english: Record<string, string> = {
@@ -836,6 +843,7 @@ export const english: Record<string, string> = {
   "measured.continuity": "continuity",
   "measured.waveform": "waveform",
   "measured.note": "note",
+  "view.schematic": "Schematic",
   "change.added": "Added",
   "change.removed": "Removed",
   "change.moved": "Moved",

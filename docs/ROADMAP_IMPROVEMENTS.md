@@ -17,7 +17,7 @@ Small tasks that each leave a working feature. Order follows practical value for
 | Measurements | Expected meter and scope previews, `min` and `max`, stop text, step check marks, creation and save dates | Any place for a real value, image or trace |
 | Rule checking | Coded findings with severity, certainty and source for nets, supplies, ESP32 pins, RS485, pump drivers and instruments. Coverage of unknowns, reviewed exclusions and `POST /api/diagnostics/electrical` | Rules for the remaining catalog parts, current ratings |
 | Comparison | Differences to the recorded bench or another draft, numbered marks on the diagram, a generated assembly guide, revisions, one rolling backup and step deltas | Choosing an older revision to compare with |
-| Schematic | Nets from `analyze`, the drawn graph in `src/chain.ts`, a lane router in `src/tidy.ts` | A second view |
+| Schematic | Read-only sheet with symbols, lines and named nets, shared selection, SVG and PNG export | Choosing the arrangement by hand |
 | Connectors | True-scale terminal block, DC jack, Gravity cable, USB, jumpers, plug and jack matching | Ratings, pitch and gender as data, headers, protection parts |
 | Agents | Discovery, schema, catalog, guide, previews with revisions, layout and electrical diagnostics, comparison, assembly previews, measurements, guarded bench state | One documented workflow and one response for a whole proposal |
 
@@ -72,8 +72,8 @@ Shows the same nets without physical clutter. Read-only.
 
 | Task | Result | Depends on | Status |
 |---|---|---|---|
-| [BW4-001](issues/M4/001-schematic-view.md) | Read-only schematic | - | todo |
-| [BW4-002](issues/M4/002-schematic-export.md) | Schematic export | BW4-001 | todo |
+| [BW4-001](issues/M4/001-schematic-view.md) | Read-only schematic | - | done |
+| [BW4-002](issues/M4/002-schematic-export.md) | Schematic export | BW4-001 | done |
 
 ### Milestone 5 · Connectors and accessories
 

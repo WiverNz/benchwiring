@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Archive, ClipboardCopy, FileJson, X } from "lucide-react";
 import Canvas from "./Canvas";
+import Schematic from "./Schematic";
 import { local, ui } from "./i18n";
 import { analyze, visible, type Diagram, type Step } from "./model";
 import { forStep } from "./stepLayout";
@@ -105,6 +106,7 @@ export function ExportDialog({
   revision,
   dirty,
   name,
+  sheet,
   evidence,
   missing,
   close,
@@ -115,6 +117,8 @@ export function ExportDialog({
   revision: string;
   dirty: boolean;
   name: string;
+  // Start with the view the person looks at.
+  sheet?: boolean;
   // List of the measurements that belong to this diagram.
   evidence?: string;
   missing?: string | null;
@@ -122,6 +126,8 @@ export function ExportDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const scene = useRef<HTMLDivElement>(null);
+  const plan = useRef<HTMLDivElement>(null);
+  const [content, setContent] = useState<"Wiring" | "Schematic">(sheet ? "Schematic" : "Wiring");
   const [background, setBackground] = useState<Background>("Dark");
   const [scale, setScale] = useState(2);
   const [pic, setPic] = useState<Picture>();
@@ -153,14 +159,18 @@ export function ExportDialog({
       />
     );
   }, [base, step, actionIndex]);
+  const schematic = useMemo(() => {
+    const d = forStep(base, step);
+    return base.devices.length > 0 && <Schematic d={d} wires={visible(d, step)} paper={background === "Dark" ? "dark" : "light"} />;
+  }, [base, step, background]);
   useLayoutEffect(() => {
     dialog.current!.showModal();
   }, []);
   useLayoutEffect(() => {
-    const picture = capture(scene.current!.querySelector("svg")!, background);
+    const picture = capture((content === "Wiring" ? scene : plan).current!.querySelector("svg")!, background);
     setPic(picture);
     return () => URL.revokeObjectURL(picture.url);
-  }, [background, base, step, actionIndex]);
+  }, [background, content, base, step, actionIndex]);
   const w = (pic?.width || 0) * scale,
     h = (pic?.height || 0) * scale;
   const large = w > 32767 || h > 32767 || w * h > 64000000;
@@ -190,6 +200,18 @@ export function ExportDialog({
       else {
         const { zipSync, strToU8 } = await import("fflate");
         const results = await measured(evidence);
+        // Reviewers always get the wiring, and the schematic beside it.
+        const picture = async (part: typeof scene) => {
+          const svg = part.current?.querySelector("svg");
+          if (!svg) return;
+          const shot = capture(svg, background);
+          try {
+            return new Uint8Array(await (await png(shot, scale)).arrayBuffer());
+          } finally {
+            URL.revokeObjectURL(shot.url);
+          }
+        };
+        const extra = await picture(plan);
         const metadata = {
           title: base.title,
           revision: revision || null,
@@ -206,9 +228,8 @@ export function ExportDialog({
         };
         const archive = zipSync(
           {
-            "diagram.png": new Uint8Array(
-              await (await png(pic, scale)).arrayBuffer(),
-            ),
+            "diagram.png": (await picture(scene))!,
+            ...(extra && { "schematic.png": extra }),
             "diagram.json": strToU8(JSON.stringify(base, null, 2)),
             "metadata.json": strToU8(JSON.stringify(metadata, null, 2)),
             ...results,
@@ -217,7 +238,7 @@ export function ExportDialog({
         );
         blob = new Blob([archive], { type: "application/zip" });
       }
-      download(name + "." + kind, blob);
+      download(name + (content === "Schematic" && (kind === "svg" || kind === "png") ? "-schematic." : ".") + kind, blob);
       dialog.current?.close();
     } catch {
       message(
@@ -251,6 +272,9 @@ export function ExportDialog({
       <div ref={scene} className="exportScene" inert aria-hidden="true">
         {drawing}
       </div>
+      <div ref={plan} className="exportScene" inert aria-hidden="true">
+        {schematic}
+      </div>
       {pic && (
         <img
           src={pic.url}
@@ -269,6 +293,21 @@ export function ExportDialog({
           {local(step.title)}
         </small>
       )}
+      <label>
+        {ui("Content")}
+        <select
+          name="content"
+          value={content}
+          onChange={(e) => {
+            message("");
+            setContent(e.target.value as typeof content);
+          }}
+          disabled={busy || !base.devices.length}
+        >
+          <option value="Wiring">{ui("Wiring")}</option>
+          <option value="Schematic">{ui("view.schematic")}</option>
+        </select>
+      </label>
       <label>
         {ui("Background")}
         <select

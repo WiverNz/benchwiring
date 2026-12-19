@@ -87,6 +87,14 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 **Tests** - `Electrical`.
 
+### Schematic
+
+`src/schematic.ts` turns the `drawn` graph into symbols, rows and nets, so a row is the same pin as a canvas contact. Breadboards, posts, splices and plain cables have no symbol. Columns follow signal distance from the controller. Nets between neighbouring columns become lines in their own lanes. Rails, grounds and nets that reach further become names, and different nets never share a name. Coordinates of the canvas are not used. `src/Schematic.tsx` draws the sheet, selects through `pick` of `App` and has no edit path. A net is selected by one of its wires. Meter leads show as names because a meter only looks at a net.
+
+`src/Export.tsx` renders both views. Exported sheets use fixed colors, so they need no page styles.
+
+**Tests** - `Schematic`.
+
 ### Comparison and assembly
 
 `src/compare.ts` compares two step-free views from `physicalView`. `match` pairs parts by ID and type, then by their contacts, then as the only part of a type. Wires pair by contacts before ID. `carrier` and `overlay` place old parts on the new drawing even if the board was moved or turned. `marks` gives the canvas a numbered shape for each change.

@@ -2215,3 +2215,87 @@ test("Comparison marks every change on the new drawing", () => {
   const ghost = list.find((m) => m.ghost).ghost, old = a.devices.find((x) => x.id === "cable");
   assert.deepEqual([ghost.x, ghost.y], [old.x + 700, old.y + 40]);
 });
+
+import { schematic, header } from "./src/schematic.ts";
+import { asDrawn } from "./src/electrical.ts";
+import { empty } from "./src/model.ts";
+const sheetOf = (d) => schematic(d, d.wires);
+const groupsOf = (entries) => {
+  const groups = new Map();
+  for (const [k, n] of entries) groups.set(n, [...(groups.get(n) || []), k]);
+  return [...groups.values()].map((l) => l.sort().join()).sort();
+};
+// Horizontal and vertical pieces of every line.
+const pieces = (sheet) => [...sheet.nets.values()].flatMap((n) => n.paths.map((p) => {
+  const [, x, y, dir, to] = p.match(/^M([\d.]+) ([\d.]+)([HV])([\d.]+)$/).map((v, i) => (i === 3 ? v : Number(v)));
+  return dir === "H" ? { n: n.id, t: y, b: y, l: Math.min(x, to), r: Math.max(x, to) } : { n: n.id, l: x, r: x, t: Math.min(y, to), b: Math.max(y, to) };
+}));
+test("Schematic nets equal the nets of the drawing", () => {
+  for (const name of ["gravity-cable", "photo-reconstruction", "gpio5-boot-check"]) {
+    const d = { ...fixture(name), steps: [] };
+    d.wires = d.wires.filter((w) => !handheldLead(d, w));
+    const sheet = sheetOf(d), { net } = analyze(asDrawn(d));
+    const keys = sheet.parts.filter((p) => !["scope", "probe", "meter"].includes(p.type)).flatMap((p) => p.rows.flatMap((r) => r.pins.map((k) => [k, r.net])));
+    assert.ok(keys.length > 5, name);
+    assert.deepEqual(groupsOf(keys), groupsOf(keys.map(([k]) => [k, net(k)])), name);
+  }
+});
+const handheldLead = (d, w) => d.devices.some((x) => x.type === "meter" && [w.from, w.to].some((k) => k.startsWith(x.id + ":")));
+test("Schematic leaves out carriers, names nets once and draws no false joint", () => {
+  for (const name of ["gravity-cable", "photo-reconstruction", "gpio5-boot-check", "screw-terminal-flow", "peaktech-gpio5"]) {
+    const d = { ...fixture(name), steps: [] };
+    const sheet = sheetOf(d);
+    const kept = d.devices.filter((x) => !isBoard(x.type) && !["post", "loose", "gravityCable", "terminalBlock"].includes(x.type));
+    assert.deepEqual(sheet.parts.map((p) => p.id), kept.map((x) => x.id));
+    // Equal flags mean one net and every joined row is reachable.
+    const flags = new Map();
+    for (const p of sheet.parts) for (const r of p.rows) if (r.kind === "flag") {
+      assert.equal(flags.get(r.flag) ?? r.net, r.net, r.flag);
+      flags.set(r.flag, r.net);
+    }
+    for (const n of sheet.nets.values()) {
+      const rows = sheet.parts.flatMap((p) => p.rows.filter((r) => r.net === n.id));
+      if (rows.length > 1) assert.ok(rows.every((r) => r.kind === rows[0].kind), name + " " + n.name);
+      if (rows[0]?.kind === "routed") assert.equal(n.paths.length, rows.length + 1);
+    }
+    // Lines of different nets cross at most. They never share a stretch.
+    const list = pieces(sheet);
+    for (const [i, a] of list.entries()) for (const b of list.slice(i + 1))
+      if (a.n !== b.n && (a.t === a.b) === (b.t === b.b))
+        assert.ok(a.r < b.l || b.r < a.l || a.b < b.t || b.b < a.t, name + " lines overlap");
+    // No symbol covers another one or a line.
+    for (const [i, p] of sheet.parts.entries()) {
+      for (const q of sheet.parts.slice(i + 1)) assert.ok(p.x + p.w <= q.x || q.x + q.w <= p.x || p.y + p.h <= q.y || q.y + q.h <= p.y, p.id + " " + q.id);
+      for (const s of list) assert.ok(s.r <= p.x || s.l >= p.x + p.w || s.b <= p.y || s.t >= p.y + p.h, name + " line through " + p.id);
+      assert.ok(p.x >= 0 && p.y >= 0 && p.x + p.w <= sheet.w && p.y + p.h <= sheet.h && p.rows.every((r) => r.y > p.y + header && r.y < p.y + p.h));
+    }
+  }
+});
+test("Schematic ignores canvas positions and shows what was verified", () => {
+  const a = gravity(), b = gravity();
+  for (const x of b.devices) if (!x.mount) { const dx = x.type === "bb830" ? 320 : -480; x.x += dx; for (const y of b.devices) if (y.mount === x.id) y.x += dx; }
+  for (const w of b.wires) w.via = [[5, 5]];
+  assert.deepEqual(sheetOf(b), sheetOf(a));
+  const rewired = gravity();
+  rewired.wires[0].to = "rx:test";
+  assert.notDeepEqual(sheetOf(rewired), sheetOf(a));
+  const link = (evidence) => [...sheetOf(rig({ esp: "esp", iso: "dfr0845" }, [["esp:J3.13", "iso:T", { evidence }]])).nets.values()].find((n) => n.pins.includes("iso:T")).proven;
+  assert.equal(link("verified"), true);
+  for (const weak of [undefined, "observed", "inferred", "unverified"]) assert.equal(link(weak), false);
+  // A seat nobody tested keeps the whole net unproven.
+  const seated = gravity();
+  for (const w of seated.wires) w.evidence = "verified";
+  assert.ok([...sheetOf(seated).nets.values()].filter((n) => n.wires.length).every((n) => !n.proven));
+});
+test("Schematic separates grounds, open ends and meter taps", () => {
+  const sheet = sheetOf(rig({ esp: "esp", iso: "dfr0845", soil: "sen0601", m: "meter" }, [...uart, ...sensor, ["m:COM", "iso:GND", { kind: "lead" }]]));
+  const row = (id, pin) => sheet.parts.find((p) => p.id === id).rows.find((r) => r.pins.includes(id + ":" + pin));
+  assert.deepEqual([row("esp", "J1.1").flag, row("iso", "-").flag, row("soil", "GND").flag], ["GND", "GND", "ISO GND"]);
+  assert.deepEqual([row("iso", "12V").flag, row("soil", "VCC").flag], ["ISO 12 V", "ISO 12 V"]);
+  assert.deepEqual([row("m", "COM").kind, row("m", "COM").flag], ["tap", "ISO GND"]);
+  assert.equal(row("iso", "A").kind, "routed");
+  assert.ok(sheet.parts.find((p) => p.id === "esp").unused > 10);
+  const photo = { ...fixture("photo-reconstruction"), steps: [] };
+  assert.ok(sheetOf(photo).parts.some((p) => p.rows.some((r) => r.kind === "open" || r.flag)));
+  assert.deepEqual(sheetOf(empty({ en: "x" })).parts, []);
+});

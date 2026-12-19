@@ -88,6 +88,8 @@ Before writing wiring or measurement instructions, read [the current bench state
 
 ## Reconstructing a photographed bench
 
+**Schematic** in the toolbar shows the same connections as symbols and nets. Breadboards, jumpers and plain cables are left out. It is read-only, and a selected part or net stays selected when you switch back. A dashed line has at least one link without an electrical test. In **Export** choose **Content → Schematic** for SVG or PNG. The ZIP holds both pictures.
+
 **Compare with the bench** in the toolbar marks every difference to the recorded bench state: a rectangle with **+** for added, a pointed shape with **−** for removed and an oval with **≠** for changed. Select an entry to highlight it. **Create assembly guide** makes a temporary step-by-step guide with power off. Both compare with the record, so check the real bench first. The record itself is never changed.
 
 **Electrical check** in the side panel lists errors, risks and open questions. Select one to see it on the diagram. **Mark as reviewed** stores your reason in the diagram. The line **Not checked** counts untested links, contacts without data and parts without rules. Agents get the same result from `POST /api/diagnostics/electrical`.

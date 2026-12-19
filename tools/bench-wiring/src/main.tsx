@@ -29,6 +29,7 @@ import { ResultEditor } from "./ResultEditor";
 import { Translations, translationError } from "./Translations";
 import { Findings, findingId } from "./Findings";
 import { Changes } from "./Changes";
+import Schematic from "./Schematic";
 import { compare, marks, physicalView as benchView, withoutLeads } from "./compare.ts";
 import { electrical, expired, reviewElectrical } from "./electrical.ts";
 import type { Finding } from "./ruleset.ts";
@@ -55,6 +56,7 @@ import { createRoot } from "react-dom/client";
 import {
   Target,
   GitCompareArrows,
+  Workflow,
   BookOpenCheck,
   Move,
   Clock,
@@ -413,6 +415,8 @@ function App() {
   }
   const fieldHistory = useRef<HTMLInputElement | null>(null);
   const positionStart = useRef<Diagram | null>(null);
+  // Read-only second view. The choice is not part of the diagram.
+  const [sheet, setSheet] = useState(false);
   const [against, setAgainst] = useState<Awaited<ReturnType<typeof currentRequest>>>();
   const [picked, setPicked] = useState<{ id: string; at: string }>();
   const skip = useRef(false);
@@ -1253,6 +1257,7 @@ function App() {
       if (
         document.querySelector("dialog[open]") ||
         guide ||
+        sheet ||
         (e.target as Element).closest("input,textarea,select,[contenteditable]")
       )
         return;
@@ -1670,6 +1675,24 @@ function App() {
           <Target /> <span>{ui("Set as current state")}</span>
         </button>
       )}
+      {!!base.devices.length && (
+        <button
+          className="promote"
+          title={ui("view.schematic")}
+          aria-label={ui("view.schematic")}
+          aria-pressed={sheet}
+          onClick={() => {
+            // Keep the selection, so both views show the same item.
+            setLibrary(false);
+            setTool("select");
+            end(null);
+            setPlan(undefined);
+            setSheet(!sheet);
+          }}
+        >
+          <Workflow /> <span>{ui("view.schematic")}</span>
+        </button>
+      )}
       <div className="tabs">
         <button
           title={ui("Edit wiring")}
@@ -1885,6 +1908,7 @@ function App() {
           revision={rev}
           dirty={dirty}
           name={id || "diagram"}
+          sheet={sheet}
           evidence={id && "/api/measurements?kind=" + (temporary ? "preview" : "diagram") + "&id=" + id}
           missing={translationError(base, fresh.current)}
           close={() => setExporting(false)}
@@ -2065,6 +2089,8 @@ function App() {
             <nav>
               <div
                 className="tools"
+                // Its actions belong to the wiring view.
+                style={sheet ? { visibility: "hidden" } : undefined}
                 role="group"
                 aria-label={ui("Wiring editor")}
               >
@@ -2328,7 +2354,18 @@ function App() {
             {library && !guide && (
               <Library choose={startTool} close={() => setLibrary(false)} />
             )}
-            <Canvas
+            {sheet && base.devices.length ? (
+              <Schematic
+                key={"sheet-" + key}
+                d={d}
+                wires={wires}
+                chain={trail}
+                selected={device?.id}
+                wire={wire?.id}
+                pin={pin ? target : ""}
+                pick={pick}
+              />
+            ) : <Canvas
               moveEndpoint={moveEndpoint}
               pullConductor={pullConductor}
               reconnect={!!reconnect}
@@ -2364,7 +2401,7 @@ function App() {
               edit={edit}
               guide={guide}
               wire={wire}
-            />
+            />}
           </div>
           <footer>
             <b />
@@ -2376,6 +2413,8 @@ function App() {
               ? label(target) + " · " + technical(pin.signal)
               : wire
                 ? label(wire.from) + " → " + label(wire.to)
+                : sheet
+                  ? ui("Read-only view. Select a part or a net to find it in the wiring.")
                 : physicalView
                   ? "◉ " +
                     ui("observed") +

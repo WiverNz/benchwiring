@@ -2480,3 +2480,10 @@ button.hazard {
   margin: 4px 0;
   overflow-wrap: anywhere;
 }
+
+.canvas.schematic {
+  background: var(--surface);
+}
+.schematic text {
+  user-select: none;
+}
