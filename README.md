@@ -17,7 +17,7 @@ Bench Wiring is a local visual editor for electronics workbenches. Record which 
   </tr>
 </table>
 
-Follow the purple and white jumpers from the breadboard to the probe tips. The drawing separates the cables so you can follow each channel back to the oscilloscope. Open either image for a closer look. The saved layout records reported connections. It cannot confirm continuity or tell you whether the bench is powered.
+Follow the purple and white jumpers from the breadboard to the probe tips. The drawing separates the cables so you can follow each channel back to the oscilloscope. Open either image for a closer look. The layout shows the bench as it was in the photo. The saved layout records reported connections. It cannot confirm continuity or tell you whether the bench is powered.
 
 ## Quick start
 
@@ -58,7 +58,7 @@ Stop with `docker compose -f tools/bench-wiring/compose.yml down`. All options u
 
 The app opens **Current bench state** in **Edit wiring**. Choose **Board** to zoom in on the breadboard or **Fit** to see all the instruments. Hover over a hole to read its ID. Select a wire to inspect its endpoints in the right panel. Select a pin or control to open its explanation below the canvas.
 
-![Light theme wiring editor with a BB830, a list of 14 connections and the Control help panel](docs/images/editor.png)
+![Light theme wiring editor with a BB830, labeled wires, the electrical check, a list of 14 connections and the Control help panel](docs/images/editor.png)
 
 ### Try a walkthrough
 
@@ -66,7 +66,7 @@ Download the raw [GPIO5 boot and reset example](tools/bench-wiring/fixtures/gpio
 
 In **Guide**, jump to **Step 7 of 9**. The canvas shows the leads for that step. The right panel shows the expected traces and when to stop. Choose **Enlarge** to inspect the traces. These are illustrated examples. Bench Wiring never reads an instrument or executes commands from a diagram.
 
-![Dark theme Guide showing the probe layout, expected GPIO5 and 3V3 traces and stop condition for step 7](docs/images/scope.png)
+![Dark theme Guide showing the labeled probe layout, expected GPIO5 and 3V3 traces and stop condition for step 7](docs/images/scope.png)
 
 ### Follow an action and save progress
 
@@ -77,6 +77,14 @@ Import the [PeakTech P4390 example](tools/bench-wiring/fixtures/peaktech-gpio5.j
 | ![Guide highlights the rotary selector on the meter](docs/images/dial.png) | ![Guide highlights Select, shows the expected sound symbol and displays the completed step checkmark](docs/images/select.png) |
 
 **Completed** marks the entire step. A leading `*` in the browser tab and diagram selector indicates unsaved changes. It clears after saving or returning to the saved version. Use **Save as** to keep an imported draft as a new diagram, then **Save** for later changes. Reopening a saved guide resumes at the first unchecked step. **Export → JSON** also carries the checkmarks, including unsaved ones.
+
+### Trace a sensor and switch to the schematic
+
+Import the [soil sensor example](tools/bench-wiring/fixtures/screw-terminal-flow.json) and select the sensor. Its signal chain lights up from the 12 V supply to the USB adapter, and the panel lists the parts in order. Choose **Schematic** in the toolbar to see the same connections as nets. The selection stays.
+
+| Wiring | Schematic |
+| --- | --- |
+| ![Soil sensor selected, with its supply and RS485 wires highlighted through a screw terminal block to a USB adapter](docs/images/chain.png) | ![The same parts as schematic blocks with dashed nets, which mark links without an electrical test](docs/images/schematic.png) |
 
 ## Current bench state
 
