@@ -398,14 +398,14 @@ export function GuidePanel({
           <button
             disabled={!n}
             onClick={() => go(n - 1)}
-            title={ui("Previous action")}
+            title={ui("Previous action") + " (←)"}
             aria-label={ui("Previous action")}
           >
             <ChevronLeft />
           </button>
           <button
             className="primary"
-            title={ui("Next action")}
+            title={ui("Next action") + " (→)"}
             aria-label={ui("Next action")}
             disabled={n === actions.length - 1}
             onClick={() => go(n + 1)}

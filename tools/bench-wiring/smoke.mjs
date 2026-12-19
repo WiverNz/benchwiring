@@ -124,6 +124,10 @@ async function checkAppearance(page) {
     await header.locator('button:has(.lucide-palette)').click();
     assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth), lang);
     await page.keyboard.press("Escape");
+    await header.locator("button:has(.lucide-keyboard)").click();
+    const helpKeys = page.locator(".shortcuts[open]");
+    assert.ok(await helpKeys.evaluate(el => el.scrollWidth <= el.clientWidth), lang);
+    await page.keyboard.press("Escape");
     assert.ok(await size() > 0);
   }
   await page.setViewportSize({ width: 1600, height: 1000 });
@@ -1336,7 +1340,23 @@ await reviewInBrowser(jumper, {
     assert.equal(wire.toConnector, "socket");
     assert.equal(wire.to, "probe:tip");
     await page.getByRole("button", { name: "Undo", exact: true }).click();
-    console.log("Probe jumper connectors and undo verified");
+    const signal = page.locator('[data-t="wire"][data-id="signal"]');
+    for (const key of ["Delete", "Backspace"]) {
+      await signal.locator("> path").first().click({ force: true });
+      await page.keyboard.press(key);
+      assert.equal(await signal.count(), 0);
+      await page.keyboard.press("Control+z");
+      await signal.first().waitFor();
+      await page.keyboard.press("Control+y");
+      assert.equal(await signal.count(), 0);
+      await page.keyboard.press("Control+z");
+    }
+    const add = page.getByRole("button", { name: "Add wire", exact: true });
+    await add.click();
+    await page.keyboard.press("Escape");
+    assert.equal(await add.getAttribute("aria-pressed"), "false");
+    assert.deepEqual(JSON.parse(await download("JSON")).wires, jumper.wires);
+    console.log("Probe jumper connectors, cancel, deletion and undo/redo verified");
   },
 });
 // Intercept both reads and saves. No requests reach the real preview store.
@@ -1345,7 +1365,13 @@ async function checkEditDuringSave(fixture) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
   await prepare(page);
-  page.on("dialog", (dialog) => dialog.accept());
+  let decline = false, declined = false, writes = 0;
+  page.on("dialog", (dialog) => {
+    if (!decline) return dialog.accept();
+    assert.match(dialog.message(), /Replace current state/);
+    declined = true;
+    return dialog.dismiss();
+  });
   const stamps = { createdAt: "2026-01-02T03:04:05.000Z", updatedAt: "2026-03-04T05:06:07.000Z" };
   const state = { ...structuredClone(fixture), kind: "current-state", steps: [], reviewRequired: undefined };
   const server = { "/api/files/race": { revision: "1", diagram: fixture }, "/api/files/current-bench-state": { revision: "a".repeat(64), diagram: state } };
@@ -1361,6 +1387,7 @@ async function checkEditDuringSave(fixture) {
     if (!file) return route.fallback();
     if (request.method() === "GET") return route.fulfill({ json: file });
     assert.equal(request.headers()["if-match"].replaceAll('"', ""), file.revision);
+    writes++;
     const sent = request.postDataJSON();
     const gate = new Promise((resolve) => (release = resolve));
     started();
@@ -1380,10 +1407,28 @@ async function checkEditDuringSave(fixture) {
     await page.locator("aside .translations summary").click();
     const name = page.locator('aside .translations textarea[data-lang="en"]');
     const write = async (text) => { await name.fill(text); await name.press("Tab"); };
+    await name.fill("abc");
+    await name.press("End");
+    await name.press("ArrowLeft");
+    await name.press("Backspace");
+    await name.press("?");
+    await name.press("Space");
+    await name.press("Control+s");
+    assert.equal(await name.inputValue(), "a? c");
     await write("draft one");
     await page.locator("header .dirty").waitFor();
     const begun = new Promise((resolve) => (started = resolve));
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.locator(".workspace [data-viewport]").focus();
+    if (slug === "current-bench-state") {
+      const count = writes;
+      decline = true;
+      await page.keyboard.press("Control+s");
+      await page.locator("header .dirty").waitFor();
+      assert.ok(declined);
+      assert.equal(writes, count);
+      decline = false;
+    }
+    await page.keyboard.press("Control+s");
     await begun;
     await write("draft two");
     const answered = page.waitForResponse((r) => r.request().method() === "PUT");
@@ -1400,6 +1445,17 @@ async function checkEditDuringSave(fixture) {
     release();
     await page.locator("header .dirty").waitFor({ state: "detached" });
     assert.match(JSON.stringify(file.diagram), /draft two/);
+    if (slug === "race") {
+      await write("conflicting edit");
+      await page.route("http://localhost/api/files/race", r => r.request().method() === "PUT"
+        ? r.fulfill({ status: 412, json: { error: { message: "Test conflict" } } })
+        : r.fallback());
+      await page.locator(".workspace [data-viewport]").focus();
+      await page.keyboard.press("Meta+s");
+      await page.locator(".error").waitFor();
+      await page.locator("header .dirty").waitFor();
+      assert.equal(await name.inputValue(), "conflicting edit");
+    }
   }
   await browser.close();
   console.log("Edits during a running save verified");
@@ -1430,6 +1486,110 @@ async function checkRecovery(fixture) {
   await browser.close();
   console.log("Error screen keeps the diagram");
 }
+async function checkKeys(page, fixture) {
+  const keys = page.keyboard;
+  const canvas = page.locator(".workspace [data-viewport]");
+  const steps = page.locator(".steps select");
+  const done = page.locator(".guideNav input");
+  const scene = canvas.locator("> g").first();
+  const view = () => scene.evaluate(el => {
+    const { e, f, a } = el.getCTM();
+    return [e, f, a];
+  });
+  const action = async (s, n) => {
+    assert.equal(await steps.inputValue(), String(s));
+    assert.equal(await page.locator(".guidePanel .instruction").textContent(),
+      fixture.steps[s].actions[n].instruction.en);
+    assert.equal(await done.isChecked(), false);
+  };
+  await steps.waitFor();
+  await canvas.focus();
+  await keys.press("ArrowLeft");
+  await action(0, 0);
+  await keys.press("ArrowRight");
+  await action(0, 1);
+  await keys.press("ArrowRight");
+  await action(1, 0);
+  await keys.press("ArrowLeft");
+  await action(0, 1);
+  await keys.press("Home");
+  await action(0, 0);
+  await keys.press("End");
+  await action(0, 1);
+  const end = fixture.steps.length - 1;
+  await steps.selectOption(String(end));
+  await canvas.focus();
+  await keys.press("End");
+  await keys.press("ArrowRight");
+  await action(end, fixture.steps[end].actions.length - 1);
+  await keys.press("Space");
+  assert.ok(await done.isChecked());
+  await keys.press("Space");
+  assert.ok(!await done.isChecked());
+  await steps.focus();
+  await keys.press("?");
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  await canvas.focus();
+  await keys.press("?");
+  const help = page.locator("dialog.shortcuts[open]");
+  await help.waitFor();
+  assert.equal(await help.locator("section").count(), 4);
+  await keys.press("Home");
+  await keys.press("ArrowLeft");
+  await keys.press("Control+s");
+  await keys.press("Escape");
+  await help.waitFor({ state: "hidden" });
+  await action(end, fixture.steps[end].actions.length - 1);
+  const { x, y, width, height } = await canvas.boundingBox();
+  await page.mouse.move(x + width / 2, y + height / 2);
+  for (const button of ["middle", "left"]) {
+    const [a,b,z] = await view();
+    if (button === "left") await keys.down("Space");
+    await page.mouse.down({ button });
+    await page.mouse.move(x + width / 2 + 36, y + height / 2 + 28, { steps: 4 });
+    await page.mouse.up({ button });
+    if (button === "left") await keys.up("Space");
+    const moved = await view();
+    assert.ok(Math.abs(moved[0] - a - 36) < 1 && Math.abs(moved[1] - b - 28) < 1);
+    assert.equal(moved[2], z);
+    assert.ok(!await done.isChecked());
+    await page.mouse.move(x + width / 2, y + height / 2);
+  }
+  await steps.selectOption("0");
+  assert.equal(await page.locator("header .dirty").count(), 0);
+  await page.getByRole("button", { name: "Edit wiring", exact: true }).first().click();
+  await canvas.focus();
+  const start = await view();
+  await keys.press("ArrowRight");
+  const normal = await view();
+  assert.ok(normal[0] < start[0]);
+  await keys.press("Shift+ArrowLeft");
+  assert.ok((await view())[0] > start[0]);
+  await keys.press("Control+=");
+  assert.ok((await view())[2] > start[2]);
+  await keys.press("Control+-");
+  assert.ok(Math.abs((await view())[2] - start[2]) < 0.001);
+  await keys.press("Control+0");
+  const fit = await view();
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x + 105, box.y + 80);
+  await page.mouse.wheel(0, 75);
+  await page.waitForFunction(y => document.querySelector("[data-viewport] > g").getCTM().f < y, fit[1]);
+  const before = await view();
+  assert.equal(before[2], fit[2]);
+  await keys.down("Control");
+  await page.mouse.wheel(0, -100);
+  await keys.up("Control");
+  await page.waitForFunction(z => document.querySelector("[data-viewport] > g").getCTM().a > z, fit[2]);
+  const after = await view();
+  for (const [i, cursor] of [105, 80].entries())
+    assert.ok(Math.abs(cursor - after[i] - (cursor - before[i]) * after[2] / before[2]) < 2);
+  await keys.press("Control+0");
+  assert.deepEqual(await view(), fit);
+  assert.equal(await page.locator("header .dirty").count(), 0);
+  console.log("Guide and canvas shortcuts checked");
+}
+
 async function checkSavedProgress(page, fixture) {
   const preview = "http://localhost/preview/progress";
   let saved = structuredClone(fixture);
@@ -1455,6 +1615,8 @@ async function checkSavedProgress(page, fixture) {
     return route.fulfill({ json: saved, headers });
   });
   await page.goto(preview);
+  await checkKeys(page, fixture);
+  await page.reload();
   const done = page.locator(".guideNav input");
   const steps = page.locator(".steps select");
   const save = page.getByRole("button", { name: "Save", exact: true });
@@ -1477,7 +1639,8 @@ async function checkSavedProgress(page, fixture) {
     await done.setChecked(value);
     assert.equal(await page.locator(".guidePanel .instruction").textContent(), before);
     await page.locator("header .dirty").waitFor();
-    await save.click();
+    await page.locator(".workspace [data-viewport]").focus();
+    await page.keyboard.press("Control+s");
     await page.locator("header .dirty").waitFor({ state: "detached" });
     await checkMarker(false);
     const expected = structuredClone(fixture);

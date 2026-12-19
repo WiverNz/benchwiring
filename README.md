@@ -146,7 +146,7 @@ Use **Diagrams** to see every permanent and temporary diagram with its creation 
 - Hover over the amber clock beside a temporary diagram for its expiration date. Select it to open preview management.
 - In Guide, the power badge describes the **required board state**. Disconnect all actuator loads throughout the GPIO5 checks. Check physical labels and earth compatibility first. The meter preview shows a mode or expected reading. Read the actual instrument. The 9.2-10 kΩ range is specific to this bench procedure. Stop on uncertainty.
 - Saved marks are shared with everyone opening the same preview or file. Editing the procedure resets its checklist. Step navigation allows preview at any time.
-- Files open fitted to the canvas. Drag the divider to resize the guide. Scroll over a point to zoom, drag empty space to pan and choose **Fit**, **Board** or **100%** to recenter. The app remembers the panel width locally and keeps manual zoom and pan while switching steps or modes.
+- Files open fitted to the canvas. Drag the divider to resize the guide. Use Ctrl + wheel to zoom at the cursor, drag empty space to pan and choose **Fit**, **Board** or **100%** to recenter. The app remembers the panel width locally and keeps manual zoom and pan while switching steps or modes.
 - Guide displays each step’s layout. Select a step to show its active leads, click a wire or pin to trace a net, or open **Wiring details** → **Physical placement** for the hole list. Hover for contact IDs. Crossings without a terminal are separate.
 - **Edit wiring** opens the current guide step. Use **Edit scope** to switch steps, append a draft with **＋ New step**, or choose **Shared wiring** to add and remove devices. Shared values apply unless overridden. In a step, moving devices, editing wires, setting power and selecting meter modes affects that step alone. The layer selector sets the type of new wire. Use **Translations** to edit the instructions. Review text, thresholds and connection points after any edit.
 - Drag a device, then use Rotate or Delete in shared wiring. Drag a breadboard by its edge or center gap to carry seated parts. Alt-drag moves it independently and disconnects those parts. Rotate an unseated ESP across the gap before dragging it into position. A seated ESP rotates 180°. Shifted headers use their new strips. Check disconnect warnings before proceeding.
@@ -154,8 +154,25 @@ Use **Diagrams** to see every permanent and temporary diagram with its creation 
 - Select a BB830 in shared wiring to choose A → J or J → A markings from top to bottom. The editor remaps hole IDs in place. Review instructions and rail signs before saving.
 - Choose **Add component** to search and drag a part, or click a card and click again on the canvas. Select the ESP32 and choose its first header hole for exact placement. Enter each resistor lead hole independently. Valid field edits take effect immediately in the diagram. Use **Save** to persist them. See the [manual workflow](docs/JSON_AUTHORING_GUIDE.md#manual-editing-and-json-round-trips).
 - Choose **Add wire**, pick a layer and color, then click two exposed contacts. In shared wiring, click blank space for a loose end. Manual contacts start unverified and stay outside continuity checks. Choose **Planned circuit** on a walkthrough to include a proposed wire or mount in topology checks. Select a circuit jumper to set each Dupont end above **Wire color**. A probe tip can grip a jumper pin. The probe cable and ground clip have no Dupont selectors. Open **From** or **To** to choose a test post, pin or free breadboard contact by name. Mounted parts list holes on the same strip. Verify physical access. Alternatively drag a white endpoint or click its caption and pick on the canvas. Drag a teal midpoint to add a bend, drag a white bend to move it, or double-click it to remove it. In shared wiring, select a temporary lead to edit its guide membership. The all-leads layer overlays different tests for editing only. Use Guide for actual measurements.
-- Undo and redo use Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or the toolbar. Esc clears the selection. Delete removes selected items. Check the guide text and actual labels after every wiring change.
+- Check the guide text and actual labels after every wiring change.
 - Use the top selector for existing files or a blank diagram. Import creates an unsaved copy. Save as creates a new file. **Export → JSON** downloads native JSON. A stale browser save is rejected if the disk revision changed. Keep diagrams local and trusted. The unauthenticated service publishes only on IPv4 loopback.
+
+## Keyboard shortcuts
+
+Press **?** or choose the keyboard icon in the toolbar. Use **Tab** to focus the canvas or a control. Text fields, selectors and dialogs keep their own keys. Space activates a focused button or checkbox. On macOS use Cmd for keyboard combinations.
+
+| Context | Keys | Effect |
+| --- | --- | --- |
+| Guide | Left / Right | Move by one action. Across a step boundary, go to the last action of the previous step or the first of the next. A step without actions is a single stop. |
+| Guide | Home / End | First / last action in this step |
+| Guide | Space | Toggle **Completed** on release. Navigation alone leaves every checkmark unchanged. |
+| Edit wiring | Delete / Backspace, Esc | Delete the selection with the usual checks, or cancel the tool and clear the selection with Esc |
+| Edit wiring | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
+| Focused canvas in Edit | Arrows, Shift+arrows | Pan, or pan faster |
+| Focused canvas | Ctrl+Plus, Ctrl+Minus, Ctrl+0 | Zoom in, zoom out, fit the layout |
+| Canvas | Wheel, Ctrl + wheel | Scroll the view, or zoom at the cursor with Ctrl |
+| Canvas | Middle drag or Space + drag | Pan over a component without moving it or marking a step |
+| General | Ctrl+S | Save pending edits. A draft needs a filename. Replacing the current state still requires confirmation. |
 
 ## Workspace appearance
 

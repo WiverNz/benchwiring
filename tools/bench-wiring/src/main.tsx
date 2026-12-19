@@ -1,3 +1,4 @@
+import { blocked, mod, Navigation, Shortcuts } from "./Shortcuts";
 import { Appearance, useAppearance } from "./Appearance";
 import { ExportDialog } from "./Export";
 import { LiveInput } from "./LiveInput";
@@ -1293,36 +1294,87 @@ function App() {
     select(["", ""]);
     end(null);
   }
+  const shortcuts = useRef<HTMLDialogElement>(null);
+  const space = useRef<{ step?: Step } | null>(null);
   useEffect(() => {
+    function release() { space.current = null; }
+    function keyup(e: KeyboardEvent) {
+      if (e.key !== " ") return;
+      const held = space.current;
+      release();
+      if (step && held?.step === base.steps[index] && !blocked(e) &&
+          !e.ctrlKey && !e.metaKey && !e.shiftKey)
+        setCompleted(!step.completed);
+    }
     function keypress(e: KeyboardEvent) {
-      if (
-        e.key === "Escape" &&
-        !guide &&
-        !document.querySelector("dialog[open]")
-      )
-        startTool();
-      if (
-        document.querySelector("dialog[open]") ||
-        guide ||
-        sheet ||
-        (e.target as Element).closest("input,textarea,select,[contenteditable]")
-      )
+      const command = e.ctrlKey || e.metaKey;
+      const letter = e.key.toLowerCase();
+      const saving = command && !e.shiftKey && !e.altKey &&
+        (letter === "s" || e.code === "KeyS");
+      if (e.key !== " ") release();
+      if (blocked(e)) {
+        if (saving) e.preventDefault();
         return;
-
-      if (e.key === "Delete" || e.key === "Backspace") {
-        e.preventDefault();
-        remove();
       }
-      if (
-        (e.metaKey || e.ctrlKey) &&
-        ["z", "y"].includes(e.key.toLowerCase())
-      ) {
+      if (saving) {
         e.preventDefault();
-        historyStep(e.shiftKey || e.key.toLowerCase() === "y");
+        if (loaded && !e.repeat && (dirty || !id)) void save();
+        return;
+      }
+      if (!command && e.key === "?") {
+        e.preventDefault();
+        shortcuts.current?.showModal();
+        return;
+      }
+      if (!loaded) return;
+      if (!command && !e.shiftKey && e.key === "Escape") {
+        if (proposal) setPlan(undefined);
+        else startTool();
+        return;
+      }
+      if (!command && !e.shiftKey && e.key === " ") {
+        const native = e.target instanceof Element && e.target.closest("button,summary,a,[role=button]");
+        if (!native) e.preventDefault();
+        // Wait for release so a pan gesture never records physical work.
+        if (!e.repeat) space.current = { step: !native && guide ? base.steps[index] : undefined };
+        return;
+      }
+      if (step && !command && !e.shiftKey) {
+        const last = (i: number) => Math.max(0, (base.steps[i].actions?.length || 0) - 1);
+        switch (e.key) {
+          case "Home": actionMove(0); break;
+          case "End": actionMove(last(index)); break;
+          case "ArrowRight":
+            if (actionIndex < last(index)) actionMove(actionIndex + 1);
+            else if (index + 1 < base.steps.length) go(index + 1);
+            break;
+          case "ArrowLeft":
+            if (actionIndex > 0) actionMove(actionIndex - 1);
+            else if (index > 0) go(index - 1, last(index - 1));
+            break;
+          default: return;
+        }
+        e.preventDefault();
+        return;
+      }
+      if (guide || sheet || proposal || (window.getSelection()?.toString() && !command)) return;
+      if (!command && !e.shiftKey && (e.key === "Delete" || e.key === "Backspace")) {
+        e.preventDefault();
+        if (!e.repeat) remove();
+      }
+      if (command && (["z", "y"].includes(letter) || ["KeyZ", "KeyY"].includes(e.code))) {
+        e.preventDefault();
+        historyStep(e.shiftKey || letter === "y" || (letter !== "z" && e.code === "KeyY"));
       }
     }
     window.addEventListener("keydown", keypress);
-    return () => window.removeEventListener("keydown", keypress);
+    window.addEventListener("keyup", keyup);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("keydown", keypress);
+      window.removeEventListener("keyup", keyup);
+      window.removeEventListener("blur", release);
+    };
   });
   function addStep() {
     const n = base.steps.length + 1;
@@ -1346,12 +1398,12 @@ function App() {
       go(n - 1);
     }
   }
-  function go(i: number) {
+  function go(i: number, action = 0) {
     // The guide scroll effect places the new step; see useEffect above.
     startTool("select", true);
     choose(["", ""]);
     jump(i);
-    actionGo(0);
+    actionGo(action);
     end(null);
     select(["", ""]);
   }
@@ -1991,13 +2043,14 @@ function App() {
         <button
           className="primary"
           aria-label={ui("Save")}
-          title={ui("Save")}
+          title={ui("Save") + " (" + mod + "+S)"}
           onClick={() => save()}
         >
           <Save />
           {ui("Save")}
         </button>
         <Appearance {...appearance} />
+        <Shortcuts dialog={shortcuts} />
         <button
           className="panelToggle"
           title={toggleLabel}
@@ -2346,7 +2399,7 @@ function App() {
                 <button
                   data-history
                   aria-label={ui("Undo")}
-                  title={ui("Undo")}
+                  title={ui("Undo") + " (" + mod + "+Z)"}
                   disabled={!past.length}
                   onClick={() => historyStep(false)}
                 >
@@ -2355,7 +2408,7 @@ function App() {
                 <button
                   data-history
                   aria-label={ui("Redo")}
-                  title={ui("Redo")}
+                  title={ui("Redo") + " (" + mod + "+Y)"}
                   disabled={!future.length}
                   onClick={() => historyStep(true)}
                 >
@@ -2392,7 +2445,7 @@ function App() {
                 <button
                   data-history
                   aria-label={ui("Delete")}
-                  title={ui("Delete")}
+                  title={ui("Delete") + " (Delete / Backspace)"}
                   disabled={!wire && (!device || !!editing)}
                   onClick={remove}
                 >
@@ -2471,6 +2524,7 @@ function App() {
             {library && !guide && (
               <Library choose={startTool} close={() => setLibrary(false)} />
             )}
+            <Navigation.Provider value={{ guide, space }}>
             {solder && work ? (
               <SolderBoard
                 key={"solder-" + key}
@@ -2528,6 +2582,7 @@ function App() {
               guide={guide}
               wire={wire}
             />}
+            </Navigation.Provider>
           </div>
           <footer>
             <b />
@@ -2557,7 +2612,7 @@ function App() {
                     " · ✓ " +
                     evidenceText("verified")
                   : ui(
-                      "Drag background to pan · Scroll to zoom · Select a pin to trace",
+                      "Drag background to pan · Ctrl + wheel to zoom · Select a pin to trace",
                     )}
           </footer>
         </section>
@@ -2665,7 +2720,7 @@ function App() {
                 </span>
               </div>
               <div className="guideBody" key={key + "-" + index} tabIndex={0}>
-                <h1>{local(step.title)}</h1>
+                <h1 aria-live="polite">{local(step.title)}</h1>
                 {differences}
                 {warnings}
                 <GuidePanel
@@ -2805,7 +2860,7 @@ function App() {
                 {reference}
               </div>
               <div className="actions guideNav">
-                <label className="done">
+                <label className="done" title={ui("Toggle step completion") + " (" + ui("Space") + ")"}>
                   <input
                     type="checkbox"
                     checked={!!step.completed}

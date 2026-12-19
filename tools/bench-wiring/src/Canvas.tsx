@@ -1,3 +1,4 @@
+import { blocked as shortcutBlocked, mod, useViewport } from "./Shortcuts";
 import { conductor, conductorWired, crimpEnd, fixedEnd, ownConductor } from "./cable.ts";
 import { drawn, wireRole, type Chain } from "./chain.ts";
 import type { Mark } from "./compare.ts";
@@ -183,7 +184,7 @@ export default function Canvas({
   }, [fitId]);
   useLayoutEffect(() => {
     function cancel(e: KeyboardEvent) {
-      if (e.key === "Escape") {
+      if (!shortcutBlocked(e) && e.key === "Escape") {
         finish();
         trace("");
         hint("");
@@ -272,6 +273,10 @@ export default function Canvas({
       return { x: x + ((v.x - x) * z) / v.z, y: y + ((v.y - y) * z) / v.z, z };
     });
   }
+  const viewport = useViewport(svg, (dx, dy) => {
+    manual.current = true;
+    set(v => ({ ...v, x: v.x + dx, y: v.y + dy }));
+  }, zoom, () => fit(), () => !!drag.current);
   useLayoutEffect(() => {
     // Export measures text at unit scale. Fitting the hidden SVG changes font metrics.
     if (snapshot) return;
@@ -280,23 +285,8 @@ export default function Canvas({
         if (!manual.current) fit();
       });
     observer.observe(el);
-    function wheel(e: WheelEvent) {
-      e.preventDefault();
-      const rect = el.getBoundingClientRect();
-      const dy =
-        e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
-      zoom(
-        Math.exp(
-          -Math.max(-120, Math.min(120, dy)) * (e.ctrlKey ? 0.002 : 0.00052),
-        ),
-        e.clientX - rect.left,
-        e.clientY - rect.top,
-      );
-    }
-    el.addEventListener("wheel", wheel, { passive: false });
     return () => {
       observer.disconnect();
-      el.removeEventListener("wheel", wheel);
     };
   }, [snapshot]);
   function world(x: number, y: number) {
@@ -555,6 +545,7 @@ export default function Canvas({
       }
     >
       <svg
+        {...viewport}
         ref={svg}
         width="100%"
         height="100%"
@@ -1768,14 +1759,14 @@ export default function Canvas({
         </g>
       </svg>
       <div className="zoom">
-        <button title={ui("Zoom out")} onClick={() => zoom(1 / 1.15)}>
+        <button aria-label={ui("Zoom out")} title={ui("Zoom out") + " (" + mod + "+-)"} onClick={() => zoom(1 / 1.15)}>
           <Minus />
         </button>
         {Math.round(view.z * 100)}%
-        <button title={ui("Zoom in")} onClick={() => zoom(1.15)}>
+        <button aria-label={ui("Zoom in")} title={ui("Zoom in") + " (" + mod + "++)"} onClick={() => zoom(1.15)}>
           <Plus />
         </button>
-        <button title={ui("Fit to view")} onClick={() => fit()}>
+        <button aria-label={ui("Fit to view")} title={ui("Fit to view") + " (" + mod + "+0)"} onClick={() => fit()}>
           <Scan />
           {ui("Fit")}
         </button>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { blocked, mod, useViewport } from "./Shortcuts";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Cable, CircleDot, FlipHorizontal2, Minus, MousePointer2, Plus, Spline, Waypoints } from "lucide-react";
 import { Face } from "./Faces";
 import { drawn } from "./chain.ts";
@@ -168,6 +169,33 @@ export function SolderBoard({ d, wires, wire, pickWire, edit }: {
   const [color, setColor] = useState("#2d7dd2");
   const [zoom, setZoom] = useState(1);
   const [status, say] = useState("");
+  const view = useRef<HTMLDivElement>(null);
+  const anchor = useRef<number[]>([]);
+  function magnify(factor: number, x?: number, y?: number) {
+    const el = view.current!;
+    const next = Math.max(1, Math.min(1.5 ** 4, zoom * factor));
+    const dx = x ?? el.clientWidth / 2, dy = y ?? el.clientHeight / 2;
+    anchor.current = [(el.scrollLeft + dx) * next / zoom - dx, (el.scrollTop + dy) * next / zoom - dy];
+    setZoom(next);
+  }
+  useLayoutEffect(() => {
+    const [x, y] = anchor.current;
+    if (x !== undefined) view.current?.scrollTo(x, y);
+  }, [zoom]);
+  const viewport = useViewport(view, (dx, dy) => view.current?.scrollBy(-dx, -dy),
+    magnify, () => magnify(1 / zoom));
+  useLayoutEffect(() => {
+    function cancel(e: KeyboardEvent) {
+      if (!blocked(e) && e.key === "Escape") {
+        setTool("select");
+        setStart("");
+        setHole("");
+        say("");
+      }
+    }
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, []);
   if (!board) return null;
   const joints = board.joints || [];
   const open = unsoldered({ ...d, wires }, board);
@@ -233,7 +261,7 @@ export function SolderBoard({ d, wires, wire, pickWire, edit }: {
           </button>
         )}
       </div>
-      <div className="solderView">
+      <div className="solderView" ref={view} {...viewport}>
         <div style={{ width: zoom * 100 + "%", height: zoom * 100 + "%" }}>
           <SolderPicture d={d} wires={wires} board={board} side={side} picked={hole} start={start} wire={wire} onHole={click} onWire={tool === "select" ? pickWire : undefined} />
         </div>
@@ -267,8 +295,8 @@ export function SolderBoard({ d, wires, wire, pickWire, edit }: {
         </ul>
       </div>
       <div className="zoom">
-        <button type="button" title={ui("Zoom out")} disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, zoom / 1.5))}><Minus /></button>
-        <button type="button" title={ui("Zoom in")} disabled={zoom > 5} onClick={() => setZoom(zoom * 1.5)}><Plus /></button>
+        <button type="button" aria-label={ui("Zoom out")} title={ui("Zoom out") + " (" + mod + "+-)"} disabled={zoom <= 1} onClick={() => magnify(1 / 1.5)}><Minus /></button>
+        <button type="button" aria-label={ui("Zoom in")} title={ui("Zoom in") + " (" + mod + "++)"} disabled={zoom > 5} onClick={() => magnify(1.5)}><Plus /></button>
       </div>
     </div>
   );

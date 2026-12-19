@@ -25,7 +25,7 @@ export async function reviewInBrowser(diagram, {
         buffer: Buffer.from(json),
       });
       await page.waitForSelector("header .dirty");
-      await page.locator(".zoom").getByTitle("Fit to view", { exact: true }).click();
+      await page.locator(".zoom").getByRole("button", { name: "Fit to view", exact: true }).click();
       await page.evaluate(async () => {
         await document.fonts.ready;
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));

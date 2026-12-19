@@ -1,3 +1,4 @@
+import { mod, useViewport } from "./Shortcuts";
 import { partOf } from "./components/hardware/registry.ts";
 import { valueText } from "./values.ts";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -75,24 +76,20 @@ export default function Schematic({
       return { x: x + ((v.x - x) * z) / v.z, y: y + ((v.y - y) * z) / v.z, z };
     });
   }
+  const viewport = useViewport(svg, (dx, dy) => {
+    manual.current = true;
+    set(v => ({ ...v, x: v.x + dx, y: v.y + dy }));
+  }, zoom, () => fit());
   useLayoutEffect(() => {
     if (!pick) return;
     const el = svg.current!;
     const observer = new ResizeObserver(() => {
       if (!manual.current) fit();
     });
-    const wheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const box = el.getBoundingClientRect();
-      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
-      zoom(Math.exp(-Math.max(-120, Math.min(120, dy)) * (e.ctrlKey ? 0.002 : 0.00052)), e.clientX - box.left, e.clientY - box.top);
-    };
     if (!manual.current) fit();
     observer.observe(el);
-    el.addEventListener("wheel", wheel, { passive: false });
     return () => {
       observer.disconnect();
-      el.removeEventListener("wheel", wheel);
     };
   }, [size.w, size.h]);
 
@@ -164,6 +161,7 @@ export default function Schematic({
   return (
     <div className="canvas schematic">
       <svg
+        {...viewport}
         ref={svg}
         width="100%"
         height="100%"
@@ -260,10 +258,10 @@ export default function Schematic({
       </svg>
       {pick && (
         <div className="zoom">
-          <button title={ui("Zoom out")} onClick={() => zoom(1 / 1.15)}><Minus /></button>
+          <button aria-label={ui("Zoom out")} title={ui("Zoom out") + " (" + mod + "+-)"} onClick={() => zoom(1 / 1.15)}><Minus /></button>
           {Math.round(view.z * 100)}%
-          <button title={ui("Zoom in")} onClick={() => zoom(1.15)}><Plus /></button>
-          <button title={ui("Fit to view")} onClick={fit}><Scan />{ui("Fit")}</button>
+          <button aria-label={ui("Zoom in")} title={ui("Zoom in") + " (" + mod + "++)"} onClick={() => zoom(1.15)}><Plus /></button>
+          <button aria-label={ui("Fit to view")} title={ui("Fit to view") + " (" + mod + "+0)"} onClick={fit}><Scan />{ui("Fit")}</button>
         </div>
       )}
     </div>
