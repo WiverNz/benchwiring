@@ -2063,3 +2063,155 @@ test("Electrical finding texts are translated", () => {
     }
   }
 });
+
+import { compare, marks, physicalView } from "./src/compare.ts";
+import { assembly } from "./src/assembly.ts";
+const fixture = (name) => checked(JSON.parse(readFileSync("fixtures/" + name + ".json")));
+// Gives every part and wire another ID without touching anything else.
+function renamed(d) {
+  const key = (k) => k.replace(/^[^:]+/, (id) => "n-" + id);
+  return checked({
+    ...structuredClone(d), steps: [], requiredNets: undefined,
+    devices: d.devices.map((x) => ({ ...x, id: "n-" + x.id, ...(x.mount && { mount: "n-" + x.mount }), ...(x.carrier && { carrier: "n-" + x.carrier }) })),
+    wires: d.wires.map((w) => ({ ...w, id: "n-" + w.id, from: key(w.from), to: key(w.to) })),
+  });
+}
+const kindsOf = (c) => c.changes.map((x) => [x.kind, x.change, x.before, x.after]);
+test("Comparison ignores names, bends and canvas position", () => {
+  for (const name of ["gravity-cable", "screw-terminal-flow", "photo-reconstruction"]) {
+    const a = { ...fixture(name), steps: [] };
+    const b = renamed(a);
+    assert.deepEqual(compare(a, b).changes, [], name);
+    assert.equal(compare(a, b).renamed.length, a.devices.length + a.wires.length);
+    for (const w of b.wires) { w.via = [[1, 2]]; w.evidence = "observed"; w.color = "#123456"; }
+    for (const x of b.devices) if (!x.mount && !b.devices.some((y) => y.mount === x.id)) x.x += 300;
+    assert.deepEqual(compare(a, b).changes, [], name);
+    assert.ok(compare(a, b, { layout: true }).changes.every((c) => c.change === "moved"));
+  }
+  assert.ok(compare(fixture("screw-terminal-flow"), { ...fixture("screw-terminal-flow"), devices: fixture("screw-terminal-flow").devices.map((x) => ({ ...x, x: x.x + 5 })) }, { layout: true }).changes.length);
+});
+test("Comparison names each physical change once", () => {
+  const a = gravity(), b = gravity();
+  b.wires[0].to = "rx:test";
+  assert.deepEqual(kindsOf(compare(a, b)), [["wire", "rewired", a.wires[0].id, b.wires[0].id]]);
+  const plug = gravity();
+  const i = plug.devices.findIndex((x) => x.id === "cable");
+  plug.devices[i] = unplug(plug.devices[i]);
+  assert.deepEqual(kindsOf(compare(a, plug)), [["device", "remounted", "cable", "cable"]]);
+  const less = gravity();
+  const [gone] = less.wires.splice(1, 1);
+  assert.deepEqual(kindsOf(compare(a, less)), [["wire", "removed", gone.id, undefined]]);
+  assert.deepEqual(kindsOf(compare(less, a)), [["wire", "added", undefined, gone.id]]);
+  // The same ID on an unrelated wire is another wire.
+  const other = rig({ esp: "esp", iso: "dfr0845" }, [["esp:J3.8", "iso:T"]]);
+  const reuse = rig({ esp: "esp", iso: "dfr0845" }, [["esp:J1.1", "iso:-"]]);
+  assert.deepEqual(compare(other, reuse).changes.map((c) => c.change), ["removed", "added"]);
+  const R1 = (ohms) => rig({ esp: "esp", R: { type: "resistor", ohms } }, [["R:1", "esp:J3.8"]]);
+  const [c] = compare(R1(1000), R1(10000)).changes;
+  assert.deepEqual([c.change, c.from, c.to], ["settings", "ohms 1000", "ohms 10000"]);
+  // A different type under the same ID is another part.
+  assert.deepEqual(compare(rig({ a: "dc5" }, []), rig({ a: "dc12" }, [])).changes.map((c) => c.change), ["removed", "added"]);
+  // Meter leads only touch.
+  const guide = fixture("peaktech-gpio5");
+  assert.ok(physicalView(guide, guide.steps[0]).view.wires.every((w) => !/^DMM:|^meter:/.test(w.from)));
+});
+// Replays every step and checks the rules the guide promises.
+function replay(state, target) {
+  const guide = checked(assembly(state, target));
+  const last = forStep(guide, guide.steps.at(-1));
+  const ends = compare(physicalView(target).view, physicalView({ ...last, steps: [] }).view).changes
+    // Old parts wait beside the bench and USB stays off.
+    .filter((c) => !(c.kind === "device" && c.change === "added" && !target.devices.some((x) => x.id === c.after)))
+    .filter((c) => !(c.change === "settings" && c.from.startsWith("usbPower")));
+  assert.deepEqual(ends, []);
+  const outside = new Set(guide.devices.filter((x) => ["usb", "dc5", "dc12", "dc595", "solar"].includes(x.type)).map((x) => x.id));
+  const fed = (d) => d.wires.filter((w) => [w.from, w.to].some((k) => outside.has(k.split(":")[0])));
+  let before, seenFeed = false;
+  for (const s of guide.steps) {
+    assert.equal(s.power, "off");
+    for (const f of ["title", "instruction", "expected", "stop"]) assert.ok(s[f].en && s[f].ru, f);
+    const view = forStep(guide, s);
+    view.wires = view.wires.filter((w) => w.kind === "circuit" || s.leads.includes(w.id));
+    assert.ok(view.devices.every((x) => x.type !== "usb" || x.usbPower === "off"));
+    if (before) {
+      const was = new Set(before.wires.map((w) => w.id));
+      const fresh = view.wires.filter((w) => !was.has(w.id));
+      if (fresh.length && seenFeed) assert.equal(fresh.length, fresh.filter((w) => fed(view).includes(w)).length, "A supply was connected before other wires");
+      if (fed(view).some((w) => fresh.includes(w))) seenFeed = true;
+    }
+    before = view;
+  }
+  return guide;
+}
+test("Assembly steps end at the proposal with supplies last and power off", () => {
+  const target = gravity();
+  const blank = { ...emptyState() };
+  const from = replay(blank, target);
+  assert.match(from.warnings.at(-1).en, /unknown/);
+  const titles = from.steps.map((s) => s.title.en);
+  assert.equal(titles[0], "Power off and unplug all supplies");
+  assert.ok(titles.indexOf("Add parts") < titles.indexOf("Connect grounds") && titles.indexOf("Connect grounds") < titles.indexOf("Connect signals") && titles.indexOf("Connect signals") < titles.indexOf("Connect supply rails"));
+  assert.equal(titles.at(-1), "Compare the bench with the diagram");
+  assert.throws(() => assembly(target, target), { status: 422 });
+  assert.throws(() => assembly(renamed(target), target), { status: 422 });
+  // An unchanged adapter still comes off first and goes on last.
+  const flow = { ...fixture("screw-terminal-flow"), requiredNets: undefined };
+  const part = { ...structuredClone(flow), wires: flow.wires.filter((w) => w.id !== "busA") };
+  const guide = replay(part, flow);
+  const has = (s) => forStep(guide, s).wires.some((w) => w.id === "mate");
+  assert.ok(!has(guide.steps[0]) && has(guide.steps.at(-1)));
+  // A faulty proposal is announced before anything else.
+  const bad = structuredClone(flow);
+  bad.wires.find((w) => w.id === "yellow").from = "soil:B";
+  bad.wires.find((w) => w.id === "blue").from = "soil:A";
+  assert.match(replay(part, bad).steps[0].title.en, /fix the proposal/);
+});
+test("Assembly replays random changes between benches", () => {
+  let seed = 11;
+  const rnd = (n) => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
+  let checks = 0;
+  for (const name of ["gravity-cable", "screw-terminal-flow", "photo-reconstruction"])
+    for (let n = 0; n < 40; n++) {
+      const full = { ...fixture(name), steps: [], requiredNets: undefined };
+      const cut = () => {
+        const d = structuredClone(full);
+        for (let i = rnd(3); i > 0; i--) d.wires.splice(rnd(d.wires.length), 1);
+        if (!rnd(2)) {
+          const x = d.devices[rnd(d.devices.length)];
+          if (!isBoard(x.type) && !d.devices.some((y) => y.mount === x.id || y.carrier === x.id)) {
+            d.devices = d.devices.filter((y) => y !== x);
+            d.wires = d.wires.filter((w) => ![w.from, w.to].some((k) => k.startsWith(x.id + ":")));
+          }
+        }
+        for (const x of d.devices) if (x.type === "post" && x.mount && !rnd(3)) { x.x += 160; }
+        if (!rnd(3)) for (const x of d.devices) { x.x += 500; x.y -= 70; }
+        return checked(d);
+      };
+      let [a, b] = [cut(), cut()];
+      if (!rnd(2)) a = renamed(a);
+      if (!compare(a, b).changes.length) continue;
+      const kept = JSON.stringify([a, b]);
+      replay(a, b);
+      assert.equal(JSON.stringify([a, b]), kept, "Inputs stay untouched");
+      checks++;
+    }
+  assert.ok(checks > 60, String(checks));
+});
+
+test("Comparison marks every change on the new drawing", () => {
+  const a = gravity(), b = gravity();
+  b.wires[0].to = "rx:test";
+  b.wires.splice(3, 1);
+  for (const x of b.devices) { x.x += 700; x.y += 40; }
+  const at = b.devices.findIndex((x) => x.id === "cable");
+  b.devices[at] = unplug(b.devices[at]);
+  const result = compare(a, b), list = marks(a, b, result);
+  assert.deepEqual(list.map((m) => m.id), result.changes.map((c) => c.id));
+  assert.ok(list.every((m) => m.device || m.wire || m.ghost || m.route));
+  const gone = list.find((m) => m.shape === "removed");
+  const now = coords(b.devices);
+  assert.deepEqual([gone.route[0], gone.route.at(-1)], [now.get(a.wires[3].from), now.get(a.wires[3].to)]);
+  // The former seat of the plug follows the module to its new canvas position.
+  const ghost = list.find((m) => m.ghost).ghost, old = a.devices.find((x) => x.id === "cable");
+  assert.deepEqual([ghost.x, ghost.y], [old.x + 700, old.y + 40]);
+});

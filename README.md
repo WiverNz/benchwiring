@@ -88,6 +88,8 @@ Before writing wiring or measurement instructions, read [the current bench state
 
 ## Reconstructing a photographed bench
 
+**Compare with the bench** in the toolbar marks every difference to the recorded bench state: a rectangle with **+** for added, a pointed shape with **−** for removed and an oval with **≠** for changed. Select an entry to highlight it. **Create assembly guide** makes a temporary step-by-step guide with power off. Both compare with the record, so check the real bench first. The record itself is never changed.
+
 **Electrical check** in the side panel lists errors, risks and open questions. Select one to see it on the diagram. **Mark as reviewed** stores your reason in the diagram. The line **Not checked** counts untested links, contacts without data and parts without rules. Agents get the same result from `POST /api/diagnostics/electrical`.
 
 Follow the [photo checklist and routing examples](docs/JSON_AUTHORING_GUIDE.md#photo-to-json-reconstruction). From `tools/bench-wiring`, run `node review-photo.mjs draft.json` or send the JSON to `POST /api/diagnostics/layout` for advisory checks without saving. With the local app running and [Chromium installed](#verification-and-limits), run `npm run review:photo -- draft.json review-01.png`. Compare the screenshot with each photo before publishing. See the [fictional practice diagram](tools/bench-wiring/fixtures/photo-reconstruction.json) and its [review screenshot](docs/photo-reconstruction.png).

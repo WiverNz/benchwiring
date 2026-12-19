@@ -1,5 +1,7 @@
 import { reviewLayout } from "./src/photo.ts";
 import { reviewElectrical } from "./src/electrical.ts";
+import { compare, physicalView, withoutLeads } from "./src/compare.ts";
+import { assembly } from "./src/assembly.ts";
 import { currentSlug, currentPath, emptyState } from "./src/current.ts";
 import { technical } from "./src/i18n.ts";
 import { languages } from "./src/language.ts";
@@ -60,6 +62,8 @@ const routes = {
   "/api/info": ["GET"],
   "/api/diagnostics/layout": ["POST"],
   "/api/diagnostics/electrical": ["POST"],
+  "/api/diagnostics/compare": ["POST"],
+  "/api/assembly": ["POST"],
   "/api/schema": ["GET"],
   "/api/catalog": ["GET"],
   "/api/docs/json-authoring-guide": ["GET"],
@@ -118,6 +122,10 @@ function info(base) {
         "POST native JSON to /api/diagnostics/layout for non-mutating geometry warnings. Review a screenshot before publishing.",
       electrical:
         "POST native JSON to /api/diagnostics/electrical for non-mutating electrical findings per step with code, severity (error, risk, unknown, note), certainty (certain, drawn, unknown), contacts and wires, plus coverage of what could not be checked. An empty list is not proof of safe wiring.",
+      compare:
+        "POST {diagram, step?, against?, layout?} to /api/diagnostics/compare. Lists added, removed, remounted, rewired and reconfigured items against the recorded bench state, or against a supplied diagram. Read-only.",
+      assembly:
+        "POST {diagram, step?} to /api/assembly. Creates a temporary preview with ordered power-off steps from the recorded bench state to the proposal. It never changes the bench state.",
       create:
         "POST a native diagram as application/json to /api/diagrams. Use browserUrl and apiUrl from the response.",
       read: "GET apiUrl returns native JSON with ETag. GET /api/diagrams lists metadata.",
@@ -137,6 +145,16 @@ function info(base) {
       "Previews expire seven days after creation.",
     ],
   };
+}
+// {diagram, step?} plus the fields a route allows. Steps count from 1.
+function proposal(data, extra = []) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) fail(422, "Send {diagram, step}");
+  for (const key of Object.keys(data))
+    if (!["diagram", "step", ...extra].includes(key)) fail(422, "Unknown field " + key);
+  const diagram = checked(data.diagram);
+  if (data.step !== undefined && !(Number.isInteger(data.step) && diagram.steps[data.step - 1]))
+    fail(422, "Unknown step");
+  return { diagram, step: data.step && diagram.steps[data.step - 1] };
 }
 async function body(req) {
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || ""))
@@ -263,6 +281,29 @@ http
       if (path === "/api/diagnostics/electrical") {
         if (method !== "POST") fail(405, "Use POST");
         return send(200, reviewElectrical(checked(await body(req))));
+      }
+      if (path === "/api/diagnostics/compare") {
+        if (method !== "POST") fail(405, "Use POST");
+        const data = await body(req);
+        const { diagram, step } = proposal(data, ["against", "layout"]);
+        const state = data.against === undefined && readState();
+        const before = physicalView(state ? state.diagram : checked(data.against)).view;
+        const { view, shared } = physicalView(diagram, step);
+        return send(200, {
+          against: state ? { kind: "current-state", revision: state.revision } : { kind: "supplied" },
+          leadsCompared: !shared,
+          ...compare(shared ? withoutLeads(before) : before, view, { layout: data.layout === true }),
+        });
+      }
+      if (path === "/api/assembly") {
+        if (method !== "POST") fail(405, "Use POST");
+        const { diagram, step } = proposal(await body(req));
+        const state = readState();
+        const item = store.save(assembly(state.diagram, diagram, step)),
+          result = metadata(base, item);
+        res.setHeader("Location", result.apiUrl);
+        res.setHeader("ETag", '"' + item.revision + '"');
+        return send(201, { ...result, against: { kind: "current-state", revision: state.revision } });
       }
       if (path === "/api/state/current") {
         if (!get && method !== "PUT") fail(405, "Use GET or PUT");

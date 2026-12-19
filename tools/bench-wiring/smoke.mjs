@@ -11,6 +11,7 @@ import { captureFixture } from "./capture-fixture.mjs";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { measurements } from "./measurements.mjs";
+import { assembly } from "./src/assembly.ts";
 import { revision as hashOf } from "./previews.mjs";
 
 
@@ -423,6 +424,90 @@ for (const rotation of [0, 90]) {
   });
 }
 const gravity = JSON.parse(readFileSync(new URL("./fixtures/gravity-cable.json", import.meta.url)));
+// Compare a proposal with a recorded bench and turn the difference into a guide.
+const bench = { ...structuredClone(gravity), kind: "current-state", requiredNets: undefined };
+bench.wires[0].to = "rx:test";
+bench.wires.push({ id: "extra", kind: "circuit", from: "board:a40", to: "board:a50", color: "#aa72ff" });
+bench.devices.push({ id: "gone", type: "sen0601", x: -500, y: 900 });
+const asked = [];
+let recorded = bench;
+await reviewInBrowser(gravity, {
+  url,
+  async prepare(page) {
+    await prepare(page);
+    await page.route("**/api/state/current", (r) => {
+      asked.push(r.request().method());
+      return r.fulfill({ json: recorded, headers: { ETag: '"' + "a".repeat(64) + '"' } });
+    });
+    await page.route("**/api/assembly", (r) => {
+      const { diagram, step } = r.request().postDataJSON();
+      assert.deepEqual([diagram, step], [gravity, undefined]);
+      asked.push(assembly(bench, diagram).steps.length);
+      return r.fulfill({ status: 201, json: { browserUrl: "http://localhost/preview/" + "b".repeat(32) } });
+    });
+  },
+  async inspect(page, download, exported) {
+    const open = page.getByRole("button", { name: "Compare with the bench" });
+    await open.click();
+    const panel = page.locator("[data-changes]");
+    const rows = panel.locator("li");
+    await rows.first().waitFor();
+    assert.deepEqual((await rows.evaluateAll((l) => l.map((e) => e.dataset.kind + " " + e.dataset.change))).sort(), ["device removed", "wire removed", "wire rewired"]);
+    const marks = page.locator("[data-mark]");
+    assert.equal(await marks.count(), 3);
+    for (let i = 0; i < 3; i++) {
+      const button = rows.nth(i).locator("button");
+      await button.click();
+      assert.equal(await button.getAttribute("aria-pressed"), "true");
+      assert.equal(await page.locator('[data-mark][data-on="true"]').count(), 1);
+      const sign = await marks.nth(i).locator("text").textContent();
+      assert.ok((await button.textContent()).startsWith(sign) && /^[+−≠]\d$/.test(sign));
+      const [box, view] = [await marks.nth(i).boundingBox(), await page.locator(".workspace .canvas").boundingBox()];
+      assert.ok(box.x + box.width > view.x && box.x < view.x + view.width && box.y + box.height > view.y && box.y < view.y + view.height, sign + " is off the canvas");
+    }
+    assert.deepEqual((await marks.evaluateAll((l) => l.map((e) => e.dataset.shape))).sort(), ["changed", "removed", "removed"]);
+    if (process.env.SEN_SHOT) await page.screenshot({ path: process.env.SEN_SHOT + "-compare.png" });
+    for (const lang of ["ru", "de", "es", "en"]) {
+      await page.locator("header .lang").selectOption(lang);
+      const text = await panel.textContent();
+      assert.doesNotMatch(text, /change\./);
+      assert.equal(/Changes from the bench/.test(text), lang === "en");
+    }
+    await exported();
+    await panel.getByRole("button", { name: "Create assembly guide" }).click();
+    assert.match(await panel.locator("[data-assembly]").getAttribute("href"), /\/preview\/b+$/);
+    await panel.getByRole("button", { name: "Close" }).click();
+    assert.equal(await marks.count(), 0);
+    assert.equal(asked[0], "GET");
+    assert.ok(asked.length === 2 && asked[1] > 3, "The bench state is only read");
+    // Every part is new against an empty record. No number may cover another.
+    recorded = { ...bench, devices: [], wires: [] };
+    await open.click();
+    await rows.first().waitFor();
+    const boxes = await marks.locator("> g").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().toJSON()));
+    assert.equal(boxes.length, gravity.devices.length + gravity.wires.length);
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) =>
+      assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, "Change numbers overlap")));
+    assert.match(await panel.textContent(), /real wiring is unknown/);
+    await panel.getByRole("button", { name: "Close" }).click();
+    console.log("Comparison list, marks, languages and assembly request verified");
+  },
+});
+const guideOf = assembly(bench, gravity);
+await reviewInBrowser(guideOf, {
+  url, prepare,
+  async inspect(page) {
+    const steps = page.locator(".steps select");
+    assert.equal(await steps.locator("option").count(), guideOf.steps.length);
+    for (let i = 0; i < guideOf.steps.length; i++) {
+      await steps.selectOption(String(i));
+      assert.match(await page.locator(".steps .power").textContent(), /OFF/);
+      assert.equal(await page.locator(".guideBody h1").textContent(), guideOf.steps[i].title.en);
+      if (process.env.SEN_SHOT && [1, 2].includes(i)) await page.screenshot({ path: process.env.SEN_SHOT + "-asm" + i + ".png" });
+    }
+    console.log("Assembly guide opens with every step and power off");
+  },
+});
 // Findings are visible, lead to their contacts and keep a reviewed reason in the file.
 await reviewInBrowser(gravity, {
   url, prepare,

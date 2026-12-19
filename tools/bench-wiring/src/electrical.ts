@@ -17,7 +17,7 @@ const gpioOf = (p: Pin) => p.signal.match(/^GPIO\d+/)?.[0];
 
 // The drawing with every recorded link counted as made. It finds mistakes on
 // links nobody has tested. It never satisfies a required net in analyze().
-function asDrawn(d: Diagram): Diagram {
+export function asDrawn(d: Diagram): Diagram {
   const plain = <T extends { evidence?: unknown }>({ evidence, ...x }: T) => x as T;
   return {
     ...d,

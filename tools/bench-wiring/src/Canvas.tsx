@@ -1,5 +1,6 @@
 import { conductor, conductorWired, crimpEnd, fixedEnd, ownConductor } from "./cable.ts";
 import { drawn, wireRole, type Chain } from "./chain.ts";
+import type { Mark } from "./compare.ts";
 import { useFlag } from "./prefs.ts";
 import {
   leadDrop,
@@ -62,6 +63,8 @@ type Props = {
   wires: Wire[];
   analysis: ReturnType<typeof analyze>;
   chain?: Chain;
+  // Differences to another diagram, numbered like the list beside the canvas.
+  changes?: (Mark & { on: boolean })[];
   focus: string;
   selected: string;
   wire?: Wire;
@@ -133,6 +136,7 @@ export default function Canvas({
   wires,
   analysis: { net, pins, mounts },
   chain,
+  changes,
   focus,
   selected,
   wire,
@@ -191,6 +195,8 @@ export default function Canvas({
 
   const latest = useRef(d);
   latest.current = d;
+  const former = useRef(changes);
+  former.current = changes;
   const manual = useRef(false);
   function fit(reset = false, boardOnly = false) {
     manual.current = reset || boardOnly;
@@ -218,7 +224,15 @@ export default function Canvas({
               ),
             ]),
       )
-      .concat(boardOnly ? [] : data.wires.flatMap((w) => w.via || []));
+      .concat(boardOnly ? [] : data.wires.flatMap((w) => w.via || []))
+      .concat(
+        boardOnly
+          ? []
+          : (former.current || []).flatMap((m) => {
+              const b = m.ghost && worldBox(m.ghost);
+              return [...(m.route || []), ...(b ? [[b.l, b.t], [b.r, b.b]] : [])];
+            }),
+      );
     if (!vertices.length) vertices.push([0, 0], [900, 600]);
     const xs = vertices.map((p) => p[0]),
       ys = vertices.map((p) => p[1]);
@@ -427,6 +441,36 @@ export default function Canvas({
   }
   // One short function label per wire, on its longest free stretch.
   const tags = labelled ? wireTags() : [];
+  // Numbers of neighbouring changes must stay readable, so each takes free space.
+  const badges = changes ? badgeSpots(changes) : [];
+  function badgeSpots(list: Mark[]) {
+    const used: number[][] = [];
+    const free = ([x, y]: number[]) => used.every(([u, v]) => Math.abs(u - x) >= 60 || Math.abs(v - y) >= 32);
+    const along = (pts: number[][]) =>
+      pts
+        .slice(1)
+        .map((b, i) => [pts[i], b])
+        .sort(([a, b], [c, d]) => Math.hypot(d[0] - c[0], d[1] - c[1]) - Math.hypot(b[0] - a[0], b[1] - a[1]))
+        .flatMap(([a, b]) => [0.33, 0.67, 0.2, 0.8, 0.5, 0.08, 0.92].map((t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]));
+    return list.map((m) => {
+      const w = shown.find((w) => w.id === m.wire);
+      const part = scene.devices.find((x) => x.id === m.device) || m.ghost;
+      const route = w ? drawnPoints(w) : m.route;
+      const box = part && bodyBox(part);
+      const spots = route
+        ? along(route)
+        : box
+          ? [[box.l + 14, box.t - 4], [box.r - 14, box.t - 4], [box.l + 14, box.b + 4], [box.r - 14, box.b + 4]]
+          : [[0, 0]];
+      const [x, y] = spots[0];
+      for (let ring = 1; ring < 12; ring++)
+        for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]])
+          spots.push([x + dx * ring * 62, y + dy * ring * 34]);
+      const spot = spots.find(free) || spots[0];
+      used.push(spot);
+      return spot;
+    });
+  }
   function wireTags() {
     const graph = drawn(scene, shown);
     type Box = { l: number; t: number; r: number; b: number };
@@ -1390,6 +1434,35 @@ export default function Canvas({
               <title>{describe(k)}</title>
             </circle>
           ))}
+          {changes?.map((m, i) => {
+            const box = m.ghost && worldBox(m.ghost);
+            const paint = { added: "#1f9d62", removed: "#d84a3a", changed: "#c98412" }[m.shape];
+            const [x, y] = badges[i];
+            return (
+              <g key={m.id} data-mark={m.id} data-shape={m.shape} data-on={m.on} pointerEvents="none">
+                {m.route && (
+                  <path d={rounded(m.route)} data-ghost fill="none" stroke={paint} strokeWidth={m.on ? 6 : 3.5} strokeDasharray="3 8" strokeLinecap="round" />
+                )}
+                {box && (
+                  <rect
+                    data-ghost x={box.l} y={box.t} width={box.r - box.l} height={box.b - box.t} rx="6"
+                    fill={paint} fillOpacity={m.on ? 0.25 : 0.1} stroke={paint} strokeWidth={m.on ? 5 : 2.5} strokeDasharray="10 7"
+                  />
+                )}
+                <g transform={`translate(${x} ${y}) scale(${m.on ? 1.35 : 1})`}>
+                  <path
+                    d={{
+                      added: "M-20 -11H20V11H-20Z",
+                      removed: "M-26 0L-14 -13H14L26 0L14 13H-14Z",
+                      changed: "M-20 0A20 13 0 1 0 20 0A20 13 0 1 0 -20 0Z",
+                    }[m.shape]}
+                    fill="#0f1b28" stroke={paint} strokeWidth="3"
+                  />
+                  <text y="5" textAnchor="middle" fontSize="14" fontWeight="bold" fill="#fff">{m.text}</text>
+                </g>
+              </g>
+            );
+          })}
           {placing && (
             <rect
               ref={outline}

@@ -2436,3 +2436,47 @@ button.hazard {
   text-align: left;
   white-space: normal;
 }
+
+.changes {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 11px;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.changes svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+.changes .line {
+  justify-content: space-between;
+}
+.changes ol {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+}
+.changes li button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border: 0;
+  padding: 4px;
+  background: none;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 400;
+}
+.changes li button[aria-pressed="true"] {
+  background: var(--tint);
+}
+.changes small {
+  display: block;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}

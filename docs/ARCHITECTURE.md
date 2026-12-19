@@ -87,6 +87,14 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 **Tests** - `Electrical`.
 
+### Comparison and assembly
+
+`src/compare.ts` compares two step-free views from `physicalView`. `match` pairs parts by ID and type, then by their contacts, then as the only part of a type. Wires pair by contacts before ID. `carrier` and `overlay` place old parts on the new drawing even if the board was moved or turned. `marks` gives the canvas a numbered shape for each change.
+
+`src/assembly.ts` simulates the bench from the recorded state to the proposal and stores each state with `editLayout`, so a guide needs no second step model. Steps cannot add or delete parts. Parts that are not placed yet, or no longer, wait in a column at the right. `requiredNets` are left out because early steps would report them as open. The proposal is checked before the guide is built.
+
+**Tests** - `Comparison`, `Assembly`.
+
 ## Guides and localization
 
 `App` passes the resolved layout and action index to the canvas and inspector. `src/controls.ts` defines control rectangles, option values and dial mappings. `src/Instruments.tsx` uses `panelState` to replay earlier scope and probe targets and explicit meter socket settings, then current actions up to the selected index. Wiring never accumulates this way. `src/help.ts` supplies offline context. `src/outputs.ts` checks previews, timing and scaling. `src/ResultEditor.tsx` edits valid preview values live and `src/Expected.tsx` renders illustrative displays and enlarged results. `fromAction` is one-based. Without it a multi-action preview starts on the last action. The optional boolean `steps[].completed` travels through native import, export and revision-checked saves. `setCompleted` records a document change without changing the action, wiring evidence or review flag. Other procedure edits clear marks. Undo and redo restore them with the document. Step-free snapshots exclude progress. Command text is never executed.
@@ -115,6 +123,8 @@ Vite copies `public/icon.png` into the build. The tab, home screen shortcut and 
 | `/api/docs/json-authoring-guide` | GET | Standalone Markdown |
 | `/api/diagnostics/layout` | POST | Validate and review without saving |
 | `/api/diagnostics/electrical` | POST | Electrical findings and coverage per step without saving |
+| `/api/diagnostics/compare` | POST | Differences to the recorded bench state or a supplied diagram without saving |
+| `/api/assembly` | POST | Create a preview with steps from the recorded bench state to a proposal |
 | `/api` | GET | Permanent slug to file revision |
 | `/api/files` | GET | Permanent diagrams with title, dates, revision and completion |
 | `/api/files/{slug}` | GET, PUT | GET wraps diagram and revision. Editor PUT returns revision and dates. Current slug is read-only here |

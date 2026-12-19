@@ -245,6 +245,16 @@ Set `requiredNets` for the intended UART and bus connections. Only then can the 
 
 A person can accept a finding that is not an error. Store it in the root field `exclusions` with the same `code` and `contacts` and the reason they gave. Never invent a reason. The exclusion expires when the contacts change and then appears in `expiredExclusions`.
 
+## Compare with the bench and create assembly steps
+
+`POST /api/diagnostics/compare` takes `{"diagram": {...}, "step": 9}` and lists what differs from the recorded bench state. Steps count from 1. Without `step` a guide is compared by its shared circuit wires, and `leadsCompared` is false. Send another diagram as `against` to compare two drafts. Set `layout` to true to include canvas position.
+
+Each entry in `changes` has `kind` (`device` or `wire`), `change` (`added`, `removed`, `remounted`, `rewired`, `settings`, `moved`), the IDs `before` and `after`, the old and new contacts in `from` and `to`, and `contacts` to look at. `renamed` lists items whose ID differs while the contacts are the same. Bends, colors, text, evidence and handheld meter leads are ignored.
+
+`POST /api/assembly` takes the same `diagram` and `step` and returns `browserUrl` of a new temporary guide in English and Russian. It starts with unplugging all supplies, then removes wires and parts, moves and adds parts, connects grounds, signals, supply rails and last the unplugged supplies. Findings of the [electrical check](#check-the-wiring-electrically) become steps. Electrical errors come first as a stop. It returns 422 if nothing differs.
+
+Both compare with a record, not with the real bench. Ask the user to confirm the record before they follow the steps. Review the generated text, then edit the preview like any guide. Neither call changes the bench state.
+
 ## Record actual measurements
 
 An expected value belongs in `steps[].preview`. A value somebody really read belongs in the measurement store at `/api/measurements`, outside the diagram JSON. Never send an expected, calculated or remembered value as a measurement. If the user has not given a reading, ask for it or leave the record out.

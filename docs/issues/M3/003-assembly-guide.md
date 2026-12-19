@@ -1,6 +1,6 @@
 # BW3-003 · Ordered assembly guide
 
-**Status:** todo · **Milestone:** 3 Comparison and assembly · **Depends on:** [BW3-001](../M3/001-diff-engine.md), [BW2-001](../M2/001-erc-findings.md)
+**Status:** done · **Milestone:** 3 Comparison and assembly · **Depends on:** [BW3-001](../M3/001-diff-engine.md), [BW2-001](../M2/001-erc-findings.md)
 
 ## Goal
 
@@ -15,9 +15,9 @@ Generate the physical steps to get from the bench to the proposal.
 
 ## Acceptance criteria
 
-- [ ] Applying all steps gives the proposed wiring.
-- [ ] Supplies are always connected last and no step powers anything.
-- [ ] The current bench state is never replaced.
+- [x] Applying all steps gives the proposed wiring.
+- [x] Supplies are always connected last and no step powers anything.
+- [x] The current bench state is never replaced.
 
 ## Tests
 
@@ -26,3 +26,7 @@ Node test that replays the steps. Browser smoke.
 ## Documentation
 
 Authoring guide, invariants.
+
+## Result
+
+`src/assembly.ts` and `POST /api/assembly`. An outside supply that stays in place is also unplugged first and connected last. Wires of one group are listed together, up to four per step. Parts that are not placed yet wait beside the drawing, because steps cannot add parts. Checked by replaying fixed and random changes in the `Assembly` tests, on an isolated server and in the browser.

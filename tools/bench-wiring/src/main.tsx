@@ -28,6 +28,8 @@ import { Endpoints } from "./Endpoints";
 import { ResultEditor } from "./ResultEditor";
 import { Translations, translationError } from "./Translations";
 import { Findings, findingId } from "./Findings";
+import { Changes } from "./Changes";
+import { compare, marks, physicalView as benchView, withoutLeads } from "./compare.ts";
 import { electrical, expired, reviewElectrical } from "./electrical.ts";
 import type { Finding } from "./ruleset.ts";
 import {
@@ -52,6 +54,7 @@ import { useMemo, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Target,
+  GitCompareArrows,
   BookOpenCheck,
   Move,
   Clock,
@@ -410,6 +413,7 @@ function App() {
   }
   const fieldHistory = useRef<HTMLInputElement | null>(null);
   const positionStart = useRef<Diagram | null>(null);
+  const [against, setAgainst] = useState<Awaited<ReturnType<typeof currentRequest>>>();
   const [picked, setPicked] = useState<{ id: string; at: string }>();
   const skip = useRef(false);
   const fresh = useRef(false);
@@ -420,6 +424,7 @@ function App() {
     fresh.current = false;
     setTemporary(preview);
     if (!slug) history.replaceState(null, "", "/");
+    setAgainst(undefined);
     update(data);
     stamp(r);
     name(slug);
@@ -755,11 +760,35 @@ function App() {
   const device = d.devices.find((x) => type === "device" && x.id === target);
   // Follows the drawing for the eye. Continuity stays with the analyzer.
   const graph = drawn(d, wires);
+  const comparison = useMemo(() => {
+    if (!against) return;
+    const { view, shared } = benchView(base, active);
+    const before = benchView(against.diagram).view;
+    const from = shared ? withoutLeads(before) : before;
+    const result = compare(from, view);
+    return { ...result, shared, marks: marks(from, view, result) };
+  }, [against, base, active]);
+  // Another window may replace the recorded state meanwhile.
+  const recorded = files[currentSlug];
+  useEffect(() => {
+    if (against && recorded && recorded !== against.revision)
+      currentRequest().then(setAgainst, (e) => alert(String(e)));
+  }, [recorded, against]);
   // A picked finding lasts until something else is selected.
   const pickedAt = [guide, index, ...selection].join("|");
   const shownFinding =
     picked?.at === pickedAt ? check.findings.find((f) => findingId(f) === picked.id) : undefined;
-  const trail: Chain | undefined = shownFinding ? {
+  const shownChange =
+    picked?.at === pickedAt ? comparison?.changes.find((c) => c.id === picked.id) : undefined;
+  const trail: Chain | undefined = shownChange ? {
+    pins: new Set(shownChange.contacts),
+    wires: new Set(shownChange.kind === "wire" && shownChange.after ? [shownChange.after] : []),
+    devices: new Set([
+      ...shownChange.contacts.map((k) => k.split(":")[0]),
+      ...(shownChange.kind === "device" && shownChange.after ? [shownChange.after] : []),
+    ]),
+    order: [],
+  } : shownFinding ? {
     pins: new Set(shownFinding.contacts),
     wires: new Set(shownFinding.wires),
     devices: new Set(shownFinding.contacts.map((k) => k.split(":")[0])),
@@ -1514,6 +1543,26 @@ function App() {
     const id = findingId(f);
     setPicked(shownFinding && picked?.id === id ? undefined : { id, at: pickedAt });
   };
+  const differences = comparison && (
+    <Changes
+      key={against!.revision + "|" + JSON.stringify(comparison.changes)}
+      comparison={comparison}
+      empty={!against!.diagram.devices.length}
+      shared={comparison.shared}
+      picked={shownChange?.id}
+      pick={(c) => setPicked(shownChange?.id === c.id ? undefined : { id: c.id, at: pickedAt })}
+      close={() => setAgainst(undefined)}
+      build={async () =>
+        (
+          await api("/assembly", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ diagram: base, ...(active && { step: index + 1 }) }),
+          })
+        ).browserUrl
+      }
+    />
+  );
   const failures = check.findings.filter(
     (f) => f.severity === "error" && !analysis.warnings.includes(f.message),
   );
@@ -1591,6 +1640,26 @@ function App() {
     : ui("All diagrams");
   const modeControls = (
     <>
+      {!isCurrent && !!base.devices.length && (
+        <button
+          className="promote"
+          title={ui("Compare with the bench")}
+          aria-label={ui("Compare with the bench")}
+          aria-pressed={!!against}
+          onClick={async () => {
+            if (against) return setAgainst(undefined);
+            try {
+              setAgainst(await currentRequest());
+              collapse(false);
+              fitNow((n) => n + 1);
+            } catch (e) {
+              alert(String(e));
+            }
+          }}
+        >
+          <GitCompareArrows /> <span>{ui("Compare with the bench")}</span>
+        </button>
+      )}
       {!isCurrent && !!base.devices.length && (
         <button
           className="promote"
@@ -2278,6 +2347,7 @@ function App() {
               }
               analysis={analysis}
               chain={proposal ? undefined : trail}
+              changes={proposal ? undefined : comparison?.marks.map((m) => ({ ...m, on: m.id === shownChange?.id }))}
               focus={pin ? target : wire?.from || ""}
               selected={device?.id || ""}
               step={active}
@@ -2425,6 +2495,7 @@ function App() {
               </div>
               <div className="guideBody" key={key + "-" + index} tabIndex={0}>
                 <h1>{local(step.title)}</h1>
+                {differences}
                 {warnings}
                 <GuidePanel
                   diagram={d}
@@ -2588,6 +2659,7 @@ function App() {
           ) : (
             <>
               {context}
+              {differences}
               {warnings}
               {editing && (
                 <ResultEditor

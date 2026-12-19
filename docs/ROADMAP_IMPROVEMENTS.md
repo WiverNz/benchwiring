@@ -16,10 +16,10 @@ Small tasks that each leave a working feature. Order follows practical value for
 |---|---|---|
 | Measurements | Expected meter and scope previews, `min` and `max`, stop text, step check marks, creation and save dates | Any place for a real value, image or trace |
 | Rule checking | Coded findings with severity, certainty and source for nets, supplies, ESP32 pins, RS485, pump drivers and instruments. Coverage of unknowns, reviewed exclusions and `POST /api/diagnostics/electrical` | Rules for the remaining catalog parts, current ratings |
-| Comparison | Revisions, one rolling backup, step deltas in `src/stepLayout.ts`, focus and chain highlighting | Any comparison of two diagrams |
+| Comparison | Differences to the recorded bench or another draft, numbered marks on the diagram, a generated assembly guide, revisions, one rolling backup and step deltas | Choosing an older revision to compare with |
 | Schematic | Nets from `analyze`, the drawn graph in `src/chain.ts`, a lane router in `src/tidy.ts` | A second view |
 | Connectors | True-scale terminal block, DC jack, Gravity cable, USB, jumpers, plug and jack matching | Ratings, pitch and gender as data, headers, protection parts |
-| Agents | Discovery, schema, catalog, guide, previews with revisions, layout diagnostics, electrical findings, guarded bench state | Comparison, one documented workflow |
+| Agents | Discovery, schema, catalog, guide, previews with revisions, layout and electrical diagnostics, comparison, assembly previews, measurements, guarded bench state | One documented workflow and one response for a whole proposal |
 
 ## Ideas taken from other tools
 
@@ -62,9 +62,9 @@ Turns a proposal into an ordered list of changes against the recorded bench.
 
 | Task | Result | Depends on | Status |
 |---|---|---|---|
-| [BW3-001](issues/M3/001-diff-engine.md) | Diagram comparison engine | - | todo |
-| [BW3-002](issues/M3/002-diff-view.md) | Show changes on the diagram | BW3-001 | todo |
-| [BW3-003](issues/M3/003-assembly-guide.md) | Ordered assembly guide | BW3-001, BW2-001 | todo |
+| [BW3-001](issues/M3/001-diff-engine.md) | Diagram comparison engine | - | done |
+| [BW3-002](issues/M3/002-diff-view.md) | Show changes on the diagram | BW3-001 | done |
+| [BW3-003](issues/M3/003-assembly-guide.md) | Ordered assembly guide | BW3-001, BW2-001 | done |
 
 ### Milestone 4 · Schematic view
 

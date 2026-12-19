@@ -51,8 +51,10 @@ export function technical(s: string, lang = locale) {
 const patterns = Object.keys(messages)
   .filter((k) => k.includes("{0}"))
   .map((key) => ({ key, parts: key.split("{0}") }));
-export function message(s: string) {
-  if (locale === "en") return s;
+export const message = (s: string) => translateMessage(s, locale);
+export function translateMessage(s: string, lang: Language) {
+  const ui = (key: string, value = "") => translate(key, lang).replace("{0}", () => value);
+  if (lang === "en") return s;
   if (Object.hasOwn(messages, s)) return ui(s);
   for (const {
     key,
