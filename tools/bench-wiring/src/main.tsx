@@ -109,6 +109,7 @@ import {
 } from "./layout.ts";
 import { Undo2, Redo2, RotateCw } from "lucide-react";
 import Canvas from "./Canvas";
+import { Recovery, openDocument } from "./Recovery";
 import "./style.css";
 import { currentSlug, currentPath, snapshot } from "./current.ts";
 async function currentRequest(data?: Diagram, match = "") {
@@ -289,6 +290,9 @@ function App() {
         ),
       ),
     );
+  const loaded = !!baseline;
+  openDocument.diagram = loaded ? base : undefined;
+  openDocument.name = id;
   const [guide, show] = useState(true),
     [index, jump] = useState(0),
     [kind, layer] = useState<Wire["kind"]>("circuit"),
@@ -422,8 +426,10 @@ function App() {
   const [picked, setPicked] = useState<{ id: string; at: string }>();
   const skip = useRef(false);
   const fresh = useRef(false);
+  const installs = useRef(0);
   const input = useRef<HTMLInputElement>(null);
   function install(data: Diagram, r = "new", slug = "", preview = false) {
+    installs.current++;
     collapse(undefined);
     startTool();
     fresh.current = false;
@@ -523,6 +529,7 @@ function App() {
           )
         : id;
     if (!slug) return;
+    const opened = installs.current;
     if (!/^[a-z0-9][a-z0-9_-]{0,80}$/.test(slug))
       return alert("Use lowercase letters, numbers, underscores and hyphens.");
     try {
@@ -530,7 +537,10 @@ function App() {
         if (!confirm(ui("Replace current state? A backup will be kept.")))
           return;
         const { diagram, revision } = await currentRequest(base, rev);
-        update(diagram);
+        if (installs.current !== opened) return;
+        const { createdAt, updatedAt } = diagram;
+        // Keep changes made while the request was running. They stay unsaved.
+        update((now) => (now === base ? diagram : { ...now, createdAt, updatedAt }));
         stamp(revision);
         baselineSet(JSON.stringify(diagram));
         notify("Saved");
@@ -540,16 +550,16 @@ function App() {
       if (slug === currentSlug)
         return alert("Reserved name. Use Set as current state.");
       const keepTemporary = temporary && !copy;
-      const saved =
-        !keepTemporary && base.kind && base.kind !== "walkthrough"
+      const prepare = (data: Diagram): Diagram =>
+        !keepTemporary && data.kind && data.kind !== "walkthrough"
           ? {
-              ...asProcedure(base),
-              kind: "walkthrough" as const,
+              ...asProcedure(data),
+              kind: "walkthrough",
               createdAt: undefined,
               updatedAt: undefined,
               derivedFrom: undefined,
             }
-          : base;
+          : data;
       if (
         temporary &&
         copy &&
@@ -567,19 +577,23 @@ function App() {
           "Content-Type": "application/json",
           "If-Match": copy || !id ? "new" : rev,
         },
-        body: JSON.stringify(saved),
+        body: JSON.stringify(prepare(base)),
       });
+      if (installs.current !== opened) return;
       name(slug);
       stamp(r.revision);
       setTemporary(keepTemporary);
-      const { createdAt, updatedAt, ...content } = saved;
-      const stored: Diagram = {
-        ...content,
-        ...(r.createdAt && { createdAt: r.createdAt }),
-        ...(r.updatedAt && { updatedAt: r.updatedAt }),
+      const stored = (data: Diagram): Diagram => {
+        const { createdAt, updatedAt, ...content } = prepare(data);
+        return {
+          ...content,
+          ...(r.createdAt && { createdAt: r.createdAt }),
+          ...(r.updatedAt && { updatedAt: r.updatedAt }),
+        };
       };
+      // Keep changes made while the request was running. They stay unsaved.
       update(stored);
-      baselineSet(JSON.stringify(stored));
+      baselineSet(JSON.stringify(stored(base)));
       notify("Saved");
       alert("");
       history.replaceState(
@@ -3351,4 +3365,8 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <Recovery>
+    <App />
+  </Recovery>,
+);

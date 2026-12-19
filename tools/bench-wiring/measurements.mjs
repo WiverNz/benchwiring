@@ -1,6 +1,6 @@
-import { mkdirSync, readdirSync, rmSync, statSync, unlinkSync, writeFileSync, renameSync } from "node:fs";
+import { readdirSync, rmSync, statSync, unlinkSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
-import { atomic, fail, read, readBytes } from "./previews.mjs";
+import { atomic, fail, folder, read, readBytes } from "./previews.mjs";
 import { checkMeasurement, wiringKey } from "./src/measurements.ts";
 
 export const imageLimit = 10_000_000;
@@ -26,17 +26,17 @@ export function measurements(dir, now = Date.now) {
     }
   };
   // Images lie beside the immutable record. Their name is their content hash.
-  const folder = (id) => dir + "/files/" + id;
+  const album = (id) => dir + "/files/" + id;
   function files(id) {
     let names = [];
     try {
-      names = readdirSync(folder(id));
+      names = readdirSync(album(id));
     } catch (e) {
       if (e.code !== "ENOENT") throw e;
     }
     return names
       .filter((name) => /^[a-f0-9]{64}\.(png|jpg|webp)$/.test(name))
-      .map((name) => ({ name, type: images[name.slice(65)].type, size: statSync(folder(id) + "/" + name).size, sha256: name.slice(0, 64) }));
+      .map((name) => ({ name, type: images[name.slice(65)].type, size: statSync(album(id) + "/" + name).size, sha256: name.slice(0, 64) }));
   }
   function get(id) {
     const record = open(path(id), "Unknown measurement");
@@ -52,16 +52,14 @@ export function measurements(dir, now = Date.now) {
       name = sha256 + "." + kind;
     if (!attachments.some((a) => a.name === name)) {
       if (attachments.length >= 20) fail(422, "A measurement can have up to 20 images");
-      mkdirSync(folder(id), { recursive: true, mode: 0o700 });
-      const tmp = folder(id) + "/." + randomUUID();
-      writeFileSync(tmp, bytes, { flag: "wx", mode: 0o600 });
-      renameSync(tmp, folder(id) + "/" + name);
+      folder(album(id));
+      atomic(album(id) + "/" + name, bytes);
     }
     return get(id);
   }
   function image(id, name) {
     const item = files(get(id).id).find((a) => a.name === name) ?? fail(404, "Unknown image");
-    return { type: item.type, bytes: readBytes(folder(id) + "/" + name) };
+    return { type: item.type, bytes: readBytes(album(id) + "/" + name) };
   }
   function list({ kind, id } = {}) {
     let names = [];
@@ -119,7 +117,7 @@ export function measurements(dir, now = Date.now) {
       ...(step && { step: { index: number, title: step.title } }),
       wiring: wiringKey(diagram, step),
     };
-    mkdirSync(snapshots, { recursive: true, mode: 0o700 });
+    folder(snapshots);
     atomic(snapshots + "/" + revision + ".json", text);
     atomic(path(record.id), JSON.stringify(record, null, 2) + "\n");
     return record;
@@ -129,7 +127,7 @@ export function measurements(dir, now = Date.now) {
   function remove(id) {
     get(id);
     unlinkSync(path(id));
-    rmSync(folder(id), { recursive: true, force: true });
+    rmSync(album(id), { recursive: true, force: true });
   }
   return { list, get, create, diagram, attach, image, remove };
 }

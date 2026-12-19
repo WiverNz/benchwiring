@@ -938,6 +938,96 @@ await reviewInBrowser(jumper, {
   },
 });
 // Intercept both reads and saves. No requests reach the real preview store.
+// A save takes time. Changes made meanwhile stay in the document, unsaved.
+async function checkEditDuringSave(fixture) {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+  await prepare(page);
+  page.on("dialog", (dialog) => dialog.accept());
+  const stamps = { createdAt: "2026-01-02T03:04:05.000Z", updatedAt: "2026-03-04T05:06:07.000Z" };
+  const state = { ...structuredClone(fixture), kind: "current-state", steps: [], reviewRequired: undefined };
+  const server = { "/api/files/race": { revision: "1", diagram: fixture }, "/api/files/current-bench-state": { revision: "a".repeat(64), diagram: state } };
+  let started, release;
+  await page.route(/\/(diagrams|api|api\/files|api\/state)\/?(race|current|current-bench-state)?$/, async (route) => {
+    const request = route.request(), { pathname } = new URL(request.url());
+    if (pathname.startsWith("/diagrams/"))
+      return route.fulfill({ path: fileURLToPath(new URL("./dist/index.html", import.meta.url)) });
+    if (pathname === "/api")
+      return route.fulfill({ json: { race: server["/api/files/race"].revision, "current-bench-state": server["/api/files/current-bench-state"].revision } });
+    const current = pathname === "/api/state/current";
+    const file = server[current ? "/api/files/current-bench-state" : pathname];
+    if (!file) return route.fallback();
+    if (request.method() === "GET") return route.fulfill({ json: file });
+    assert.equal(request.headers()["if-match"].replaceAll('"', ""), file.revision);
+    const sent = request.postDataJSON();
+    const gate = new Promise((resolve) => (release = resolve));
+    started();
+    await gate;
+    file.diagram = { ...sent, ...stamps };
+    file.revision = file.revision[0] === "a" ? "b".repeat(64) : String(Number(file.revision) + 1);
+    return route.fulfill(current
+      ? { json: file.diagram, headers: { etag: '"' + file.revision + '"' } }
+      : { json: { revision: file.revision, ...stamps } });
+  });
+  for (const slug of ["race", "current-bench-state"]) {
+    const file = server["/api/files/" + slug];
+    await page.goto("http://localhost/diagrams/" + slug);
+    await page.waitForSelector(".canvas [data-t=device]");
+    const edit = page.getByRole("button", { name: "Edit wiring", exact: true });
+    if (await edit.count()) await edit.first().click();
+    await page.locator("aside .translations summary").click();
+    const name = page.locator('aside .translations textarea[data-lang="en"]');
+    const write = async (text) => { await name.fill(text); await name.press("Tab"); };
+    await write("draft one");
+    await page.locator("header .dirty").waitFor();
+    const begun = new Promise((resolve) => (started = resolve));
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await begun;
+    await write("draft two");
+    const answered = page.waitForResponse((r) => r.request().method() === "PUT");
+    release();
+    await (await answered).finished();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    assert.equal(await name.inputValue(), "draft two", slug);
+    await page.locator("header .dirty").waitFor();
+    assert.match(JSON.stringify(file.diagram), /draft one/);
+    // The next save has the new revision and leaves nothing unsaved.
+    const again = new Promise((resolve) => (started = resolve));
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await again;
+    release();
+    await page.locator("header .dirty").waitFor({ state: "detached" });
+    assert.match(JSON.stringify(file.diagram), /draft two/);
+  }
+  await browser.close();
+  console.log("Edits during a running save verified");
+}
+// A failed render must not take the document with it.
+async function checkRecovery(fixture) {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await prepare(page);
+  const broken = structuredClone(fixture);
+  broken.devices[0].type = "does-not-exist";
+  await page.route("http://localhost/api/files/smoke", (route) => route.fulfill({ json: { revision: "1", diagram: broken } }));
+  await page.goto(url);
+  const screen = page.locator(".recovery");
+  await screen.waitFor();
+  // Plain reading order, not the columns of the workspace.
+  assert.equal(await screen.evaluate((el) => getComputedStyle(el).display), "block");
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    screen.getByRole("button", { name: "Download JSON" }).click(),
+  ]);
+  assert.equal(file.suggestedFilename(), "smoke.json");
+  assert.deepEqual(JSON.parse(readFileSync(await file.path())), broken);
+  await page.route("http://localhost/api/files/smoke", (route) => route.fulfill({ json: { revision: "1", diagram: fixture } }));
+  await screen.getByRole("button", { name: "Reload page" }).click();
+  await page.waitForSelector(".canvas [data-t=device]");
+  assert.equal(await screen.count(), 0);
+  await browser.close();
+  console.log("Error screen keeps the diagram");
+}
 async function checkSavedProgress(page, fixture) {
   const preview = "http://localhost/preview/progress";
   let saved = structuredClone(fixture);
@@ -1051,6 +1141,8 @@ const guide = JSON.parse(readFileSync(new URL("./fixtures/peaktech-gpio5.json", 
 guide.steps = [...guide.steps, ...structuredClone(guide.steps)];
 guide.steps[8].instruction.en = guide.steps[8].instruction.en.repeat(8);
 guide.warnings.push({ en: "Test warning", ru: "Тестовое предупреждение" });
+await checkEditDuringSave(guide);
+await checkRecovery(guide);
 await reviewInBrowser(guide, {
   url,
   async prepare(page) {

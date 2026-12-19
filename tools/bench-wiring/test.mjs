@@ -2415,7 +2415,7 @@ async function isolated(t) {
   let log = "";
   server.stderr.on("data", (b) => (log += b));
   t.after(async () => {
-    if (server.exitCode === null) {
+    if (server.exitCode === null && server.signalCode === null) {
       server.kill();
       await once(server, "exit");
     }
@@ -2436,7 +2436,7 @@ async function isolated(t) {
     const text = await r.text();
     return { status: r.status, etag: r.headers.get("etag"), body: /json/.test(r.headers.get("content-type") || "") && text ? JSON.parse(text) : text };
   };
-  return { dir, url, call, state: join(dir, "diagrams", "current-bench-state.json") };
+  return { dir, url, call, server, log: () => log, state: join(dir, "diagrams", "current-bench-state.json") };
 }
 const agentGuide = readFileSync(new URL("../../docs/AGENT_GUIDE.md", import.meta.url), "utf8");
 const [agentExample, ...moreExamples] = [...agentGuide.matchAll(/^```js\n([\s\S]*?)\n```$/gm)].map((m) => m[1]);
@@ -2449,6 +2449,35 @@ async function runExample(url, env = {}) {
   const [code] = await once(run, "close");
   return { code, err, report: code === 0 && JSON.parse(out) };
 }
+test("Server names a broken file in its log once and stops cleanly", { skip: process.platform === "win32" }, async (t) => {
+  const { dir, call, server, log } = await isolated(t);
+  writeFileSync(join(dir, "diagrams", "broken.json"), "{oops");
+  for (let i = 0; i < 2; i++) {
+    const { status, body } = await call("/api/files/broken");
+    assert.equal(status, 500);
+    assert.equal(body.error.message, "Cannot access diagram");
+  }
+  assert.equal((await call("/api/files/missing")).status, 404);
+  server.kill("SIGTERM");
+  // `close` comes after the last log output.
+  assert.deepEqual(await once(server, "close"), [0, null]);
+  assert.equal(log().split("GET /api/files/broken").length, 2, log());
+  assert.match(log(), /SyntaxError/);
+  assert.doesNotMatch(log(), /missing/);
+});
+test("Runtime packages are exactly what the server imports", () => {
+  const seen = new Set(), packages = new Set();
+  function walk(file) {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const [, name] of readFileSync(file, "utf8").matchAll(/^(?:(?:import|export|\})[^"\n]* from|import) "([^"]+)";?$/gm))
+      if (name.startsWith(".")) walk(join(file, "..", name));
+      else if (!name.startsWith("node:")) packages.add(name);
+  }
+  walk("server.mjs");
+  assert.ok(seen.size > 10);
+  assert.deepEqual([...packages].sort(), Object.keys(JSON.parse(readFileSync("package.json")).dependencies).sort());
+});
 test("Agent guide example runs with the API alone and leaves the bench state", async (t) => {
   assert.equal(moreExamples.length, 0);
   const { url, call, state, dir } = await isolated(t);

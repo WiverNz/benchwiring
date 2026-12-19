@@ -91,7 +91,7 @@ async function measured(url: string | undefined) {
   }
   return files;
 }
-function download(name: string, blob: Blob) {
+export function download(name: string, blob: Blob) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = name;

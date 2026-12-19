@@ -2506,3 +2506,17 @@ button.hazard {
 .rating input[type="number"] {
   width: 90px;
 }
+.recovery {
+  max-width: 640px;
+  margin: auto;
+  padding: 24px;
+}
+.recovery > div {
+  display: flex;
+  gap: 8px;
+}
+.recovery pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--secondary);
+}

@@ -271,7 +271,17 @@ function clean() {
 }
 clean();
 setInterval(clean, 60000).unref();
-http
+// The page polls, so the same failure is written at most once a minute.
+const reported = new Map();
+function report(request, error) {
+  const line = request + " · " + error.message;
+  const now = Date.now();
+  for (const [key, time] of reported) if (now - time >= 60000) reported.delete(key);
+  if (reported.has(line)) return;
+  reported.set(line, now);
+  console.error(request, error);
+}
+const server = http
   .createServer(async (req, res) => {
     const send = (status, value, mime = "application/json") => {
       res.writeHead(status, {
@@ -597,6 +607,7 @@ http
       fail(404, "Not found");
     } catch (e) {
       const status = e.status || (e.code === "ENOENT" ? 404 : 500);
+      if (status >= 500) report(method + " " + path, e);
       const message = e.status
         ? e.message
         : status === 404
@@ -608,3 +619,9 @@ http
     }
   })
   .listen(port, process.env.BIND || "127.0.0.1");
+// As the first process of a container Node ignores these signals by default.
+for (const signal of ["SIGTERM", "SIGINT"])
+  process.once(signal, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  });

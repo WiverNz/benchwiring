@@ -1,6 +1,8 @@
 import { asProcedure } from "./src/model.ts";
 import { isText } from "./src/language.ts";
+import { dirname } from "node:path";
 import {
+  chownSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -33,9 +35,32 @@ export function readBytes(file) {
     closeSync(fd);
   }
 }
+// The container runs as root. On a bind mount its files would be unreadable for
+// the person whose checkout it is, so they go to the owner of the folder.
+function handOver(path) {
+  if (process.getuid?.() !== 0) return;
+  try {
+    const { uid, gid } = statSync(dirname(path));
+    if (uid) chownSync(path, uid, gid);
+  } catch {
+    // Some shared file systems have no owners. The file itself is complete.
+  }
+}
+export function folder(dir) {
+  try {
+    mkdirSync(dir, { mode: 0o700 });
+  } catch (e) {
+    if (e.code === "EEXIST") return;
+    if (e.code !== "ENOENT") throw e;
+    folder(dirname(dir));
+    return folder(dir);
+  }
+  handOver(dir);
+}
 export function atomic(file, body) {
   const tmp = file.slice(0, file.lastIndexOf("/") + 1) + "." + randomUUID();
   writeFileSync(tmp, body, { flag: "wx", mode: 0o600 });
+  handOver(tmp);
   renameSync(tmp, file);
 }
 const iso = (v) => new Date(v).toISOString();
@@ -115,7 +140,7 @@ function patchDiagram(previous, patch) {
   return result;
 }
 export function previews(dir, now = Date.now) {
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  folder(dir);
   function path(id) {
     if (!/^[a-f0-9]{32}$/.test(id)) fail(404, "Unknown preview");
     return dir + "/" + id + ".json";
