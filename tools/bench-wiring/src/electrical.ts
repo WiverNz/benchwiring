@@ -280,7 +280,7 @@ export function electrical(base: Diagram, s?: Step): Check {
         ? x.rating?.volts !== undefined
       : p.volts !== undefined || !!p.dir || !!p.range || !!p.bus || !!p.connector;
   // A joint stands for the seat of a part on a soldered board.
-  const links = [...wires, ...view.devices.filter((x) => x.mount && !isSolderBoard(view.devices.find((b) => b.id === x.mount)?.type)), ...view.devices.flatMap((x) => x.joints || [])];
+  const links = [...wires, ...view.devices.filter((x) => x.mount && !isSolderBoard(view.devices.find((b) => b.id === x.mount)?.type)), ...view.devices.flatMap((x) => [...(x.joints || []), ...(x.cuts || [])])];
   return {
     findings,
     coverage: {

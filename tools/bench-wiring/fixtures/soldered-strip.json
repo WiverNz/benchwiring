@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "kind": "walkthrough",
+  "title": {
+    "en": "INA260 on stripboard",
+    "ru": "INA260 на плате с полосами"
+  },
+  "verification": {
+    "en": "Planning example. Nothing was built",
+    "ru": "Пример плана. Ничего не собрано",
+    "de": "Planungsbeispiel. Nichts wurde gebaut",
+    "es": "Ejemplo de plan. No se ha construido nada"
+  },
+  "warnings": [
+    {
+      "en": "Copper strips are thin. Keep the load current low, or run the power path on wires beside the board.",
+      "ru": "Медные полоски тонкие. Держите ток нагрузки малым или ведите силовую цепь проводами мимо платы.",
+      "de": "Kupferstreifen sind dünn. Den Laststrom klein halten oder den Leistungspfad neben der Platine verdrahten.",
+      "es": "Las pistas de cobre son finas. Mantén baja la corriente de la carga o lleva la potencia por cables fuera de la placa."
+    }
+  ],
+  "power": "off",
+  "devices": [
+    {
+      "id": "PB1",
+      "type": "stripboard",
+      "x": 0,
+      "y": 0,
+      "drills": [
+        [
+          4.44,
+          4.68,
+          3.18
+        ],
+        [
+          75.56,
+          4.68,
+          3.18
+        ],
+        [
+          4.44,
+          45.32,
+          3.18
+        ],
+        [
+          75.56,
+          45.32,
+          3.18
+        ]
+      ],
+      "cuts": [
+        {
+          "between": [
+            "M16",
+            "M17"
+          ]
+        },
+        {
+          "hole": "L7"
+        }
+      ],
+      "joints": [
+        {
+          "hole": "E18"
+        },
+        {
+          "hole": "F18"
+        },
+        {
+          "hole": "H18"
+        },
+        {
+          "hole": "G18"
+        },
+        {
+          "hole": "I18"
+        },
+        {
+          "hole": "J18"
+        },
+        {
+          "hole": "K18"
+        },
+        {
+          "hole": "L18"
+        },
+        {
+          "hole": "E12"
+        },
+        {
+          "hole": "F12"
+        },
+        {
+          "hole": "G12"
+        },
+        {
+          "hole": "H12"
+        },
+        {
+          "hole": "I12"
+        },
+        {
+          "hole": "K10"
+        },
+        {
+          "hole": "M10"
+        }
+      ]
+    },
+    {
+      "x": 275.5,
+      "y": 58.5,
+      "id": "M1",
+      "type": "ina260",
+      "rotation": 90,
+      "label": {
+        "en": "Current sensor",
+        "ru": "Датчик тока"
+      },
+      "mount": "PB1"
+    },
+    {
+      "x": 160,
+      "y": 89,
+      "id": "J1",
+      "type": "socketStrip",
+      "ways": 5,
+      "rotation": 90,
+      "label": {
+        "en": "Logic",
+        "ru": "Логика"
+      },
+      "mount": "PB1"
+    },
+    {
+      "x": 116,
+      "y": 163,
+      "id": "J2",
+      "type": "terminal508",
+      "rotation": 90,
+      "label": {
+        "en": "Power path",
+        "ru": "Силовая цепь"
+      },
+      "mount": "PB1"
+    }
+  ],
+  "wires": [
+    {
+      "id": "load",
+      "kind": "circuit",
+      "from": "PB1:L15",
+      "to": "PB1:M15",
+      "color": "#c9d2d8",
+      "side": "bottom",
+      "link": "bridge",
+      "label": {
+        "en": "VIN- to the second terminal",
+        "ru": "VIN- ко второй клемме"
+      }
+    }
+  ],
+  "steps": [],
+  "requiredNets": [
+    [
+      "M1:VCC",
+      "J1:1a"
+    ],
+    [
+      "M1:GND",
+      "J1:2a"
+    ],
+    [
+      "M1:SCL",
+      "J1:3a"
+    ],
+    [
+      "M1:SDA",
+      "J1:4a"
+    ],
+    [
+      "M1:Alert",
+      "J1:5a"
+    ],
+    [
+      "M1:VIN+2",
+      "J2:P1"
+    ],
+    [
+      "M1:VIN-2",
+      "J2:P2"
+    ]
+  ]
+}

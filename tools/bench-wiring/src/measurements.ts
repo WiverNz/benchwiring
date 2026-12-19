@@ -1,3 +1,4 @@
+import { cutName } from "./copper.ts";
 import { isPlug } from "./layout.ts";
 import { checkCapture, type Capture } from "./capture.ts";
 import { isText, type LocalText } from "./language.ts";
@@ -71,6 +72,9 @@ export function wiringKey(d: Diagram, step?: Step) {
         ...(x.farads !== undefined ? [x.farads] : []),
         ...(x.holes ? [x.holes] : []),
         ...(x.joints?.length ? [x.joints.map((j) => j.hole).sort()] : []),
+        ...(x.cuts?.length ? [["cuts", ...x.cuts.map(cutName).sort()]] : []),
+        ...(x.drills?.length ? [["drills", ...x.drills]] : []),
+        ...(x.ways ? [["ways", x.ways]] : []),
         ...(x.rating ? [x.rating.volts ?? null, x.rating.amps ?? null, !!x.rating.bidirectional] : []),
       ])
       .sort(),

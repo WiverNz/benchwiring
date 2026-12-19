@@ -330,9 +330,12 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `clipPosition` | No | Only `probe`. Local absolute contact `[x,y]` before rotation, default `[152,58]`. Drag the clip in Select mode within 100 drawing units of this default. The wire still references `clip`. The control close-up shows the standard position. |
 | `cableEnd` | No | Only `sen0601`. Local `[x,y]` of the cable jacket end before rotation, default `[300,68]`. Its four conductor contacts move along. |
 | `carrier` | No | For `sh1106`, a breadboard instance ID. For parts of a custom PCB, the ID of a `pcbOutline`. Moves the drawing with the board without inserting or connecting any pins. Absolute x,y remain required. |
-| `outline` | No | Only `pcbOutline` (10 to 300) and `perfboard` (10 to 200). Width and height `[mm, mm]`. Parts of a custom PCB use 20 units per mm, a perfboard uses 16 units per 2.54 mm. |
-| `holes` | No | Only `perfboard`. Columns and rows, at most 2500 holes. Enter the count of the real board, since it can be smaller than the size allows. |
+| `outline` | No | Only `pcbOutline` (10 to 300), `perfboard` and `stripboard` (10 to 200). Width and height `[mm, mm]`. Parts of a custom PCB use 20 units per mm, the two boards with holes use 16 units per 2.54 mm. |
+| `holes` | No | Only `perfboard` and `stripboard`. Columns and rows, at most 2500 holes. Enter the count of the real board, since it can be smaller than the size allows. |
 | `joints` | No | Only [soldered boards](SOLDERED_BOARDS.md). Array of `{hole, evidence}`. A lead or wire end joins the copper only in a listed hole. `evidence` is optional and follows the wire rules. Never list a joint that nobody planned or saw. |
+| `cuts` | No | Only [soldered boards](SOLDERED_BOARDS.md) with copper strips. Array of `{between: [hole, hole]}` for two neighbouring holes of one straight strip, or `{hole}` on `stripboard`. Optional `evidence`. In a current state a cut separates only when `verified`. |
+| `drills` | No | Only `perfboard` and `stripboard`. Up to 20 mounting holes `[x, y, diameter]` in mm from the upper left corner of the component side. Holes they touch are unusable. |
+| `ways` | No | Only `pinHeader` and `socketStrip`. Number of contacts from 1 to 40, default 4. IDs run from `1a`, `1b` on. |
 | `socketed` | No | Boolean for a part with several contacts on a soldered board. True means that female headers are soldered and the part can be taken out. |
 | `leadHoles` | No | Resistor only. Two entries in terminal 1, 2 order. Each is a breadboard hole ID or an absolute floating `[x,y]` pair. Hole IDs must be distinct. Supply `mount` exactly when at least one entry is a hole ID. |
 | `leadVia` | No | Resistor only. Two arrays of absolute finite `[x,y]` bend points, one per lead in order from body to tip. Empty arrays mean no extra bends. |
@@ -473,7 +476,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 bac2284b2fcdb79b4af9729aa5839ba6f8b0fa89e5d1c43736e5992bf7e72eee -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 8d7d7ae03c0d1962a06e555cea6e8d990c81247cfed9dbd3d991db5d35755298 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -502,7 +505,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `fit0737` | DFRobot FIT0737 | communication | physical | None | USB host | USB stick with a pluggable 4-way screw block. Check A/B on unit. 5V comes from the host. No assumed isolation. |
 | `dfr0523` | DFRobot DFR0523 | actuator | physical | None | 5-6 V DC, 1.8 A continuous, 2.5 A peak | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
 | `dfr0457` | DFRobot DFR0457 | actuator | partial | None | 5-36 V VIN, 3.3-10 V control | Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver. |
-| `ina260` | Adafruit INA260 #4226 | sensor | physical | None | 2.7-5.5 V logic | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
+| `ina260` | Adafruit INA260 #4226 | sensor | physical | Soldered boards only, Contacts VCC, GND, SDA, SCL, Alert, VBus, VIN+2, VIN-2 | 2.7-5.5 V logic | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
 | `sh1106` | Binghe 1.3″ SH1106 128×64 | display | partial | Contacts VCC, GND, SCL, SDA | Check PCB and pull-ups | Reported VCC-first variant. Optional four-hole breadboard mount or visual carrier. Verify PCB order and pitch. |
 | `loose` | Generic Loose wire end | cable | partial | None | Open | No electrical continuity. Connector illustration only. |
 | `dc12` | Seeed Studio 110061506 | power | partial | None | 12 V DC, 2 A output | DC side only. 5.5 × 2.1 mm plug, fits dcJackScrew. Verify polarity. Never feed ESP or DFR0523. |
@@ -513,8 +516,8 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `float` | Standex-Meder LS03-1A66-PA-500W | sensor | functional | None | Passive reed contact | 1/2 denote the two leads. Check float orientation and contact state. No motor current. |
 | `jumper` | SparkFun / generic 12794 / 12795 / 12796 / Dupont | cable | functional | None | Passive | Signal only. Drawn as male to female. Check gender and continuity. |
 | `sen0454` | DFRobot SEN0454 | sensor | functional | None | 7-18 V DC | Verify dry contacts before logic use. No relay switching modeled. |
-| `tps63070` | SparkFun COM-15208 (IC: TI TPS63070) | power | physical | None | 3-16 V input | Buck-boost converter board. Regulates VOUT to 3.3 V, 5 V or a custom 2.5-9 V, set by the switch. Check it before connecting a load. EN pulled toward VIN. PG open drain. |
-| `bq25185` | Adafruit #6091 (IC: TI BQ25185) | power | physical | None | 5 V USB-C or 5-18 V DCIN | Charger and power path board. One compatible cell. Verify polarity and charge setting. LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Battery not inventoried. |
+| `tps63070` | SparkFun COM-15208 (IC: TI TPS63070) | power | physical | Soldered boards only, Contacts EN, PG, IN2, GND3, PS, GND4, OUT2 | 3-16 V input | Buck-boost converter board. Regulates VOUT to 3.3 V, 5 V or a custom 2.5-9 V, set by the switch. Check it before connecting a load. EN pulled toward VIN. PG open drain. |
+| `bq25185` | Adafruit #6091 (IC: TI BQ25185) | power | physical | Soldered boards only, Contacts DCIN, GND, GND2, LOAD2, GND3, BATT2, TH, VS, IS, S1, S2, CE | 5 V USB-C or 5-18 V DCIN | Charger and power path board. One compatible cell. Verify polarity and charge setting. LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Battery not inventoried. |
 | `solar` | Voltaic / Adafruit P126 #5366 | power | partial | None | 6 V nominal, 2 W unregulated | Open circuit about 8.51 V. 3.5 × 1.1 mm plug. Verify polarity. No direct GPIO or pump. |
 | `pico` | Pico Technology PicoScope 2205A | measurement | physical | None | USB host | Backup. Two inputs and AWG. Treat shells as common PC ground. No MSO, instrument controls or live capture. |
 | `xvf3800` | Seeed Studio ReSpeaker XMOS XVF3800 with enclosure | audio | partial | None | USB-C power and data | Check enclosure access and firmware. No assumed XIAO, I²S or I²C header. USB-C cable unconfirmed. |
@@ -543,8 +546,13 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `smdDiode` | Generic Schottky diode, SMA size | production | functional | Visual only | Passive | Enter voltage and current of the chosen part. Forward drop and heat are not checked. |
 | `smdTvs` | Generic TVS diode, SMA size | production | functional | Visual only | Passive | Enter the stand-off voltage of the chosen part. Clamping and pulse power are not checked. |
 | `perfboard` | Generic Perfboard, 2.54 mm, one pad per hole | prototyping | physical | Solder joints | Passive | Drawn with plated holes. Boards with pads on one side only exist too. Enter size and hole count of your board. |
-| `permaProtoHalf` | Adafruit 1609 | prototyping | physical | Solder joints | Passive | Strips and rails are joined as on a breadboard. Cut copper is not modeled. No pump current. |
-| `permaProtoFull` | Adafruit 1606 | prototyping | physical | Solder joints | Passive | Strips and rails are joined as on a breadboard. Cut copper is not modeled. No pump current. |
+| `permaProtoHalf` | Adafruit 1609 | prototyping | physical | Solder joints | Passive | Strips and rails are joined as on a breadboard. No pump current. |
+| `permaProtoFull` | Adafruit 1606 | prototyping | physical | Solder joints | Passive | Strips and rails are joined as on a breadboard. No pump current. |
+| `stripboard` | Generic Stripboard, 2.54 mm, single sided | prototyping | physical | Solder joints | Passive | One strip per row, always along the drawn width. Cut it wherever nets must part. Strip width is typical. Enter size and hole count of your board. |
+| `permaProtoQuarter` | Adafruit 1608 | prototyping | physical | Solder joints | Passive | Strips and rails are joined as on a breadboard. No pump current. |
+| `permaProtoMint` | Adafruit 723 | prototyping | physical | Solder joints | Passive | Strips and rails are joined as on a breadboard. Rails start at column 3. Row letters and the names of the single holes are not printed. No pump current. |
+| `permaProtoSmall` | Adafruit 1214 | prototyping | physical | Solder joints | Passive | Strips are joined as on a breadboard, both rails run through the middle. Row letters and the names of the single holes are not printed. No pump current. |
+| `permaProtoHat` | Adafruit 2310 | prototyping | physical | Solder joints | Passive | Rows, columns and header contacts are named here and not printed. Pads of the optional EEPROM are not drawn. Signals take 3.3 V only. |
 | `socketStrip` | Generic 2.54 mm female header, 4 contacts | cable | physical | Soldered boards only, Contacts 1a, 2a, 3a, 4a | Passive | Takes male pins and Dupont plugs. Not for pump current. |
 | `terminal508` | Generic 2-way screw terminal, 5.08 mm, not selected | cable | functional | Soldered boards only, Contacts P1, P2 | Passive, rating of the actual part | Pins are two holes apart on a 2.54 mm board. Each way joins its solder pin and its wire. |
 | `terminal350` | Generic 2-way screw terminal, 3.50 mm, not selected | cable | functional | Soldered boards only, Contacts P1, P2 | Passive, rating of the actual part | The pitch does not fit a 2.54 mm board. Choose a 5.08 mm terminal or solder wires to it. |
@@ -568,7 +576,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `fit0737` | DFRobot FIT0737 | 523 × 172 | 83 × 26 | verified | `A`, `B`, `USB`, `GND`, `5V` |
 | `dfr0523` | DFRobot DFR0523 | 664 × 306 | 67.5 × 40.3 | verified | `D`, `+`, `-`, `M+`, `M-` |
 | `dfr0457` | DFRobot DFR0457 | 277 × 205 | 44 × 32 | verified | `VIN`, `GND`, `VOUT`, `control` |
-| `ina260` | Adafruit INA260 #4226 | 144 × 149 | 22.9 × 22.8 | verified | `VCC`, `GND`, `SDA`, `SCL`, `VIN+`, `VIN-`, `Alert`, `VBus` |
+| `ina260` | Adafruit INA260 #4226 | 144 × 149 | 22.9 × 22.8 | verified | `VCC`, `GND`, `SDA`, `SCL`, `VIN+`, `VIN-`, `Alert`, `VBus`, `VIN+2`, `VIN-2` |
 | `sh1106` | SH1106 OLED | 224 × 212 | 35.4 × 33.5 | estimated | `VCC`, `GND`, `SCL`, `SDA` |
 | `loose` | Loose end | 18 × 46 | 2.54 × 14 | compact | `test` |
 | `dc12` | Seeed 110061506 | 852 × 262 | 69.3 × 41.45 | verified | `+`, `-`, `plug` |
@@ -579,8 +587,8 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `float` | LS03-1A66-PA-500W | 664 × 160 | 83 × 24 | verified | `1`, `2` |
 | `jumper` | Jumper cable | 304 × 44 | 14 × 2.54 | estimated | `1`, `2` |
 | `sen0454` | DFRobot SEN0454 | 490 × 300 | 47 × 47 | verified | `V+`, `GND`, `COM`, `NO`, `NC` |
-| `tps63070` | SparkFun COM-15208 · TPS63070 | 200 × 200 | 31.75 × 31.75 | verified | `IN`, `OUT`, `GND`, `EN`, `PG`, `GND2` |
-| `bq25185` | Adafruit #6091 · bq25185 | 202 × 171 | 32 × 26.3 | verified | `DCIN`, `BATT`, `LOAD`, `GND`, `USB`, `BATT-`, `LOAD-` |
+| `tps63070` | SparkFun COM-15208 · TPS63070 | 200 × 200 | 31.75 × 31.75 | verified | `IN`, `OUT`, `GND`, `EN`, `PG`, `GND2`, `IN2`, `GND3`, `PS`, `GND4`, `OUT2` |
+| `bq25185` | Adafruit #6091 · bq25185 | 202 × 171 | 32 × 26.3 | verified | `DCIN`, `BATT`, `LOAD`, `GND`, `USB`, `BATT-`, `LOAD-`, `GND2`, `LOAD2`, `GND3`, `BATT2`, `TH`, `VS`, `IS`, `S1`, `S2`, `CE` |
 | `solar` | Voltaic P126 | 924 × 857 | 112 × 136 | verified | `+`, `-`, `plug` |
 | `pico` | PicoScope 2205A | 894 × 612 | 142 × 92 | verified | `A`, `B`, `AWG`, `USB`, `GND` |
 | `xvf3800` | ReSpeaker XVF3800 | 709 × 752 | 102 × 102 | verified | `USB`, `AUX`, `SPK` |
@@ -611,6 +619,11 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `perfboard` | Perfboard, separate pads | 504 × 314 | 80 × 50 | estimated | `A1` to `S31`, see [soldered boards](SOLDERED_BOARDS.md) |
 | `permaProtoHalf` | Adafruit Perma-Proto half-size | 512 × 320 | 81.28 × 50.8 | verified | `T-1` to `B+30`, see [soldered boards](SOLDERED_BOARDS.md) |
 | `permaProtoFull` | Adafruit Perma-Proto full-size | 992 × 320 | 157.48 × 50.8 | verified | `T-1` to `B+60`, see [soldered boards](SOLDERED_BOARDS.md) |
+| `stripboard` | Stripboard, copper below | 504 × 314 | 80 × 50 | estimated | `A1` to `S31`, see [soldered boards](SOLDERED_BOARDS.md) |
+| `permaProtoQuarter` | Adafruit Perma-Proto quarter-size | 272 × 320 | 43.18 × 50.8 | verified | `T-1` to `B+15`, see [soldered boards](SOLDERED_BOARDS.md) |
+| `permaProtoMint` | Adafruit Perma-Proto for a mint tin | 576 × 358 | 91.44 × 56.896 | verified | `T-3` to `RN3`, see [soldered boards](SOLDERED_BOARDS.md) |
+| `permaProtoSmall` | Adafruit Perma-Proto for a small tin | 336 × 208 | 53.34 × 33.02 | verified | `T-1` to `RH3`, see [soldered boards](SOLDERED_BOARDS.md) |
+| `permaProtoHat` | Adafruit Perma-Proto HAT | 410 × 356 | 65 × 56.5 | verified | `T+1` to `P40`, see [soldered boards](SOLDERED_BOARDS.md) |
 | `socketStrip` | 4-pin female header | 64 × 40 | 10.16 × 6 | estimated | `1a`, `1b`, `2a`, `2b`, `3a`, `3b`, `4a`, `4b` |
 | `terminal508` | 2-way terminal 5.08 mm | 64 × 52 | 10.2 × 8 | estimated | `P1`, `P2`, `1`, `2` |
 | `terminal350` | 2-way terminal 3.50 mm | 44 × 52 | 7 × 8 | estimated | `P1`, `P2`, `1`, `2` |
@@ -704,14 +717,16 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dfr0457` | `GND` | GND | 13, 102 | Return | load |
 | `dfr0457` | `VOUT` | VOUT | 13, 153 | Switched load | - |
 | `dfr0457` | `control` | control | 264, 102 | 3.3-10 V | - |
-| `ina260` | `VCC` | VCC | 15, 138 | 2.7-5.5 V | - |
-| `ina260` | `GND` | GND | 31, 138 | Return | logic |
+| `ina260` | `VCC` | VCC | 16, 138 | 2.7-5.5 V | - |
+| `ina260` | `GND` | GND | 32, 138 | Return | logic |
 | `ina260` | `SDA` | SDA | 64, 138 | I²C data | - |
 | `ina260` | `SCL` | SCL | 48, 138 | I²C clock | - |
 | `ina260` | `VIN+` | VIN+ | 56, 9 | Source | - |
 | `ina260` | `VIN-` | VIN- | 88, 9 | Load | - |
-| `ina260` | `Alert` | Alert | 81, 138 | Interrupt output | - |
-| `ina260` | `VBus` | VBus | 97, 138 | Bus sense · check VB | - |
+| `ina260` | `Alert` | Alert | 80, 138 | Interrupt output | - |
+| `ina260` | `VBus` | VBus | 96, 138 | Bus sense · check VB | - |
+| `ina260` | `VIN+2` | VIN+ | 112, 138 | Source | - |
+| `ina260` | `VIN-2` | VIN- | 128, 138 | Load | - |
 | `sh1106` | `VCC` | VCC | 88, 10 | Verify rating | - |
 | `sh1106` | `GND` | GND | 104, 10 | Return | - |
 | `sh1106` | `SCL` | SCK | 120, 10 | I²C clock | - |
@@ -751,13 +766,28 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `tps63070` | `EN` | EN | 68, 11 | Enable · VIN pull-up | - |
 | `tps63070` | `PG` | PG | 132, 11 | Power good · open drain | - |
 | `tps63070` | `GND2` | GND | 183, 113 | Return | converter |
-| `bq25185` | `DCIN` | DCIN | 188, 57 | 5-18 V | - |
+| `tps63070` | `IN2` | VIN | 52, 11 | 3-16 V | - |
+| `tps63070` | `GND3` | GND | 84, 11 | Return | converter |
+| `tps63070` | `PS` | PS | 100, 11 | Power save mode · VIN pull-up | - |
+| `tps63070` | `GND4` | GND | 116, 11 | Return | converter |
+| `tps63070` | `OUT2` | VOUT | 148, 11 | 3.3 V, 5 V or custom · by switch | - |
+| `bq25185` | `DCIN` | DCIN | 181, 56 | 5-18 V | - |
 | `bq25185` | `BATT` | BATT | 61, 161 | Cell port | - |
 | `bq25185` | `LOAD` | LOAD | 122, 161 | 3.0-4.5 V · no 3.3 V regulation | - |
-| `bq25185` | `GND` | GND | 188, 39 | Return | charger |
+| `bq25185` | `GND` | GND | 181, 40 | Return | charger |
 | `bq25185` | `USB` | USB | 102, 8 | USB-C · 5 V | - |
 | `bq25185` | `BATT-` | BATT- | 81, 161 | Return | charger |
 | `bq25185` | `LOAD-` | LOAD- | 142, 161 | Return | charger |
+| `bq25185` | `GND2` | GND | 181, 72 | Return | charger |
+| `bq25185` | `LOAD2` | LOAD | 181, 88 | 3.0-4.5 V · no 3.3 V regulation | - |
+| `bq25185` | `GND3` | GND | 181, 104 | Return | charger |
+| `bq25185` | `BATT2` | BATT | 181, 120 | Cell port | - |
+| `bq25185` | `TH` | TH | 21, 40 | Cell temperature sensor | - |
+| `bq25185` | `VS` | VS | 21, 56 | Charge voltage setting | - |
+| `bq25185` | `IS` | IS | 21, 72 | Charge current setting | - |
+| `bq25185` | `S1` | S1 | 21, 88 | Charger status · open drain | - |
+| `bq25185` | `S2` | S2 | 21, 104 | Charger status · open drain | - |
+| `bq25185` | `CE` | CE | 21, 120 | Charging on when low | - |
 | `solar` | `+` | + | 882, 246 | Unregulated | - |
 | `solar` | `-` | - | 782, 246 | Return | solar |
 | `solar` | `plug` | plug | 906, 110 | 3.5 × 1.1 mm barrel plug | - |
@@ -1025,6 +1055,10 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `bridge-gap` | error | drawn | A solder bridge is drawn between holes that are not neighbours | - |
 | `bare-contact` | risk | drawn | A bare wire crosses copper or another bare wire of a different net | - |
 | `pin-spacing` | error | drawn | The pins of a part do not match the 2.54 mm holes of the soldered board | - |
+| `no-pad` | error | drawn | A lead, wire or joint uses a hole whose copper was cut or drilled away | - |
+| `no-copper` | error | drawn | A solder bridge lies on the side of the board without copper | - |
+| `mounting-hole` | risk | drawn | A part or a link covers a mounting hole of the board | - |
+| `cut-unchecked` | risk | certain | A recorded cut is not verified, so the strip still counts as joined | - |
 | `required-net-open` | error | drawn | Contacts that must be connected are not | - |
 | `required-net-swapped` | error | drawn | Two required connections are exchanged | - |
 | `rail-short` | error | certain | Contacts with different supply voltages share a net | - |

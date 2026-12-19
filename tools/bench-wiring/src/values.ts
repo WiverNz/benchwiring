@@ -13,6 +13,7 @@ export function valueText(x: Device, lang: Language = locale) {
   const part = partOf(x.type);
   if (part?.resistive)
     return x.ohms == null ? translate("verify Ω", lang) : scaled(x.ohms, [[1e6, "MΩ"], [1e3, "kΩ"], [1, "Ω"]], lang);
+  if (part?.ways && x.ways) return translate("{0} contacts", lang).replace("{0}", String(x.ways));
   if (part?.capacitive)
     return x.farads == null ? translate("value open", lang) : scaled(x.farads, [[1e-6, "µF"], [1e-9, "nF"], [1e-12, "pF"]], lang);
 }

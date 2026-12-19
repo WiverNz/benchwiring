@@ -115,7 +115,7 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 ### Soldered boards
 
-`src/solder.ts` holds the rule that a hole joins nothing without a joint, the mirror of the solder side and the checks. `analyze` and `drawn` call it, so there is still one connection model. `src/solderPlan.ts` derives a plan from a breadboard and compares nets. `src/workshop.ts` writes the component list and checklist. `src/SolderBoard.tsx` draws and edits either side, `src/SolderSeat.tsx` places parts by hole name, `src/SolderPanel.tsx` and `src/SolderCompare.tsx` show open work and the original. See [soldered boards](SOLDERED_BOARDS.md).
+`src/solder.ts` holds the rule that a hole joins nothing without a joint, the mirror of the solder side and the checks. `analyze` and `drawn` call it, so there is still one connection model. `src/copper.ts` splits strips at cuts and mounting holes, for both the nets and the drawing. `src/solderPlan.ts` derives a plan from a breadboard and compares nets. `src/workshop.ts` writes the component list and checklist. `src/SolderBoard.tsx` draws and edits either side, `src/SolderSeat.tsx` places parts by hole name, `src/SolderPanel.tsx` and `src/SolderCompare.tsx` show open work and the original. See [soldered boards](SOLDERED_BOARDS.md).
 
 **Tests** - `src/components/hardware/solder.test.mjs` and the soldered cases in `smoke.mjs`.
 

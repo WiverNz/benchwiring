@@ -102,6 +102,7 @@ export const devices = Object.fromEntries(
       ...(type === "loose" ? { connectors, conductive: false } : {}),
       ...(partOf(type).carrier === "pcb" ? { visualCarrier: "pcb", visualCarriers: typesWith("outline"), solderPads: true } : {}),
       ...(partOf(type).solder ? { solderBoard: { ...partOf(type).solder, pitch: 16, pitchMm: 2.54, joints: "Required for every lead and wire end" } } : {}),
+      ...(partOf(type).ways ? { ways: partOf(type).ways } : {}),
       ...(partOf(type).outline ? { outlineMm: partOf(type).outline } : {}),
       ...(partOf(type).needs ? { needs: partOf(type).needs.map(({ id, level, title, source }) => ({ id, level, title: title[0], source })) } : {}),
       ...(partOf(type).carrier === "breadboard"
@@ -203,13 +204,27 @@ const device = object(
     ratio: { enum: [1, 10] },
     ohms: { ...number, minimum: 0 },
     farads: { ...number, exclusiveMinimum: 0, description: "Capacitance of a chosen capacitor, for example 1e-5 for 10 µF. Omit it while nobody chose the part." },
-    outline: { ...pair(number), description: "Width and height of a PCB outline or perfboard in mm." },
-    holes: { ...pair({ type: "integer", minimum: 1 }), description: "Columns and rows of a perfboard. Omit it for the largest grid that fits." },
+    outline: { ...pair(number), description: "Width and height of a PCB outline, perfboard or stripboard in mm." },
+    holes: { ...pair({ type: "integer", minimum: 1 }), description: "Columns and rows of a perfboard or stripboard. Omit it for the largest grid that fits." },
     joints: {
       ...array(object({ hole: text, evidence }, ["hole"])),
       uniqueItems: true,
       description: "Solder joints of a soldered board. A lead or wire end joins the copper only in a listed hole.",
     },
+    cuts: {
+      ...array({
+        ...object({ hole: text, between: { ...pair(text), uniqueItems: true }, evidence }, []),
+        oneOf: [{ required: ["hole"] }, { required: ["between"] }],
+      }),
+      uniqueItems: true,
+      description: "Copper a person removed. between: two neighbouring holes of one straight strip or rail. hole: the pad itself, only on stripboard. In a current state a cut separates only when verified.",
+    },
+    drills: {
+      ...array({ ...array(number), minItems: 3, maxItems: 3 }),
+      maxItems: 20,
+      description: "Mounting holes of a perfboard or stripboard as [x, y, diameter] in mm from the upper left corner of the component side. Holes they touch are unusable.",
+    },
+    ways: { type: "integer", minimum: 1, maximum: 40, description: "Number of contacts of a pinHeader or socketStrip. Default 4. Contact IDs are 1a, 1b to 40a, 40b." },
     socketed: { ...bool, description: "The part sits in soldered female headers on a soldered board." },
     rating: {
       ...object(
@@ -239,6 +254,9 @@ device.allOf = [
   { if:{required:["farads"]}, then:{properties:{type:only(typesWith("capacitive"))}} },
   { if:{required:["outline"]}, then:{properties:{type:only([...typesWith("outline"), ...sized])}} },
   { if:{required:["holes"]}, then:{properties:{type:only(sized)}} },
+  { if:{required:["cuts"]}, then:{properties:{type:only(typesWith("solder"))}} },
+  { if:{required:["drills"]}, then:{properties:{type:only(sized)}} },
+  { if:{required:["ways"]}, then:{properties:{type:only(typesWith("ways"))}} },
   { if:{required:["joints"]}, then:{properties:{type:only(typesWith("solder"))}} },
   {
     if:{required:["usbPower"]}, then:{properties:{type:{const:"usb"}}},

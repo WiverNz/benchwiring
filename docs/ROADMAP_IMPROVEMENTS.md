@@ -105,8 +105,8 @@ Turns a working breadboard into a permanent prototype. The design is in [soldere
 | [BW7-003](issues/M7/003-checks.md) | Checks for soldered boards | BW7-001 | done |
 | [BW7-004](issues/M7/004-proposal.md) | Proposal from a breadboard | BW7-001, BW7-003 | done |
 | [BW7-005](issues/M7/005-export.md) | Workshop export | BW7-002, BW7-003 | done |
-| [BW7-006](issues/M7/006-cuts.md) | Cut copper and more boards | BW7-001, BW7-002 | todo |
-| [BW7-007](issues/M7/007-modules.md) | Module footprints and header lengths | BW7-001 | todo |
+| [BW7-006](issues/M7/006-cuts.md) | Cut copper and more boards | BW7-001, BW7-002 | done |
+| [BW7-007](issues/M7/007-modules.md) | Module footprints and header lengths | BW7-001 | done |
 
 ## Keeping status honest
 

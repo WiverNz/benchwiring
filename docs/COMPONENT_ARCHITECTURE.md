@@ -53,7 +53,7 @@ src/components/hardware/
 
 ### Soldered boards
 
-`solder` marks a board that parts are soldered to, `board` a solderless one. `isHoled` covers both, `isBoard` only the second. Ask for the narrower one when a rule depends on spring contacts. `definePermaProto` in `shared/solderBoard.ts` builds boards with breadboard copper, `perfboard` builds its grid from the entered size. `mount.solderOnly` keeps thick pins off a breadboard. Positions and nets in `shared/perma-proto-holes.json` were read from the board files of the maker and serve the test only. See [soldered boards](SOLDERED_BOARDS.md).
+`solder` marks a board that parts are soldered to, `board` a solderless one. `isHoled` covers both, `isBoard` only the second. Ask for the narrower one when a rule depends on spring contacts. `definePermaProto` in `shared/solderBoard.ts` builds boards with breadboard copper, `defineGridBoard` in `shared/solderGrid.ts` builds a grid or strips from the entered size. `ways` lets a header take any length, see `shared/strip.ts`. `mount.solderOnly` keeps thick pins off a breadboard. Positions and nets in `shared/perma-proto-holes.json` were read from the board files of the maker and serve the test only. See [soldered boards](SOLDERED_BOARDS.md).
 
 ### Parts of a custom PCB
 

@@ -1,6 +1,6 @@
 import { Board, Chip, edge, equipmentFace, gold, Mark, Pad, Parts, ScrewBlock } from "../shared/drawing";
 
-export default equipmentFace(({ some }) => (
+export default equipmentFace(({ pins, some }) => (
   <Board w={236} h={244} fill="#1767ae" r={12} holes={[[26, 28], [210, 28]]}>
     <rect x="62" y="1" width="112" height="72" fill="#23282d" stroke={edge} />
     <ScrewBlock pins={some("VIN+", "VIN-")} dir="up" fill="#23282d" depth={64} pitch={52} />
@@ -13,10 +13,10 @@ export default equipmentFace(({ some }) => (
     <path d="M39 106L43 114L39 122M39 130L43 138L39 146" stroke="#1767ae" strokeWidth="3" fill="none" />
     <Parts at={[[158, 112], [158, 130], [70, 160]]} />
     <Mark x={216} y={132} turn={-90} size={13}>Power Sensor</Mark>
-    {["Vcc", "GND", "SCL", "SDA", "Alert", "VBus", "Vin+", "Vin-"].map((t, i) => (
-      <g key={t}>
-        <Pad x={24 + i * 27} y={226} />
-        <Mark x={28 + i * 27} y={211} turn={-60} size={11} anchor="start">{t}</Mark>
+    {pins.filter((p) => p.y > 200).map(({ id, x }) => (
+      <g key={id}>
+        <Pad x={x} y={226} />
+        <Mark x={x + 4} y={211} turn={-60} size={11} anchor="start">{{ VCC: "Vcc", "VIN+2": "Vin+", "VIN-2": "Vin-" }[id] ?? id}</Mark>
       </g>
     ))}
   </Board>

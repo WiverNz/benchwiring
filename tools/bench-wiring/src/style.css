@@ -2695,6 +2695,11 @@ footer .net {
   height: 4px;
   background: #dfe6ea;
 }
+.solderLegend [data-k="cut"] {
+  width: 4px;
+  height: 12px;
+  background: #c22f3d;
+}
 .solderLegend [data-k="copper"] {
   background: #c98642;
 }

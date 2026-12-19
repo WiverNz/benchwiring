@@ -2,7 +2,7 @@
 
 Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 37 unique rows including TEST-04. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 33 rows with 61 catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, the pin header, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 4 items have no supported low-voltage wiring role.
+Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 33 rows with 66 catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, the pin header, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 4 items have no supported low-voltage wiring role.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -19,9 +19,9 @@ Physical sizes and their basis are listed below. Reference means documented cont
 | SENSOR-01 | [DFRobot SEN0601](https://wiki.dfrobot.com/sen0601/) | 3 | `sen0601` | functional | schematic | Functional labels | Yes | Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
 | COMM-01 | [DFRobot DFR0845](https://wiki.dfrobot.com/dfr0845/) | 1 | `dfr0845` | physical | reference | Documented layout | Yes | T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug. |
 | COMM-02 | [DFRobot FIT0737](https://www.dfrobot.com/product-2189.html) | 1 | `fit0737` | physical | reference | Documented layout | Yes | USB stick with a pluggable 4-way screw block. Check A/B on unit. 5V comes from the host. No assumed isolation. |
-| MON-01 | [Adafruit INA260 #4226](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts) | 1 | `ina260` | physical | reference | Documented layout | Yes | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
-| POWER-01 | [Adafruit #6091 (IC: TI BQ25185)](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts) | 1 | `bq25185` | physical | reference | Documented layout | Yes | Charger and power path board. One compatible cell. Verify polarity and charge setting. LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Battery not inventoried. |
-| POWER-02 | [SparkFun COM-15208 (IC: TI TPS63070)](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all) | 1 | `tps63070` | physical | reference | Documented layout | Yes | Buck-boost converter board. Regulates VOUT to 3.3 V, 5 V or a custom 2.5-9 V, set by the switch. Check it before connecting a load. EN pulled toward VIN. PG open drain. |
+| MON-01 | [Adafruit INA260 #4226](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts) | 1 | `ina260` | physical | reference / breadboard | Documented layout | Yes | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
+| POWER-01 | [Adafruit #6091 (IC: TI BQ25185)](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts) | 1 | `bq25185` | physical | reference / breadboard | Documented layout | Yes | Charger and power path board. One compatible cell. Verify polarity and charge setting. LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Battery not inventoried. |
+| POWER-02 | [SparkFun COM-15208 (IC: TI TPS63070)](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all) | 1 | `tps63070` | physical | reference / breadboard | Documented layout | Yes | Buck-boost converter board. Regulates VOUT to 3.3 V, 5 V or a custom 2.5-9 V, set by the switch. Check it before connecting a load. EN pulled toward VIN. PG open drain. |
 | ACT-01 | [DFRobot DFR0523](https://wiki.dfrobot.com/dfr0523/) | 1 | `dfr0523` | physical | reference | Documented layout | Yes | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
 | POWER-03 | [GlobTek TR9CB3000LCP-N(R6B)](https://www.digikey.ro/ro/products/detail/globtek-inc/TR9CB3000LCP-N-R6B/8598020) | 1 | `dc595` | partial | schematic | Partial, check unit | Yes | DC side only. 5.5 × 2.5 mm plug, does not match dcJackScrew. Verify polarity, voltage and rated wiring. |
 | POWER-04 | [Seeed Studio 110061506](https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html) | 1 | `dc12` | partial | schematic | Partial, check unit | Yes | DC side only. 5.5 × 2.1 mm plug, fits dcJackScrew. Verify polarity. Never feed ESP or DFR0523. |
@@ -133,6 +133,11 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `perfboard` | 80 × 50 | estimated | Entered size. Starts with the BusBoard PAD1, 80 × 50 mm and 31 × 19 holes |
 | `permaProtoHalf` | 81.28 × 50.8 | verified | Board outline in the Adafruit Eagle file |
 | `permaProtoFull` | 157.48 × 50.8 | verified | Board outline in the Adafruit Eagle file |
+| `stripboard` | 80 × 50 | estimated | Entered size. Starts with the BusBoard ST1, 80 × 50 mm and 31 × 19 holes |
+| `permaProtoQuarter` | 43.18 × 50.8 | verified | Board outline in the Adafruit Eagle file |
+| `permaProtoMint` | 91.44 × 56.896 | verified | Board outline in the Adafruit Eagle file |
+| `permaProtoSmall` | 53.34 × 33.02 | verified | Board outline in the Adafruit Eagle file |
+| `permaProtoHat` | 65 × 56.5 | verified | Board outline in the Adafruit Eagle file |
 | `socketStrip` | 10.16 × 6 | estimated | Four positions at 2.54 mm, seen at an angle |
 | `terminal508` | 10.2 × 8 | estimated | Typical 5.08 mm screw terminal, not a selected part |
 | `terminal350` | 7 × 8 | estimated | Typical 3.50 mm screw terminal, not a selected part |
@@ -171,14 +176,14 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `fit0737` | [DFRobot product page](https://www.dfrobot.com/product-2189.html) | USB-A stick, TX/RX LEDs, pluggable block in the order GND, B-, A+, 5V |
 | `dfr0523` | [DFRobot wiki](https://wiki.dfrobot.com/dfr0523/) | Pump head, motor and a separate rear view of the driver |
 | `dfr0457` | [DFRobot wiki](https://wiki.dfrobot.com/dfr0457/) | Three-way barrier block and Gravity connector |
-| `ina260` | [Adafruit pinout](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts) | Terminal block and eight header holes. The header duplicates of Vin+ and Vin- are drawn only |
+| `ina260` | [Adafruit pinout](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts), [board file](https://github.com/adafruit/Adafruit-INA260-PCB) | Terminal block and eight header holes. Header positions from the board file |
 | `dc12` | [Seeed product page](https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html), [datasheet](https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf) | White EU wall adapter, 1.5 m cable, 5.5 × 2.1 × 10 mm plug |
 | `dc595` | [GlobTek specification](https://www.globtek.com/_0/TR9CB3000LCP-N(R6B%29/o) | Desktop brick, C14 inlet, ferrite, 5.5 × 2.5 × 11 mm center-positive plug. Drawn from text, no photo |
 | `dcJackScrew` | [Adafruit 368](https://www.adafruit.com/product/368) | Female jack, ribbed body, two green screw terminals |
 | `float` | [Standex LS03 series datasheet, distributor copy](https://www.triopak.fi/files/product/Meder/MLS31A-PP.pdf) | M16 stem, nut, hinged float and two stripped leads |
 | `sen0454` | [DFRobot product page](https://www.dfrobot.com/product-2316.html) | 47 mm housing, two sensing pins, five stripped conductors. Distributor listings give other relay colors |
-| `tps63070` | [SparkFun hookup guide](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all) | Power pads, seven-hole header and voltage switch. PS and repeated header pads are drawn only |
-| `bq25185` | [Adafruit pinout](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts) | USB-C, two JST-PH connectors and edge pads. Control pads are drawn only |
+| `tps63070` | [SparkFun hookup guide](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all), [board file](https://github.com/sparkfun/Buck-Boost) | Power pads, seven-hole header and voltage switch. Header positions from the board file |
+| `bq25185` | [Adafruit pinout](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts), [board file](https://github.com/adafruit/Adafruit-bq25185-Charger-Breakout-PCB) | USB-C, two JST-PH connectors and two header rows. Header positions from the board file |
 | `solar` | [Adafruit 5366](https://www.adafruit.com/product/5366) | ETFE panel, orange cable, 3.5 × 1.1 mm plug. Polarity not stated |
 | `pico` | [PicoScope 2200A guide, page 11](https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/PicoScope_2200A_Series_Oscilloscope_Users_Guide.pdf) | Front A, B and AWG BNCs, LED and rear USB |
 | `xvf3800` | [Seeed wiki](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/) | Round enclosure, light ring and edge ports. Speaker access through the enclosure is unconfirmed |
@@ -196,5 +201,10 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `perfboard` | [BusBoard PAD1](https://www.busboard.com/documents/datasheets/BPS-DAT-(PAD1)-Datasheet.pdf) | Pitch, hole diameter and pads on both sides. Pad diameter is typical |
 | `permaProtoHalf` | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-PCB) | Outline, holes, copper and print from the board file |
 | `permaProtoFull` | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-PCB) | Outline, holes, copper and print from the board file |
+| `stripboard` | [BusBoard ST1](https://www.busboard.com/documents/datasheets/BPS-DAT-(ST1)-Datasheet.pdf) | Pitch, hole diameter, strips along the length, copper on one side and mounting holes. Strip width is typical |
+| `permaProtoQuarter` | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-PCB) | Outline, holes, copper and print from the board file |
+| `permaProtoMint` | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-PCB) | Outline, holes, copper and print from the board file |
+| `permaProtoSmall` | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-PCB) | Outline, holes, copper and print from the board file |
+| `permaProtoHat` | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-HAT-PCB) | Outline, holes, copper and print from the board file |
 
 Generated with the catalog tables by `node authoring-guide.mjs --write` in tools/bench-wiring. Update the inventory mapping when equipment changes.

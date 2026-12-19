@@ -1,8 +1,9 @@
 import { blocked, mod, useViewport } from "./Shortcuts";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Cable, CircleDot, FlipHorizontal2, Minus, MousePointer2, Plus, Spline, Waypoints } from "lucide-react";
+import { Cable, CircleDot, FlipHorizontal2, Minus, MousePointer2, Plus, Scissors, Spline, Waypoints } from "lucide-react";
 import { Face } from "./Faces";
 import { drawn } from "./chain.ts";
+import { cutName, neighbours, padless, spotCut, strips, type Cut } from "./copper.ts";
 import { BoardSide, colors, Joints } from "./components/hardware/shared/SolderFace";
 import { ui, evidenceText } from "./i18n.ts";
 import { center, contacts, localPoint, scale, usbAttached } from "./layout.ts";
@@ -11,8 +12,8 @@ import { jointAt, sideX, solderBoards, unsoldered, type Joint } from "./solder.t
 import { valueText } from "./values.ts";
 
 export type SolderSide = "top" | "bottom";
-const tools = { select: "Choose hole or link", joint: "Solder joint", insulated: "Insulated wire", bare: "Bare wire", bridge: "Solder bridge" } as const;
-const icons = { select: MousePointer2, joint: CircleDot, insulated: Cable, bare: Spline, bridge: Waypoints };
+const tools = { select: "Choose hole or link", joint: "Solder joint", insulated: "Insulated wire", bare: "Bare wire", bridge: "Solder bridge", cut: "Cut copper" } as const;
+const icons = { select: MousePointer2, joint: CircleDot, cut: Scissors, insulated: Cable, bare: Spline, bridge: Waypoints };
 type Tool = keyof typeof tools;
 
 // One side of a soldered board in the coordinates of the board. The solder side
@@ -117,7 +118,7 @@ export function SolderPicture({ d, wires, board, side, picked = "", wire = "", s
         </linearGradient>
       </defs>
       <g>
-        <BoardSide type={board.type} model={m} bottom={bottom} at={at} />
+        <BoardSide board={board} model={m} bottom={bottom} at={at} />
         {!bottom && bodies}
         {[...links].sort((a, b) => Number((a.side ?? "top") === side) - Number((b.side ?? "top") === side)).map(line)}
         {[...leads].map(([hole, pin]) => {
@@ -201,8 +202,14 @@ export function SolderBoard({ d, wires, wire, pickWire, edit }: {
   const open = unsoldered({ ...d, wires }, board);
   // A recorded bench starts with an unverified claim, a plan with none.
   const fresh = d.kind === "current-state" ? { evidence: "unverified" as const } : {};
-  const save = (list: Joint[]) =>
-    edit?.({ devices: d.devices.map((x) => (x.id === board.id ? { ...x, joints: list.length ? list : undefined } : x)) });
+  const put = (more: Partial<Device>) => edit?.({ devices: d.devices.map((x) => (x.id === board.id ? { ...x, ...more } : x)) });
+  const save = (list: Joint[]) => put({ joints: list.length ? list : undefined });
+  const cuts = board.cuts || [];
+  const saveCuts = (list: Cut[]) => put({ cuts: list.length ? list : undefined });
+  // The same cut a second time takes it back.
+  const toggleCut = (c: Cut) =>
+    saveCuts(cuts.some((x) => cutName(x) === cutName(c)) ? cuts.filter((x) => cutName(x) !== cutName(c)) : [...cuts, { ...c, ...fresh }]);
+  const copper = strips(model(board)).size > 0;
   const pick = (t: Tool) => {
     setTool(t);
     setStart("");
@@ -214,6 +221,12 @@ export function SolderBoard({ d, wires, wire, pickWire, edit }: {
     if (tool === "joint")
       return save(joints.some((j) => j.hole === id) ? joints.filter((j) => j.hole !== id) : [...joints, { hole: id, ...fresh }]);
     if (!start) return setStart(id);
+    if (tool === "cut") {
+      setStart("");
+      if (start === id && spotCut(board.type) && strips(model(board)).size) return toggleCut({ hole: id });
+      if (neighbours(model(board), start, id)) return toggleCut({ between: [start, id] });
+      return start === id ? undefined : say("A cut goes between two neighbouring holes of one straight strip.");
+    }
     if (start === id) return setStart("");
     const [a, b] = [start, id].map((h) => model(board).pins.find((p) => p.id === h)!);
     if (tool === "bridge" && Math.hypot(a.x - b.x, a.y - b.y) > 17) {
@@ -231,6 +244,15 @@ export function SolderBoard({ d, wires, wire, pickWire, edit }: {
     setStart("");
   }
   const joint = joints.find((j) => j.hole === hole);
+  const near = cuts.filter((c) => (c.between ?? [c.hole]).includes(hole));
+  const proof = (label: string, claim: { evidence?: Evidence }, set: (evidence?: Evidence) => void) => (
+    <select aria-label={ui(label)} value={claim.evidence || ""} onChange={(e) => set((e.target.value as Evidence) || undefined)}>
+      <option value="">{ui("Planned")}</option>
+      {evidenceLevels.map((v) => <option key={v} value={v}>{evidenceText(v)}</option>)}
+    </select>
+  );
+  // Absent evidence is left out, as everywhere else in the file.
+  const claim = <T extends { evidence?: Evidence }>({ evidence: _, ...rest }: T, evidence?: Evidence) => ({ ...rest, ...(evidence && { evidence }) }) as T;
   return (
     <div className="canvas solder" data-solder={board.id}>
       <div className="solderTools">
@@ -246,7 +268,7 @@ export function SolderBoard({ d, wires, wire, pickWire, edit }: {
             </button>
           ))}
         </div>
-        {edit && (Object.keys(tools) as Tool[]).map((t) => {
+        {edit && (Object.keys(tools) as Tool[]).filter((t) => t !== "cut" || copper).map((t) => {
           const Icon = icons[t];
           return (
             <button key={t} type="button" data-tool={t} aria-pressed={t === tool} title={ui(tools[t])} onClick={() => pick(t)}>
@@ -267,22 +289,22 @@ export function SolderBoard({ d, wires, wire, pickWire, edit }: {
         </div>
       </div>
       <div className="solderInfo" role="status">
-        {status ? ui(status) : start ? board.id + ":" + start + " → " + ui("Click the second hole") : side === "bottom" ? ui("Seen from below. Left and right are swapped, hole names stay.") : ui("Seen from the component side.")}
+        {status ? ui(status) : start ? board.id + ":" + start + " → " + ui(tool !== "cut" ? "Click the second hole" : spotCut(board.type) ? "Click the neighbouring hole, or the same hole to cut there" : "Click the neighbouring hole") : side === "bottom" ? ui("Seen from below. Left and right are swapped, hole names stay.") : ui("Seen from the component side.")}
         {hole && (
           <span data-hole-info={hole}>
-            <b>{hole}</b> · {ui(joint ? "Soldered" : open.includes(hole) ? "Not soldered" : "No joint")}
+            <b>{hole}</b> · {ui(padless(board, hole) ? "No pad left" : joint ? "Soldered" : open.includes(hole) ? "Not soldered" : "No joint")}
             {wires.filter((w) => w.kind === "circuit" && [w.from, w.to].includes(board.id + ":" + hole)).map((w) => (
               <button key={w.id} type="button" data-pick-link={w.id} aria-pressed={w.id === wire} onClick={() => pickWire(w.id)}>{w.from} ↔ {w.to}</button>
             ))}
             {joint && edit && (
-              <select aria-label={ui("Evidence of the joint")} value={joint.evidence || ""} onChange={(e) => {
-                const { evidence, ...rest } = joint;
-                save(joints.map((j) => (j === joint ? { ...rest, ...(e.target.value && { evidence: e.target.value as Evidence }) } : j)));
-              }}>
-                <option value="">{ui("Planned")}</option>
-                {evidenceLevels.map((v) => <option key={v} value={v}>{evidenceText(v)}</option>)}
-              </select>
+              proof("Evidence of the joint", joint, (v) => save(joints.map((j) => (j === joint ? claim(j, v) : j))))
             )}
+            {near.map((c) => (
+              <span key={cutName(c)} data-cut-info={cutName(c)}>
+                {ui("Cut")} {(c.between ?? [c.hole]).join(" | ")}
+                {edit && proof("Evidence of the cut", c, (v) => saveCuts(cuts.map((x) => (x === c ? claim(x, v) : x))))}
+              </span>
+            ))}
           </span>
         )}
         <ul className="solderLegend">
@@ -292,6 +314,7 @@ export function SolderBoard({ d, wires, wire, pickWire, edit }: {
           <li><i data-k="wire" />{ui("Insulated wire")}</li>
           <li><i data-k="bare" />{ui("Bare wire")}</li>
           {side === "bottom" && <li><i data-k="copper" />{ui("Copper of the board")}</li>}
+          {cuts.length > 0 && <li><i data-k="cut" />{ui("Cut")}</li>}
         </ul>
       </div>
       <div className="zoom">

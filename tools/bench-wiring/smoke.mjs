@@ -1185,6 +1185,101 @@ await reviewInBrowser(solderedPlan, {
     console.log("Soldered board sides, joints, links, seats, undo, languages and exports verified");
   },
 });
+// Stripboard: cuts on both sides, strip length, module seat, mounting holes.
+await reviewInBrowser(JSON.parse(readFileSync("fixtures/soldered-strip.json")), {
+  url,
+  prepare,
+  async inspect(page, download) {
+    const shot = async (name) => process.env.SOLDER_SHOT && page.screenshot({ path: process.env.SOLDER_SHOT + name + ".png" });
+    const json = async () => JSON.parse(await download("JSON"));
+    const board = (d) => d.devices.find((x) => x.id === "PB1");
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    const panel = page.locator("[data-solder-panel] summary");
+    const before = await json();
+    const both = page.getByRole("button", { name: "Both sides", exact: true });
+    await shot("strip-canvas");
+    await both.click();
+    const cuts = () => page.locator(".solderView [data-cut]").evaluateAll((l) => l.map((g) => g.dataset.cut));
+    assert.deepEqual(await cuts(), ["M16-M17", "L7"]);
+    assert.equal(await page.locator(".solderView [data-drill]").count(), 4);
+    await shot("strip-top");
+    const spot = () => page.locator('.solderView [data-cut="L7"]').evaluate((g) => [g.transform.baseVal[0].matrix.e, g.transform.baseVal[0].matrix.f]);
+    const [x, y] = await spot();
+    await page.locator(".solderTools [name=bottom]").click();
+    assert.deepEqual(await cuts(), ["M16-M17", "L7"]);
+    const mirrored = await spot();
+    assert.ok(Math.abs(mirrored[0] - (504 - x)) < 0.01 && mirrored[1] === y);
+    await shot("strip-bottom");
+    // A cut opens the net that ran over it. The same clicks take it back.
+    await solderTool(page, "cut");
+    await solderHole(page, "F14");
+    await solderHole(page, "F16");
+    assert.match(await page.locator(".solderInfo").textContent(), /between two neighbouring holes/);
+    await solderHole(page, "F14");
+    await solderHole(page, "F15");
+    assert.deepEqual(board(await json()).cuts.at(-1), { between: ["F14", "F15"] });
+    assert.match(await panel.textContent(), /Open nets 1/);
+    await solderHole(page, "F15");
+    await solderHole(page, "F14");
+    assert.match(await panel.textContent(), /Open nets 0/);
+    await solderHole(page, "G14");
+    await solderHole(page, "G14");
+    assert.deepEqual(board(await json()).cuts.at(-1), { hole: "G14" });
+    await solderTool(page, "select");
+    await solderHole(page, "G14");
+    assert.match(await page.locator("[data-hole-info]").textContent(), /No pad left/);
+    await page.locator("[data-cut-info] select").selectOption("observed");
+    assert.equal(board(await json()).cuts.at(-1).evidence, "observed");
+    for (let i = 0; i < 4; i++) await undo.click();
+    assert.deepEqual(await json(), before);
+    await both.click();
+    // Select parts by their own spot on the canvas.
+    const pickPart = async (id) => page.mouse.click(...(await page.locator(`.workspace [data-t="device"][data-id="${id}"]`).evaluate((g) => {
+      const { left, top, width, height } = g.getBoundingClientRect();
+      for (let y = top + 2; y < top + height; y += 2)
+        for (let x = left + 2; x < left + width; x += 2) if (document.elementFromPoint(x, y)?.closest("[data-t]") === g) return [x, y];
+    })));
+    await pickPart("J1");
+    const ways = page.locator("aside input[name=ways]");
+    assert.equal(await ways.inputValue(), "5");
+    await ways.fill("4");
+    // Contact 5 belongs to a required net, so the strip keeps it.
+    assert.equal(await ways.getAttribute("aria-invalid"), "true");
+    await ways.fill("7");
+    await ways.press("Tab");
+    const longer = await json();
+    assert.equal(longer.devices.find((x) => x.id === "J1").ways, 7);
+    assert.match(await panel.textContent(), /Not soldered 2/);
+    await undo.click();
+    await pickPart("M1");
+    const seat = page.locator("[data-solder-seat] input[name=solderHole]");
+    assert.equal(await seat.inputValue(), "E18");
+    await seat.fill("G18");
+    await seat.press("Tab");
+    assert.equal((await json()).devices.find((x) => x.id === "M1").mount, "PB1");
+    assert.match(await panel.textContent(), /Open nets [1-9]/);
+    await undo.click();
+    assert.deepEqual(await json(), before);
+    await pickPart("PB1");
+    const diameter = page.locator("aside input[name=drillMm]");
+    assert.equal(await diameter.inputValue(), "3.18");
+    await diameter.fill("");
+    await diameter.press("Tab");
+    assert.equal(board(await json()).drills, undefined);
+    await diameter.fill("3");
+    await diameter.press("Tab");
+    assert.deepEqual(board(await json()).drills, [[4, 4, 3], [76, 4, 3], [4, 46, 3], [76, 46, 3]]);
+    await undo.click();
+    await undo.click();
+    assert.deepEqual(await json(), before);
+    for (const lang of ["ru", "de", "es", "en"]) {
+      await page.locator("header .lang").selectOption(lang);
+      assert.ok(await page.locator("aside").first().evaluate((x) => x.scrollWidth <= x.clientWidth), lang);
+      if (lang === "ru") await shot("strip-ru");
+    }
+    console.log("Cuts, strip length, module seat and mounting holes verified");
+  },
+});
 // From the breadboard to an empty plan, then back to back with the original.
 const acceptDialog = (d) => d.accept();
 await reviewInBrowser(JSON.parse(readFileSync("fixtures/gravity-cable.json")), {

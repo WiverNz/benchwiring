@@ -185,10 +185,16 @@ export type Board = {
 // Facts of a board that parts are soldered to. A hole joins nothing until a
 // solder joint is recorded for it. See solder.ts.
 export type SolderBoard = {
-  // breadboard: printed rows a-j with copper strips. grid: every pad alone.
-  layout: "breadboard" | "grid";
+  // breadboard: rows a-j with copper strips. grid: every pad alone. strips: one
+  // copper strip per row.
+  layout: "breadboard" | "grid" | "strips";
   holeMm: number;
+  // Pad or strip width.
   padMm: number;
+  // Copper on one side only. Nothing can be soldered on the component side.
+  copper?: "bottom";
+  // What the maker printed. Other names are ours.
+  print?: { letters?: boolean; numbers?: boolean; names?: boolean };
   // Mounting holes from the upper left corner, in local units.
   drills: [x: number, y: number, diameter: number][];
   // Entered size in mm, for boards that are sold in any size.
@@ -222,9 +228,9 @@ export type Part = {
   // Drawn smaller than its box. Only the controller uses it.
   scale?: number;
   // Settings of a newly placed device.
-  pose?: { rotation?: number; reversedMarkings?: boolean };
+  pose?: { rotation?: number; reversedMarkings?: boolean; drills?: [number, number, number][] };
   // Another model for some settings, with the same contact IDs.
-  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number]; holes?: [number, number] }) => Model | undefined;
+  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number]; holes?: [number, number]; ways?: number }) => Model | undefined;
   board?: Board;
   solder?: SolderBoard;
   mount?: Mount;
@@ -235,6 +241,8 @@ export type Part = {
   outline?: { initial: [number, number]; min: number; max: number };
   // Contacts of a keyed cable socket, by position.
   socket?: string[];
+  // A strip sold in any length. A device can enter its number of contacts.
+  ways?: { initial: number; max: number };
   // A plug for such a socket, with the colors of its crimped conductors.
   cable?: { conductors: Record<string, string> };
   // A fixed cable. Its jacket ends at `tail`, where each contact is the start

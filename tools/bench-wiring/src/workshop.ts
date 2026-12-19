@@ -1,4 +1,5 @@
 import { isHoled, unitsPerMm } from "./catalog.ts";
+import { drilledHoles, drillsOf } from "./copper.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { num, translate } from "./i18n.ts";
 import { resolveText, type languages } from "./language.ts";
@@ -88,6 +89,8 @@ export function checklist(d: Diagram, lang: Language): Section[] {
   const link = (w: Diagram["wires"][number]) =>
     `${w.id} · ${t({ insulated: "Insulated wire", bare: "Bare wire", bridge: "Solder bridge" }[w.link ?? "insulated"])}: ${w.from} ↔ ${w.to}`;
   const nets = intended(d);
+  const cuts = boards.flatMap((b) => (b.cuts || []).map((c) => c.hole ? t("{0}: cut the strip at this hole", b.id + ":" + c.hole) : t("{0}: cut the strip between these holes", b.id + ":" + c.between!.join(" | "))));
+  const drills = boards.filter((b) => b.drills?.length);
   const open = boards.flatMap((b) => unsoldered(d, b).map((h) => b.id + ":" + h));
   return [
     { title: t("Before soldering"), items: [
@@ -95,6 +98,11 @@ export function checklist(d: Diagram, lang: Language): Section[] {
       ...boards.map((b) => `${b.id} · ${t(model(b).name)}, ${model(b).size!.mm.join(" × ")} mm. ${t("Mark hole {0} on both sides.", model(b).pins[0].id)}`),
       t("On the solder side left and right are swapped. Use the mirrored picture."),
       ...(open.length ? [t("Still without a joint in the plan: {0}", open.join(" "))] : []),
+    ] },
+    { title: t("Cuts and mounting holes"), items: [
+      ...cuts,
+      ...(cuts.length ? [t("Cut on the copper side. Measure that each cut has no continuity.")] : []),
+      ...drills.map((b) => `${b.id} · ${t("Mounting holes: {0}", String(drillsOf(b).length))}${drilledHoles(b).size ? ". " + t("Unusable holes: {0}", [...drilledHoles(b)].join(" ")) : ""}`),
     ] },
     { title: t("Low parts"), items: placed.filter(flat).map(seat) },
     { title: t("Headers, sockets and terminals"), items: headers.map((x) => seat(x) + (x.socketed ? " · " + t("Solder the header, not the module") : "")) },

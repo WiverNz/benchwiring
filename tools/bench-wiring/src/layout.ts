@@ -1,5 +1,6 @@
 import { oppositeMarking, isBoard, isHoled, gravitySockets, cableTails } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
+import { drilledHoles } from "./copper.ts";
 import { inHole } from "./solder.ts";
 import { model, endpoint, type Device, type Diagram } from "./model.ts";
 export const scale = (x: Device) => partOf(x.type)?.scale ?? 1;
@@ -227,7 +228,7 @@ export function seatCable(x: Device, b: Device): Device {
   return { ...part, x: x.x + u - a, y: x.y + v - c };
 }
 // Boards with the printed rows a to j. A plain grid has no rows to obey.
-const printed = (b: Device) => partOf(b.type)?.solder?.layout !== "grid";
+const printed = (b: Device) => (partOf(b.type)?.solder?.layout ?? "breadboard") === "breadboard";
 const key = ([x, y]: number[]) =>
   Math.round(x * 100) + "," + Math.round(y * 100);
 export function contacts(x: Device, b: Device) {
@@ -350,6 +351,7 @@ export function oledSeat(x: Device, b: Device, hole: string): Device {
 // own sockets. Imported overlaps remain visible to the analyzer.
 export function reservedHoles(devices: Device[], moving: string, wires: Diagram["wires"]) {
   const occupied = new Set(wires.flatMap(w => inHole(w) ? [w.from, w.to] : []));
+  for (const b of devices) if (b.drills) for (const hole of drilledHoles(b)) occupied.add(b.id + ":" + hole);
   for (const part of devices) {
     if (!part.mount || part.id === moving) continue;
     const board = devices.find(b => b.id === part.mount)!;

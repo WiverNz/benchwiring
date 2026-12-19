@@ -38,7 +38,8 @@ import { SolderCompare } from "./SolderCompare";
 import { SolderPanel } from "./SolderPanel";
 import { openWork, solderProposal } from "./solderPlan.ts";
 import { SolderSeat } from "./SolderSeat";
-import { isSolderBoard, sizeLimit, solderBoards } from "./solder.ts";
+import { CornerHoles } from "./CornerHoles";
+import { isSolderBoard, sizeLimit, solderBoards, withWays } from "./solder.ts";
 import { Ports } from "./Ports";
 import Schematic from "./Schematic.tsx";
 import { compare, marks, physicalView as benchView, withoutLeads } from "./compare.ts";
@@ -3027,7 +3028,9 @@ function App() {
                     </label>
                   )}
                   {device.type !== "resistor" &&
-                    footprint(device).length > 0 && (
+                    footprint(device).length > 0 &&
+                    // A module beside the board is complete as it is.
+                    (device.mount || !(partOf(device.type)?.mount?.solderOnly && partOf(device.type)?.mount?.manual)) && (
                       <p>
                         {device.mount
                           ? ui("Mounted on") +
@@ -3229,7 +3232,7 @@ function App() {
                               const size = [...(device.outline ?? sizeLimit(device.type)!.initial)] as [number, number];
                               size[i] = Number(v);
                               // An entered hole count belongs to the former size.
-                              changeDevice(device, { outline: size, ...(device.holes && { holes: undefined }) });
+                              changeDevice(device, { outline: size, ...(device.holes && { holes: undefined }), ...(device.drills && { drills: undefined }), ...(device.cuts && { cuts: undefined }) });
                             }}
                           />
                           mm
@@ -3259,6 +3262,28 @@ function App() {
                         );
                       })}
                     </div>
+                  )}
+                  {partOf(device.type)?.solder?.size && (
+                    <CornerHoles key={device.id} x={device} change={(drills) => changeDevice(device, { drills })} />
+                  )}
+                  {partOf(device.type)?.ways && (
+                    <label>
+                      {ui("Contacts in the strip")}
+                      <LiveInput
+                        type="number"
+                        name="ways"
+                        min="1"
+                        max={partOf(device.type)!.ways!.max}
+                        step="1"
+                        required
+                        value={device.ways ?? partOf(device.type)!.ways!.initial}
+                        allowed={(v) => !v || !!withWays(d, device, Number(v))}
+                        change={(v) => {
+                          const { x, y, ways } = withWays(d, device, Number(v))!;
+                          changeDevice(device, { x, y, ways });
+                        }}
+                      />
+                    </label>
                   )}
                   {partOf(device.type)?.carrier === "pcb" && (
                     <p data-placed={device.carrier || ""}>

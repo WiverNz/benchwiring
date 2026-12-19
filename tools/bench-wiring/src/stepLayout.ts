@@ -21,6 +21,8 @@ export const deviceKeys = [
   "outline",
   "holes",
   "joints",
+  "cuts",
+  "drills",
   "socketed",
   "rating",
   "settings",

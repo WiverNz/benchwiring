@@ -1,3 +1,4 @@
+import { pieces, validCuts, validDrills, type Cut } from "./copper.ts";
 import { checkSolder, held, inHole, isSolderBoard, sizeLimit, soldered, type Joint } from "./solder.ts";
 import { forStep, checkLayout, type Layout } from "./stepLayout.ts";
 import { type LocalText, isText, resolveText } from "./language.ts";
@@ -77,6 +78,13 @@ export type Device = {
   holes?: [number, number];
   // Solder joints of a soldered board.
   joints?: Joint[];
+  // Copper strips a person cut, at a hole or between two neighbours.
+  cuts?: Cut[];
+  // Mounting holes added to a board: x and y from its upper left corner and the
+  // diameter, in mm.
+  drills?: [number, number, number][];
+  // Number of contacts of a header or socket strip.
+  ways?: number;
   // The part sits in soldered female headers and can be taken out.
   socketed?: boolean;
   // Printed on the part. Absent means nobody read it yet.
@@ -192,6 +200,10 @@ function validJoints(x: Device) {
     x.joints.every((j) => holes.has(j?.hole) && (j.evidence === undefined || evidenceLevels.includes(j.evidence)))
   );
 }
+const validWays = (x: Device) => {
+  const limit = partOf(x.type)?.ways;
+  return !!limit && Number.isInteger(x.ways) && x.ways! >= 1 && x.ways! <= limit.max;
+};
 const string = (v: unknown) => typeof v === "string" && v.length > 0;
 const id = (v: string) => string(v) && /^[\w.-]+$/.test(v);
 const power = (v: string) => v === "off" || v === "on";
@@ -359,7 +371,10 @@ export function validate(d: Diagram) {
           (!!partOf(x.type)?.capacitive && Number.isFinite(x.farads) && x.farads > 0)) &&
         (x.outline === undefined || (validOutline(x) && !tooMany(x))) &&
         (x.holes === undefined || (validHoles(x) && x.holes[0] * x.holes[1] <= partOf(x.type)!.solder!.size!.holes)) &&
+        (x.ways === undefined || validWays(x)) &&
+        (x.drills === undefined || validDrills(x)) &&
         (x.joints === undefined || validJoints(x)) &&
+        (x.cuts === undefined || (isSolderBoard(x.type) && validCuts(x) && x.cuts.every((c) => c.evidence === undefined || evidenceLevels.includes(c.evidence)))) &&
         (x.socketed === undefined || (typeof x.socketed === "boolean" && footprint(x).length > 1)) &&
         (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)) &&
         (x.rating === undefined ||
@@ -674,6 +689,7 @@ export function locate(
   for (const x of d.devices)
     if (x.mount && model(x).pins.some((p) => on(endpoint(x, p)))) links.push(x);
   for (const b of d.devices) for (const j of b.joints || []) if (on(b.id + ":" + j.hole)) links.push(j);
+  for (const b of d.devices) for (const c of b.cuts || []) if ((c.between ?? [c.hole!]).some((h) => on(b.id + ":" + h))) links.push(c);
   const proven = links.length > 0 && links.every((x) => x.evidence === "verified");
   return {
     code,
@@ -727,9 +743,10 @@ export function analyze(base: Diagram, s?: Step) {
   for (const x of d.devices) {
     const m = model(x);
     if (m.note) warn("part-note", x.id + " · " + m.note);
+    const cut = pieces(x, (c) => conducts(d, c));
     for (const p of m.pins) {
       const key = endpoint(x, p);
-      const group = contactGroup(x, p);
+      const group = cut.has(p.id) ? cut.get(p.id) : contactGroup(x, p);
       pins.set(
         key,
         x.type === "usb" && x.usbPower === "off"
@@ -863,7 +880,7 @@ export function analyze(base: Diagram, s?: Step) {
   }
   for (const [a, b] of d.requiredNets || [])
     if (net(a) !== net(b)) warn("required-net-open", "Disconnected · " + a + " ↔ " + b, [a, b]);
-  checkSolder(d, visible(d, s), net, warn);
+  checkSolder(d, visible(d, s), net, warn, (c) => conducts(d, c));
   for (const w of wires) connect(w);
   // Check each clip against its own board contact before combining scope shells.
   for (const x of d.devices.filter((a) => a.type === "probe")) {

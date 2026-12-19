@@ -55,6 +55,10 @@ export const rules: Record<string, Rule> = {
   "bridge-gap": { severity: "error", about: "A solder bridge is drawn between holes that are not neighbours", limit: "drawn" },
   "bare-contact": { severity: "risk", about: "A bare wire crosses copper or another bare wire of a different net", limit: "drawn" },
   "pin-spacing": { severity: "error", about: "The pins of a part do not match the 2.54 mm holes of the soldered board", limit: "drawn" },
+  "no-pad": { severity: "error", about: "A lead, wire or joint uses a hole whose copper was cut or drilled away", limit: "drawn" },
+  "no-copper": { severity: "error", about: "A solder bridge lies on the side of the board without copper", limit: "drawn" },
+  "mounting-hole": { severity: "risk", about: "A part or a link covers a mounting hole of the board", limit: "drawn" },
+  "cut-unchecked": { severity: "risk", about: "A recorded cut is not verified, so the strip still counts as joined" },
   // Nets and supplies
   "required-net-open": { severity: "error", about: "Contacts that must be connected are not", limit: "drawn" },
   "required-net-swapped": { severity: "error", about: "Two required connections are exchanged", limit: "drawn" },

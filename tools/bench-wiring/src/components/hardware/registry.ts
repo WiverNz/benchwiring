@@ -56,6 +56,11 @@ import smdTvs from "./smdTvs/part.ts";
 import perfboard from "./perfboard/part.ts";
 import permaProtoHalf from "./permaProtoHalf/part.ts";
 import permaProtoFull from "./permaProtoFull/part.ts";
+import stripboard from "./stripboard/part.ts";
+import permaProtoQuarter from "./permaProtoQuarter/part.ts";
+import permaProtoMint from "./permaProtoMint/part.ts";
+import permaProtoSmall from "./permaProtoSmall/part.ts";
+import permaProtoHat from "./permaProtoHat/part.ts";
 import socketStrip from "./socketStrip/part.ts";
 import terminal508 from "./terminal508/part.ts";
 import terminal350 from "./terminal350/part.ts";
@@ -73,7 +78,7 @@ export const registry: Part[] = [
   pcbOutline, esp32c3mini1, esp32c3wroom02, ldo33, smdCapacitor, smdResistor, tactSwitch,
   progPads, usbC, usbEsd, pcbTerminal, smdFuse, smdDiode, smdTvs,
   // Soldered prototyping boards.
-  perfboard, permaProtoHalf, permaProtoFull, socketStrip, terminal508, terminal350,
+  perfboard, permaProtoHalf, permaProtoFull, stripboard, permaProtoQuarter, permaProtoMint, permaProtoSmall, permaProtoHat, socketStrip, terminal508, terminal350,
 ];
 const byType = new Map(registry.map((p) => [p.type, p]));
 if (byType.size !== registry.length) throw Error("A hardware type is registered twice");

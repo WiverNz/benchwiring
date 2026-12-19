@@ -204,7 +204,7 @@ export function PhysicalPlacement({
       </div>
     );
   }
-  if (!footprint(x).length || (x.mount && !boards.some((b) => b.id === x.mount))) return null;
+  if (!footprint(x).length || partOf(x.type)?.mount?.solderOnly || (x.mount && !boards.some((b) => b.id === x.mount))) return null;
   const blocked = reservedHoles(d.devices, x.id, d.wires);
   const free = (id: string, b = board) => !blocked.has(b.id + ":" + id);
   function seatHeader(selected: Device, id: string) {

@@ -1,7 +1,6 @@
 import { Board, Chip, equipmentFace, Jst, Mark, Pad, Parts } from "../shared/drawing";
 
-export default equipmentFace(({ some }) => {
-  const right = ["−", "+", "−", "+", "−", "+"];
+export default equipmentFace(({ pin, some }) => {
   return (
     <Board w={290} h={246} fill="#15191d" r={16} holes={[[24, 24], [266, 24], [24, 222], [266, 222]]}>
       <rect x="112" y="-4" width="68" height="54" rx="10" fill="#c7cdd2" stroke="#6b757e" strokeWidth="2" />
@@ -10,22 +9,22 @@ export default equipmentFace(({ some }) => {
       <Mark x={218} y={18} size={11}>FAULT</Mark>
       <rect x="68" y="24" width="14" height="9" fill="#ffb04e" />
       <rect x="210" y="24" width="14" height="9" fill="#ff6757" />
-      {["TH", "VS", "IS", "S1", "S2", "CE"].map((t, i) => (
-        <g key={t}>
-          <Pad x={18} y={56 + i * 26} />
-          <Mark x={30} y={60 + i * 26} size={10} anchor="start">{t}</Mark>
+      {some("TH", "VS", "IS", "S1", "S2", "CE").map((p) => (
+        <g key={p.id}>
+          <Pad x={p.x} y={p.y} />
+          <Mark x={p.x + 12} y={p.y + 4} size={10} anchor="start">{p.id}</Mark>
         </g>
       ))}
-      {right.map((t, i) => (
-        <g key={i}>
-          <Pad x={270} y={56 + i * 26} />
-          <Mark x={251} y={61 + i * 26} size={14}>{t}</Mark>
+      {some("GND", "DCIN", "GND2", "LOAD2", "GND3", "BATT2").map((p, i) => (
+        <g key={p.id}>
+          <Pad x={p.x} y={p.y} />
+          <Mark x={p.x - 19} y={p.y + 5} size={14}>{i % 2 ? "+" : "−"}</Mark>
         </g>
       ))}
-      {["DCIN", "LOAD", "BATT"].map((t, i) => (
-        <g key={t}>
-          <path d={`M241 ${46 + i * 52}H224V${92 + i * 52}H241`} fill="none" stroke="#e8edf1" />
-          <Mark x={236} y={69 + i * 52} size={10} turn={-90}>{t}</Mark>
+      {["DCIN", "LOAD2", "BATT2"].map((id) => (
+        <g key={id}>
+          <path d={`M232 ${pin(id).y - 33}H215V${pin(id).y + 9}H232`} fill="none" stroke="#e8edf1" />
+          <Mark x={227} y={pin(id).y - 12} size={10} turn={-90}>{id.replace("2", "")}</Mark>
         </g>
       ))}
       <Chip x={131} y={92} w={28} h={28} />

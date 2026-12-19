@@ -1,7 +1,8 @@
 import { isHoled, contactGroup, splices, type Pin } from "./catalog.ts";
+import { pieces } from "./copper.ts";
 import { collect, partOf } from "./components/hardware/registry.ts";
 import { contacts } from "./layout.ts";
-import { held, soldered, type Joint } from "./solder.ts";
+import { held, soldered, type Accept } from "./solder.ts";
 import { endpoint, model, type Device, type Diagram, type Wire } from "./model.ts";
 
 // Everything here follows the drawing, including links nobody has verified.
@@ -21,7 +22,7 @@ type Edge = { to: string; wire?: string };
 export type Drawn = ReturnType<typeof drawn>;
 // `apart` lists types whose own contacts stay unjoined, to show them in series.
 // `accept` limits which solder joints count.
-export function drawn(d: Diagram, wires: Wire[], apart: string[] = [], accept?: (j: Joint) => boolean) {
+export function drawn(d: Diagram, wires: Wire[], apart: string[] = [], accept?: Accept) {
   const edges = new Map<string, Edge[]>();
   const pins = new Map<string, { device: Device; pin: Pin }>();
   const link = (a: string, b: string, wire?: string) => {
@@ -30,13 +31,15 @@ export function drawn(d: Diagram, wires: Wire[], apart: string[] = [], accept?: 
       edges.get(x)!.push({ to: y, wire });
     }
   };
-  for (const x of d.devices)
+  for (const x of d.devices) {
+    const cut = pieces(x);
     for (const p of model(x).pins) {
       const key = endpoint(x, p);
       pins.set(key, { device: x, pin: p });
-      const group = contactGroup(x, p);
+      const group = cut.has(p.id) ? cut.get(p.id) : contactGroup(x, p);
       if (group && !apart.includes(x.type)) link(key, x.id + "#" + group);
     }
+  }
   for (const x of d.devices) {
     const host = d.devices.find((b) => b.id === x.mount);
     if (host) for (const [pin, hole] of contacts(x, host)) if (held(d.devices, hole, accept)) link(pin, hole);

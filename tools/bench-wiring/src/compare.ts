@@ -1,3 +1,4 @@
+import { cutName } from "./copper.ts";
 import { isHoled } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { center, contacts, coords, turn } from "./layout.ts";
@@ -149,6 +150,9 @@ const settings = (x: Device): Record<string, unknown> => ({
   outline: x.outline,
   holes: x.holes,
   joints: x.joints?.length ? x.joints.map((j) => j.hole).sort().join(" ") : undefined,
+  cuts: x.cuts?.length ? x.cuts.map(cutName).sort().join(" ") : undefined,
+  drills: x.drills?.length ? x.drills : undefined,
+  ways: x.ways,
   socketed: x.socketed || undefined,
   rating: x.rating && Object.keys(x.rating).length ? x.rating : undefined,
   ratio: x.type === "probe" ? (x.ratio ?? 10) : undefined,

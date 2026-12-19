@@ -1,7 +1,8 @@
-import { definePart, pin } from "../shared/contract.ts";
+import { definePart, pin, type Part } from "../shared/contract.ts";
+import { strip } from "../shared/strip.ts";
 import { overview } from "./overview.ts";
 
-export default definePart({
+const part: Part = definePart({
   type: "socketStrip",
   name: "4-pin female header",
   box: [64, 40],
@@ -23,6 +24,8 @@ export default definePart({
   prefix: "J",
   overview,
   splice: true,
+  ways: { initial: 4, max: 40 },
+  variant: (d) => strip(part, d.ways, "Female header, 2.54 mm"),
   mount: { pins: (p) => p.id.endsWith("a"), choose: true, upright: true, solderOnly: true },
   texts: {
     "4-pin female header": ["Гнездо на 4 контакта", "4-polige Buchsenleiste", "Conector hembra de 4 pines"],
@@ -30,3 +33,4 @@ export default definePart({
     "Socket contact": ["Контакт гнезда", "Buchsenkontakt", "Contacto hembra"],
   },
 });
+export default part;

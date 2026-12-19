@@ -15,7 +15,7 @@ export default definePermaProto({
     category: "prototyping",
     level: "physical",
     supply: "Passive",
-    limitations: "Strips and rails are joined as on a breadboard. Cut copper is not modeled. No pump current.",
+    limitations: "Strips and rails are joined as on a breadboard. No pump current.",
   },
   caption: "Solder version of a breadboard",
   prefix: "PB",

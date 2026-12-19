@@ -1,18 +1,21 @@
-import { definePart, from, type Terminal } from "../shared/contract.ts";
+import { definePart, from, type Part, type Terminal } from "../shared/contract.ts";
+import { strip } from "../shared/strip.ts";
 import { overview } from "./overview.ts";
 
 const harwin = from("https://www.digikey.co.uk/en/products/detail/harwin-inc/M20-9994045/3921304");
 
-export default definePart({
+const part: Part = definePart({
   type: "pinHeader",
   name: "4-pin male header",
   url: "https://www.digikey.co.uk/en/products/detail/harwin-inc/M20-9994045/3921304",
   note: "Each pin is separate. The strip breaks at any pin.",
   grid: [64, 73],
-  terminals:   [1, 2, 3, 4].flatMap((n): Terminal[] => [
+  terminals: [1, 2, 3, 4].flatMap((n): Terminal[] => [
     [n + "a", 8 + (n - 1) * 16, 65, "port", "Lower pin end", { group: "way" + n }],
     [n + "b", 8 + (n - 1) * 16, 8, "port", "Upper pin end", { group: "way" + n }],
   ]),
+  ways: { initial: 4, max: 40 },
+  variant: (d) => strip(part, d.ways, "Male header, 2.54 mm"),
   size: { mm: [10.16, 11.5], source: "estimated", ref: "Four positions at 2.54 mm. Pin length typical, depends on the series" },
   ports: [{ name: "Pin header", pins: ["1a", "4a"], pitchMm: harwin(2.54), maxAmps: harwin(3) }],
   about: {
@@ -37,3 +40,4 @@ export default definePart({
     "Pin header": ["Штыревой разъём", "Stiftleiste", "Tira de pines"],
   },
 });
+export default part;
