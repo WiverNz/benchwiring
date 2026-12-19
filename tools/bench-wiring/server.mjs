@@ -8,7 +8,7 @@ import { languages } from "./src/language.ts";
 import http from "node:http";
 import { readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { validate, finished } from "./src/model.ts";
+import { validate, finished, asProcedure } from "./src/model.ts";
 import { schema, devices, checked, discovery } from "./schema.mjs";
 import {
   previews,
@@ -42,7 +42,12 @@ const store = previews(
 const evidence = measurements(process.env.MEASUREMENTS_DIR || "diagrams/measurements");
 const version = JSON.parse(readFileSync("package.json")).version;
 const isSlug = /^[a-z0-9][a-z0-9_-]{0,80}$/;
-const guide = "../../docs/JSON_AUTHORING_GUIDE.md";
+const guides = {
+  "json-authoring-guide": process.env.GUIDE_PATH || "../../docs/JSON_AUTHORING_GUIDE.md",
+  "agent-guide": process.env.AGENT_GUIDE_PATH || "../../docs/AGENT_GUIDE.md",
+};
+// Another port is for isolated test servers beside the running application.
+const port = Number(process.env.PORT) || 8765;
 const stateFile = "diagrams/" + currentSlug + ".json";
 function readState() {
   let data;
@@ -64,9 +69,11 @@ const routes = {
   "/api/diagnostics/electrical": ["POST"],
   "/api/diagnostics/compare": ["POST"],
   "/api/assembly": ["POST"],
+  "/api/proposals": ["POST"],
   "/api/schema": ["GET"],
   "/api/catalog": ["GET"],
   "/api/docs/json-authoring-guide": ["GET"],
+  "/api/docs/agent-guide": ["GET"],
   "/api/diagrams": ["GET", "POST"],
   "/api/diagrams/{id}": ["GET", "PUT", "PATCH", "DELETE"],
   "/api/measurements": ["GET", "POST"],
@@ -80,6 +87,24 @@ const routes = {
   "/api/files": ["GET"],
   "/api/files/{slug}": ["GET", "PUT"],
 };
+// Repeated in docs/AGENT_GUIDE.md. A test keeps both lists equal.
+const never = [
+  "Never switch a supply, relay, pump or instrument.",
+  "Never replace the current bench state unless the user confirmed the real wiring and explicitly approved the replacement.",
+  "Never send an expected, calculated or remembered value as a measurement.",
+  "Never set evidence to verified, confirm a placement or complete a step on behalf of a person.",
+  "Never call a diagram, an empty check or a finished guide proof of safe wiring.",
+  "Never invent a pin, rating or connector.",
+  "Never exclude a finding without the reason the user gave.",
+];
+const workflow = [
+  { step: "inspect", requests: ["GET /api/state/current", "GET /api/schema", "GET /api/catalog"], result: "Recorded wiring, its ETag and valid pins. An empty state means the wiring is unknown." },
+  { step: "propose", requests: ["POST /api/proposals"], result: "Preview link, changes from the bench and findings in one response." },
+  { step: "check", requests: ["POST /api/diagnostics/electrical", "POST /api/diagnostics/compare", "POST /api/diagnostics/layout"], result: "The same checks alone, without saving, while a draft changes." },
+  { step: "guide", requests: ["POST /api/assembly", "PUT /api/diagrams/{id}"], result: "Ordered steps with power off for the person at the bench." },
+  { step: "measure", requests: ["POST /api/measurements", "POST /api/measurements/{id}/attachments"], result: "A value a person or instrument really read, with its source." },
+  { step: "report", requests: [], result: "Links, changes, findings, what was not checked and measured results." },
+];
 function info(base) {
   return {
     name: "Bench Wiring",
@@ -112,6 +137,9 @@ function info(base) {
     catalogUrl: base + "/api/catalog",
     equipment: discovery,
     authoringGuideUrl: base + "/api/docs/json-authoring-guide",
+    agentGuideUrl: base + "/api/docs/agent-guide",
+    agentWorkflow: workflow,
+    agentLimits: never,
     browserUrlTemplate: base + "/preview/{id}",
     temporaryTtlHours: ttl / 3600000,
     maxBytes: limit,
@@ -126,6 +154,8 @@ function info(base) {
         "POST {diagram, step?, against?, layout?} to /api/diagnostics/compare. Lists added, removed, remounted, rewired and reconfigured items against the recorded bench state, or against a supplied diagram. Read-only.",
       assembly:
         "POST {diagram, step?} to /api/assembly. Creates a temporary preview with ordered power-off steps from the recorded bench state to the proposal. It never changes the bench state.",
+      proposal:
+        "POST {diagram, step?, assembly?} to /api/proposals. Saves a preview and returns it with changes from the bench record, electrical findings per step, coverage and layout warnings. assembly: true adds a second preview with power-off steps. The bench state stays as it is.",
       create:
         "POST a native diagram as application/json to /api/diagrams. Use browserUrl and apiUrl from the response.",
       read: "GET apiUrl returns native JSON with ETag. GET /api/diagrams lists metadata.",
@@ -264,7 +294,7 @@ http
     );
     const html = () => send(200, readFileSync("dist/index.html"), "text/html");
     try {
-      if (!["localhost:8765", "127.0.0.1:8765"].includes(host))
+      if (!["localhost:" + port, "127.0.0.1:" + port].includes(host))
         fail(403, "Local requests only");
       if (
         !get &&
@@ -293,6 +323,66 @@ http
           against: state ? { kind: "current-state", revision: state.revision } : { kind: "supplied" },
           leadsCompared: !shared,
           ...compare(shared ? withoutLeads(before) : before, view, { layout: data.layout === true }),
+        });
+      }
+      if (path === "/api/proposals") {
+        if (method !== "POST") fail(405, "Use POST");
+        const data = await body(req);
+        const { diagram: sent, step } = proposal(data, ["assembly"]);
+        if (![undefined, true, false].includes(data.assembly)) fail(422, "assembly is true or false");
+        // The stored preview marks recorded links as unverified. Check the same.
+        const diagram = asProcedure(sent);
+        const state = readState();
+        const before = physicalView(state.diagram).view;
+        const { view, shared } = physicalView(diagram, step);
+        const difference = compare(shared ? withoutLeads(before) : before, view);
+        const electrical = reviewElectrical(diagram);
+        const layout = reviewLayout(diagram);
+        let guide = null;
+        if (data.assembly)
+          try {
+            guide = assembly(state.diagram, diagram, step);
+          } catch (e) {
+            // Nothing to assemble is an answer, not a failure of the proposal.
+            if (e.status !== 422) throw e;
+          }
+        // Everything is computed, so a refused proposal leaves no preview behind.
+        const item = store.save(diagram);
+        let steps = null;
+        if (guide)
+          try {
+            steps = store.save(guide);
+          } catch (e) {
+            store.remove(item.id);
+            throw e;
+          }
+        const preview = metadata(base, item);
+        const found = new Map(
+          electrical.steps.flatMap((s) => s.findings).map((f) => [f.code + JSON.stringify(f.message), f]),
+        );
+        const count = (severity) =>
+          [...found.values()].filter((f) => f.severity === severity && !f.excluded).length;
+        res.setHeader("Location", preview.apiUrl);
+        res.setHeader("ETag", '"' + item.revision + '"');
+        return send(201, {
+          preview,
+          against: { kind: "current-state", revision: state.revision, recorded: state.diagram.devices.length > 0 },
+          leadsCompared: !shared,
+          ...difference,
+          electrical,
+          layout,
+          assembly: steps && metadata(base, steps),
+          summary: {
+            changes: difference.changes.length,
+            errors: count("error"),
+            risks: count("risk"),
+            unknowns: count("unknown"),
+            untestedLinks: Math.max(...electrical.steps.map((s) => s.coverage.unverifiedLinks)),
+            layoutWarnings: layout.warnings.length,
+          },
+          promotion:
+            "Not part of this request. Replace the bench state only after the user confirmed the real wiring and approved it, with PUT /api/state/current and If-Match.",
+          agentGuideUrl: base + "/api/docs/agent-guide",
         });
       }
       if (path === "/api/assembly") {
@@ -428,10 +518,11 @@ http
             verified: false,
           },
         });
-      if (path === "/api/docs/json-authoring-guide")
+      const page = path.match(/^\/api\/docs\/([a-z-]+)$/)?.[1];
+      if (page && Object.hasOwn(guides, page))
         return send(
           200,
-          readFileSync(process.env.GUIDE_PATH || guide),
+          readFileSync(guides[page]),
           "text/markdown; charset=utf-8",
         );
       if (path === "/api")
@@ -516,4 +607,4 @@ http
       return send(status, { error: { status, message, issue: e.issue } });
     }
   })
-  .listen(8765, process.env.BIND || "127.0.0.1");
+  .listen(port, process.env.BIND || "127.0.0.1");

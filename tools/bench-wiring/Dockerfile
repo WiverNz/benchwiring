@@ -12,7 +12,8 @@ COPY tools/bench-wiring/src/*.ts src/
 COPY --from=build /app/node_modules node_modules
 COPY tools/bench-wiring/package.json tools/bench-wiring/server.mjs tools/bench-wiring/schema.mjs tools/bench-wiring/previews.mjs tools/bench-wiring/measurements.mjs ./
 COPY docs/JSON_AUTHORING_GUIDE.md guide.md
-ENV BIND=0.0.0.0 GUIDE_PATH=/app/guide.md PREVIEW_DIR=/var/lib/bench-wiring/previews
+COPY docs/AGENT_GUIDE.md agent-guide.md
+ENV BIND=0.0.0.0 GUIDE_PATH=/app/guide.md AGENT_GUIDE_PATH=/app/agent-guide.md PREVIEW_DIR=/var/lib/bench-wiring/previews
 RUN mkdir -p diagrams "$PREVIEW_DIR"
 EXPOSE 8765
 CMD ["node","server.mjs"]

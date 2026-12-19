@@ -111,6 +111,12 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 **Tests** - `Comparison`, `Assembly`.
 
+### Agent workflow
+
+`/api/proposals` combines existing functions and adds no logic of its own: `compare`, `reviewElectrical`, `reviewLayout`, `assembly` and the preview store. It computes everything before it saves. `GET /api/info` returns `agentWorkflow`, `agentLimits` and the link to the [agent guide](AGENT_GUIDE.md). `PORT` starts another server for tests. The default stays 8765.
+
+**Tests** - `Agent`. They start `server.mjs` with empty folders on a free port and run the example from the guide.
+
 ## Guides and localization
 
 `App` passes the resolved layout and action index to the canvas and inspector. `src/controls.ts` defines control rectangles, option values and dial mappings. `src/Instruments.tsx` uses `panelState` to replay earlier scope and probe targets and explicit meter socket settings, then current actions up to the selected index. Wiring never accumulates this way. `src/help.ts` supplies offline context. `src/outputs.ts` checks previews, timing and scaling. `src/ResultEditor.tsx` edits valid preview values live and `src/Expected.tsx` renders illustrative displays and enlarged results. `fromAction` is one-based. Without it a multi-action preview starts on the last action. The optional boolean `steps[].completed` travels through native import, export and revision-checked saves. `setCompleted` records a document change without changing the action, wiring evidence or review flag. Other procedure edits clear marks. Undo and redo restore them with the document. Step-free snapshots exclude progress. Command text is never executed.
@@ -137,9 +143,11 @@ Vite copies `public/icon.png` into the build. The tab, home screen shortcut and 
 | `/api/schema` | GET | Native schema |
 | `/api/catalog` | GET | Devices, equipment and connector conventions |
 | `/api/docs/json-authoring-guide` | GET | Standalone Markdown |
+| `/api/docs/agent-guide` | GET | Agent workflow and limits |
 | `/api/diagnostics/layout` | POST | Validate and review without saving |
 | `/api/diagnostics/electrical` | POST | Electrical findings and coverage per step without saving |
 | `/api/diagnostics/compare` | POST | Differences to the recorded bench state or a supplied diagram without saving |
+| `/api/proposals` | POST | Save a preview and return it with changes, findings and an optional assembly preview |
 | `/api/assembly` | POST | Create a preview with steps from the recorded bench state to a proposal |
 | `/api` | GET | Permanent slug to file revision |
 | `/api/files` | GET | Permanent diagrams with title, dates, revision and completion |

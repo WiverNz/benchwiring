@@ -19,7 +19,7 @@ Small tasks that each leave a working feature. Order follows practical value for
 | Comparison | Differences to the recorded bench or another draft, numbered marks on the diagram, a generated assembly guide, revisions, one rolling backup and step deltas | Choosing an older revision to compare with |
 | Schematic | Read-only sheet with symbols, lines and named nets, shared selection, SVG and PNG export | Choosing the arrangement by hand |
 | Connectors | True-scale terminal block, DC jack, Gravity cable, USB, jumpers, header, lever splice, test lead and gland. Documented facts with sources. Diode, TVS and fuse with entered ratings | Measured outlines for estimated parts, checks of current against ratings |
-| Agents | Discovery, schema, catalog, guide, previews with revisions, layout and electrical diagnostics, comparison, assembly previews, measurements, guarded bench state | One documented workflow and one response for a whole proposal |
+| Agents | One documented workflow with a tested example, one response for a whole proposal, discovery, schema, catalog, diagnostics, assembly previews, measurements, guarded bench state | Editing a proposal and checking it again in one request |
 
 ## Ideas taken from other tools
 
@@ -91,8 +91,8 @@ Lets Claude Code and Codex do the above through the API with clear boundaries.
 
 | Task | Result | Depends on | Status |
 |---|---|---|---|
-| [BW6-001](issues/M6/001-agent-guide.md) | Agent guide and discovery | BW1-001, BW2-001 | todo |
-| [BW6-002](issues/M6/002-agent-proposals.md) | Proposal round trip | BW3-001, BW3-003, BW6-001 | todo |
+| [BW6-001](issues/M6/001-agent-guide.md) | Agent guide and discovery | BW1-001, BW2-001 | done |
+| [BW6-002](issues/M6/002-agent-proposals.md) | Proposal round trip | BW3-001, BW3-003, BW6-001 | done |
 
 ## Keeping status honest
 

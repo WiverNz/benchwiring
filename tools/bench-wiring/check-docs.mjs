@@ -148,5 +148,9 @@ if (process.argv.includes("--live")) {
     await (await get("docs/json-authoring-guide")).text(),
     read(new URL("docs/JSON_AUTHORING_GUIDE.md", root)),
   );
-  console.log("Live discovery, schema, devices and guide match.");
+  assert.equal(
+    await (await get("docs/agent-guide")).text(),
+    read(new URL("docs/AGENT_GUIDE.md", root)),
+  );
+  console.log("Live discovery, schema, devices and guides match.");
 }

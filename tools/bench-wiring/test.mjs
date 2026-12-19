@@ -2390,3 +2390,164 @@ test("Protection parts report reversed polarity and never assume a rating", () =
   assert.notEqual(wiringKey(fused({ amps: 1 })), wiringKey(fused({ amps: 2 })));
   assert.deepEqual(compare(fused({ amps: 1 }), fused({ amps: 2 })).changes.map((c) => c.change), ["settings"]);
 });
+
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:net";
+import { mkdirSync, copyFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+// A real server with empty folders on a free port. It never sees the bench files.
+async function isolated(t) {
+  const dir = mkdtempSync(join(tmpdir(), "bw-agent-"));
+  mkdirSync(join(dir, "diagrams"));
+  copyFileSync("package.json", join(dir, "package.json"));
+  const probe = createServer().listen(0, "127.0.0.1");
+  await once(probe, "listening");
+  const { port } = probe.address();
+  probe.close();
+  await once(probe, "close");
+  const docs = (name) => fileURLToPath(new URL("../../docs/" + name, import.meta.url));
+  const server = spawn(process.execPath, ["--no-warnings", fileURLToPath(new URL("server.mjs", import.meta.url))], {
+    cwd: dir,
+    env: { ...process.env, PORT: String(port), BIND: "", PREVIEW_DIR: join(dir, "previews"), MEASUREMENTS_DIR: join(dir, "measurements"), GUIDE_PATH: docs("JSON_AUTHORING_GUIDE.md"), AGENT_GUIDE_PATH: docs("AGENT_GUIDE.md") },
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  let log = "";
+  server.stderr.on("data", (b) => (log += b));
+  t.after(async () => {
+    if (server.exitCode === null) {
+      server.kill();
+      await once(server, "exit");
+    }
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const url = "http://localhost:" + port;
+  for (let i = 0; ; i++) {
+    try {
+      await fetch(url + "/api/info");
+      break;
+    } catch (e) {
+      if (i > 200 || server.exitCode !== null) throw Error("Server did not start. " + log, { cause: e });
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
+  const call = async (path, method = "GET", data, headers = {}) => {
+    const r = await fetch(url + path, { method, headers: { "Content-Type": "application/json", ...headers }, body: data === undefined ? undefined : JSON.stringify(data) });
+    const text = await r.text();
+    return { status: r.status, etag: r.headers.get("etag"), body: /json/.test(r.headers.get("content-type") || "") && text ? JSON.parse(text) : text };
+  };
+  return { dir, url, call, state: join(dir, "diagrams", "current-bench-state.json") };
+}
+const agentGuide = readFileSync(new URL("../../docs/AGENT_GUIDE.md", import.meta.url), "utf8");
+const [agentExample, ...moreExamples] = [...agentGuide.matchAll(/^```js\n([\s\S]*?)\n```$/gm)].map((m) => m[1]);
+async function runExample(url, env = {}) {
+  const run = spawn(process.execPath, ["--input-type=module", "-"], { env: { ...process.env, BENCH_URL: url, READING: "", ...env }, stdio: ["pipe", "pipe", "pipe"] });
+  let out = "", err = "";
+  run.stdout.on("data", (b) => (out += b));
+  run.stderr.on("data", (b) => (err += b));
+  run.stdin.end(agentExample);
+  const [code] = await once(run, "close");
+  return { code, err, report: code === 0 && JSON.parse(out) };
+}
+test("Agent guide example runs with the API alone and leaves the bench state", async (t) => {
+  assert.equal(moreExamples.length, 0);
+  const { url, call, state, dir } = await isolated(t);
+  const { body: info } = await call("/api/info");
+  assert.equal((await call(new URL(info.agentGuideUrl).pathname)).body, agentGuide);
+  assert.deepEqual(info.agentWorkflow.map((s) => s.step), ["inspect", "propose", "check", "guide", "measure", "report"]);
+  for (const { requests } of info.agentWorkflow)
+    for (const [method, path] of requests.map((r) => r.split(" "))) assert.ok(info.endpoints[path]?.includes(method), method + " " + path);
+  for (const rule of info.agentLimits) assert.ok(agentGuide.includes(rule.slice(0, -1)), rule);
+  assert.equal(agentGuide.match(/^- Never /gm).length, info.agentLimits.length);
+
+  // Without a record the wiring is unknown.
+  const first = await runExample(url);
+  assert.equal(first.code, 0, first.err);
+  assert.equal(first.report.benchRecorded, false);
+  assert.deepEqual(first.report.measured, []);
+  assert.ok(!existsSync(state));
+
+  const bench = { ...gravity(), kind: "current-state" };
+  assert.equal((await call("/api/state/current", "PUT", bench, { "If-Match": '"new"' })).status, 200);
+  const bytes = readFileSync(state, "utf8");
+  // A made-up value, sent as if a person had read it, on this test server only.
+  const reading = { quantity: "resistance", state: "overload", from: "rs485:A", to: "rs485:GND", power: "off", recordedBy: "Test" };
+  const { code, err, report } = await runExample(url, { READING: JSON.stringify(reading) });
+  assert.equal(code, 0, err);
+  assert.equal(report.benchRecorded, true);
+  assert.equal(report.changes.length, 6);
+  assert.ok(report.changes.includes("added device rs485") && report.changes.includes("added wire sensor-1 rs485:12V → soil:VCC"));
+  assert.ok(report.questions.some((q) => /120 Ω/.test(q)) && report.untestedLinks > 4);
+  assert.equal(report.steps[0], "Power off and unplug all supplies");
+  const records = (await call("/api/measurements")).body;
+  assert.deepEqual(records.map((r) => [r.id, r.recordedBy]), [[report.measured[0], "Test"]]);
+  for (const link of [report.preview, report.guide]) {
+    const { status, body } = await call(new URL(link).pathname.replace("/preview/", "/api/diagrams/"));
+    assert.equal(status, 200);
+    assert.equal(body.kind, "temporary");
+  }
+  assert.equal(readFileSync(state, "utf8"), bytes);
+  assert.deepEqual(readdirSync(join(dir, "diagrams")), ["current-bench-state.json"]);
+});
+test("Agent proposal links the preview, changes and findings in one response", async (t) => {
+  const { call, dir } = await isolated(t);
+  const saved = () => readdirSync(join(dir, "previews")).length;
+  const bench = { ...gravity(), kind: "current-state" };
+  const { etag } = await call("/api/state/current", "PUT", bench, { "If-Match": '"new"' });
+  const target = gravity();
+  [target.wires[0].to, target.wires[1].to] = [target.wires[1].to, target.wires[0].to];
+  const { status, body, etag: own } = await call("/api/proposals", "POST", { diagram: target, assembly: true });
+  assert.equal(status, 201);
+  assert.equal(own, '"' + body.preview.revision + '"');
+  assert.deepEqual(body.against, { kind: "current-state", revision: etag.replaceAll('"', ""), recorded: true });
+  // The same answers as the separate routes.
+  const alone = (await call("/api/diagnostics/compare", "POST", { diagram: target })).body;
+  assert.deepEqual(body.changes, alone.changes);
+  assert.deepEqual(body.electrical, (await call("/api/diagnostics/electrical", "POST", target)).body);
+  assert.deepEqual(body.layout, (await call("/api/diagnostics/layout", "POST", target)).body);
+  const codes = body.electrical.steps[0].findings.filter((f) => f.severity === "error").map((f) => f.code);
+  assert.ok(codes.includes("required-net-swapped"));
+  assert.deepEqual([body.summary.changes, body.summary.errors], [body.changes.length, codes.length]);
+  const guide = (await call(new URL(body.assembly.apiUrl).pathname)).body;
+  assert.equal(guide.steps[0].title.en, "Stop: fix the proposal first");
+  assert.equal(saved(), 2);
+
+  // Nothing differs and nothing was asked for.
+  const same = await call("/api/proposals", "POST", { diagram: gravity(), assembly: true });
+  assert.deepEqual([same.status, same.body.changes, same.body.assembly], [201, [], null]);
+  assert.equal((await call("/api/proposals", "POST", { diagram: target })).body.assembly, null);
+  const before = saved();
+  const guided = fixture("gpio5-boot-check");
+  const one = await call("/api/proposals", "POST", { diagram: guided, step: 2 });
+  assert.deepEqual([one.status, one.body.electrical.steps.length, one.body.leadsCompared], [201, guided.steps.length, true]);
+  for (const bad of [{ diagram: target, step: 1 }, { diagram: { ...target, wires: 1 } }, { diagram: target, assembly: "yes" }, { diagram: target, promote: true }, target, []])
+    assert.equal((await call("/api/proposals", "POST", bad)).status, 422);
+  assert.equal((await call("/api/proposals")).status, 405);
+  assert.equal(saved(), before + 1, "A refused proposal leaves nothing behind");
+});
+test("Agent routes cannot replace the bench state without its precondition", async (t) => {
+  const { url, call, state, dir } = await isolated(t);
+  const bench = { ...gravity(), kind: "current-state" };
+  const { etag } = await call("/api/state/current", "PUT", bench, { "If-Match": '"new"' });
+  const bytes = readFileSync(state, "utf8");
+  const other = { ...bench, devices: bench.devices.map((x) => ({ ...x, x: x.x + 5 })) };
+  const slug = "current-bench-state";
+  const wrap = { diagram: other };
+  const { body: info } = await call("/api/info");
+  for (const [route, methods] of Object.entries(info.endpoints))
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"])
+      for (const data of [other, wrap])
+        for (const extra of [{}, { Origin: url }, { "If-Match": '"new"' }, { Origin: url, "If-Match": '"new"' }, { Origin: url, "If-Match": '"' + "0".repeat(64) + '"' }]) {
+          const path = route.replace("{slug}", slug).replace("{id}", slug).replace("{name}", "x.png");
+          const { status } = await call(path, method, method === "DELETE" ? undefined : data, extra);
+          assert.ok(methods.includes(method) || status >= 400, method + " " + path + " " + status);
+          if (path === "/api/state/current") assert.ok([405, 412, 422, 428].includes(status), method + " " + status);
+        }
+  // The right ETag does not help on the editor's file route.
+  assert.equal((await call("/api/files/" + slug, "PUT", other, { Origin: url, "If-Match": etag })).status, 405);
+  assert.equal((await call("/api/state/current", "PUT", other)).status, 428);
+  assert.equal(readFileSync(state, "utf8"), bytes);
+  assert.deepEqual(readdirSync(join(dir, "diagrams")), [slug + ".json"]);
+  for (const { id } of (await call("/api/diagrams")).body) assert.equal((await call("/api/diagrams/" + id)).body.kind, "temporary");
+  assert.equal((await call("/api/state/current", "PUT", other, { "If-Match": etag })).status, 200);
+});

@@ -9,8 +9,10 @@ services:
       - ./diagrams:/app/diagrams
       - previews:/var/lib/bench-wiring/previews
       - ../../docs/JSON_AUTHORING_GUIDE.md:/app/guide.md:ro
+      - ../../docs/AGENT_GUIDE.md:/app/agent-guide.md:ro
     environment:
       PREVIEW_DIR: /var/lib/bench-wiring/previews
       GUIDE_PATH: /app/guide.md
+      AGENT_GUIDE_PATH: /app/agent-guide.md
 volumes:
   previews:
