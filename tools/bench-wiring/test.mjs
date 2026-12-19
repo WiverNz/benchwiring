@@ -2478,6 +2478,18 @@ test("Runtime packages are exactly what the server imports", () => {
   assert.ok(seen.size > 10);
   assert.deepEqual([...packages].sort(), Object.keys(JSON.parse(readFileSync("package.json")).dependencies).sort());
 });
+test("Imports find the right module on file systems that ignore case", () => {
+  // On Windows "./Schematic" would open schematic.ts instead of Schematic.tsx.
+  const stem = (name) => name.replace(/\.tsx?$/, "").toLowerCase();
+  const modules = readdirSync("src").filter((name) => /\.tsx?$/.test(name));
+  const shared = new Set(modules.map(stem).filter((name, i, all) => all.indexOf(name) !== i));
+  assert.ok(shared.has("schematic"));
+  for (const file of modules)
+    for (const [, name] of readFileSync("src/" + file, "utf8").matchAll(/ from "\.\/([^"]+)"/g)) {
+      if (shared.has(stem(name))) assert.match(name, /\.tsx?$/, file + " needs the extension of ./" + name);
+      if (/\.tsx?$/.test(name)) assert.ok(modules.includes(name), file + " imports a missing ./" + name);
+    }
+});
 test("Agent guide example runs with the API alone and leaves the bench state", async (t) => {
   assert.equal(moreExamples.length, 0);
   const { url, call, state, dir } = await isolated(t);

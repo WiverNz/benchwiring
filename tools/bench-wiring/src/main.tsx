@@ -22,7 +22,7 @@ import { Sparkles, PanelRightOpen,
   Plug,
 } from "lucide-react";
 import { helpFor } from "./help.ts";
-import { Measurements } from "./Measurements";
+import { Measurements } from "./Measurements.tsx";
 import { forStep, editLayout } from "./stepLayout";
 import { Endpoints } from "./Endpoints";
 import { ResultEditor } from "./ResultEditor";
@@ -30,7 +30,7 @@ import { Translations, translationError } from "./Translations";
 import { Findings, findingId } from "./Findings";
 import { Changes } from "./Changes";
 import { Ports } from "./Ports";
-import Schematic from "./Schematic";
+import Schematic from "./Schematic.tsx";
 import { compare, marks, physicalView as benchView, withoutLeads } from "./compare.ts";
 import { electrical, expired, reviewElectrical } from "./electrical.ts";
 import type { Finding } from "./ruleset.ts";

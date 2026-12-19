@@ -47,6 +47,15 @@ bash scripts/release.sh minor --dry-run
 bash scripts/release.sh minor
 ```
 
+On Windows with Git for Windows and Node 24, run the same script from PowerShell with the same options.
+
+```powershell
+.\scripts\release.ps1 minor --dry-run
+.\scripts\release.ps1 minor
+```
+
+If PowerShell blocks scripts, use `powershell -ExecutionPolicy Bypass -File scripts\release.ps1 minor`. `node_modules` contains programs for one system. A checkout shared with WSL needs `npm ci` in `tools/bench-wiring` after each switch. A separate Windows clone avoids that.
+
 The script needs a clean `main` that contains everything on GitHub. It runs the checks, then creates the release commit and the tag locally and prints the push command. `--push` pushes both at once and starts the publication. Run `npm run test:browser` before a release that changes the canvas, import or export. To check the image without publishing, start **Release image** by hand in GitHub Actions.
 
 - `patch` fixes behavior.

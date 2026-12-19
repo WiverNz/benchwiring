@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Archive, ClipboardCopy, FileJson, X } from "lucide-react";
 import Canvas from "./Canvas";
-import Schematic from "./Schematic";
+import Schematic from "./Schematic.tsx";
 import { local, ui } from "./i18n";
 import { analyze, visible, type Diagram, type Step } from "./model";
 import { forStep } from "./stepLayout";
