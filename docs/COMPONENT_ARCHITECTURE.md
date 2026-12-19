@@ -36,7 +36,7 @@ src/components/hardware/
 | Identity | `type`, `name`, `url`, `note`, `about`, `caption`, `section`, `hint`, `overview` | Library, inspector, API, generated tables |
 | Geometry | `grid` or `box`, `k`, `art`, `size`, `scale`, `pose`, `variant`, `board` | `layout.ts`, Canvas, size tables |
 | Contacts | `terminals` or `pins`, `ports` | Nets, wires, connector facts |
-| Mounting | `mount`, `carrier`, `outline`, `socket`, `cable`, `tail`, `shade` | `layout.ts`, `cable.ts`, placement |
+| Mounting | `mount`, `carrier`, `outline`, `solder`, `socket`, `cable`, `tail`, `shade` | `layout.ts`, `cable.ts`, placement |
 | Drawing hints | `smallPins`, `unnamed` | Canvas |
 | Connector rules | `maleHeader` | `model.ts` |
 | Meaning | `through`, `roles`, `splice`, `plumbing`, `instrument`, `feed`, `series`, `interchangeable`, `signalOnly` | `chain.ts`, `schematic.ts`, `compare.ts`, `assembly.ts` |
@@ -50,6 +50,10 @@ src/components/hardware/
 `overview` is required. It explains the whole part to somebody who has never used one: `summary` for the compact help panel, then `works`, `uses` and `care` behind **More**. Write short sentences in English, Russian, German and Spanish, in that order. Take facts from the maker and leave out values that differ between versions. `Hardware overviews` checks length, language, equal numbers in all translations and that no part repeats another.
 
 `check` runs inside `analyze` for each device of this type. `review` adds findings about the drawn wiring in `electrical.ts`. Both receive helpers and the device itself, so they cannot change other parts. Codes, severity and sources stay in `ruleset.ts`, because saved exclusions refer to them.
+
+### Soldered boards
+
+`solder` marks a board that parts are soldered to, `board` a solderless one. `isHoled` covers both, `isBoard` only the second. Ask for the narrower one when a rule depends on spring contacts. `definePermaProto` in `shared/solderBoard.ts` builds boards with breadboard copper, `perfboard` builds its grid from the entered size. `mount.solderOnly` keeps thick pins off a breadboard. Positions and nets in `shared/perma-proto-holes.json` were read from the board files of the maker and serve the test only. See [soldered boards](SOLDERED_BOARDS.md).
 
 ### Parts of a custom PCB
 

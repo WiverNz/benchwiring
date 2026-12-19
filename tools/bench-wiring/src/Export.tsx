@@ -2,9 +2,12 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Archive, ClipboardCopy, FileJson, X } from "lucide-react";
 import Canvas from "./Canvas";
 import Schematic from "./Schematic.tsx";
-import { local, ui } from "./i18n";
+import { local, locale, ui } from "./i18n";
 import { analyze, visible, type Diagram, type Step } from "./model";
 import { forStep } from "./stepLayout";
+import { SolderPicture } from "./SolderBoard";
+import { solderBoards } from "./solder.ts";
+import { checklistText, partsCsv } from "./workshop.ts";
 import type { Measurement } from "./measurements.ts";
 
 const backgrounds = { Dark: "#101c2a", Light: "#ffffff", Transparent: "none" };
@@ -127,7 +130,8 @@ export function ExportDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const plan = useRef<HTMLDivElement>(null);
-  const [content, setContent] = useState<"Wiring" | "Schematic">(sheet ? "Schematic" : "Wiring");
+  const sides = useRef<HTMLDivElement>(null);
+  const [content, setContent] = useState<string>(sheet ? "Schematic" : "Wiring");
   const [background, setBackground] = useState<Background>("Dark");
   const [scale, setScale] = useState(2);
   const [pic, setPic] = useState<Picture>();
@@ -166,8 +170,20 @@ export function ExportDialog({
   useLayoutEffect(() => {
     dialog.current!.showModal();
   }, []);
+  // Both sides of every soldered board, each as its own picture.
+  const solder = useMemo(() => {
+    const d = forStep(base, step);
+    return solderBoards(d).flatMap((board, i, all) =>
+      (["top", "bottom"] as const).map((side) => ({
+        key: (all.length > 1 ? board.id + "-" : "") + (side === "top" ? "component-side" : "solder-side"),
+        name: (all.length > 1 ? board.id + " · " : "") + ui(side === "top" ? "Component side" : "Solder side"),
+        picture: <SolderPicture d={d} wires={visible(d, step)} board={board} side={side} />,
+      })),
+    );
+  }, [base, step]);
+  const boardSvg = (key: string) => sides.current?.querySelector<SVGSVGElement>(`[data-export="${key}"] svg`);
   useLayoutEffect(() => {
-    const picture = capture((content === "Wiring" ? scene : plan).current!.querySelector("svg")!, background);
+    const picture = capture(boardSvg(content) ?? (content === "Wiring" ? scene : plan).current!.querySelector("svg")!, background);
     setPic(picture);
     return () => URL.revokeObjectURL(picture.url);
   }, [background, content, base, step, actionIndex]);
@@ -201,8 +217,7 @@ export function ExportDialog({
         const { zipSync, strToU8 } = await import("fflate");
         const results = await measured(evidence);
         // Reviewers always get the wiring, and the schematic beside it.
-        const picture = async (part: typeof scene) => {
-          const svg = part.current?.querySelector("svg");
+        const picture = async (svg?: SVGSVGElement | null) => {
           if (!svg) return;
           const shot = capture(svg, background);
           try {
@@ -211,7 +226,13 @@ export function ExportDialog({
             URL.revokeObjectURL(shot.url);
           }
         };
-        const extra = await picture(plan);
+        const extra = await picture(plan.current?.querySelector("svg"));
+        const boards: Record<string, Uint8Array> = {};
+        for (const { key } of solder) boards[key + ".png"] = (await picture(boardSvg(key)))!;
+        if (solder.length) {
+          boards["parts.csv"] = strToU8(partsCsv(forStep(base, step), locale));
+          boards["checklist.md"] = strToU8(checklistText(forStep(base, step), locale));
+        }
         const metadata = {
           title: base.title,
           revision: revision || null,
@@ -228,7 +249,8 @@ export function ExportDialog({
         };
         const archive = zipSync(
           {
-            "diagram.png": (await picture(scene))!,
+            "diagram.png": (await picture(scene.current?.querySelector("svg")))!,
+            ...boards,
             ...(extra && { "schematic.png": extra }),
             "diagram.json": strToU8(JSON.stringify(base, null, 2)),
             "metadata.json": strToU8(JSON.stringify(metadata, null, 2)),
@@ -238,7 +260,8 @@ export function ExportDialog({
         );
         blob = new Blob([archive], { type: "application/zip" });
       }
-      download(name + (content === "Schematic" && (kind === "svg" || kind === "png") ? "-schematic." : ".") + kind, blob);
+      const part = content === "Wiring" || (kind !== "svg" && kind !== "png") ? "" : "-" + content.toLowerCase();
+      download(name + part + "." + kind, blob);
       dialog.current?.close();
     } catch {
       message(
@@ -275,6 +298,9 @@ export function ExportDialog({
       <div ref={plan} className="exportScene" inert aria-hidden="true">
         {schematic}
       </div>
+      <div ref={sides} className="exportScene" inert aria-hidden="true">
+        {solder.map((s) => <div key={s.key} data-export={s.key}>{s.picture}</div>)}
+      </div>
       {pic && (
         <img
           src={pic.url}
@@ -300,12 +326,13 @@ export function ExportDialog({
           value={content}
           onChange={(e) => {
             message("");
-            setContent(e.target.value as typeof content);
+            setContent(e.target.value);
           }}
           disabled={busy || !base.devices.length}
         >
           <option value="Wiring">{ui("Wiring")}</option>
           <option value="Schematic">{ui("view.schematic")}</option>
+          {solder.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}
         </select>
       </label>
       <label>
@@ -365,6 +392,16 @@ export function ExportDialog({
           <Archive />
           {ui("AI review")} · ZIP (PNG + JSON)
         </button>
+        {solder.length > 0 && (
+          <>
+            <button name="parts" disabled={busy} onClick={() => download(name + "-parts.csv", new Blob([partsCsv(forStep(base, step), locale)], { type: "text/csv;charset=utf-8" }))}>
+              {ui("Component list")} · CSV
+            </button>
+            <button name="checklist" disabled={busy} onClick={() => download(name + "-checklist.md", new Blob([checklistText(forStep(base, step), locale)], { type: "text/markdown;charset=utf-8" }))}>
+              {ui("Soldering checklist")} · MD
+            </button>
+          </>
+        )}
       </div>
       <small>
         {ui(

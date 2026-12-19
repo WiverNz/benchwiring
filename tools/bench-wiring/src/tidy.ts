@@ -1,4 +1,4 @@
-import { isBoard } from "./catalog.ts";
+import { isHoled } from "./catalog.ts";
 import { isBase, isPlug, bodyBox, coords, nameBox, nameSpot, place, position, worldBox } from "./layout.ts";
 import { resolveText } from "./language.ts";
 import { model, type Device, type Diagram, type Wire } from "./model.ts";
@@ -58,7 +58,7 @@ function unjog(pts: Point[], step: number) {
 // Wires worth routing. Jumpers within one board record real bench photos.
 export function routable(d: Diagram, w: Wire, jumpers: boolean) {
   const [a, b] = [w.from, w.to].map((k) => d.devices.find((x) => x.id === owner(k))!);
-  return jumpers || a !== b || !isBoard(a.type);
+  return jumpers || a !== b || !isHoled(a.type);
 }
 
 // Orthogonal search on a lane grid of one breadboard pitch. Bodies are very
@@ -76,7 +76,7 @@ export function routeWires(d: Diagram, wires: Wire[], ids: Set<string>, fixed = 
 }
 function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>, variant: number) {
   const points = coords(d.devices);
-  const board = d.devices.find((x) => isBoard(x.type));
+  const board = d.devices.find((x) => isHoled(x.type));
   const [hx, hy] = board ? position(board, model(board).pins[0]) : [0, 0];
   const boxes = d.devices.map((x) => ({ x, box: bodyBox(x) }));
   const todo = wires.filter((w) => ids.has(w.id));
@@ -127,7 +127,7 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
   const lanes = [new Map<number, string>(), new Map<number, string>()];
   const host = (key: string) => {
     const x = d.devices.find((x) => x.id === owner(key))!;
-    return isPlug(x) && x.mount ? x.mount : isBoard(x.type) || x.type === "post" ? "bench" : x.id;
+    return isPlug(x) && x.mount ? x.mount : isHoled(x.type) || x.type === "post" ? "bench" : x.id;
   };
   const bundle = (w: Wire) => [host(w.from), host(w.to)].sort().join("|");
   const occupy = (pts: Point[], name: string) => {
@@ -301,7 +301,7 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
 
 // Parts that belong to a measuring hand or a connector stay where they are.
 const movable = (x: Device) =>
-  !isBoard(x.type) && !x.mount && !x.carrier && !["loose", "post", "probe", "resistor"].includes(x.type) && !isPlug(x);
+  !isHoled(x.type) && !x.mount && !x.carrier && !["loose", "post", "probe", "resistor"].includes(x.type) && !isPlug(x);
 
 export function arrange(d: Diagram, wires: Wire[]): Diagram {
   let now = d;
@@ -314,7 +314,7 @@ export function arrange(d: Diagram, wires: Wire[]): Diagram {
     const small = ["loose", "post", "probe"].includes(x.type);
     return small ? grow(b, 10) : { ...grow(b, 44), t: b.t - 72 };
   };
-  const group = (id: string) => [id, ...d.devices.filter((x) => x.mount === id && !isBoard(d.devices.find((b) => b.id === id)!.type)).map((x) => x.id)];
+  const group = (id: string) => [id, ...d.devices.filter((x) => x.mount === id && !isHoled(d.devices.find((b) => b.id === id)!.type)).map((x) => x.id)];
   while (todo.length) {
     const ties = (x: Device) => {
       const ids = group(x.id);

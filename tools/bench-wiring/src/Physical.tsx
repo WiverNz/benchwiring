@@ -84,6 +84,7 @@ export function PhysicalPlacement({
   x: Device;
   change: (p: Partial<Device>) => void;
 }) {
+  // Soldered boards have their own control, see SolderSeat.
   const boards = d.devices.filter((b) => isBoard(b.type));
   const [boardId, chooseBoard] = useState("");
   const board =
@@ -203,7 +204,7 @@ export function PhysicalPlacement({
       </div>
     );
   }
-  if (!footprint(x).length) return null;
+  if (!footprint(x).length || (x.mount && !boards.some((b) => b.id === x.mount))) return null;
   const blocked = reservedHoles(d.devices, x.id, d.wires);
   const free = (id: string, b = board) => !blocked.has(b.id + ":" + id);
   function seatHeader(selected: Device, id: string) {

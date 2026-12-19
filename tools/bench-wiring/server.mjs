@@ -3,9 +3,12 @@ import { reviewElectrical } from "./src/electrical.ts";
 import { compare, physicalView, withoutLeads } from "./src/compare.ts";
 import { assembly } from "./src/assembly.ts";
 import { production } from "./src/production.ts";
+import { netReport, openWork, solderProposal } from "./src/solderPlan.ts";
+import { checklist, partList } from "./src/workshop.ts";
 import { currentSlug, currentPath, emptyState } from "./src/current.ts";
 import { technical } from "./src/i18n.ts";
 import { languages } from "./src/language.ts";
+import { forStep } from "./src/stepLayout.ts";
 import http from "node:http";
 import { readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -70,6 +73,8 @@ const routes = {
   "/api/diagnostics/electrical": ["POST"],
   "/api/diagnostics/compare": ["POST"],
   "/api/diagnostics/production": ["POST"],
+  "/api/diagnostics/solder": ["POST"],
+  "/api/solder-plan": ["POST"],
   "/api/assembly": ["POST"],
   "/api/proposals": ["POST"],
   "/api/schema": ["GET"],
@@ -156,6 +161,10 @@ function info(base) {
         "POST {diagram, step?, against?, layout?} to /api/diagnostics/compare. Lists added, removed, remounted, rewired and reconfigured items against the recorded bench state, or against a supplied diagram. Read-only.",
       production:
         "POST {diagram, step?, against?} to /api/diagnostics/production. For an ESP32-C3 module on a custom PCB it lists required, optional and design-dependent supporting parts with their state in the drawing, and which GPIO each external contact uses compared with the recorded bench or a supplied prototype. Read-only. A drawn part is not a verified circuit and a connection is not a routed trace.",
+      solder:
+        "POST {diagram, step?, against?} to /api/diagnostics/solder. For a soldered board it lists open joints, unplaced parts, every intended net as open, drawn or verified, joined nets that belong apart, a component list and a checklist in four languages. With against (true for the recorded bench, or a diagram) the nets of that breadboard are compared. Read-only.",
+      solderPlan:
+        "POST {board: {type, outline?, holes?}, diagram?, step?} to /api/solder-plan. Returns a new diagram with an empty soldered board, unplaced parts and the nets of the breadboard as requiredNets. Default source is the recorded bench. Nothing is stored, placed, routed or soldered.",
       assembly:
         "POST {diagram, step?} to /api/assembly. Creates a temporary preview with ordered power-off steps from the recorded bench state to the proposal. It never changes the bench state.",
       proposal:
@@ -348,6 +357,32 @@ const server = http
           against: state ? { kind: "current-state", revision: state.revision } : { kind: "supplied" },
           ...production(diagram, step, state ? state.diagram : checked(data.against)),
         });
+      }
+      if (path === "/api/diagnostics/solder") {
+        if (method !== "POST") fail(405, "Use POST");
+        const data = await body(req);
+        const { diagram, step } = proposal(data, ["against"]);
+        const state = data.against === true && readState();
+        const original = state ? state.diagram : data.against === undefined ? undefined : checked(data.against);
+        const view = forStep(diagram, step);
+        const each = (make) => Object.fromEntries(Object.keys(languages).map((l) => [l, make(l)]));
+        return send(200, {
+          ...openWork(diagram, step),
+          parts: each((l) => partList(view, l)),
+          checklist: each((l) => checklist(view, l)),
+          comparison: original
+            ? { against: state ? { kind: "current-state", revision: state.revision } : { kind: "supplied" }, ...netReport(diagram, original, step) }
+            : null,
+        });
+      }
+      if (path === "/api/solder-plan") {
+        if (method !== "POST") fail(405, "Use POST");
+        const data = await body(req);
+        const own = data?.diagram === undefined;
+        const { diagram, step } = proposal(own ? { ...data, diagram: readState().diagram } : data, ["board"]);
+        const { type, outline, holes, ...other } = data.board ?? {};
+        if (Object.keys(other).length) fail(422, "Unknown field " + Object.keys(other)[0]);
+        return send(200, { diagram: checked(solderProposal(diagram, { type, outline, holes }, step, own ? currentSlug : undefined)) });
       }
       if (path === "/api/proposals") {
         if (method !== "POST") fail(405, "Use POST");

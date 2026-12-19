@@ -1043,6 +1043,193 @@ await reviewInBrowser({
     console.log("Bare modules cannot be inserted into a breadboard");
   },
 });
+// Soldered boards: both sides, joints, links, seats, undo and exports.
+const solderedPlan = JSON.parse(readFileSync("fixtures/soldered-gravity.json"));
+const solderTool = (page, tool) => page.locator(`.solderTools [data-tool="${tool}"]`).click();
+const solderHole = (page, hole) => page.locator(`.solderView [data-hole="${hole}"]`).click();
+const solderPoint = (page, hole) => page.locator(`.solderView [data-hole="${hole}"] > circle`).last().evaluate((e) => [e.cx.baseVal.value, e.cy.baseVal.value]);
+await reviewInBrowser(solderedPlan, {
+  url, prepare,
+  async inspect(page, download, exported) {
+    const shot = async (name) => process.env.SOLDER_SHOT && page.screenshot({ path: process.env.SOLDER_SHOT + name + ".png" });
+    const json = async () => JSON.parse(await download("JSON"));
+    const joints = (d) => d.devices.find((x) => x.id === "PB1").joints.map((j) => j.hole);
+    await shot("canvas");
+    assert.equal(await page.locator('.workspace [data-link-side="bottom"]').count(), 2);
+    await page.getByRole("button", { name: "Both sides", exact: true }).click();
+    const picture = page.locator(".solderView svg");
+    assert.equal(await picture.getAttribute("data-solder-side"), "top");
+    assert.equal(await page.locator(".solderView [data-hole]").count(), 420);
+    assert.equal(await page.locator(".solderView [data-joint]").count(), 42);
+    assert.equal(await page.locator(".solderView [data-copper]").count(), 0);
+    const top = Object.fromEntries(await Promise.all(["a1", "a30", "j14", "T+1", "B-30"].map(async (h) => [h, await solderPoint(page, h)])));
+    await shot("top");
+    await page.locator(".solderTools [name=bottom]").click();
+    assert.equal(await picture.getAttribute("data-solder-side"), "bottom");
+    // 512 units wide. Columns mirror, rows stay, names stay.
+    for (const [hole, [x, y]] of Object.entries(top)) assert.deepEqual(await solderPoint(page, hole), [512 - x, y], hole);
+    assert.equal(await page.locator(".solderView [data-copper]").count(), 1);
+    const [left, right] = await Promise.all(["a30", "a1"].map((h) => page.locator(`.solderView [data-hole="${h}"]`).boundingBox()));
+    assert.ok(left.x < right.x, "Column 30 is on the left from below");
+    assert.equal(await page.locator('.solderView [data-link="plus"]').getAttribute("data-here"), "true");
+    assert.equal(await page.locator('.solderView [data-link="rx"]').getAttribute("data-here"), "false");
+    await shot("bottom");
+    // A joint comes off and goes on again by clicks on the solder side.
+    const before = await json();
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    const redo = page.getByRole("button", { name: "Redo", exact: true });
+    const panel = page.locator("[data-solder-panel]");
+    assert.match(await panel.locator("summary").textContent(), /Open nets 0 · Not soldered 0/);
+    await solderTool(page, "joint");
+    await solderHole(page, "a3");
+    assert.deepEqual(joints(await json()), joints(before).filter((h) => h !== "a3"));
+    assert.match(await panel.locator("summary").textContent(), /Open nets 1 · Not soldered 1/);
+    await undo.click();
+    assert.deepEqual(await json(), before);
+    await redo.click();
+    await solderTool(page, "all");
+    assert.deepEqual(joints(await json()).sort(), joints(before).sort());
+    await undo.click();
+    await undo.click();
+    // A bridge joins neighbours only. Here it makes a wrong joint between two nets.
+    await solderTool(page, "bridge");
+    await solderHole(page, "c20");
+    await solderHole(page, "c23");
+    assert.match(await page.locator(".solderInfo").textContent(), /only reaches the next hole/);
+    await solderHole(page, "c25");
+    await solderHole(page, "c26");
+    const bridged = (await json()).wires.at(-1);
+    assert.deepEqual([bridged.from, bridged.to, bridged.side, bridged.link], ["PB1:c25", "PB1:c26", "bottom", "bridge"]);
+    assert.match(await page.locator(".erc").last().textContent(), /Joined, but the intended nets keep them apart/);
+    await panel.locator("summary").click();
+    assert.equal(await panel.locator('[data-net="joined"]').count(), 1);
+    await undo.click();
+    // Wires remember side and kind. Selecting one allows removing it.
+    await solderTool(page, "bare");
+    await solderHole(page, "c17");
+    await solderHole(page, "c19");
+    await page.locator(".solderTools [name=top]").click();
+    await solderTool(page, "insulated");
+    await solderHole(page, "d17");
+    await solderHole(page, "d19");
+    const [one, two] = (await json()).wires.slice(-2);
+    assert.deepEqual([one.side, one.link, two.side, two.link], ["bottom", "bare", "top", "insulated"]);
+    await solderTool(page, "select");
+    // Between two holes the wire itself is the target.
+    const [p, q] = await Promise.all(["d17", "d18"].map((h) => page.locator(`.solderView [data-hole="${h}"] > circle`).last().boundingBox()));
+    await page.mouse.click((p.x + q.x + q.width) / 2, p.y + p.height / 2);
+    await page.locator("aside .wireEditAnchor").waitFor({ state: "attached" });
+    await page.keyboard.press("Delete");
+    assert.ok(!(await json()).wires.some((w) => w.id === two.id));
+    await undo.click();
+    await undo.click();
+    await undo.click();
+    // Evidence of one joint is set by a person and survives the file.
+    await solderHole(page, "a3");
+    assert.equal(await page.locator("[data-hole-info]").getAttribute("data-hole-info"), "a3");
+    await page.locator(".solderInfo select").selectOption("verified");
+    assert.equal((await json()).devices[0].joints.find((j) => j.hole === "a3").evidence, "verified");
+    await undo.click();
+    for (const lang of ["ru", "de", "es", "en"]) {
+      await page.locator("header .lang").selectOption(lang);
+      assert.ok(await page.locator("aside").first().evaluate((x) => x.scrollWidth <= x.clientWidth), lang);
+      if (lang === "ru") await shot("ru");
+    }
+    // Back on the canvas a part takes another hole by name, without a joint.
+    await page.getByRole("button", { name: "Both sides", exact: true }).click();
+    const j1 = page.locator('.workspace [data-t="device"][data-id="J1"]');
+    // Wires cross the header, so take a point where it is really on top.
+    await page.mouse.click(...(await j1.evaluate((g) => {
+      const { left, top, width, height } = g.getBoundingClientRect();
+      for (let y = top; y < top + height; y += 2)
+        for (let x = left; x < left + width; x += 2) {
+          const hit = document.elementFromPoint(x, y)?.closest("[data-t]");
+          if (hit === g) return [x, y];
+        }
+    })));
+    const field = page.locator("[data-solder-seat] input[name=solderHole]");
+    assert.equal(await field.inputValue(), "a25");
+    await field.fill("c20");
+    await field.press("Tab");
+    assert.match(await panel.locator("summary").textContent(), /Open nets 4 · Not soldered 4/);
+    await undo.click();
+    assert.deepEqual(await json(), before);
+    // Pictures of both sides, list and checklist.
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    const dialog = page.locator(".exportDialog");
+    assert.deepEqual(await dialog.locator("[name=content] option").allTextContents(), ["Wiring", "Schematic", "Component side", "Solder side"]);
+    const read = async (button) => {
+      const [file] = await Promise.all([page.waitForEvent("download"), button.click()]);
+      return [file.suggestedFilename(), readFileSync(await file.path(), "utf8")];
+    };
+    const [csvName, csv] = await read(dialog.locator("[name=parts]"));
+    assert.match(csvName, /-parts\.csv$/);
+    assert.match(csv, /Adafruit Perma-Proto half-size/);
+    const [, list] = await read(dialog.locator("[name=checklist]"));
+    assert.match(list, /- \[ \] .*Continuity: /);
+    await dialog.locator("[name=content]").selectOption("solder-side");
+    const [svgName, svg] = await read(dialog.getByRole("button", { name: "SVG", exact: true }));
+    assert.match(svgName, /-solder-side\.svg$/);
+    assert.match(svg, /data-side="bottom"/);
+    assert.match(svg, /data-copper/);
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    await dialog.locator("[name=content]").selectOption("component-side");
+    const [, front] = await read(dialog.getByRole("button", { name: "SVG", exact: true }));
+    assert.match(front, /data-side="top"/);
+    assert.ok(!front.includes("data-copper"));
+    await exported();
+    console.log("Soldered board sides, joints, links, seats, undo, languages and exports verified");
+  },
+});
+// From the breadboard to an empty plan, then back to back with the original.
+const acceptDialog = (d) => d.accept();
+await reviewInBrowser(JSON.parse(readFileSync("fixtures/gravity-cable.json")), {
+  url,
+  async prepare(page) {
+    await prepare(page);
+    page.on("dialog", acceptDialog);
+    await page.route("**/api/state/current", (r) => r.request().method() === "GET" ? r.fulfill({ json: recordedBench, headers: { etag: '"' + "a".repeat(64) + '"' } }) : r.abort());
+  },
+  async inspect(page, download) {
+    const panel = page.locator("[data-solder-panel]");
+    await panel.locator("summary").click();
+    await panel.locator("[name=solderType]").selectOption("perfboard");
+    await panel.locator("[name=solderW]").fill("100");
+    await panel.locator("[name=solderH]").fill("60");
+    await panel.getByRole("button", { name: "Plan a soldered board" }).click();
+    await page.locator('.workspace [data-t="device"][data-id="PB1"]').waitFor();
+    const plan = JSON.parse(await download("JSON"));
+    assert.deepEqual([plan.devices[0].outline, plan.wires.length, plan.devices.some((x) => x.joints || x.type === "bb830")], [[100, 60], 0, false]);
+    assert.match(await panel.locator("summary").textContent(), /Open nets 4/);
+    if (!(await panel.locator("[data-unplaced]").isVisible())) await panel.locator("summary").click();
+    assert.match(await panel.locator("[data-unplaced]").textContent(), /esp/);
+    // Dragging the controller over the holes inserts it and joins nothing.
+    const esp = await page.locator('.workspace [data-t="device"][data-id="esp"]').boundingBox();
+    const pb = await page.locator('.workspace [data-t="device"][data-id="PB1"]').boundingBox();
+    const grab = [esp.x + esp.width / 2, esp.y + esp.height * 0.55];
+    await page.mouse.move(...grab);
+    await page.mouse.down();
+    await page.mouse.move(grab[0], grab[1] - 30);
+    await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2 + 3, { steps: 6 });
+    await page.mouse.up();
+    const placed = JSON.parse(await download("JSON"));
+    assert.equal(placed.devices.find((x) => x.id === "esp").mount, "PB1");
+    assert.equal(placed.devices[0].joints, undefined);
+    assert.match(await panel.locator("summary").textContent(), /Open nets 4 · Not soldered 30/);
+    await panel.getByRole("button", { name: "Compare with the recorded breadboard" }).click();
+    const dialog = page.locator(".solderCompare");
+    await dialog.waitFor();
+    assert.equal(await dialog.locator(".still svg").count(), 2 + (await dialog.locator(".still .zoom svg").count()));
+    assert.match(await dialog.locator("[data-report]").textContent(), /open: 4/);
+    if (process.env.SOLDER_SHOT) await page.screenshot({ path: process.env.SOLDER_SHOT + "compare.png" });
+    await dialog.getByRole("button", { name: "Close" }).click();
+    // The review ends with the diagram it started from.
+    await page.locator("header input[type=file]").setInputFiles({ name: "start.json", mimeType: "application/json", buffer: readFileSync("fixtures/gravity-cable.json") });
+    await page.locator('.workspace [data-t="device"][data-id="PB1"]').waitFor({ state: "detached" });
+    page.off("dialog", acceptDialog);
+    console.log("Soldered plan from a breadboard, placement and comparison verified");
+  },
+});
 // Selecting a whole part explains it. Selecting a contact still explains the contact.
 const everyPart = {
   ...empty({ en: "Every part", ru: "Все детали" }), kind: "temporary",

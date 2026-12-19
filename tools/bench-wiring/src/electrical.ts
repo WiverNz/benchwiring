@@ -1,4 +1,5 @@
 import { isBoard, type Pin } from "./catalog.ts";
+import { isSolderBoard } from "./solder.ts";
 import { collect, partOf, typesWith } from "./components/hardware/registry.ts";
 import { analyze, instrument, locate, model, plumbing, visible, type Device, type Diagram, type Step } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
@@ -278,7 +279,8 @@ export function electrical(base: Diagram, s?: Step): Check {
       : partOf(x.type)?.protection
         ? x.rating?.volts !== undefined
       : p.volts !== undefined || !!p.dir || !!p.range || !!p.bus || !!p.connector;
-  const links = [...wires, ...view.devices.filter((x) => x.mount)];
+  // A joint stands for the seat of a part on a soldered board.
+  const links = [...wires, ...view.devices.filter((x) => x.mount && !isSolderBoard(view.devices.find((b) => b.id === x.mount)?.type)), ...view.devices.flatMap((x) => x.joints || [])];
   return {
     findings,
     coverage: {

@@ -111,6 +111,12 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 **Tests** - `Comparison`, `Assembly`.
 
+### Soldered boards
+
+`src/solder.ts` holds the rule that a hole joins nothing without a joint, the mirror of the solder side and the checks. `analyze` and `drawn` call it, so there is still one connection model. `src/solderPlan.ts` derives a plan from a breadboard and compares nets. `src/workshop.ts` writes the component list and checklist. `src/SolderBoard.tsx` draws and edits either side, `src/SolderSeat.tsx` places parts by hole name, `src/SolderPanel.tsx` and `src/SolderCompare.tsx` show open work and the original. See [soldered boards](SOLDERED_BOARDS.md).
+
+**Tests** - `src/components/hardware/solder.test.mjs` and the soldered cases in `smoke.mjs`.
+
 ### Production hardware
 
 `src/production.ts` reads the graph of `src/chain.ts` and answers the `needs` of a bare module, checks the antenna rectangle against the outline and compares GPIO assignments with a prototype. `src/ProductionCheck.tsx` shows the result. `settle` and `conceptual` in `src/layout.ts` assign a part to the outline below it and recognize a net between two parts of one board. Neither changes `analyze`. The optional JSON fields are `outline` in mm and `farads`. See [production hardware](PRODUCTION_HARDWARE.md).
@@ -152,6 +158,8 @@ Vite copies `public/icon.png` into the build. The tab, home screen shortcut and 
 | `/api/docs/agent-guide` | GET | Agent workflow and limits |
 | `/api/diagnostics/layout` | POST | Validate and review without saving |
 | `/api/diagnostics/production` | POST | Supporting parts of a bare module and GPIO changes against a prototype, read-only |
+| `/api/diagnostics/solder` | POST | Open joints, nets, component list and checklist of a soldered board, read-only |
+| `/api/solder-plan` | POST | Draft of a soldered board from a breadboard, stores nothing |
 | `/api/diagnostics/electrical` | POST | Electrical findings and coverage per step without saving |
 | `/api/diagnostics/compare` | POST | Differences to the recorded bench state or a supplied diagram without saving |
 | `/api/proposals` | POST | Save a preview and return it with changes, findings and an optional assembly preview |

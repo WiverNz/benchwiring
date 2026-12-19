@@ -19,6 +19,9 @@ export const deviceKeys = [
   "ohms",
   "farads",
   "outline",
+  "holes",
+  "joints",
+  "socketed",
   "rating",
   "settings",
 ] as const;
@@ -29,6 +32,8 @@ export const wireKeys = [
   "to",
   "color",
   "via",
+  "side",
+  "link",
   "evidence",
   "placementConfirmed",
 ] as const;

@@ -1,4 +1,4 @@
-import { catalog, isBoard, splices, type Pin } from "./catalog.ts";
+import { catalog, isHoled, splices, type Pin } from "./catalog.ts";
 import { partOf as hardwareOf, typesWith } from "./components/hardware/registry.ts";
 import { drawn, pinRole, wireRole } from "./chain.ts";
 import { contacts } from "./layout.ts";
@@ -53,7 +53,7 @@ const stub = 16,
 export const textWidth = (s: string, size = 12) => s.length * size * 0.62;
 export const flagWidth = (s: string) => textWidth(s) + 18;
 // Plain carriers of a connection have no symbol.
-const hidden = (type: string) => isBoard(type) || splices.includes(type) || !catalog[type]?.pins.length;
+const hidden = (type: string) => isHoled(type) || splices.includes(type) || !catalog[type]?.pins.length;
 
 export function schematic(
   d: Diagram,

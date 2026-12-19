@@ -49,6 +49,12 @@ export const rules: Record<string, Rule> = {
   "connector-gender": { severity: "error", about: "A Dupont end does not fit its contact" },
   "barrel-mismatch": { severity: "error", about: "Barrel plug and jack differ or a single wire uses a barrel contact" },
   "usb-plug": { severity: "error", about: "A wide USB 3.0 Micro-B plug is used on the ESP32", source: kit },
+  // Soldered boards
+  "joint-missing": { severity: "risk", about: "A lead or wire is in a hole of a soldered board without a joint", limit: "drawn" },
+  "solder-short": { severity: "error", about: "Two nets that the intended circuit keeps apart are joined on a soldered board" },
+  "bridge-gap": { severity: "error", about: "A solder bridge is drawn between holes that are not neighbours", limit: "drawn" },
+  "bare-contact": { severity: "risk", about: "A bare wire crosses copper or another bare wire of a different net", limit: "drawn" },
+  "pin-spacing": { severity: "error", about: "The pins of a part do not match the 2.54 mm holes of the soldered board", limit: "drawn" },
   // Nets and supplies
   "required-net-open": { severity: "error", about: "Contacts that must be connected are not", limit: "drawn" },
   "required-net-swapped": { severity: "error", about: "Two required connections are exchanged", limit: "drawn" },

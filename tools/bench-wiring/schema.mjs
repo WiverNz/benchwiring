@@ -80,6 +80,7 @@ export const devices = Object.fromEntries(
         geometry:
           equipment[type].level === "physical" ? "reference" : "schematic",
         breadboardMount: hosts({ type }, { type: "bb830" }) && !!footprint({ type }).length,
+        ...(partOf(type).mount?.solderOnly ? { solderBoardMount: true } : {}),
       },
       placement: {
         origin: "unrotated box top left",
@@ -100,6 +101,7 @@ export const devices = Object.fromEntries(
       scale: scale({ type }),
       ...(type === "loose" ? { connectors, conductive: false } : {}),
       ...(partOf(type).carrier === "pcb" ? { visualCarrier: "pcb", visualCarriers: typesWith("outline"), solderPads: true } : {}),
+      ...(partOf(type).solder ? { solderBoard: { ...partOf(type).solder, pitch: 16, pitchMm: 2.54, joints: "Required for every lead and wire end" } } : {}),
       ...(partOf(type).outline ? { outlineMm: partOf(type).outline } : {}),
       ...(partOf(type).needs ? { needs: partOf(type).needs.map(({ id, level, title, source }) => ({ id, level, title: title[0], source })) } : {}),
       ...(partOf(type).carrier === "breadboard"
@@ -132,6 +134,7 @@ export const discovery = {
 const mountable = Object.keys(devices).filter(
   (type) => devices[type].mountPins.length,
 );
+const sized = typesWith("solder").filter((type) => partOf(type).solder.size);
 const device = object(
   {
     id,
@@ -178,7 +181,7 @@ const device = object(
     },
     evidence,
     leadHoles: {
-      ...pair({ anyOf: [{ enum: [...boardHoleIds] }, pair(number)] }),
+      ...pair({ anyOf: [{ enum: [...boardHoleIds] }, { type: "string", pattern: "^([A-Z]{1,2}|[TB][+-])[0-9]{1,3}$" }, pair(number)] }),
       description:
         "Resistor tips 1 and 2. Distinct breadboard hole IDs on mount, or floating [x,y] canvas positions. Set mount only when at least one tip is inserted.",
     },
@@ -200,7 +203,14 @@ const device = object(
     ratio: { enum: [1, 10] },
     ohms: { ...number, minimum: 0 },
     farads: { ...number, exclusiveMinimum: 0, description: "Capacitance of a chosen capacitor, for example 1e-5 for 10 µF. Omit it while nobody chose the part." },
-    outline: { ...pair(number), description: "Width and height of a PCB outline in mm." },
+    outline: { ...pair(number), description: "Width and height of a PCB outline or perfboard in mm." },
+    holes: { ...pair({ type: "integer", minimum: 1 }), description: "Columns and rows of a perfboard. Omit it for the largest grid that fits." },
+    joints: {
+      ...array(object({ hole: text, evidence }, ["hole"])),
+      uniqueItems: true,
+      description: "Solder joints of a soldered board. A lead or wire end joins the copper only in a listed hole.",
+    },
+    socketed: { ...bool, description: "The part sits in soldered female headers on a soldered board." },
     rating: {
       ...object(
         {
@@ -227,7 +237,9 @@ device.allOf = [
     then: { not:{required:["mount"]}, properties: { type: only(typesWith("carrier")) } },
   },
   { if:{required:["farads"]}, then:{properties:{type:only(typesWith("capacitive"))}} },
-  { if:{required:["outline"]}, then:{properties:{type:only(typesWith("outline"))}} },
+  { if:{required:["outline"]}, then:{properties:{type:only([...typesWith("outline"), ...sized])}} },
+  { if:{required:["holes"]}, then:{properties:{type:only(sized)}} },
+  { if:{required:["joints"]}, then:{properties:{type:only(typesWith("solder"))}} },
   {
     if:{required:["usbPower"]}, then:{properties:{type:{const:"usb"}}},
   },
@@ -302,6 +314,8 @@ const wire = object(
     toConnector:{enum:["pin","socket"],description:"Male pin or female socket on the to end."},
     color: { ...text, pattern: "^#[0-9a-fA-F]{6}$" },
     kind: { enum: ["lead", "circuit"] },
+    side: { enum: ["top", "bottom"], description: "Side of a wire between two holes of one soldered board. Default top. A wire on the bottom lies on the pads and leaves the holes free." },
+    link: { enum: ["insulated", "bare", "bridge"], description: "Default insulated. A bridge is solder between two neighbouring holes and needs no joints." },
     via: {
       ...array(pair(number)),
       description:

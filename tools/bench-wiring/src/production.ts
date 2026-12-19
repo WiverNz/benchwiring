@@ -1,4 +1,4 @@
-import { isBoard } from "./catalog.ts";
+import { isHoled } from "./catalog.ts";
 import { drawn } from "./chain.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import type { FourLanguages, Need, NeedContext, NeedStatus, Neighbor, Part } from "./components/hardware/shared/contract.ts";
@@ -46,7 +46,7 @@ function graph(d: Diagram, step?: Step) {
     (g.members[g.nets.get(key)!] || []).flatMap((k) => {
       const e = g.pins.get(k);
       const part = e && partOf(e.device.type);
-      return !e || !part || e.device.id === self || isBoard(e.device.type) || instrument(e.device.type)
+      return !e || !part || e.device.id === self || isHoled(e.device.type) || instrument(e.device.type)
         ? []
         : [{ key: k, pin: e.pin, part, device: e.device }];
     });

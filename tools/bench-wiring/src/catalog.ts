@@ -14,6 +14,8 @@ export const breadboards = collect("board");
 export function isBoard(type?: string): type is BoardType {
   return !!type && Object.hasOwn(breadboards, type);
 }
+// Every board with holes for leads, solderless or soldered.
+export const isHoled = (type?: string) => isBoard(type) || (!!type && typesWith("solder").includes(type));
 const poses = collect("pose");
 export const boardDefaults = (type: string) => poses[type] ?? {};
 export function railsSplit(board: BoardSettings) {

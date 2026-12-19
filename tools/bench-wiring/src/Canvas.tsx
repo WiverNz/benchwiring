@@ -9,7 +9,7 @@ import {
   type Drop,
   type Side,
 } from "./wireMove";
-import { catalog, isBoard } from "./catalog.ts";
+import { catalog, isHoled } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { valueText } from "./values.ts";
 import { local, ui, technical, num, evidenceText } from "./i18n.ts";
@@ -210,7 +210,7 @@ export default function Canvas({
     const el = svg.current!,
       data = latest.current;
     const vertices = data.devices
-      .filter((x) => !boardOnly || isBoard(x.type))
+      .filter((x) => !boardOnly || isHoled(x.type))
       .flatMap((x) => {
         const { l, t, r, b } = worldBox(x);
         return [
@@ -481,7 +481,7 @@ export default function Canvas({
   function wireTags() {
     const graph = drawn(scene, shown);
     type Box = { l: number; t: number; r: number; b: number };
-    const taken: Box[] = scene.devices.filter((x) => !isBoard(x.type)).map(bodyBox);
+    const taken: Box[] = scene.devices.filter((x) => !isHoled(x.type)).map(bodyBox);
     for (const x of scene.devices)
       if (!x.mount && !["loose", "post", "probe"].includes(x.type)) {
         const text = local(x.label);
@@ -873,7 +873,7 @@ export default function Canvas({
                 e = extent(x),
                 over = worldBox(x),
                 contacts = physicalPins(x, scene.devices),
-                bb = isBoard(x.type),
+                bb = isHoled(x.type),
                 post = x.type === "post",
                 sel = x.id === selected;
               const [cx, cy] = center(x);
@@ -1039,7 +1039,7 @@ export default function Canvas({
                           transform={`translate(${p.x} ${p.y})`}
                         >
                           <title>{describe(k)}</title>
-                          {(light || c) && (
+                          {(light || (c && !partOf(x.type)?.solder)) && (
                             <circle
                               r={small || p.contact ? 7 : 10}
                               fill={hit(k) ? "#00f9b5" : c || "#ffb842"}
@@ -1047,7 +1047,10 @@ export default function Canvas({
                               strokeWidth="1.5"
                             />
                           )}
-                          {bb ? (
+                          {bb && partOf(x.type)?.solder ? (
+                            // The drawn pad and joint stay visible.
+                            c && <circle r="3.4" fill={c} stroke="white" strokeWidth="1.2" />
+                          ) : bb ? (
                             <rect
                               x="-3.6"
                               y="-3.6"
@@ -1196,6 +1199,8 @@ export default function Canvas({
               w.placementConfirmed && ui("Verified by me"),
               open && ui("Loose end"),
               planned && ui("Same net, not a routed trace"),
+              w.side === "bottom" && ui("Solder side"),
+              w.link && ui({ insulated: "Insulated wire", bare: "Bare wire", bridge: "Solder bridge" }[w.link]),
               local(w.label),
             ]
               .filter(Boolean)
@@ -1206,6 +1211,8 @@ export default function Canvas({
                 data-t="wire"
                 data-id={w.id}
                 data-planned={planned || undefined}
+                data-link-kind={w.link}
+                data-link-side={w.side}
                 fill="none"
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -1221,7 +1228,15 @@ export default function Canvas({
               >
                 <title>{detail}</title>
                 <path d={path} stroke="transparent" strokeWidth="11" />
-                {planned ? (
+                {w.side === "bottom" || w.link === "bare" || w.link === "bridge" ? (
+                  // Behind the board: dashed. Bare metal: without the dark insulation edge.
+                  <path
+                    d={path}
+                    stroke={hit(w.from) || chain?.wires.has(w.id) ? "#44f5cc" : w.color}
+                    strokeWidth={w.link === "bridge" ? 10 : w.link === "bare" ? 3 : 4}
+                    strokeDasharray={w.side === "bottom" && w.link !== "bridge" ? "6 5" : undefined}
+                  />
+                ) : planned ? (
                   // A net of the board. Thin and dashed, so it cannot pass for copper.
                   <path
                     d={path}
@@ -1764,7 +1779,7 @@ export default function Canvas({
           <Scan />
           {ui("Fit")}
         </button>
-        {d.devices.some((a) => isBoard(a.type)) && (
+        {d.devices.some((a) => isHoled(a.type)) && (
           <button title={ui("Fit breadboard")} onClick={() => fit(false, true)}>
             {ui("Board")}
           </button>

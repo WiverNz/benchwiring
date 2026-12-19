@@ -1,5 +1,6 @@
-import { oppositeMarking, isBoard, gravitySockets, cableTails } from "./catalog.ts";
+import { oppositeMarking, isBoard, isHoled, gravitySockets, cableTails } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
+import { inHole } from "./solder.ts";
 import { model, endpoint, type Device, type Diagram } from "./model.ts";
 export const scale = (x: Device) => partOf(x.type)?.scale ?? 1;
 // The keyed cable that goes into a module socket instead of a board.
@@ -188,11 +189,11 @@ export function footprint(x: Device) {
   return mount ? model(x).pins.filter(mount.pins) : [];
 }
 // Surfaces that other parts lie on: solderless boards and PCB outlines.
-export const isBase = (type?: string) => isBoard(type) || !!partOf(type)?.outline;
+export const isBase = (type?: string) => isHoled(type) || !!partOf(type)?.outline;
 // A carrier holds a part in place and never connects it.
 export function carries(x: Device, b: Device) {
   const on = partOf(x.type)?.carrier;
-  return on === "pcb" ? !!partOf(b.type)?.outline : on === "breadboard" && isBoard(b.type);
+  return on === "pcb" ? !!partOf(b.type)?.outline : on === "breadboard" && isHoled(b.type);
 }
 // A PCB part belongs to the outline below its center. Nothing else can hold it.
 export function settle(x: Device, devices: Device[]): Device {
@@ -215,7 +216,7 @@ export function conceptual(devices: Device[], w: { from: string; to: string }) {
 export const hosts = (x: Device, b: Device) =>
   isPlug(x)
     ? Object.hasOwn(gravitySockets, b.type)
-    : isBoard(b.type);
+    : isHoled(b.type) && !(partOf(x.type)?.mount?.solderOnly && isBoard(b.type));
 // The keyed housing has one orientation, so position 1 always meets contact 1.
 export function seatCable(x: Device, b: Device): Device {
   const turned = (b.rotation || 0) !== (x.rotation || 0);
@@ -225,6 +226,8 @@ export function seatCable(x: Device, b: Device): Device {
   const [a, c] = position(part, footprint(part)[0]);
   return { ...part, x: x.x + u - a, y: x.y + v - c };
 }
+// Boards with the printed rows a to j. A plain grid has no rows to obey.
+const printed = (b: Device) => partOf(b.type)?.solder?.layout !== "grid";
 const key = ([x, y]: number[]) =>
   Math.round(x * 100) + "," + Math.round(y * 100);
 export function contacts(x: Device, b: Device) {
@@ -241,7 +244,7 @@ export function contacts(x: Device, b: Device) {
       seated ? pairs.map(([p, t]) => [endpoint(x, p), endpoint(b, t)]) : [],
     );
   }
-  const rows = partOf(x.type)?.mount?.inline;
+  const rows = printed(b) ? partOf(x.type)?.mount?.inline : undefined;
   if (
     rows &&
     ((x.rotation || 0) - (b.rotation || 0)) % 180 !== 0
@@ -346,7 +349,7 @@ export function oledSeat(x: Device, b: Device, hole: string): Device {
 // Reserve contacts independently of evidence. A moving part may reuse its
 // own sockets. Imported overlaps remain visible to the analyzer.
 export function reservedHoles(devices: Device[], moving: string, wires: Diagram["wires"]) {
-  const occupied = new Set(wires.flatMap(w => [w.from, w.to]));
+  const occupied = new Set(wires.flatMap(w => inHole(w) ? [w.from, w.to] : []));
   for (const part of devices) {
     if (!part.mount || part.id === moving) continue;
     const board = devices.find(b => b.id === part.mount)!;
@@ -383,8 +386,8 @@ export function snap(x: Device, devices: Device[], wires: Diagram["wires"] = [])
       ? free
       : seat.part;
   }
-  for (const b of devices.filter((a) => isBoard(a.type))) {
-    const across = mount?.across;
+  for (const b of devices.filter((a) => hosts(x, a))) {
+    const across = printed(b) ? mount?.across : undefined;
     if (across && ((x.rotation || 0) - (b.rotation || 0)) % 180 === 0) continue;
     let best = across?.reach ?? 12,
       found: Device | undefined;

@@ -1,4 +1,5 @@
-import { catalog, isBoard } from "./catalog.ts";
+import { isHoled } from "./catalog.ts";
+import { inHole, isSolderBoard } from "./solder.ts";
 import { isPlug, covered } from "./layout.ts";
 import { conductor, crimped, fixedText } from "./cable.ts";
 import { model, type Diagram, type Wire, type analyze } from "./model.ts";
@@ -21,6 +22,7 @@ export function hasDupontEnds(
     const [id, pin] = key.split(":");
     const part = devices.find((x) => x.id === id);
     const type = part?.type;
+    if (isSolderBoard(type)) return false;
     // Solder pads take no plug.
     if (part && model(part).pins.find((p) => p.id === pin)?.contact === "smd") return false;
     // Stripped wire, with no Dupont part on either end.
@@ -52,8 +54,8 @@ export function dropTarget(
     const dist = distance(point, p);
     if (dist > best) continue;
     const x = d.devices.find((x) => k.startsWith(x.id + ":"))!;
-    if (isBoard(x.type) && dist > 9) continue;
-    if (dist === best && key && isBoard(x.type)) continue;
+    if (isHoled(x.type) && dist > 9) continue;
+    if (dist === best && key && isHoled(x.type)) continue;
     key = k;
     best = dist;
   }
@@ -67,14 +69,19 @@ export function dropTarget(
   if (crimped({ devices: d.devices, wires }, key, wire.kind))
     return { ...result, problem: fixedText(d.devices, key) };
   const board = d.devices.find(
-    (x) => isBoard(x.type) && key!.startsWith(x.id + ":"),
+    (x) => isHoled(x.type) && key!.startsWith(x.id + ":"),
   );
+  // On the solder side a wire lies on the pad, whatever the hole holds.
+  if (!inHole(wire))
+    return board && wire.from.startsWith(board.id + ":") && key !== wire[side === "from" ? "to" : "from"]
+      ? result
+      : { ...result, problem: "Drop on a contact" };
   if (
     mounts.has(key) ||
     [...mounts.values()].includes(key) ||
     key === wire[side === "from" ? "to" : "from"] ||
     (board &&
-      wires.some((w) => w.id !== wire.id && (w.from === key || w.to === key)))
+      wires.some((w) => w.id !== wire.id && inHole(w) && (w.from === key || w.to === key)))
   )
     return { ...result, problem: "Occupied contact" };
   if (
@@ -132,11 +139,11 @@ export function leadDrop(
   pin: string,
   { mounts, pins }: Pick<ReturnType<typeof analyze>, "mounts" | "pins">,
 ): Drop {
-  const boards = d.devices.filter((b) => isBoard(b.type));
+  const boards = d.devices.filter((b) => isHoled(b.type));
   let key: string | undefined,
     best = 9;
   for (const b of boards)
-    for (const h of catalog[b.type].pins) {
+    for (const h of model(b).pins) {
       const k = b.id + ":" + h.id,
         dist = distance(point, points.get(k)!);
       if (dist < best) {
@@ -154,7 +161,7 @@ export function leadDrop(
     return { ...result, problem: "Both leads must use the same board" };
   if (
     [...mounts.values()].includes(key) ||
-    wires.some((w) => w.from === key || w.to === key)
+    wires.some((w) => inHole(w) && (w.from === key || w.to === key))
   )
     return { ...result, problem: "Occupied contact" };
   if (

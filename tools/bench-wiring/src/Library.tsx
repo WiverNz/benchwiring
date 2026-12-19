@@ -1,7 +1,7 @@
 import { LiveInput } from "./LiveInput";
 import { useState } from "react";
 import { X } from "lucide-react";
-import { catalog, isBoard, boardDefaults } from "./catalog.ts";
+import { catalog, isBoard, isHoled, boardDefaults } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { equipment, descriptions } from "./equipment.ts";
 import { ui, technical } from "./i18n";
@@ -13,6 +13,7 @@ import { extent } from "./layout.ts";
 const sections: Record<string, string> = {
   controller: "Microcontrollers",
   prototyping: "Breadboards",
+  solder: "Soldered prototyping boards",
   sensor: "Sensors",
   display: "Displays",
   actuator: "Pumps and actuators",
@@ -66,7 +67,7 @@ export function Thumbnail({ type }: { type: string }) {
                 key={p.id}
                 cx={p.x}
                 cy={p.y}
-                r={isBoard(type) ? 4 : p.contact ? dot : 3}
+                r={isHoled(type) ? 4 : p.contact ? dot : 3}
                 fill={p.contact ? "none" : "#152938"}
                 stroke="#fdc867"
               />
@@ -162,8 +163,8 @@ export function Library({
                     {boardAndChip(type) || ui(e.manufacturer) + " · " + ui(e.model)}
                     <br />
                     <em>{ui(e.level)}</em> · {pins.length} {ui("contacts")}
-                    <small title={isBoard(type) ? undefined : pins.join(" · ")}>
-                      {isBoard(type) ? "a1-j63 · T± / B±" : pins.join(" · ")}
+                    <small title={isHoled(type) ? undefined : pins.join(" · ")}>
+                      {isBoard(type) ? "a1-j63 · T± / B±" : isHoled(type) ? pins[0] + " … " + pins.at(-1) : pins.join(" · ")}
                     </small>
                   </span>
                   <span className="summary">

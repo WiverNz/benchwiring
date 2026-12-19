@@ -69,11 +69,13 @@ export function wiringKey(d: Diagram, step?: Step) {
         x.mount && !isPlug(x) && !x.leadHoles ? [x.x, x.y, x.rotation || 0, boardAt(view, x.mount)] : null,
         // Added later. Parts without it keep the key of older records.
         ...(x.farads !== undefined ? [x.farads] : []),
+        ...(x.holes ? [x.holes] : []),
+        ...(x.joints?.length ? [x.joints.map((j) => j.hole).sort()] : []),
         ...(x.rating ? [x.rating.volts ?? null, x.rating.amps ?? null, !!x.rating.bidirectional] : []),
       ])
       .sort(),
     visible(view, step)
-      .map((w) => [[w.from, w.fromConnector], [w.to, w.toConnector]].map((v) => JSON.stringify(v)).sort())
+      .map((w) => [...[[w.from, w.fromConnector], [w.to, w.toConnector]].map((v) => JSON.stringify(v)).sort(), ...(w.link === "bridge" ? [w.link] : [])])
       .sort(),
   ]);
   // 53-bit content hash. It detects change and has no security role.

@@ -109,6 +109,8 @@ Before writing wiring or measurement instructions, read [the current bench state
 
 **Compare with the bench** in the toolbar marks every difference to the recorded bench state: a rectangle with **+** for added, a pointed shape with **−** for removed and an oval with **≠** for changed. Select an entry to highlight it. **Create assembly guide** makes a temporary step-by-step guide with power off. Both compare with the record, so check the real bench first. The record itself is never changed.
 
+**Soldered prototype.** Open a breadboard diagram and choose **Soldered board** in the side panel. It starts a plan on a perfboard or an Adafruit Perma-Proto with the same nets. Place the parts, then use **Both sides** to draw links and set solder joints from the component side or the mirrored solder side. Export gives pictures of both sides, a component list and a checklist. Try the [example](tools/bench-wiring/fixtures/soldered-gravity.json) and read [soldered boards](docs/SOLDERED_BOARDS.md).
+
 **Custom PCB.** Add a **Custom PCB outline** and place a bare ESP32-C3 module with its supporting parts on it. **Production check** shows what is still missing and which GPIO changed compared with the recorded bench. Dashed lines on the board are nets, not traces. Read [from prototype to production](docs/PRODUCTION_HARDWARE.md) first and try the [example](tools/bench-wiring/fixtures/production-esp32c3-mini.json).
 
 **Electrical check** in the side panel lists errors, risks and open questions. Select one to see it on the diagram. **Mark as reviewed** stores your reason in the diagram. The line **Not checked** counts untested links, contacts without data and parts without rules. Agents get the same result from `POST /api/diagnostics/electrical`.

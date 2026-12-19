@@ -1,0 +1,292 @@
+{
+  "version": 1,
+  "kind": "walkthrough",
+  "title": {
+    "en": "Soldered ESP32 carrier for the DFR0845",
+    "ru": "Паяная плата ESP32 для DFR0845"
+  },
+  "verification": {
+    "en": "Planning example. Nothing was built",
+    "ru": "Пример плана. Ничего не собрано",
+    "de": "Planungsbeispiel. Nichts wurde gebaut",
+    "es": "Ejemplo de plan. No se ha construido nada"
+  },
+  "warnings": [
+    {
+      "en": "The nets come from the drawing of the breadboard. Compare them with the real wiring before soldering.",
+      "ru": "Цепи взяты из схемы макетной платы. Перед пайкой сверьте их с настоящей проводкой.",
+      "de": "Die Netze stammen aus der Zeichnung des Steckbretts. Vor dem Löten mit der echten Verdrahtung vergleichen.",
+      "es": "Las redes proceden del dibujo de la placa de pruebas. Compáralas con el cableado real antes de soldar."
+    }
+  ],
+  "power": "off",
+  "devices": [
+    {
+      "id": "PB1",
+      "type": "permaProtoHalf",
+      "x": 260,
+      "y": 366,
+      "joints": [
+        {
+          "hole": "b1"
+        },
+        {
+          "hole": "b2"
+        },
+        {
+          "hole": "b3"
+        },
+        {
+          "hole": "b4"
+        },
+        {
+          "hole": "b5"
+        },
+        {
+          "hole": "b6"
+        },
+        {
+          "hole": "b7"
+        },
+        {
+          "hole": "b8"
+        },
+        {
+          "hole": "b9"
+        },
+        {
+          "hole": "b10"
+        },
+        {
+          "hole": "b11"
+        },
+        {
+          "hole": "b12"
+        },
+        {
+          "hole": "b13"
+        },
+        {
+          "hole": "b14"
+        },
+        {
+          "hole": "b15"
+        },
+        {
+          "hole": "i1"
+        },
+        {
+          "hole": "i2"
+        },
+        {
+          "hole": "i3"
+        },
+        {
+          "hole": "i4"
+        },
+        {
+          "hole": "i5"
+        },
+        {
+          "hole": "i6"
+        },
+        {
+          "hole": "i7"
+        },
+        {
+          "hole": "i8"
+        },
+        {
+          "hole": "i9"
+        },
+        {
+          "hole": "i10"
+        },
+        {
+          "hole": "i11"
+        },
+        {
+          "hole": "i12"
+        },
+        {
+          "hole": "i13"
+        },
+        {
+          "hole": "i14"
+        },
+        {
+          "hole": "i15"
+        },
+        {
+          "hole": "a25"
+        },
+        {
+          "hole": "a26"
+        },
+        {
+          "hole": "a27"
+        },
+        {
+          "hole": "a28"
+        },
+        {
+          "hole": "a3"
+        },
+        {
+          "hole": "b25"
+        },
+        {
+          "hole": "a15"
+        },
+        {
+          "hole": "b26"
+        },
+        {
+          "hole": "j14"
+        },
+        {
+          "hole": "b27"
+        },
+        {
+          "hole": "j13"
+        },
+        {
+          "hole": "b28"
+        }
+      ]
+    },
+    {
+      "id": "iso",
+      "type": "dfr0845",
+      "x": 422,
+      "y": -28
+    },
+    {
+      "id": "cable",
+      "type": "gravityCable",
+      "x": 532,
+      "y": 202,
+      "mount": "iso",
+      "rotation": 0
+    },
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 273,
+      "y": 316,
+      "rotation": 270,
+      "mount": "PB1",
+      "socketed": true
+    },
+    {
+      "id": "J1",
+      "type": "pinHeader",
+      "x": 660,
+      "y": 549,
+      "mount": "PB1"
+    }
+  ],
+  "wires": [
+    {
+      "id": "plus",
+      "kind": "circuit",
+      "from": "PB1:a3",
+      "to": "PB1:b25",
+      "color": "#d73b3b",
+      "side": "bottom"
+    },
+    {
+      "id": "ground",
+      "kind": "circuit",
+      "from": "PB1:a15",
+      "to": "PB1:b26",
+      "color": "#202a35",
+      "side": "bottom"
+    },
+    {
+      "id": "rx",
+      "kind": "circuit",
+      "from": "PB1:j14",
+      "to": "PB1:b27",
+      "color": "#2d7dd2"
+    },
+    {
+      "id": "tx",
+      "kind": "circuit",
+      "from": "PB1:j13",
+      "to": "PB1:b28",
+      "color": "#2fa35a"
+    },
+    {
+      "id": "red",
+      "kind": "circuit",
+      "from": "cable:red",
+      "to": "J1:1b",
+      "color": "#d73b3b",
+      "fromConnector": "socket"
+    },
+    {
+      "id": "black",
+      "kind": "circuit",
+      "from": "cable:black",
+      "to": "J1:2b",
+      "color": "#202a35",
+      "fromConnector": "socket"
+    },
+    {
+      "id": "blue",
+      "kind": "circuit",
+      "from": "cable:blue",
+      "to": "J1:3b",
+      "color": "#2d7dd2",
+      "fromConnector": "socket"
+    },
+    {
+      "id": "green",
+      "kind": "circuit",
+      "from": "cable:green",
+      "to": "J1:4b",
+      "color": "#2fa35a",
+      "fromConnector": "socket"
+    }
+  ],
+  "steps": [],
+  "requiredNets": [
+    [
+      "esp:J1.15",
+      "cable:black"
+    ],
+    [
+      "esp:J1.15",
+      "iso:-"
+    ],
+    [
+      "esp:J3.14",
+      "cable:blue"
+    ],
+    [
+      "esp:J3.14",
+      "iso:R"
+    ],
+    [
+      "esp:J3.13",
+      "cable:green"
+    ],
+    [
+      "esp:J3.13",
+      "iso:T"
+    ],
+    [
+      "esp:J1.3",
+      "cable:red"
+    ],
+    [
+      "esp:J1.3",
+      "iso:+"
+    ]
+  ],
+  "description": {
+    "en": "Planning example on a half-size Perma-Proto. The ESP32 sits in female headers, the Gravity cable plugs onto a pin header. Nothing here was built or measured.",
+    "ru": "Пример плана на половинной Perma-Proto. ESP32 стоит в гнёздах, кабель Gravity надевается на штыри. Ничего из этого не собрано и не измерено."
+  }
+}

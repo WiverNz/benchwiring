@@ -53,6 +53,12 @@ import pcbTerminal from "./pcbTerminal/part.ts";
 import smdFuse from "./smdFuse/part.ts";
 import smdDiode from "./smdDiode/part.ts";
 import smdTvs from "./smdTvs/part.ts";
+import perfboard from "./perfboard/part.ts";
+import permaProtoHalf from "./permaProtoHalf/part.ts";
+import permaProtoFull from "./permaProtoFull/part.ts";
+import socketStrip from "./socketStrip/part.ts";
+import terminal508 from "./terminal508/part.ts";
+import terminal350 from "./terminal350/part.ts";
 import type { Part } from "./shared/contract.ts";
 
 // Library order. Add a new part here and nowhere else.
@@ -66,6 +72,8 @@ export const registry: Part[] = [
   // Custom PCB and production parts.
   pcbOutline, esp32c3mini1, esp32c3wroom02, ldo33, smdCapacitor, smdResistor, tactSwitch,
   progPads, usbC, usbEsd, pcbTerminal, smdFuse, smdDiode, smdTvs,
+  // Soldered prototyping boards.
+  perfboard, permaProtoHalf, permaProtoFull, socketStrip, terminal508, terminal350,
 ];
 const byType = new Map(registry.map((p) => [p.type, p]));
 if (byType.size !== registry.length) throw Error("A hardware type is registered twice");

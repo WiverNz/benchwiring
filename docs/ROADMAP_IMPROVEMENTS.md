@@ -94,6 +94,20 @@ Lets Claude Code and Codex do the above through the API with clear boundaries.
 | [BW6-001](issues/M6/001-agent-guide.md) | Agent guide and discovery | BW1-001, BW2-001 | done |
 | [BW6-002](issues/M6/002-agent-proposals.md) | Proposal round trip | BW3-001, BW3-003, BW6-001 | done |
 
+### Milestone 7 · Soldered prototype
+
+Turns a working breadboard into a permanent prototype. The design is in [soldered boards](SOLDERED_BOARDS.md).
+
+| Task | Result | Depends on | Status |
+|---|---|---|---|
+| [BW7-001](issues/M7/001-model.md) | Soldered boards and joints | - | done |
+| [BW7-002](issues/M7/002-sides.md) | Component side and solder side | BW7-001 | done |
+| [BW7-003](issues/M7/003-checks.md) | Checks for soldered boards | BW7-001 | done |
+| [BW7-004](issues/M7/004-proposal.md) | Proposal from a breadboard | BW7-001, BW7-003 | done |
+| [BW7-005](issues/M7/005-export.md) | Workshop export | BW7-002, BW7-003 | done |
+| [BW7-006](issues/M7/006-cuts.md) | Cut copper and more boards | BW7-001, BW7-002 | todo |
+| [BW7-007](issues/M7/007-modules.md) | Module footprints and header lengths | BW7-001 | todo |
+
 ## Keeping status honest
 
 1. Set `in progress` in the issue and in the table before changing code. One task at a time.

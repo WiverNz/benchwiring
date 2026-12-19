@@ -114,6 +114,8 @@ export type Mount = {
   choose?: boolean;
   // Thin leads or upright pins leave the holes beside them free.
   upright?: boolean;
+  // Leads too thick or too close for a solderless board.
+  solderOnly?: boolean;
   // Never by dragging over a board. The user has to ask for it.
   manual?: boolean;
   // A board in one line with the part, and only holes in these rows.
@@ -180,6 +182,18 @@ export type Board = {
   print: string;
   photo: string;
 };
+// Facts of a board that parts are soldered to. A hole joins nothing until a
+// solder joint is recorded for it. See solder.ts.
+export type SolderBoard = {
+  // breadboard: printed rows a-j with copper strips. grid: every pad alone.
+  layout: "breadboard" | "grid";
+  holeMm: number;
+  padMm: number;
+  // Mounting holes from the upper left corner, in local units.
+  drills: [x: number, y: number, diameter: number][];
+  // Entered size in mm, for boards that are sold in any size.
+  size?: { initial: [number, number]; min: number; max: number; holes: number };
+};
 export type Texts = Record<string, [ru: string, de: string, es: string]>;
 
 export type Part = {
@@ -210,8 +224,9 @@ export type Part = {
   // Settings of a newly placed device.
   pose?: { rotation?: number; reversedMarkings?: boolean };
   // Another model for some settings, with the same contact IDs.
-  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number] }) => Model | undefined;
+  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number]; holes?: [number, number] }) => Model | undefined;
   board?: Board;
+  solder?: SolderBoard;
   mount?: Mount;
   // Lies on such a board without any contact to it. Pads of a PCB part are
   // joined by drawn connections only.

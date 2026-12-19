@@ -1,4 +1,4 @@
-import { isBoard } from "./catalog.ts";
+import { isHoled } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { center, contacts, coords, turn } from "./layout.ts";
 import { handheld, model, visible, type Device, type Diagram, type Step, type Wire } from "./model.ts";
@@ -111,7 +111,7 @@ export function match(a: Diagram, b: Diagram): Match {
     const open = (list: Device[], used: (id: string) => boolean, x: Device) => list.filter((y) => !used(y.id) && same(x, y));
     const only = a.devices
       .filter((x) => !devices.has(x.id) && !partOf(x.type)?.interchangeable)
-      .sort((x, y) => Number(isBoard(y.type)) - Number(isBoard(x.type)))
+      .sort((x, y) => Number(isHoled(y.type)) - Number(isHoled(x.type)))
       .find(
         (x) =>
           open(a.devices, (id) => devices.has(id), x).length === 1 &&
@@ -147,6 +147,9 @@ const settings = (x: Device): Record<string, unknown> => ({
   ohms: x.ohms,
   farads: x.farads,
   outline: x.outline,
+  holes: x.holes,
+  joints: x.joints?.length ? x.joints.map((j) => j.hole).sort().join(" ") : undefined,
+  socketed: x.socketed || undefined,
   rating: x.rating && Object.keys(x.rating).length ? x.rating : undefined,
   ratio: x.type === "probe" ? (x.ratio ?? 10) : undefined,
   splitRails: x.splitRails,
@@ -223,6 +226,8 @@ export function compare(a: Diagram, b: Diagram, { layout = false } = {}): Compar
       add({ ...item, before: w.id, change: "rewired", from: line(w), to: line(v) });
       continue;
     }
+    const laid = (x: Wire) => (x.side ?? "top") + " " + (x.link ?? "insulated");
+    if (laid(w) !== laid(v)) add({ ...item, before: w.id, change: "settings", from: laid(w), to: laid(v) });
     // An end nobody described is not a difference.
     const turned = moved(pairs.devices, w.from) !== v.from;
     const plugs = turned ? [w.toConnector, w.fromConnector] : [w.fromConnector, w.toConnector];
@@ -268,7 +273,7 @@ export function carrier(from?: Device, to?: Device) {
 export function overlay(a: Diagram, b: Diagram, pairs = match(a, b)) {
   const to = (id?: string) => b.devices.find((y) => y.id === pairs.devices.get(id!));
   const anchor =
-    a.devices.find((x) => isBoard(x.type) && to(x.id)) || a.devices.find((x) => x.type !== "esp" && to(x.id));
+    a.devices.find((x) => isHoled(x.type) && to(x.id)) || a.devices.find((x) => x.type !== "esp" && to(x.id));
   const main = carrier(anchor, to(anchor?.id));
   const place = (x: Device): Device => {
     const host = a.devices.find((h) => h.id === x.mount);

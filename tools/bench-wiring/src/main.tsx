@@ -32,6 +32,12 @@ import { Findings, findingId } from "./Findings";
 import { Changes } from "./Changes";
 import { ProductionCheck } from "./ProductionCheck";
 import { production } from "./production.ts";
+import { SolderBoard } from "./SolderBoard";
+import { SolderCompare } from "./SolderCompare";
+import { SolderPanel } from "./SolderPanel";
+import { openWork, solderProposal } from "./solderPlan.ts";
+import { SolderSeat } from "./SolderSeat";
+import { isSolderBoard, sizeLimit, solderBoards } from "./solder.ts";
 import { Ports } from "./Ports";
 import Schematic from "./Schematic.tsx";
 import { compare, marks, physicalView as benchView, withoutLeads } from "./compare.ts";
@@ -60,6 +66,7 @@ import { createRoot } from "react-dom/client";
 import {
   Target,
   GitCompareArrows,
+  Layers2,
   Workflow,
   BookOpenCheck,
   Move,
@@ -80,7 +87,7 @@ import { PhysicalPlacement, EvidenceField } from "./Physical";
 import { type Chain, chain, drawn, pinRole, proof, wireRole } from "./chain.ts";
 import { crossings, tidy, wireLength, type TidyOptions } from "./tidy.ts";
 import { cableEnds, cableKit, conductor, crimped, crimpEnd, fixedEnd, fixedText, ownConductor, seatCable } from "./cable.ts";
-import { catalog, isBoard, rated, boardDefaults, railsSplit, gravitySockets } from "./catalog.ts";
+import { catalog, isBoard, isHoled, rated, boardDefaults, railsSplit, gravitySockets } from "./catalog.ts";
 import {
   importFile,
   rewire,
@@ -402,7 +409,7 @@ function App() {
     const part: Device = {
       ...(type === "resistor" ? { ohms: 10000 } : {}),
       ...(!source && boardDefaults(type)),
-      ...(!source && partOf(type)?.outline && { outline: partOf(type)!.outline!.initial }),
+      ...(!source && sizeLimit(type) && { outline: sizeLimit(type)!.initial }),
       ...source,
       type,
       id: nextId(type === "resistor" ? "R" : (partOf(type)?.prefix ?? type)),
@@ -434,11 +441,14 @@ function App() {
   const [sheet, setSheet] = useState(false);
   const [against, setAgainst] = useState<Awaited<ReturnType<typeof currentRequest>>>();
   const [prototype, setPrototype] = useState<Diagram>();
+  const [solder, setSolder] = useState(false);
+  const [original, setOriginal] = useState<Diagram>();
   const [picked, setPicked] = useState<{ id: string; at: string }>();
   const skip = useRef(false);
   const fresh = useRef(false);
   const installs = useRef(0);
   const input = useRef<HTMLInputElement>(null);
+  const discard = () => !dirty || confirm(ui("Discard unsaved edits?"));
   function install(data: Diagram, r = "new", slug = "", preview = false) {
     installs.current++;
     collapse(undefined);
@@ -803,6 +813,8 @@ function App() {
     const result = production(base, active, prototype);
     return result.modules.length ? result : undefined;
   }, [base, active, prototype]);
+  const work = useMemo(() => (solderBoards(base).length ? openWork(base, active) : undefined), [base, active]);
+  const breadboard = base.devices.some((x) => isBoard(x.type));
   // Another window may replace the recorded state meanwhile.
   const recorded = files[currentSlug];
   useEffect(() => {
@@ -962,6 +974,7 @@ function App() {
     }
     const changed = {
       ...rewire(w, side, key),
+      ...(!w.evidence && planned(key, w[side === "from" ? "to" : "from"]) && { evidence: undefined }),
       ...(previous &&
         (previous.connector === "pin" || previous.connector === "socket") && {
           [side + "Connector"]: previous.connector,
@@ -1001,6 +1014,9 @@ function App() {
     if (wire)
       moveEndpoint(wire, side, { key, point: coords(d.devices).get(key)! });
   }
+  // A link to a soldered board is a plan until somebody records evidence.
+  const planned = (...keys: string[]) =>
+    d.kind !== "current-state" && keys.some((k) => isSolderBoard(d.devices.find((x) => x.id === k.split(":")[0])?.type));
   function connect(to: string, free?: Device) {
     const held = [target, to].find((k) => crimped(d, k, kind));
     if (held) return alert(ui(fixedText(d.devices, held)));
@@ -1019,7 +1035,7 @@ function App() {
       to,
       color: own || color,
       kind,
-      evidence: "unverified",
+      ...(!planned(target, to) && { evidence: "unverified" }),
     };
     edit({
       wires: [...d.wires, w],
@@ -1083,7 +1099,7 @@ function App() {
       !guide &&
       t === "pin" &&
       (tool === "wire" || reconnect) &&
-      d.devices.some((b) => isBoard(b.type) && k.startsWith(b.id + ":")) &&
+      d.devices.some((b) => isHoled(b.type) && k.startsWith(b.id + ":")) &&
       reservedHoles(d.devices, "", wires).has(k)
     )
       return alert(k + " · " + ui("Occupied contact"));
@@ -1403,7 +1419,6 @@ function App() {
     select(["device", id]);
     choose([id, key]);
   }
-  const discard = () => !dirty || confirm(ui("Discard unsaved edits?"));
   const role = (w: Wire) => wireRole(graph, w).map((v) => ui(v)).join(" · ");
   const part = (x: Device) => {
     const text = local(x.label);
@@ -1653,6 +1668,33 @@ function App() {
           }}
         />
       )}
+      {!guide && (
+        <SolderPanel
+          work={work}
+          source={breadboard}
+          show={(contact) => {
+            setSolder(false);
+            select(["pin", contact]);
+          }}
+          create={(choice) => {
+            if (!discard()) return;
+            try {
+              install(validate(solderProposal(base, choice, active, id || undefined)));
+              setOriginal(undefined);
+            } catch (e) {
+              alert(String(e));
+            }
+          }}
+          compare={async () => {
+            try {
+              setOriginal((await currentRequest()).diagram);
+            } catch (e) {
+              alert(String(e));
+            }
+          }}
+        />
+      )}
+      {original && <SolderCompare original={original} plan={base} step={active} close={() => setOriginal(undefined)} />}
       {d.devices.length > 0 && (
         <Findings
           check={check}
@@ -1739,10 +1781,29 @@ function App() {
             setTool("select");
             end(null);
             setPlan(undefined);
+            setSolder(false);
             setSheet(!sheet);
           }}
         >
           <Workflow /> <span>{ui("view.schematic")}</span>
+        </button>
+      )}
+      {!!work && (
+        <button
+          className="promote"
+          title={ui("Both sides")}
+          aria-label={ui("Both sides")}
+          aria-pressed={solder}
+          onClick={() => {
+            setLibrary(false);
+            setTool("select");
+            end(null);
+            setPlan(undefined);
+            setSheet(false);
+            setSolder(!solder);
+          }}
+        >
+          <Layers2 /> <span>{ui("Both sides")}</span>
         </button>
       )}
       <div className="tabs">
@@ -2140,7 +2201,8 @@ function App() {
           {!guide && (
             <nav>
               <div
-                className="tools"
+                // The view of both sides has its own tools and keeps the history.
+                className={solder && work ? "tools historyOnly" : "tools"}
                 // Its actions belong to the wiring view.
                 style={sheet ? { visibility: "hidden" } : undefined}
                 role="group"
@@ -2282,6 +2344,7 @@ function App() {
                 </button>
                 <i className="separator" />
                 <button
+                  data-history
                   aria-label={ui("Undo")}
                   title={ui("Undo")}
                   disabled={!past.length}
@@ -2290,6 +2353,7 @@ function App() {
                   <Undo2 />
                 </button>
                 <button
+                  data-history
                   aria-label={ui("Redo")}
                   title={ui("Redo")}
                   disabled={!future.length}
@@ -2326,6 +2390,7 @@ function App() {
                   {ui("Rotate")}
                 </button>
                 <button
+                  data-history
                   aria-label={ui("Delete")}
                   title={ui("Delete")}
                   disabled={!wire && (!device || !!editing)}
@@ -2406,7 +2471,16 @@ function App() {
             {library && !guide && (
               <Library choose={startTool} close={() => setLibrary(false)} />
             )}
-            {sheet && base.devices.length ? (
+            {solder && work ? (
+              <SolderBoard
+                key={"solder-" + key}
+                d={d}
+                wires={wires}
+                wire={wire?.id}
+                pickWire={(id) => select(["wire", id])}
+                edit={guide ? undefined : edit}
+              />
+            ) : sheet && base.devices.length ? (
               <Schematic
                 key={"sheet-" + key}
                 d={d}
@@ -2955,6 +3029,12 @@ function App() {
                       <TriangleAlert /> {ui(longLead)}
                     </div>
                   )}
+                  <SolderSeat
+                    key={"solder-" + device.id}
+                    d={{ ...d, wires }}
+                    x={device}
+                    change={(props) => changeDevice(device, props)}
+                  />
                   <PhysicalPlacement
                     key={"mount-" + device.id}
                     moveToJ={
@@ -3077,7 +3157,7 @@ function App() {
                       />
                     </label>
                   )}
-                  {partOf(device.type)?.outline && (
+                  {sizeLimit(device.type) && (
                     <div className="rating" data-outline>
                       {[0, 1].map((i) => (
                         <label key={i}>
@@ -3085,20 +3165,44 @@ function App() {
                           <LiveInput
                             type="number"
                             name={i ? "boardHeight" : "boardWidth"}
-                            min={partOf(device.type)!.outline!.min}
-                            max={partOf(device.type)!.outline!.max}
+                            min={sizeLimit(device.type)!.min}
+                            max={sizeLimit(device.type)!.max}
                             step="any"
                             required
-                            value={(device.outline ?? partOf(device.type)!.outline!.initial)[i]}
+                            value={(device.outline ?? sizeLimit(device.type)!.initial)[i]}
                             change={(v) => {
-                              const size = [...(device.outline ?? partOf(device.type)!.outline!.initial)] as [number, number];
+                              const size = [...(device.outline ?? sizeLimit(device.type)!.initial)] as [number, number];
                               size[i] = Number(v);
-                              changeDevice(device, { outline: size });
+                              // An entered hole count belongs to the former size.
+                              changeDevice(device, { outline: size, ...(device.holes && { holes: undefined }) });
                             }}
                           />
                           mm
                         </label>
                       ))}
+                    </div>
+                  )}
+                  {partOf(device.type)?.solder?.size && (
+                    <div className="rating" data-holes>
+                      {[0, 1].map((i) => {
+                        const now = [0, 1].map((n) => Math.floor((device.outline ?? sizeLimit(device.type)!.initial)[n] / 2.54 + 1e-9));
+                        const holes = device.holes ?? now;
+                        return (
+                          <label key={i}>
+                            {ui(i ? "Rows of holes" : "Columns of holes")}
+                            <LiveInput
+                              type="number"
+                              name={i ? "holeRows" : "holeColumns"}
+                              min="1"
+                              max={now[i]}
+                              step="1"
+                              required
+                              value={holes[i]}
+                              change={(v) => changeDevice(device, { holes: holes.map((n, j) => (j === i ? Number(v) : n)) as [number, number] })}
+                            />
+                          </label>
+                        );
+                      })}
                     </div>
                   )}
                   {partOf(device.type)?.carrier === "pcb" && (

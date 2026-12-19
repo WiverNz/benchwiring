@@ -330,7 +330,10 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `clipPosition` | No | Only `probe`. Local absolute contact `[x,y]` before rotation, default `[152,58]`. Drag the clip in Select mode within 100 drawing units of this default. The wire still references `clip`. The control close-up shows the standard position. |
 | `cableEnd` | No | Only `sen0601`. Local `[x,y]` of the cable jacket end before rotation, default `[300,68]`. Its four conductor contacts move along. |
 | `carrier` | No | For `sh1106`, a breadboard instance ID. For parts of a custom PCB, the ID of a `pcbOutline`. Moves the drawing with the board without inserting or connecting any pins. Absolute x,y remain required. |
-| `outline` | No | Only `pcbOutline`. Width and height `[mm, mm]`, each 10 to 300. Parts of a custom PCB use 20 units per mm. |
+| `outline` | No | Only `pcbOutline` (10 to 300) and `perfboard` (10 to 200). Width and height `[mm, mm]`. Parts of a custom PCB use 20 units per mm, a perfboard uses 16 units per 2.54 mm. |
+| `holes` | No | Only `perfboard`. Columns and rows, at most 2500 holes. Enter the count of the real board, since it can be smaller than the size allows. |
+| `joints` | No | Only [soldered boards](SOLDERED_BOARDS.md). Array of `{hole, evidence}`. A lead or wire end joins the copper only in a listed hole. `evidence` is optional and follows the wire rules. Never list a joint that nobody planned or saw. |
+| `socketed` | No | Boolean for a part with several contacts on a soldered board. True means that female headers are soldered and the part can be taken out. |
 | `leadHoles` | No | Resistor only. Two entries in terminal 1, 2 order. Each is a breadboard hole ID or an absolute floating `[x,y]` pair. Hole IDs must be distinct. Supply `mount` exactly when at least one entry is a hole ID. |
 | `leadVia` | No | Resistor only. Two arrays of absolute finite `[x,y]` bend points, one per lead in order from body to tip. Empty arrays mean no extra bends. |
 | `connector` | No | For `loose` only. One of `unknown` (default), `pin` (Dupont male), `socket` (Dupont female), `bare`, `tip` or `clip`. |
@@ -375,6 +378,8 @@ The blue 1.3-inch `sh1106` artwork follows the [ETT module drawing](https://www.
 | `placementConfirmed` | No | Boolean. True only when the user has personally checked both physical ends in the depicted positions. Omit for new wiring. |
 | `evidence` | No | `observed`, `inferred`, `unverified` or `verified` for the whole connection. Use the least certain endpoint. |
 | `via` | No | Ordered array of absolute numeric `[x,y]` bend pairs from source to destination. Omit or use `[]` for a straight segment. End coordinates come from the pins. |
+| `side` | No | `top` (default) or `bottom`, only between two holes of one soldered board. A wire on the bottom lies on the pads and leaves the holes free. |
+| `link` | No | `insulated` (default), `bare` or `bridge`, same condition. A bridge is solder between two neighbouring holes and needs no joints. |
 
 Conducting wires join endpoints only. Bends, crossings, overlapping artwork and matching colors do not create junctions. Use different free holes on the same strip for a branch. Identical colors have no electrical meaning. A plain wire is enough for a jumper between holes. The `jumper` device is a two-ended cable with internal continuity. The `post` device represents a single mounted jumper with one exposed test end.
 
@@ -468,7 +473,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 d17ecc72183021ce5a96060eb9006d1911cc29980ed2962051a575272c2ce59d -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 bac2284b2fcdb79b4af9729aa5839ba6f8b0fa89e5d1c43736e5992bf7e72eee -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -537,6 +542,12 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `smdFuse` | Generic Chip fuse, 1206 size | production | functional | Visual only | Passive | Enter the rating of the chosen part. Time characteristic and breaking capacity are not checked. |
 | `smdDiode` | Generic Schottky diode, SMA size | production | functional | Visual only | Passive | Enter voltage and current of the chosen part. Forward drop and heat are not checked. |
 | `smdTvs` | Generic TVS diode, SMA size | production | functional | Visual only | Passive | Enter the stand-off voltage of the chosen part. Clamping and pulse power are not checked. |
+| `perfboard` | Generic Perfboard, 2.54 mm, one pad per hole | prototyping | physical | Solder joints | Passive | Drawn with plated holes. Boards with pads on one side only exist too. Enter size and hole count of your board. |
+| `permaProtoHalf` | Adafruit 1609 | prototyping | physical | Solder joints | Passive | Strips and rails are joined as on a breadboard. Cut copper is not modeled. No pump current. |
+| `permaProtoFull` | Adafruit 1606 | prototyping | physical | Solder joints | Passive | Strips and rails are joined as on a breadboard. Cut copper is not modeled. No pump current. |
+| `socketStrip` | Generic 2.54 mm female header, 4 contacts | cable | physical | Soldered boards only, Contacts 1a, 2a, 3a, 4a | Passive | Takes male pins and Dupont plugs. Not for pump current. |
+| `terminal508` | Generic 2-way screw terminal, 5.08 mm, not selected | cable | functional | Soldered boards only, Contacts P1, P2 | Passive, rating of the actual part | Pins are two holes apart on a 2.54 mm board. Each way joins its solder pin and its wire. |
+| `terminal350` | Generic 2-way screw terminal, 3.50 mm, not selected | cable | functional | Soldered boards only, Contacts P1, P2 | Passive, rating of the actual part | The pitch does not fit a 2.54 mm board. Choose a 5.08 mm terminal or solder wires to it. |
 
 ### Types and canvas dimensions
 
@@ -597,6 +608,12 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `smdFuse` | SMD fuse | 88 × 44 | 3.2 × 1.6 | pcb | `1`, `2` |
 | `smdDiode` | SMD diode | 108 × 64 | 4.3 × 2.6 | pcb | `K`, `A` |
 | `smdTvs` | SMD TVS diode | 108 × 64 | 4.3 × 2.6 | pcb | `K`, `A` |
+| `perfboard` | Perfboard, separate pads | 504 × 314 | 80 × 50 | estimated | `A1` to `S31`, see [soldered boards](SOLDERED_BOARDS.md) |
+| `permaProtoHalf` | Adafruit Perma-Proto half-size | 512 × 320 | 81.28 × 50.8 | verified | `T-1` to `B+30`, see [soldered boards](SOLDERED_BOARDS.md) |
+| `permaProtoFull` | Adafruit Perma-Proto full-size | 992 × 320 | 157.48 × 50.8 | verified | `T-1` to `B+60`, see [soldered boards](SOLDERED_BOARDS.md) |
+| `socketStrip` | 4-pin female header | 64 × 40 | 10.16 × 6 | estimated | `1a`, `1b`, `2a`, `2b`, `3a`, `3b`, `4a`, `4b` |
+| `terminal508` | 2-way terminal 5.08 mm | 64 × 52 | 10.2 × 8 | estimated | `P1`, `P2`, `1`, `2` |
+| `terminal350` | 2-way terminal 3.50 mm | 44 × 52 | 7 × 8 | estimated | `P1`, `P2`, `1`, `2` |
 
 ### Pin coordinates and signals
 
@@ -892,6 +909,22 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `smdDiode` | `A` | A | 94, 32 | Anode | - |
 | `smdTvs` | `K` | K | 14, 32 | Cathode · band | - |
 | `smdTvs` | `A` | A | 94, 32 | Anode | - |
+| `socketStrip` | `1a` | 1a | 8, 32 | Solder pin | - |
+| `socketStrip` | `1b` | 1b | 8, 10 | Socket contact | - |
+| `socketStrip` | `2a` | 2a | 24, 32 | Solder pin | - |
+| `socketStrip` | `2b` | 2b | 24, 10 | Socket contact | - |
+| `socketStrip` | `3a` | 3a | 40, 32 | Solder pin | - |
+| `socketStrip` | `3b` | 3b | 40, 10 | Socket contact | - |
+| `socketStrip` | `4a` | 4a | 56, 32 | Solder pin | - |
+| `socketStrip` | `4b` | 4b | 56, 10 | Socket contact | - |
+| `terminal508` | `P1` | P1 | 16, 18 | Solder pin | - |
+| `terminal508` | `P2` | P2 | 48, 18 | Solder pin | - |
+| `terminal508` | `1` | 1 | 16, 44 | Wire side | - |
+| `terminal508` | `2` | 2 | 48, 44 | Wire side | - |
+| `terminal350` | `P1` | P1 | 11, 18 | Solder pin | - |
+| `terminal350` | `P2` | P2 | 33.047, 18 | Solder pin | - |
+| `terminal350` | `1` | 1 | 11, 44 | Wire side | - |
+| `terminal350` | `2` | 2 | 33.047, 44 | Wire side | - |
 
 ### Instrument control IDs
 
@@ -987,6 +1020,11 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `connector-gender` | error | certain | A Dupont end does not fit its contact | - |
 | `barrel-mismatch` | error | certain | Barrel plug and jack differ or a single wire uses a barrel contact | - |
 | `usb-plug` | error | certain | A wide USB 3.0 Micro-B plug is used on the ESP32 | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `joint-missing` | risk | drawn | A lead or wire is in a hole of a soldered board without a joint | - |
+| `solder-short` | error | certain | Two nets that the intended circuit keeps apart are joined on a soldered board | - |
+| `bridge-gap` | error | drawn | A solder bridge is drawn between holes that are not neighbours | - |
+| `bare-contact` | risk | drawn | A bare wire crosses copper or another bare wire of a different net | - |
+| `pin-spacing` | error | drawn | The pins of a part do not match the 2.54 mm holes of the soldered board | - |
 | `required-net-open` | error | drawn | Contacts that must be connected are not | - |
 | `required-net-swapped` | error | drawn | Two required connections are exchanged | - |
 | `rail-short` | error | certain | Contacts with different supply voltages share a net | - |
@@ -1076,6 +1114,8 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `smdFuse` - Placeholder for a chosen fuse, drawn intact.
 - `smdDiode` - Placeholder for a chosen diode. The band marks the cathode.
 - `smdTvs` - Placeholder for a chosen TVS. Check whether the type is bidirectional.
+- `terminal508` - Check pitch, current and wire size of your part. Thick pins may need a wider hole.
+- `terminal350` - Check pitch, current and wire size of your part. Thick pins may need a wider hole.
 
 <!-- catalog:end -->
 

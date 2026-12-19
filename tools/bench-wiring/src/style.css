@@ -2610,3 +2610,139 @@ footer .net {
 .production [data-status="drawn"] b {
   color: var(--accent);
 }
+.canvas.solder {
+  display: flex;
+  flex-direction: column;
+  background: var(--soft);
+  color: var(--ink);
+}
+.solderTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.solderTools button[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.solderView {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.solderView svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tools.historyOnly > :not([data-history]) {
+  display: none;
+}
+.solderInfo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 6px 170px 6px 10px;
+  border-top: 1px solid var(--line);
+  color: var(--secondary);
+}
+.solderInfo [data-hole-info] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.solderLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.solderLegend i {
+  display: inline-block;
+  width: 16px;
+  height: 8px;
+  margin-right: 5px;
+  border: 1px solid #56626b;
+}
+.solderLegend [data-k="lead"] {
+  width: 8px;
+  background: #59646d;
+}
+.solderLegend [data-k="pad"] {
+  width: 10px;
+  height: 10px;
+  border: 3px solid #d9ac55;
+  border-radius: 50%;
+}
+.solderLegend [data-k="joint"] {
+  width: 10px;
+  height: 10px;
+  background: #aab6bf;
+  border-radius: 50%;
+}
+.solderLegend [data-k="wire"] {
+  height: 6px;
+  background: #2d7dd2;
+}
+.solderLegend [data-k="bare"] {
+  height: 4px;
+  background: #dfe6ea;
+}
+.solderLegend [data-k="copper"] {
+  background: #c98642;
+}
+.canvas.solder > .zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  left: auto;
+}
+.solderPanel form label {
+  display: block;
+  margin: 6px 0;
+}
+.netList {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.netList [data-net="open"] b {
+  color: var(--caution);
+}
+.netList [data-net="joined"] b {
+  color: var(--alert);
+}
+.netList [data-net="verified"] b {
+  color: var(--accent);
+}
+.solderCompare {
+  width: min(1400px, 96vw);
+}
+.solderCompare .pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 10px;
+}
+.solderCompare figure {
+  margin: 0;
+}
+.solderCompare .still {
+  position: relative;
+  height: 380px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.solderCompare .still .canvas {
+  position: absolute;
+  inset: 0;
+}
+.solderCompare .still .zoom {
+  display: none;
+}

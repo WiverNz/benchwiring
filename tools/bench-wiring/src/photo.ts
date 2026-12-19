@@ -1,4 +1,4 @@
-import { isBoard } from "./catalog.ts";
+import { isHoled } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import {
   isPlug,
@@ -14,6 +14,7 @@ import {
 } from "./layout.ts";
 import { model, visible, handheld, type Device, type Diagram } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
+import { inHole } from "./solder.ts";
 
 type Point = number[];
 const distance = ([x, y]: Point, [u, v]: Point) => Math.hypot(u - x, v - y);
@@ -48,7 +49,7 @@ export function reviewLayout(base: Diagram) {
     const warn = (code: string, id: string, message: string) =>
       warnings.push({ code, id, step: s ? i + 1 : undefined, message });
     const byId = new Map(d.devices.map((x) => [x.id, x]));
-    const boards = d.devices.filter((x) => isBoard(x.type));
+    const boards = d.devices.filter((x) => isHoled(x.type));
     const points = coords(d.devices);
     const area = bounds(d.devices);
     const holes = new Map<string, string>();
@@ -147,9 +148,9 @@ export function reviewLayout(base: Diagram) {
             k + " is already inserted. Confirm the exposed contact.",
           );
         // A handheld tip cannot reach a covered hole but shares an open one.
-        if (isBoard(device.type) && touch && blocked.get(k))
+        if (isHoled(device.type) && touch && blocked.get(k))
           warn("blocked-hole", w.id, k + " · " + clearanceReason[blocked.get(k)!]);
-        else if (isBoard(device.type) && !touch) occupy(k, w.id);
+        else if (isHoled(device.type) && !touch && inHole(w)) occupy(k, w.id);
         if (device.type === "loose" && direct > 400)
           warn(
             "distant-end",

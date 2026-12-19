@@ -1,6 +1,7 @@
-import { isBoard, contactGroup, splices, type Pin } from "./catalog.ts";
+import { isHoled, contactGroup, splices, type Pin } from "./catalog.ts";
 import { collect, partOf } from "./components/hardware/registry.ts";
 import { contacts } from "./layout.ts";
+import { held, soldered, type Joint } from "./solder.ts";
 import { endpoint, model, type Device, type Diagram, type Wire } from "./model.ts";
 
 // Everything here follows the drawing, including links nobody has verified.
@@ -19,7 +20,8 @@ export function pinRole(type: string, p: Pin) {
 type Edge = { to: string; wire?: string };
 export type Drawn = ReturnType<typeof drawn>;
 // `apart` lists types whose own contacts stay unjoined, to show them in series.
-export function drawn(d: Diagram, wires: Wire[], apart: string[] = []) {
+// `accept` limits which solder joints count.
+export function drawn(d: Diagram, wires: Wire[], apart: string[] = [], accept?: (j: Joint) => boolean) {
   const edges = new Map<string, Edge[]>();
   const pins = new Map<string, { device: Device; pin: Pin }>();
   const link = (a: string, b: string, wire?: string) => {
@@ -37,7 +39,7 @@ export function drawn(d: Diagram, wires: Wire[], apart: string[] = []) {
     }
   for (const x of d.devices) {
     const host = d.devices.find((b) => b.id === x.mount);
-    if (host) for (const [pin, hole] of contacts(x, host)) link(pin, hole);
+    if (host) for (const [pin, hole] of contacts(x, host)) if (held(d.devices, hole, accept)) link(pin, hole);
   }
   // A meter only looks at a net. Leads of separate tests share its sockets and
   // must not tie those nets together.
@@ -45,7 +47,7 @@ export function drawn(d: Diagram, wires: Wire[], apart: string[] = []) {
   const metered = (w: Wire) =>
     [w.from, w.to].find((k) => !meters.has(k.split(":")[0])) ?? w.from;
   const isLead = (w: Wire) => [w.from, w.to].some((k) => meters.has(k.split(":")[0]));
-  for (const w of wires) if (!isLead(w)) link(w.from, w.to, w.id);
+  for (const w of wires) if (!isLead(w) && soldered(d.devices, w, accept)) link(w.from, w.to, w.id);
   const nets = new Map<string, number>();
   const members: string[][] = [];
   for (const key of pins.keys()) {
@@ -64,7 +66,7 @@ export function drawn(d: Diagram, wires: Wire[], apart: string[] = []) {
   return { d, wires, edges, pins, nets, members, metered, isLead };
 }
 const passive = (type: string) =>
-  isBoard(type) || splices.includes(type);
+  isHoled(type) || splices.includes(type);
 
 // Text for one wire: what the drawn net carries, then where it comes from.
 export function wireRole(g: Drawn, w: Wire): string[] {
@@ -108,7 +110,7 @@ const rail = (g: Drawn, net: number) =>
 
 export function chain(g: Drawn, start: { device?: string; pins?: string[] }): Chain | undefined {
   const picked = g.d.devices.find((x) => x.id === start.device);
-  if (picked && isBoard(picked.type)) return;
+  if (picked && isHoled(picked.type)) return;
   const wires = new Set<string>(),
     pins = new Set<string>(),
     devices = new Set<string>(),
@@ -186,7 +188,7 @@ export function chain(g: Drawn, start: { device?: string; pins?: string[] }): Ch
       const e = g.pins.get(k);
       if (!e) continue;
       // Skip the empty holes of a strip. They carry nothing to look at.
-      if (isBoard(e.device.type) && !wired.has(k)) continue;
+      if (isHoled(e.device.type) && !wired.has(k)) continue;
       keep(k);
     }
     if (rail(g, net) && !whole) continue;

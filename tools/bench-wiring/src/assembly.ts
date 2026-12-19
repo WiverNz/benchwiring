@@ -1,4 +1,5 @@
 import { catalog, isBoard } from "./catalog.ts";
+import { solderBoards } from "./solder.ts";
 import { partOf, typesWith } from "./components/hardware/registry.ts";
 import { compare, match, overlay, physicalView, withoutLeads, type Change } from "./compare.ts";
 import { asDrawn, electrical } from "./electrical.ts";
@@ -27,6 +28,8 @@ export function assembly(state: Diagram, proposal: Diagram, step?: Step): Diagra
   const target = asProcedure({ ...view, kind: proposal.kind });
   if (target.devices.some((x) => partOf(x.type)?.outline))
     throw refuse("A PCB is manufactured. Assembly guides cover bench wiring only.");
+  if ([state, target].some((d) => solderBoards(d).length))
+    throw refuse("A soldered board has its own checklist in the export.");
   const blank = !state.devices.length;
   const start = physicalView(asProcedure(shared ? withoutLeads(state) : state)).view;
   const { changes } = compare(start, target);

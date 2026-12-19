@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { registry } from "./src/components/hardware/registry.ts";
-import { catalog, isBoard, breadboards, espClearance } from "./src/catalog.ts";
+import { catalog, isBoard, isHoled, breadboards, espClearance } from "./src/catalog.ts";
 import { analyze, importFile, modes } from "./src/model.ts";
 import { rules } from "./src/ruleset.ts";
 
@@ -30,6 +30,8 @@ const controls = [
 for (const [type, m] of Object.entries(catalog)) {
   const ids = isBoard(type)
     ? "See breadboard ranges below"
+    : isHoled(type)
+    ? `${code(m.pins[0].id)} to ${code(m.pins.at(-1).id)}, see [soldered boards](SOLDERED_BOARDS.md)`
     : m.pins.map((p) => code(p.id)).join(", ");
   table.push(`| ${code(type)} | ${m.name} | ${m.w} × ${m.h} | ${m.size.mm.join(" × ")} | ${m.size.source} | ${ids} |`);
   for (const [id, t] of Object.entries(m.panel?.controls || {}))
@@ -37,7 +39,7 @@ for (const [type, m] of Object.entries(catalog)) {
       `| ${code(type)} | ${code(id)} | ${t.label} | ${t.options?.map(code).join(", ") || "Free text"} |`,
     );
   if (m.note) notes.push("- " + code(type) + " - " + m.note);
-  if (isBoard(type)) continue;
+  if (isHoled(type)) continue;
   for (const p of m.pins)
     pins.push(
       `| ${code(type)} | ${code(p.id)} | ${p.label} | ${p.x}, ${p.y} | ${p.signal.trim()}${p.source ? " (source)" : ""} | ${p.domain || "-"} |`,
@@ -69,14 +71,16 @@ const capabilities = [
   "| Type | Manufacturer and model | Category | Level | Breadboard support | Supply | Limits |",
   "|---|---|---|---|---|---|---|",
   ...Object.entries(devices).map(([type, d]) => {
-    const support = isBoard(type)
+    const support = !isBoard(type) && isHoled(type)
+      ? "Solder joints"
+      : isBoard(type)
       ? breadboards[type].splitRails
         ? "Split rails"
         : "Continuous rails"
       : d.mountsOn
         ? "None. Plugs into " + d.mountsOn.map(code).join(", ")
       : d.mountPins.length
-        ? "Contacts " + d.mountPins.join(", ")
+        ? (d.capabilities.solderBoardMount ? "Soldered boards only, " : "") + "Contacts " + d.mountPins.join(", ")
         : d.visualCarrier
           ? "Visual only"
           : "None";

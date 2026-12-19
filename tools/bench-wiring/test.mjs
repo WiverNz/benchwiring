@@ -1924,7 +1924,9 @@ test("Electrical rules each have a case that raises them and one that does not",
   }
   // Blocked holes need the mounted board of the photo tests.
   // Protection rules have their own test below.
-  const tested = new Set([...ruleCases.map(([code]) => code), "blocked-hole", "inserted-pin", "protection-reversed", "rating-exceeded", "rating-unknown"]);
+  const tested = new Set([...ruleCases.map(([code]) => code), "blocked-hole", "inserted-pin", "protection-reversed", "rating-exceeded", "rating-unknown",
+    // Soldered boards are tested in components/hardware/solder.test.mjs.
+    "joint-missing", "solder-short", "bridge-gap", "bare-contact", "pin-spacing"]);
   assert.deepEqual(Object.keys(rules).filter((c) => !tested.has(c)), []);
   for (const r of Object.values(rules)) assert.ok(severities.includes(r.severity) && r.about);
 });
@@ -2470,7 +2472,7 @@ test("Agent guide example runs with the API alone and leaves the bench state", a
   assert.deepEqual(readdirSync(join(dir, "diagrams")), ["current-bench-state.json"]);
 });
 test("Agent proposal links the preview, changes and findings in one response", async (t) => {
-  const { call, dir } = await isolated(t);
+  const { url, call, dir } = await isolated(t);
   const saved = () => readdirSync(join(dir, "previews")).length;
   const bench = { ...gravity(), kind: "current-state" };
   const { etag } = await call("/api/state/current", "PUT", bench, { "If-Match": '"new"' });
@@ -2486,6 +2488,26 @@ test("Agent proposal links the preview, changes and findings in one response", a
   assert.deepEqual(body.electrical, (await call("/api/diagnostics/electrical", "POST", target)).body);
   assert.deepEqual(body.layout, (await call("/api/diagnostics/layout", "POST", target)).body);
 
+  // A plan for a soldered board starts from the recorded bench and stores nothing.
+  const plan = await call("/api/solder-plan", "POST", { board: { type: "perfboard", outline: [100, 60] } });
+  assert.equal(plan.status, 200);
+  assert.deepEqual(plan.body.diagram.devices[0].outline, [100, 60]);
+  assert.equal(plan.body.diagram.wires.length, 0);
+  const work = await call("/api/diagnostics/solder", "POST", { diagram: plan.body.diagram, against: true });
+  assert.equal(work.body.comparison.against.kind, "current-state");
+  assert.equal(work.body.openNets, 4);
+  assert.deepEqual(Object.keys(work.body.checklist), ["en", "ru", "de", "es"]);
+  assert.equal((await call("/api/diagnostics/solder", "POST", { diagram: plan.body.diagram })).body.comparison, null);
+  // Joints, sides and kinds survive a save on the server.
+  const soldered = fixture("soldered-gravity");
+  assert.equal((await call("/api/files/soldered", "PUT", soldered, { Origin: url, "If-Match": '"new"' })).status, 200);
+  const file = (await call("/api/files/soldered")).body;
+  const stored = file.diagram ?? file;
+  assert.deepEqual([stored.devices, stored.wires], [soldered.devices, soldered.wires]);
+  assert.equal((await call("/api/solder-plan", "POST", { board: { type: "bb830" } })).status, 422);
+  assert.equal((await call("/api/solder-plan", "POST", {})).status, 422);
+  assert.equal((await call("/api/solder-plan")).status, 405);
+  assert.equal((await call("/api/assembly", "POST", { diagram: plan.body.diagram })).status, 422);
   // A module on its own board against the recorded development board.
   const board = fixture("production-esp32c3-mini");
   const made = await call("/api/diagnostics/production", "POST", { diagram: board });

@@ -1,3 +1,4 @@
+import { checkSolder, held, inHole, isSolderBoard, sizeLimit, soldered, type Joint } from "./solder.ts";
 import { forStep, checkLayout, type Layout } from "./stepLayout.ts";
 import { type LocalText, isText, resolveText } from "./language.ts";
 import { checkOutput, type Output } from "./outputs.ts";
@@ -18,8 +19,8 @@ import {
   type Model,
   type Pin,
   isBoard,
+  isHoled,
   contactGroup,
-  boardHoleIds,
 } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 export const modes = [
@@ -70,8 +71,14 @@ export type Device = {
   ohms?: number;
   // Capacitance in farads. Absent means nobody chose it yet.
   farads?: number;
-  // Width and height of a PCB outline in mm.
+  // Width and height of a PCB outline or perfboard in mm.
   outline?: [number, number];
+  // Columns and rows of a perfboard. Without it the largest grid that fits.
+  holes?: [number, number];
+  // Solder joints of a soldered board.
+  joints?: Joint[];
+  // The part sits in soldered female headers and can be taken out.
+  socketed?: boolean;
   // Printed on the part. Absent means nobody read it yet.
   rating?: { volts?: number; amps?: number; bidirectional?: boolean };
   mode?: Mode;
@@ -89,6 +96,9 @@ export type Wire = {
   to: string;
   color: string;
   kind: "circuit" | "lead";
+  // Between two holes of one soldered board. Insulated on top by default.
+  side?: "top" | "bottom";
+  link?: "insulated" | "bare" | "bridge";
   via?: number[][];
 };
 export type Step = {
@@ -154,12 +164,32 @@ function check(value: unknown, message: string): asserts value {
   if (!value) throw Error(message);
 }
 function validOutline(x: Device) {
-  const limit = partOf(x.type)?.outline;
+  const limit = sizeLimit(x.type);
   return (
     !!limit &&
     Array.isArray(x.outline) &&
     x.outline.length === 2 &&
     x.outline.every((n) => Number.isFinite(n) && n >= limit.min && n <= limit.max)
+  );
+}
+function validHoles(x: Device) {
+  const size = partOf(x.type)?.solder?.size;
+  const count = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
+  if (!size || !Array.isArray(x.holes) || x.holes.length !== 2 || !x.holes.every(count)) return false;
+  const mm = x.outline ?? size.initial;
+  return x.holes.every((n, i) => n <= Math.floor(mm[i] / 2.54 + 1e-9));
+}
+// A part without contacts in range would draw thousands of holes.
+const tooMany = (x: Device) => {
+  const size = partOf(x.type)?.solder?.size;
+  return !!size && !!x.outline && !x.holes && Math.floor(x.outline[0] / 2.54) * Math.floor(x.outline[1] / 2.54) > size.holes;
+};
+function validJoints(x: Device) {
+  if (!isSolderBoard(x.type) || !Array.isArray(x.joints)) return false;
+  const holes = new Set(model(x).pins.map((p) => p.id));
+  return (
+    new Set(x.joints.map((j) => j?.hole)).size === x.joints.length &&
+    x.joints.every((j) => holes.has(j?.hole) && (j.evidence === undefined || evidenceLevels.includes(j.evidence)))
   );
 }
 const string = (v: unknown) => typeof v === "string" && v.length > 0;
@@ -180,7 +210,7 @@ export function asProcedure(d: Diagram): Diagram {
 }
 // Existing procedures describe proposed circuit topology. A bench inventory
 // without evidence cannot establish electrical continuity.
-export function conducts(d: Diagram, connection: Device | Wire) {
+export function conducts(d: Diagram, connection: { evidence?: Evidence }) {
   return (
     connection.evidence === "verified" ||
     (!connection.evidence && d.kind !== "current-state")
@@ -212,6 +242,11 @@ export function rewire(w: Wire, side: string, key: string) {
     evidence: w.evidence ? ("inferred" as const) : ("unverified" as const),
   };
 }
+// Hole names differ between boards, so a lead is checked against its own.
+const hasHole = (d: Diagram, x: Device, hole: string) => {
+  const board = d.devices.find((b) => b.id === x.mount);
+  return !!board && model(board).pins.some((p) => p.id === hole);
+};
 const point = (p: unknown) =>
   Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
 export function validate(d: Diagram) {
@@ -303,7 +338,7 @@ export function validate(d: Diagram) {
               x.leadHoles[0] !== x.leadHoles[1]) &&
             x.leadHoles.some((h) => typeof h === "string") === !!x.mount &&
             x.leadHoles.every(
-              (h) => point(h) || (typeof h === "string" && boardHoleIds.has(h)),
+              (h) => point(h) || (typeof h === "string" && hasHole(d, x, h)),
             ))) &&
         (x.leadVia === undefined ||
           (x.type === "resistor" &&
@@ -322,7 +357,10 @@ export function validate(d: Diagram) {
         (x.mode === undefined || modes.includes(x.mode)) &&
         (x.farads === undefined ||
           (!!partOf(x.type)?.capacitive && Number.isFinite(x.farads) && x.farads > 0)) &&
-        (x.outline === undefined || validOutline(x)) &&
+        (x.outline === undefined || (validOutline(x) && !tooMany(x))) &&
+        (x.holes === undefined || (validHoles(x) && x.holes[0] * x.holes[1] <= partOf(x.type)!.solder!.size!.holes)) &&
+        (x.joints === undefined || validJoints(x)) &&
+        (x.socketed === undefined || (typeof x.socketed === "boolean" && footprint(x).length > 1)) &&
         (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)) &&
         (x.rating === undefined ||
           (rated.includes(x.type) &&
@@ -386,6 +424,15 @@ export function validate(d: Diagram) {
         string(w.color) &&
         /^#[\da-f]{6}$/i.test(w.color),
       "Invalid wire style",
+    );
+    check(
+      (w.side === undefined && w.link === undefined) ||
+        ([undefined, "top", "bottom"].includes(w.side) &&
+          [undefined, "insulated", "bare", "bridge"].includes(w.link) &&
+          w.kind === "circuit" &&
+          w.from.split(":")[0] === w.to.split(":")[0] &&
+          isSolderBoard(d.devices.find((x) => x.id === w.from.split(":")[0])?.type)),
+      "Side and kind of a link need two holes of one soldered board",
     );
     check(
       w.via === undefined ||
@@ -597,7 +644,7 @@ export const visible = (d: Diagram, s?: Step) =>
   d.wires.filter((w) => w.kind === "circuit" || !s || s.leads.includes(w.id));
 // Parts that only carry a connection or only look at one.
 export const plumbing = (type?: string) =>
-  isBoard(type) || splices.includes(type!) || !!partOf(type)?.plumbing;
+  isHoled(type) || splices.includes(type!) || !!partOf(type)?.plumbing;
 export const instrument = (type?: string) => !!partOf(type)?.instrument;
 // Places a message on the drawing. `whole` takes every part on the nets of the
 // given contacts instead of these contacts alone.
@@ -619,12 +666,14 @@ export function locate(
     const t = type.get(k.split(":")[0]);
     return plumbing(t) || instrument(t);
   };
-  const contacts = new Set(keys.filter((k) => pins.has(k) && !(whole && isBoard(type.get(k.split(":")[0])))));
+  const contacts = new Set(keys.filter((k) => pins.has(k) && !(whole && isHoled(type.get(k.split(":")[0])))));
   if (whole) for (const k of pins.keys()) if (on(k) && !minor(k)) contacts.add(k);
-  const links: (Wire | Device)[] = wires.filter((w) => on(w.from) || on(w.to));
-  const used = links.map((w) => w.id);
+  const near = wires.filter((w) => on(w.from) || on(w.to));
+  const used = near.map((w) => w.id);
+  const links: { evidence?: Evidence }[] = [...near];
   for (const x of d.devices)
     if (x.mount && model(x).pins.some((p) => on(endpoint(x, p)))) links.push(x);
+  for (const b of d.devices) for (const j of b.joints || []) if (on(b.id + ":" + j.hole)) links.push(j);
   const proven = links.length > 0 && links.every((x) => x.evidence === "verified");
   return {
     code,
@@ -697,7 +746,7 @@ export function analyze(base: Diagram, s?: Step) {
   const blocked = espObstructions(d.devices, visible(d,s));
   function checkHole(key: string) {
     const b = d.devices.find(
-      (x) => isBoard(x.type) && key.startsWith(x.id + ":"),
+      (x) => isHoled(x.type) && key.startsWith(x.id + ":"),
     );
     if (!b) return false;
     const reason = blocked.get(key);
@@ -721,7 +770,8 @@ export function analyze(base: Diagram, s?: Step) {
       if (x.type !== "esp") checkHole(hole);
       occupied.add(hole);
       mounts.set(pin, hole);
-      if (conducts(d, x)) join(pin, hole);
+      // On a soldered board the joint decides, not the seat.
+      if (isSolderBoard(board!.type) ? held(d.devices, hole, (j) => conducts(d, j)) : conducts(d, x)) join(pin, hole);
     }
   }
   if (d.devices.some((x) => isBoard(x.type)))
@@ -749,8 +799,10 @@ export function analyze(base: Diagram, s?: Step) {
         plug = side === "from" ? w.fromConnector : w.toConnector;
       const type = d.devices.find((x) => x.id === k.split(":")[0])?.type;
       const smd = !!plug && pins.get(k)?.contact === "smd";
+      const hole = !!plug && isSolderBoard(type);
       if (
         smd ||
+        hole ||
         (isBoard(type) && plug === "socket") ||
         (partOf(type)?.maleHeader && plug === "pin")
       ) {
@@ -760,6 +812,8 @@ export function analyze(base: Diagram, s?: Step) {
             " · " +
             (smd
               ? "A solder pad takes no Dupont end. Solder the part on a PCB."
+              : hole
+              ? "A soldered board takes a bare wire end. Use a header for a Dupont plug."
               : plug === "pin"
               ? "A bare OLED header needs a female socket."
               : "A breadboard hole needs a male pin."),
@@ -784,7 +838,7 @@ export function analyze(base: Diagram, s?: Step) {
       );
       compatible = false;
     }
-    return compatible && conducts(d, w) && !looseEnd(d, w);
+    return compatible && conducts(d, w) && !looseEnd(d, w) && soldered(d.devices, w, (j) => conducts(d, j));
   });
   const usbOn = d.devices.some((x) => x.type === "usb" && x.usbPower === "on");
   if (usbOn && (s?.power ?? d.power) === "off")
@@ -796,7 +850,7 @@ export function analyze(base: Diagram, s?: Step) {
   const usedHoles = new Set(occupied);
   // Physical occupancy also applies when continuity is unknown.
   for (const w of visible(d, s)) {
-    if (handheld(d, w)) continue;
+    if (handheld(d, w) || !inHole(w)) continue;
     for (const k of [w.from, w.to]) {
       if (mounts.has(k))
         warn("inserted-pin", k + " is inserted. Use an exposed breadboard contact.", [k]);
@@ -809,6 +863,7 @@ export function analyze(base: Diagram, s?: Step) {
   }
   for (const [a, b] of d.requiredNets || [])
     if (net(a) !== net(b)) warn("required-net-open", "Disconnected · " + a + " ↔ " + b, [a, b]);
+  checkSolder(d, visible(d, s), net, warn);
   for (const w of wires) connect(w);
   // Check each clip against its own board contact before combining scope shells.
   for (const x of d.devices.filter((a) => a.type === "probe")) {

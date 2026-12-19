@@ -2,7 +2,7 @@
 
 Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 37 unique rows including TEST-04. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 33 rows with 55 catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, the pin header, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 4 items have no supported low-voltage wiring role.
+Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 33 rows with 61 catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, the pin header, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 4 items have no supported low-voltage wiring role.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -130,6 +130,12 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `smdFuse` | 3.2 × 1.6 | pcb | Typical package, not a selected part |
 | `smdDiode` | 4.3 × 2.6 | pcb | Typical package, not a selected part |
 | `smdTvs` | 4.3 × 2.6 | pcb | Typical package, not a selected part |
+| `perfboard` | 80 × 50 | estimated | Entered size. Starts with the BusBoard PAD1, 80 × 50 mm and 31 × 19 holes |
+| `permaProtoHalf` | 81.28 × 50.8 | verified | Board outline in the Adafruit Eagle file |
+| `permaProtoFull` | 157.48 × 50.8 | verified | Board outline in the Adafruit Eagle file |
+| `socketStrip` | 10.16 × 6 | estimated | Four positions at 2.54 mm, seen at an angle |
+| `terminal508` | 10.2 × 8 | estimated | Typical 5.08 mm screw terminal, not a selected part |
+| `terminal350` | 7 × 8 | estimated | Typical 3.50 mm screw terminal, not a selected part |
 
 ## Connector facts
 
@@ -187,5 +193,8 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `esp32c3mini1` | [Datasheet v2.3](https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf) | Land pattern with 48 edge pads at 0.8 mm, four corner pads and nine center fields. The shield is drawn smaller so that the pads stay visible |
 | `esp32c3wroom02` | [Datasheet v1.7](https://documentation.espressif.com/esp32-c3-wroom-02_datasheet_en.pdf) | 18 castellated pads at 1.5 mm and nine center fields. The shield is drawn smaller so that the pads stay visible |
 | `usbEsd` | [ST datasheet](https://www.st.com/resource/en/datasheet/usblc6-2.pdf) | SOT23-6L with the pin order of the functional diagram |
+| `perfboard` | [BusBoard PAD1](https://www.busboard.com/documents/datasheets/BPS-DAT-(PAD1)-Datasheet.pdf) | Pitch, hole diameter and pads on both sides. Pad diameter is typical |
+| `permaProtoHalf` | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-PCB) | Outline, holes, copper and print from the board file |
+| `permaProtoFull` | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-PCB) | Outline, holes, copper and print from the board file |
 
 Generated with the catalog tables by `node authoring-guide.mjs --write` in tools/bench-wiring. Update the inventory mapping when equipment changes.

@@ -51,6 +51,8 @@ Fix every `error` before you hand the link over. Turn a `risk` or `unknown` into
 
 For a bare ESP32-C3 module also POST `{diagram, step?, against?}` to `/api/diagnostics/production`. It lists missing supporting parts and changed GPIO numbers. Report every open and undecided entry. Never call such a drawing a finished or verified circuit. See [production hardware](PRODUCTION_HARDWARE.md).
 
+For a permanent prototype POST `{board: {type, outline?, holes?}, diagram?}` to `/api/solder-plan`. It returns a draft with the nets of the breadboard and nothing placed or soldered. Ask the person for the board they own, propose holes and links, and check the draft with `/api/diagnostics/solder`. Neighbouring perfboard holes are separate, and a lead needs an entry in `joints`. See [soldered boards](SOLDERED_BOARDS.md).
+
 ### 4. Guide
 
 The generated steps have power off and end with open points. They are a draft. Read them, correct names and limits, and add measurements with expected ranges and a stop condition. Write English and Russian.
