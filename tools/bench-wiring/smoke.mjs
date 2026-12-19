@@ -899,6 +899,31 @@ await reviewInBrowser({ ...empty({ en: "Library", ru: "Каталог" }), kind:
       if (!m.panel) assert.ok(await art.locator(":scope > g > circle").count() >= m.pins.length, type);
     }
     console.log("Library drawings verified", Object.keys(catalog).length);
+    const found = () => page.locator("[data-part]").evaluateAll((l) => l.map((e) => e.dataset.part));
+    for (const [type, words, chip] of [
+      ["bq25185", ["#6091", "6091", "bq25185", "BQ25185", "adafruit 6091 bq25185"], "Adafruit #6091 · IC on the board: TI BQ25185"],
+      ["tps63070", ["COM-15208", "15208", "TPS63070", "sparkfun tps63070"], "SparkFun COM-15208 · IC on the board: TI TPS63070"],
+    ]) {
+      for (const word of words) {
+        await page.getByPlaceholder("Search components").fill(word);
+        assert.deepEqual(await found(), [type], word);
+      }
+      const card = page.locator(`[data-part="${type}"]`);
+      assert.ok((await card.textContent()).includes("Breakout board: " + chip));
+      await card.click();
+      const spot = await page.locator(".workspace .canvas").boundingBox();
+      await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
+      const placed = page.locator(`.workspace [data-t="device"][data-id="${type}1"]`);
+      assert.ok((await placed.locator("title").first().textContent()).includes(chip));
+      assert.ok((await page.locator("aside [data-ic]").textContent()).includes(chip));
+      const [chipBox, sizeBox] = await Promise.all(["[data-ic]", "[data-size]"].map((s) => page.locator("aside " + s).boundingBox()));
+      assert.ok(sizeBox.y >= chipBox.y + chipBox.height - 1, "The size starts on its own line");
+      if (process.env.IC_SHOT) await page.screenshot({ path: process.env.IC_SHOT + type + ".png" });
+      await page.getByRole("button", { name: "Undo", exact: true }).click();
+      await page.getByRole("button", { name: "Add component", exact: true }).click();
+    }
+    await page.getByPlaceholder("Search components").fill("");
+    console.log("Board numbers and chips found, shown and kept apart");
   },
 });
 const jumper = {

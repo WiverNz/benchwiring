@@ -16,8 +16,11 @@ function item(
   level: Level,
   supply: string,
   limitations: string,
+  // Main chip of a breakout board, when the board is also known by it. Other
+  // boards can carry the same chip, so it never replaces the product number.
+  ic?: string,
 ) {
-  return { manufacturer, model, category, level, supply, limitations };
+  return { manufacturer, model, category, level, supply, limitations, ...(ic && { ic }) };
 }
 export const equipment: Record<string, ReturnType<typeof item>> = {
   esp: item(
@@ -166,19 +169,21 @@ export const equipment: Record<string, ReturnType<typeof item>> = {
   ),
   tps63070: item(
     "SparkFun",
-    "COM-15208 TPS63070",
+    "COM-15208",
     "power",
     "physical",
     "3–16 V input",
-    "Check VOUT selection before connecting a load. EN pulled toward VIN. PG open drain.",
+    "Buck-boost converter board. Regulates VOUT to 3.3 V, 5 V or a custom 2.5–9 V, set by the switch. Check it before connecting a load. EN pulled toward VIN. PG open drain.",
+    "TI TPS63070",
   ),
   bq25185: item(
     "Adafruit",
-    "bq25185 #6091",
+    "#6091",
     "power",
     "physical",
     "5 V USB-C or 5–18 V DCIN",
-    "One compatible cell. Verify polarity and charge setting. LOAD up to 4.5 V. Battery not inventoried.",
+    "Charger and power path board. One compatible cell. Verify polarity and charge setting. LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Battery not inventoried.",
+    "TI BQ25185",
   ),
   solar: item(
     "Voltaic / Adafruit",
@@ -398,7 +403,7 @@ export const descriptions: Record<string, string> = {
   float: "Float switch",
   jumper: "Jumper cable",
   sen0454: "Leak sensor",
-  tps63070: "DC/DC",
+  tps63070: "Buck-boost converter",
   bq25185: "Battery charger",
   solar: "Solar panel",
   pico: "USB oscilloscope",

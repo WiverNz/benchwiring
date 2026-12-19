@@ -2,7 +2,7 @@ import { LiveInput } from "./LiveInput";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { catalog, isBoard, boardDefaults } from "./catalog.ts";
-import { equipment, descriptions } from "./equipment";
+import { equipment, descriptions } from "./equipment.ts";
 import { ui, technical } from "./i18n";
 import { Face } from "./Faces";
 import { Instrument } from "./Instruments";
@@ -30,6 +30,11 @@ function category(type: string) {
   return sections[key] ? key : "other";
 }
 
+// The product number of the board and, kept apart from it, the chip it carries.
+export function boardAndChip(type: string) {
+  const { manufacturer, model, ic } = equipment[type];
+  return ic && ui("Breakout board") + ": " + manufacturer + " " + model + " · " + ui("IC on the board") + ": " + ic;
+}
 export function Thumbnail({ type }: { type: string }) {
   const m = catalog[type],
     d = { type, id: type, x: 0, y: 0, ...boardDefaults(type) },
@@ -153,7 +158,7 @@ export function Library({
                   <span>
                     <b>{ui(m.name)}</b>
                     <br />
-                    {ui(e.manufacturer)} · {ui(e.model)}
+                    {boardAndChip(type) || ui(e.manufacturer) + " · " + ui(e.model)}
                     <br />
                     <em>{ui(e.level)}</em> · {pins.length} {ui("contacts")}
                     <small title={isBoard(type) ? undefined : pins.join(" · ")}>
@@ -211,6 +216,7 @@ export function PartProperties({
           ))}
         </select>
       </div>
+      {boardAndChip(device.type) && <div data-ic={equipment[device.type].ic}><small>{boardAndChip(device.type)}</small></div>}
       {model(device).size && (
         <small data-size={model(device).size!.source} title={model(device).size!.ref}>
           {model(device).size!.mm.join(" × ")} mm ·{" "}

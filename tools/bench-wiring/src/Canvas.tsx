@@ -47,6 +47,7 @@ import {
   center,
 } from "./layout.ts";
 import { Face } from "./Faces";
+import { boardAndChip } from "./Library";
 type Props = {
   moveEndpoint: (wire: Wire, side: Side, drop: Drop) => void;
   // Takes an unused conductor of a fixed cable to a contact or to free space.
@@ -909,7 +910,7 @@ export default function Canvas({
                 >
                   <title>
                     {local(x.label) || name} · {x.id}{" "}
-                    {x.evidence && ui(x.evidence)} {local(x.description)}
+                    {x.evidence && ui(x.evidence)} {local(x.description)} {boardAndChip(x.type)}
                   </title>
                   <g
                     transform={`translate(${cx} ${cy}) rotate(${x.rotation || 0}) scale(${scale(x)}) translate(${-m.w / 2} ${-m.h / 2})`}

@@ -466,7 +466,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 baf048de3878434eb6eb17210fbe92acfe287b64829a35548e58d0577b952d12 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 260e697c9ae43bea158941d05f5911ac8a35f8c785f69c4dfbcea624f8af914c -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -506,8 +506,8 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `float` | Standex-Meder LS03-1A66-PA-500W | sensor | functional | None | Passive reed contact | 1/2 denote the two leads. Check float orientation and contact state. No motor current. |
 | `jumper` | SparkFun / generic 12794 / 12795 / 12796 / Dupont | cable | functional | None | Passive | Signal only. Drawn as male to female. Check gender and continuity. |
 | `sen0454` | DFRobot SEN0454 | sensor | functional | None | 7–18 V DC | Verify dry contacts before logic use. No relay switching modeled. |
-| `tps63070` | SparkFun COM-15208 TPS63070 | power | physical | None | 3–16 V input | Check VOUT selection before connecting a load. EN pulled toward VIN. PG open drain. |
-| `bq25185` | Adafruit bq25185 #6091 | power | physical | None | 5 V USB-C or 5–18 V DCIN | One compatible cell. Verify polarity and charge setting. LOAD up to 4.5 V. Battery not inventoried. |
+| `tps63070` | SparkFun COM-15208 (IC: TI TPS63070) | power | physical | None | 3–16 V input | Buck-boost converter board. Regulates VOUT to 3.3 V, 5 V or a custom 2.5–9 V, set by the switch. Check it before connecting a load. EN pulled toward VIN. PG open drain. |
+| `bq25185` | Adafruit #6091 (IC: TI BQ25185) | power | physical | None | 5 V USB-C or 5–18 V DCIN | Charger and power path board. One compatible cell. Verify polarity and charge setting. LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Battery not inventoried. |
 | `solar` | Voltaic / Adafruit P126 #5366 | power | partial | None | 6 V nominal, 2 W unregulated | Open circuit about 8.51 V. 3.5 × 1.1 mm plug. Verify polarity. No direct GPIO or pump. |
 | `pico` | Pico Technology PicoScope 2205A | measurement | physical | None | USB host | Backup. Two inputs and AWG. Treat shells as common PC ground. No MSO, instrument controls or live capture. |
 | `xvf3800` | Seeed Studio ReSpeaker XMOS XVF3800 with enclosure | audio | partial | None | USB-C power and data | Check enclosure access and firmware. No assumed XIAO, I²S or I²C header. USB-C cable unconfirmed. |
@@ -552,8 +552,8 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `float` | LS03-1A66-PA-500W | 664 × 160 | 83 × 24 | verified | `1`, `2` |
 | `jumper` | Jumper cable | 304 × 44 | 14 × 2.54 | estimated | `1`, `2` |
 | `sen0454` | DFRobot SEN0454 | 490 × 300 | 47 × 47 | verified | `V+`, `GND`, `COM`, `NO`, `NC` |
-| `tps63070` | SparkFun COM-15208 | 200 × 200 | 31.75 × 31.75 | verified | `IN`, `OUT`, `GND`, `EN`, `PG`, `GND2` |
-| `bq25185` | Adafruit #6091 | 202 × 171 | 32 × 26.3 | verified | `DCIN`, `BATT`, `LOAD`, `GND`, `USB`, `BATT-`, `LOAD-` |
+| `tps63070` | SparkFun COM-15208 · TPS63070 | 200 × 200 | 31.75 × 31.75 | verified | `IN`, `OUT`, `GND`, `EN`, `PG`, `GND2` |
+| `bq25185` | Adafruit #6091 · bq25185 | 202 × 171 | 32 × 26.3 | verified | `DCIN`, `BATT`, `LOAD`, `GND`, `USB`, `BATT-`, `LOAD-` |
 | `solar` | Voltaic P126 | 924 × 857 | 112 × 136 | verified | `+`, `-`, `plug` |
 | `pico` | PicoScope 2205A | 894 × 612 | 142 × 92 | verified | `A`, `B`, `AWG`, `USB`, `GND` |
 | `xvf3800` | ReSpeaker XVF3800 | 709 × 752 | 102 × 102 | verified | `USB`, `AUX`, `SPK` |
@@ -699,14 +699,14 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `sen0454` | `NO` | NO | 480, 195 | Green | relay |
 | `sen0454` | `NC` | NC | 480, 240 | Yellow | relay |
 | `tps63070` | `IN` | VIN | 17, 88 | 3–16 V | - |
-| `tps63070` | `OUT` | VOUT | 183, 91 | Verify setting | - |
+| `tps63070` | `OUT` | VOUT | 183, 91 | 3.3 V, 5 V or custom · by switch | - |
 | `tps63070` | `GND` | GND | 17, 111 | Return | converter |
 | `tps63070` | `EN` | EN | 68, 11 | Enable · VIN pull-up | - |
 | `tps63070` | `PG` | PG | 132, 11 | Power good · open drain | - |
 | `tps63070` | `GND2` | GND | 183, 113 | Return | converter |
 | `bq25185` | `DCIN` | DCIN | 188, 57 | 5–18 V | - |
 | `bq25185` | `BATT` | BATT | 61, 161 | Cell port | - |
-| `bq25185` | `LOAD` | LOAD | 122, 161 | Variable output | - |
+| `bq25185` | `LOAD` | LOAD | 122, 161 | 3.0–4.5 V · no 3.3 V regulation | - |
 | `bq25185` | `GND` | GND | 188, 39 | Return | charger |
 | `bq25185` | `USB` | USB | 102, 8 | USB-C · 5 V | - |
 | `bq25185` | `BATT-` | BATT- | 81, 161 | Return | charger |
@@ -907,8 +907,8 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `float` - Verify contact state and orientation.
 - `jumper` - Verify continuity. Signal only.
 - `sen0454` - Verify relay isolation before wiring.
-- `tps63070` - Verify terminals and measure output before connecting a load.
-- `bq25185` - Verify cell compatibility and JST polarity with a meter. Connectors are not keyed to a standard.
+- `tps63070` - Regulated 3.3 V, 5 V or custom output, set by the switch. Check the switch and measure VOUT before connecting a load.
+- `bq25185` - LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Verify cell compatibility and JST polarity with a meter.
 - `solar` - Verify plug and open-circuit voltage. No direct GPIO connection.
 - `pico` - Verify common PC ground. Logical ports only.
 - `xvf3800` - Check revision, firmware and accessible ports.

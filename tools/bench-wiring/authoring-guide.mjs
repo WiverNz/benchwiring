@@ -62,6 +62,8 @@ for (const file of [
   );
 assert.deepEqual(Object.keys(equipment).sort(), Object.keys(catalog).sort());
 assert.equal(new Set(inventory.map(([id]) => id)).size, inventory.length);
+// A board and its chip are different things, so both are named.
+const named = (d) => d.manufacturer + " " + d.model + (d.ic ? " (IC: " + d.ic + ")" : "");
 const capabilities = [
   "| Type | Manufacturer and model | Category | Level | Breadboard support | Supply | Limits |",
   "|---|---|---|---|---|---|---|",
@@ -81,7 +83,7 @@ const capabilities = [
       "| " +
       [
         code(type),
-        d.manufacturer + " " + d.model,
+        named(d),
         d.category,
         d.level,
         support,
@@ -150,7 +152,7 @@ const report =
             " |"
           );
         assert.ok(d, id);
-        const name = variant || d.manufacturer + " " + d.model;
+        const name = variant || named(d);
         return (
           "| " +
           [
@@ -182,6 +184,15 @@ const report =
     "## Scope and evidence",
     "The DHO814 is primary. A RIGOL passive probe is documented in the later compensation check. Use probe for this accessory too, without assuming its SKU, kit size or interchangeability with the P6100 kit. PicoScope is the backup. Meter leads use lead wires. The supplemental equipment list in the hardware roadmap is a procurement plan, not ownership evidence.",
     "No compatible cell, solar plug adapter, rated pump harness, separate power inhibit, I²C multiplexer or USB-C data cable was confirmed by the inventory. No quantity is inferred for those items. Connector packs, terminations and board variants need inspection. No mains terminals are exposed.",
+    "## Boards named after their chip",
+    "The catalog keeps the product number of a board apart from the chip it carries. `model` is the board and `ic` the chip. Both are searchable. The type IDs `bq25185` and `tps63070` stay as they are, because saved diagrams use them.",
+    [
+      "| Type | Breakout board | IC on it | 3.3 V output |",
+      "|---|---|---|---|",
+      "| `bq25185` | [Adafruit #6091](https://www.adafruit.com/product/6091) | [TI BQ25185](https://www.ti.com/product/BQ25185), linear charger with power path | No. `LOAD` is limited to 4.5 V and can fall to 3.0 V with a nearly empty cell. Add a regulator for a 3.3 V rail |",
+      "| `tps63070` | [SparkFun COM-15208](https://www.sparkfun.com/sparkfun-buck-boost-converter.html) | [TI TPS63070](https://www.ti.com/product/TPS63070), buck-boost converter | Yes. `OUT` is regulated to 3.3 V, 5 V or a custom value by the [switch](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all), from a 3 to 16 V input |",
+    ].join("\n"),
+    "The chip alone does not identify a board. Adafruit also sells the bq25185 [with a 3.3 V buck converter](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-charger-with-3-3v-buck-board) and [with a 5 V boost converter](https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-charger-with-5v-boost-board). Neither is #6091. The diagram does not store the switch position of the COM-15208, so the electrical check still reports its output voltage as unknown.",
     "## Physical size",
     "Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the compact ones is drawn at that scale, so parts can be compared by eye. `verified` follows a maker's drawing or specification. `estimated` follows a photo or a typical part and needs a ruler before any mechanical use. `compact` is deliberately not to scale. Cables are shortened everywhere.",
     [

@@ -580,35 +580,35 @@ partDef(
 );
 partDef(
   "tps63070",
-  "SparkFun COM-15208",
+  "SparkFun COM-15208 · TPS63070",
   [300, 300],
   [
     ["IN", 26, 132, "pad", "3–16 V", { label: "VIN", range: [3, 16] }],
-    ["OUT", 274, 136, "pad", "Verify setting", { label: "VOUT", dir: "supply" }],
+    ["OUT", 274, 136, "pad", "3.3 V, 5 V or custom · by switch", { label: "VOUT", dir: "supply" }],
     ["GND", 26, 166, "pad", "Return", { ...ret("converter"), group: "GND" }],
     ["EN", 102, 16, "pad", "Enable · VIN pull-up", { dir: "in" }],
     ["PG", 198, 16, "pad", "Power good · open drain", { dir: "od" }],
     ["GND2", 274, 170, "pad", "Return", { ...ret("converter"), group: "GND", label: "GND" }],
   ],
   "https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all",
-  "Verify terminals and measure output before connecting a load.",
+  "Regulated 3.3 V, 5 V or custom output, set by the switch. Check the switch and measure VOUT before connecting a load.",
   0.667,
 );
 partDef(
   "bq25185",
-  "Adafruit #6091",
+  "Adafruit #6091 · bq25185",
   [290, 246],
   [
     ["DCIN", 270, 82, "pad", "5–18 V", { range: [5, 18] }],
     ["BATT", 88, 232, "port", "Cell port"],
-    ["LOAD", 176, 232, "port", "Variable output", { dir: "supply" }],
+    ["LOAD", 176, 232, "port", "3.0–4.5 V · no 3.3 V regulation", { dir: "supply" }],
     ["GND", 270, 56, "pad", "Return", { ...ret("charger"), group: "GND" }],
     ["USB", 146, 12, "port", "USB-C · 5 V", { volts: 5 }],
     ["BATT-", 116, 232, "port", "Return", { ...ret("charger"), group: "GND" }],
     ["LOAD-", 204, 232, "port", "Return", { ...ret("charger"), group: "GND" }],
   ],
   "https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts",
-  "Verify cell compatibility and JST polarity with a meter. Connectors are not keyed to a standard.",
+  "LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Verify cell compatibility and JST polarity with a meter.",
   0.696,
 );
 partDef(
