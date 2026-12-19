@@ -1458,6 +1458,7 @@ test("Saved dates belong to the server and completion needs every step", (t) => 
 });
 
 import { unitsPerMm } from "./src/catalog.ts";
+import { pcbUnitsPerMm } from "./src/components/hardware/shared/pcb.ts";
 import { extent, worldBox } from "./src/layout.ts";
 test("Parts are drawn at their real size next to the breadboard pitch", () => {
   assert.ok(Math.abs(unitsPerMm * 2.54 - 16) < 1e-9);
@@ -1465,6 +1466,11 @@ test("Parts are drawn at their real size next to the breadboard pitch", () => {
     assert.ok(m.size?.ref, type + " size source");
     if (m.size.source === "compact") continue;
     const k = type === "esp" ? 2 / 3 : 1;
+    // Parts of a custom board share their own, exact scale.
+    if (m.size.source === "pcb") {
+      m.size.mm.forEach((mm, i) => assert.ok(Math.abs(m.size.at[i + 2] - mm * pcbUnitsPerMm) < 0.02, type));
+      continue;
+    }
     m.size.mm.forEach((mm, i) => {
       const ratio = (m.size.at[i + 2] * k) / (mm * unitsPerMm);
       assert.ok(ratio > 0.93 && ratio < 1.08, type + " axis " + i + " " + ratio.toFixed(2));
@@ -1857,6 +1863,7 @@ const ruleCases = [
   ["strap-load", "risk", "unknown", rig({ ...esp, o: "sh1106" }, [["esp:J1.4", "o:SDA"]]), rig({ ...esp, o: "sh1106" }, [["esp:J1.5", "o:SDA"]])],
   ["strap-load", "risk", "unknown", rig({ ...esp, o: "sh1106" }, [["esp:J3.6", "o:SDA"]]), rig({ ...esp, q: "probe" }, [["esp:J3.6", "q:tip"]])],
   ["native-usb", "risk", "unknown", rig({ ...esp, ...iso }, uart), rig({ ...esp, ...iso }, [["esp:J3.8", "iso:T"], ["esp:J3.9", "iso:R"]])],
+  ["nc-pad", "risk", "drawn", rig({ m: "esp32c3mini1", r: "smdResistor" }, [["m:4", "r:1"]]), rig({ m: "esp32c3mini1", r: "smdResistor" }, [["m:5", "r:1"]])],
   ["esp-second-supply", "risk", "drawn", rig({ ...esp, ...usbCable("off"), t: "tps63070" }, [["usb:USB", "esp:USB"], ["t:OUT", "esp:J1.2"]]), rig({ ...esp, t: "tps63070" }, [["t:OUT", "esp:J1.2"]])],
   ["esp-second-supply", "error", "drawn", rig({ ...esp, ...usbCable("on"), t: "tps63070" }, [["usb:USB", "esp:USB"], ["t:OUT", "esp:J1.2"]], { power: "on" }), rig({ ...esp, ...usbCable("on") }, [["usb:USB", "esp:USB"]], { power: "on" })],
   ["uart-swapped", "risk", "unknown", rig({ ...esp, ...iso }, [["esp:J3.3", "iso:T"], ["esp:J3.2", "iso:R"]]), rig({ ...esp, ...iso }, [["esp:J3.2", "iso:T"], ["esp:J3.3", "iso:R"]])],
@@ -2314,7 +2321,7 @@ test("Protection parts report reversed polarity and never assume a rating", () =
   for (const [type, rating] of [["diode", { volts: 0 }], ["diode", { bidirectional: true }], ["tvs", { watts: 600 }], ["fuse", { amps: "1" }]])
     assert.throws(() => checked(guard(type, "d:+", "d:-", rating)), type);
   assert.throws(() => checked(rig({ r: { type: "resistor", rating: { volts: 5 } } }, [])));
-  assert.deepEqual(rated, ["diode", "tvs", "fuse"]);
+  assert.deepEqual(rated, ["diode", "tvs", "fuse", "ldo33", "smdFuse", "smdDiode", "smdTvs"]);
   // A changed rating is another bench, an absent one keeps old records valid.
   assert.notEqual(wiringKey(fused({ amps: 1 })), wiringKey(fused({ amps: 2 })));
   assert.deepEqual(compare(fused({ amps: 1 }), fused({ amps: 2 })).changes.map((c) => c.change), ["settings"]);
@@ -2478,6 +2485,22 @@ test("Agent proposal links the preview, changes and findings in one response", a
   assert.deepEqual(body.changes, alone.changes);
   assert.deepEqual(body.electrical, (await call("/api/diagnostics/electrical", "POST", target)).body);
   assert.deepEqual(body.layout, (await call("/api/diagnostics/layout", "POST", target)).body);
+
+  // A module on its own board against the recorded development board.
+  const board = fixture("production-esp32c3-mini");
+  const made = await call("/api/diagnostics/production", "POST", { diagram: board });
+  assert.equal(made.status, 200);
+  assert.equal(made.body.against.kind, "current-state");
+  assert.equal(made.body.modules[0].needs.find((n) => n.id === "delay").status, "value");
+  assert.deepEqual(made.body.comparison.moves.map((m) => m.state), ["moved", "moved"]);
+  const given = await call("/api/diagnostics/production", "POST", { diagram: board, against: board });
+  assert.equal(given.body.against.kind, "supplied");
+  assert.ok(given.body.comparison.moves.every((m) => m.state === "same"));
+  assert.equal((await call("/api/diagnostics/production", "POST", { diagram: board, other: 1 })).status, 422);
+  assert.equal((await call("/api/diagnostics/production")).status, 405);
+  assert.equal((await call("/api/assembly", "POST", { diagram: board })).status, 422);
+  // Nothing was stored and the recorded bench is untouched.
+  assert.equal((await call("/api/state/current")).etag, etag);
   const codes = body.electrical.steps[0].findings.filter((f) => f.severity === "error").map((f) => f.code);
   assert.ok(codes.includes("required-net-swapped"));
   assert.deepEqual([body.summary.changes, body.summary.errors], [body.changes.length, codes.length]);

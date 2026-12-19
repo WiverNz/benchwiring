@@ -235,6 +235,8 @@ type Equipment = {
   some: (...ids: string[]) => Pin[];
   // Seated in its socket.
   plugged: boolean;
+  // On a PCB outline.
+  placed: boolean;
   wired?: string[];
 };
 // Faces drawn on their own grid get contacts in that grid. The part owns the
@@ -245,7 +247,7 @@ export function equipmentFace(draw: (e: Equipment) => ReactNode) {
     const own = (d.cableEnd && contacts) || model.pins;
     const pins = art ? own.map((p) => ({ ...p, x: (p.x - art.x) / art.k, y: (p.y - art.y) / art.k })) : own;
     const pin = (id: string) => pins.find((p) => p.id === id)!;
-    const face = draw({ pins, pin, some: (...ids) => ids.map(pin), plugged: !!d.mount, wired });
+    const face = draw({ pins, pin, some: (...ids) => ids.map(pin), plugged: !!d.mount, placed: !!d.carrier, wired });
     return (
       <>
         <rect width={w} height={h} fill="transparent" />

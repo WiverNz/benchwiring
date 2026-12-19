@@ -68,6 +68,7 @@ export function wiringKey(d: Diagram, step?: Step) {
         // A mounted part that moves takes other holes.
         x.mount && !isPlug(x) && !x.leadHoles ? [x.x, x.y, x.rotation || 0, boardAt(view, x.mount)] : null,
         // Added later. Parts without it keep the key of older records.
+        ...(x.farads !== undefined ? [x.farads] : []),
         ...(x.rating ? [x.rating.volts ?? null, x.rating.amps ?? null, !!x.rating.bidirectional] : []),
       ])
       .sort(),

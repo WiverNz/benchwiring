@@ -2,7 +2,7 @@
 
 Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 37 unique rows including TEST-04. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 33 rows with 41 catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, the pin header, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 4 items have no supported low-voltage wiring role.
+Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 33 rows with 55 catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, the pin header, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 4 items have no supported low-voltage wiring role.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -116,6 +116,20 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `tvs` | 6.4 × 3.24 | verified | Typical DO-15 values in the ST P6KE data sheet |
 | `fuse` | 40 × 12 | estimated | Typical inline holder. Cable shortened |
 | `post` | 2.54 × 14 | compact | Dupont housing shortened to keep nearby holes visible |
+| `pcbOutline` | 60 × 40 | pcb | Entered outline |
+| `esp32c3mini1` | 13.2 × 16.6 | pcb | Espressif datasheet v2.3, figures 10-1 and 11-1 |
+| `esp32c3wroom02` | 18 × 20 | pcb | Espressif datasheet v1.7, figures 10-1 and 11-1 |
+| `ldo33` | 2.9 × 1.6 | pcb | Typical SOT-23-5 package, not a selected part |
+| `smdCapacitor` | 1.6 × 0.8 | pcb | Typical package, not a selected part |
+| `smdResistor` | 1.6 × 0.8 | pcb | Typical package, not a selected part |
+| `tactSwitch` | 4.2 × 3.2 | pcb | Typical small SMD button, not a selected part |
+| `progPads` | 15.1 × 2.8 | pcb | Six pads at 2.54 mm, own proposal without a standard |
+| `usbC` | 8.94 × 7.3 | pcb | Typical USB 2.0 receptacle, not a selected part |
+| `usbEsd` | 1.6 × 2.9 | pcb | ST datasheet DS4260 rev 7, SOT23-6L package |
+| `pcbTerminal` | 20.3 × 10 | pcb | Typical 5.08 mm screw terminal, not a selected part |
+| `smdFuse` | 3.2 × 1.6 | pcb | Typical package, not a selected part |
+| `smdDiode` | 4.3 × 2.6 | pcb | Typical package, not a selected part |
+| `smdTvs` | 4.3 × 2.6 | pcb | Typical package, not a selected part |
 
 ## Connector facts
 
@@ -169,5 +183,9 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `diode` | [Vishay 1N5817 to 1N5819](https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf) | DO-41 body with cathode band |
 | `tvs` | [ST P6KE series](https://st.com/resource/en/datasheet/p6ke18a.pdf) | DO-15 body with cathode band |
 | `fuse` | [Littelfuse 150 series listing](https://uk.rs-online.com/web/p/fuse-holders/8783882) | Inline holder with wire leads. Typical outline |
+| `pcbOutline` | Rectangle from the entered size | Outline and a 5 mm grid. Nothing else is claimed |
+| `esp32c3mini1` | [Datasheet v2.3](https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf) | Land pattern with 48 edge pads at 0.8 mm, four corner pads and nine center fields. The shield is drawn smaller so that the pads stay visible |
+| `esp32c3wroom02` | [Datasheet v1.7](https://documentation.espressif.com/esp32-c3-wroom-02_datasheet_en.pdf) | 18 castellated pads at 1.5 mm and nine center fields. The shield is drawn smaller so that the pads stay visible |
+| `usbEsd` | [ST datasheet](https://www.st.com/resource/en/datasheet/usblc6-2.pdf) | SOT23-6L with the pin order of the functional diagram |
 
 Generated with the catalog tables by `node authoring-guide.mjs --write` in tools/bench-wiring. Update the inventory mapping when equipment changes.

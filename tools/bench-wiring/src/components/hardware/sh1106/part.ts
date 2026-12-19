@@ -31,7 +31,7 @@ export default definePart({
   },
   // Reference artwork only. The controller does not define a breakout footprint.
   mount: { pins: () => true, manual: true, inline: /^[a-j]/ },
-  carrier: true,
+  carrier: "breadboard",
   maleHeader: true,
   smallPins: true,
   unnamed: true,

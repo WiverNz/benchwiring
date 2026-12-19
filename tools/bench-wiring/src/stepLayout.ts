@@ -17,6 +17,8 @@ export const deviceKeys = [
   "splitRails",
   "ratio",
   "ohms",
+  "farads",
+  "outline",
   "rating",
   "settings",
 ] as const;

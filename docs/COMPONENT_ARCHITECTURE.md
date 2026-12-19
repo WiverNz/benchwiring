@@ -36,11 +36,12 @@ src/components/hardware/
 | Identity | `type`, `name`, `url`, `note`, `about`, `caption`, `section`, `hint`, `overview` | Library, inspector, API, generated tables |
 | Geometry | `grid` or `box`, `k`, `art`, `size`, `scale`, `pose`, `variant`, `board` | `layout.ts`, Canvas, size tables |
 | Contacts | `terminals` or `pins`, `ports` | Nets, wires, connector facts |
-| Mounting | `mount`, `carrier`, `socket`, `cable`, `tail`, `shade` | `layout.ts`, `cable.ts`, placement |
+| Mounting | `mount`, `carrier`, `outline`, `socket`, `cable`, `tail`, `shade` | `layout.ts`, `cable.ts`, placement |
 | Drawing hints | `smallPins`, `unnamed` | Canvas |
 | Connector rules | `maleHeader` | `model.ts` |
 | Meaning | `through`, `roles`, `splice`, `plumbing`, `instrument`, `feed`, `series`, `interchangeable`, `signalOnly` | `chain.ts`, `schematic.ts`, `compare.ts`, `assembly.ts` |
 | Rules | `ruled`, `driver`, `bus`, `protection`, `ownRange`, `check`, `review` | `model.ts`, `electrical.ts` |
+| Production | `mcu`, `needs`, `antenna`, `resistive`, `capacitive`, `idle`, `ratings` | `production.ts`, `electrical.ts`, `chain.ts` |
 | Instruments | `panel`, `lens`, `help` | `controls.ts`, `Instruments.tsx`, `help.ts` |
 | Text and sources | `texts`, `artwork`, `breakout`, `descriptor` | `messages.ts`, documentation, API |
 
@@ -49,6 +50,10 @@ src/components/hardware/
 `overview` is required. It explains the whole part to somebody who has never used one: `summary` for the compact help panel, then `works`, `uses` and `care` behind **More**. Write short sentences in English, Russian, German and Spanish, in that order. Take facts from the maker and leave out values that differ between versions. `Hardware overviews` checks length, language, equal numbers in all translations and that no part repeats another.
 
 `check` runs inside `analyze` for each device of this type. `review` adds findings about the drawn wiring in `electrical.ts`. Both receive helpers and the device itself, so they cannot change other parts. Codes, severity and sources stay in `ruleset.ts`, because saved exclusions refer to them.
+
+### Parts of a custom PCB
+
+`definePcbPart` in `shared/pcb.ts` takes millimeters and gives solder pads. These parts have no `mount`, so nothing can insert them. `carrier: "pcb"` lets them lie on a part with the `outline` trait. `shared/esp32c3.ts` holds what both ESP32-C3 modules share: pad signals and the list of supporting parts with sources. A module for another chip brings its own `needs`. See [production hardware](PRODUCTION_HARDWARE.md).
 
 ## What stays generic
 
@@ -90,7 +95,7 @@ Edit its folder, then regenerate the reference tables. Contact IDs are saved in 
 
 ## Migration
 
-All 41 catalog types were moved: 29 modules and cables, three boards, four instruments and five parts with their own interaction. Each step was compared with the previous version: model answers for all fixtures and 420 generated diagrams, help in four languages, and the exact canvas, inspector and library markup in Chromium. Both were identical. Only the order of two instruments inside some schema lists changed, which has no effect on validation.
+The first 41 catalog types were moved: 29 modules and cables, three boards, four instruments and five parts with their own interaction. Each step was compared with the previous version: model answers for all fixtures and 420 generated diagrams, help in four languages, and the exact canvas, inspector and library markup in Chromium. Both were identical. Only the order of two instruments inside some schema lists changed, which has no effect on validation.
 
 Left on purpose:
 

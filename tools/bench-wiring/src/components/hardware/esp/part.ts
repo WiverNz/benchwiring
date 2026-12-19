@@ -103,6 +103,7 @@ export default definePart({
     if (plugged && (inside(c.usbNeck) || inside(c.usbGrip))) return "usb";
   },
   descriptor: { placement: { clearance: espClearance } },
+  mcu: { supplies: ["J1.2", "J1.13"] },
   signalOnly: true,
   ruled: true,
 });

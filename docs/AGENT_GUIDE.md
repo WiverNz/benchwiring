@@ -49,6 +49,8 @@ Nothing is saved if the diagram is invalid. Change a proposal with PUT or PATCH 
 
 Fix every `error` before you hand the link over. Turn a `risk` or `unknown` into a question or a check for the person. Report `coverage` too. It counts links without an electrical test and parts without rules.
 
+For a bare ESP32-C3 module also POST `{diagram, step?, against?}` to `/api/diagnostics/production`. It lists missing supporting parts and changed GPIO numbers. Report every open and undecided entry. Never call such a drawing a finished or verified circuit. See [production hardware](PRODUCTION_HARDWARE.md).
+
 ### 4. Guide
 
 The generated steps have power off and end with open points. They are a draft. Read them, correct names and limits, and add measurements with expected ranges and a stop condition. Write English and Russian.

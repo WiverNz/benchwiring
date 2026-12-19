@@ -1,5 +1,5 @@
-import { isBoard, rated, type Pin } from "./catalog.ts";
-import { collect, partOf } from "./components/hardware/registry.ts";
+import { isBoard, type Pin } from "./catalog.ts";
+import { collect, partOf, typesWith } from "./components/hardware/registry.ts";
 import { analyze, instrument, locate, model, plumbing, visible, type Device, type Diagram, type Step } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
 import { rules, type Exclusion, type Finding } from "./ruleset.ts";
@@ -90,32 +90,42 @@ export function electrical(base: Diagram, s?: Step): Check {
   // Level a resistor pulls this net to. Undefined when no resistor reaches a rail.
   const pulls = (key: string) =>
     at(key)
-      .filter((e) => e.device.type === "resistor")
+      .filter((e) => partOf(e.device.type)?.resistive)
       .map((e) => ({
         key: e.key,
         resistor: e.device,
         level: volts(e.device.id + ":" + (e.pin.id === "1" ? "2" : "1"))[0],
       }));
 
-  for (const x of all("esp")) {
+  // USB data on the net, also behind one series resistor.
+  const usbData = (key: string) =>
+    others(key).some((e) =>
+      [e, ...(partOf(e.device.type)?.resistive ? others(e.device.id + ":" + (e.pin.id === "1" ? "2" : "1")) : [])].some((o) =>
+        o.pin.signal.startsWith("USB D"),
+      ),
+    );
+  for (const x of all(...typesWith("mcu"))) {
+    for (const pin of model(x).pins)
+      if (pin.label === "NC" && wires.some((w) => [w.from, w.to].includes(x.id + ":" + pin.id)))
+        report("nc-pad", x.id + ":" + pin.id + " · This pad is not connected inside the module.", [x.id + ":" + pin.id]);
     for (const e of model(x).pins.map((pin) => ({ key: x.id + ":" + pin.id, pin, device: x }))) {
       const io = gpioOf(e.pin);
       const list = others(e.key);
       if (io && list.length) {
         if (["GPIO2", "GPIO8", "GPIO9"].includes(io)) {
           const pull = pulls(e.key);
-          const loads = list.filter((o) => o.device.type !== "resistor");
+          const loads = list.filter((o) => !partOf(o.device.type)?.resistive && !partOf(o.device.type)?.idle);
           if (volts(e.key).includes(0) || pull.some((p) => p.level === 0))
             report("strap-low", name(e) + " · Strapping pin is pulled low. The board may not start or flash normally.", [e.key]);
           else if (loads.length || pull.some((p) => p.level === undefined))
             report("strap-load", name(e) + " · Strapping pin has a load. Check its level at reset.", [e.key]);
         }
-        if (["GPIO18", "GPIO19"].includes(io))
+        if (["GPIO18", "GPIO19"].includes(io) && !usbData(e.key))
           report("native-usb", name(e) + " · USB-JTAG uses this pin by default. Firmware must set it up as a normal pin.", [e.key]);
       }
     }
     const cable = others(x.id + ":USB").find((e) => e.device.type === "usb");
-    for (const pin of ["J1.2", "J1.13"]) {
+    for (const pin of partOf(x.type)!.mcu!.supplies ?? []) {
       const key = x.id + ":" + pin;
       const feed = others(key).find((e) => e.device.type !== "usb" && (e.pin.source || e.pin.dir === "supply"));
       if (cable && feed)
@@ -183,6 +193,8 @@ export function electrical(base: Diagram, s?: Step): Check {
     const key = (pin: string) => x.id + ":" + pin;
     partOf(x.type)?.review?.({
       key,
+      device: x,
+      volts: (pin) => volts(key(pin)),
       others: (pin) => others(key(pin)).map((e) => ({ key: e.key, pin: e.pin, gpio: gpioOf(e.pin) })),
       report: (code, text, pins) => report(code, text, pins.map(key)),
     });
@@ -201,9 +213,11 @@ export function electrical(base: Diagram, s?: Step): Check {
       for (const p of down)
         if (p.resistor.ohms == null)
           report("pulldown-unknown", p.resistor.id + " · Pull-down resistance is not recorded.", [p.key]);
-      for (const e of io)
-        if (!same(ground, e.device.id + ":J1.1"))
-          report("control-reference", `${ground} ↔ ${e.device.id} GND · Driver and ESP32 have no common ground.`, [ground, e.device.id + ":J1.1"]);
+      for (const e of io) {
+        const own = e.device.id + ":" + model(e.device).pins.find((p) => p.volts === 0)!.id;
+        if (!same(ground, own))
+          report("control-reference", `${ground} ↔ ${e.device.id} GND · Driver and ESP32 have no common ground.`, [ground, own]);
+      }
       if (!fed) continue;
       report("load-rating", x.id + " · Current ratings of the supply, wiring and load are not recorded.", [supply]);
       const path = carried.get(g.net(supply)) || new Set();
@@ -220,7 +234,7 @@ export function electrical(base: Diagram, s?: Step): Check {
     if (known.length) return known.length === 1 ? known[0] : undefined;
     return at(key).some((e) => e.pin.dir === "supply" || e.pin.range) ? "+" : undefined;
   };
-  for (const x of all(...rated)) {
+  for (const x of all(...typesWith("protection"))) {
     const { ends: [a, b], band, blocks, current } = partOf(x.type)!.protection!;
     const [k, n] = [x.id + ":" + a, x.id + ":" + b];
     if (!others(k).length && !others(n).length) continue;
@@ -255,9 +269,13 @@ export function electrical(base: Diagram, s?: Step): Check {
   const touched = new Set(wires.flatMap((w) => [g.net(w.from), g.net(w.to)]));
   const used = [...nets].filter(([n]) => touched.has(n)).flatMap(([, list]) => list);
   const data = ({ pin: p, device: x }: Entry) =>
-    x.type === "resistor"
+    partOf(x.type)?.resistive
       ? x.ohms != null
-      : rated.includes(x.type)
+      : partOf(x.type)?.capacitive
+      ? x.farads != null
+      : partOf(x.type)?.idle
+      ? true
+      : partOf(x.type)?.protection
         ? x.rating?.volts !== undefined
       : p.volts !== undefined || !!p.dir || !!p.range || !!p.bus || !!p.connector;
   const links = [...wires, ...view.devices.filter((x) => x.mount)];

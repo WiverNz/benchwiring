@@ -2,6 +2,7 @@ import { reviewLayout } from "./src/photo.ts";
 import { reviewElectrical } from "./src/electrical.ts";
 import { compare, physicalView, withoutLeads } from "./src/compare.ts";
 import { assembly } from "./src/assembly.ts";
+import { production } from "./src/production.ts";
 import { currentSlug, currentPath, emptyState } from "./src/current.ts";
 import { technical } from "./src/i18n.ts";
 import { languages } from "./src/language.ts";
@@ -68,6 +69,7 @@ const routes = {
   "/api/diagnostics/layout": ["POST"],
   "/api/diagnostics/electrical": ["POST"],
   "/api/diagnostics/compare": ["POST"],
+  "/api/diagnostics/production": ["POST"],
   "/api/assembly": ["POST"],
   "/api/proposals": ["POST"],
   "/api/schema": ["GET"],
@@ -152,6 +154,8 @@ function info(base) {
         "POST native JSON to /api/diagnostics/electrical for non-mutating electrical findings per step with code, severity (error, risk, unknown, note), certainty (certain, drawn, unknown), contacts and wires, plus coverage of what could not be checked. An empty list is not proof of safe wiring.",
       compare:
         "POST {diagram, step?, against?, layout?} to /api/diagnostics/compare. Lists added, removed, remounted, rewired and reconfigured items against the recorded bench state, or against a supplied diagram. Read-only.",
+      production:
+        "POST {diagram, step?, against?} to /api/diagnostics/production. For an ESP32-C3 module on a custom PCB it lists required, optional and design-dependent supporting parts with their state in the drawing, and which GPIO each external contact uses compared with the recorded bench or a supplied prototype. Read-only. A drawn part is not a verified circuit and a connection is not a routed trace.",
       assembly:
         "POST {diagram, step?} to /api/assembly. Creates a temporary preview with ordered power-off steps from the recorded bench state to the proposal. It never changes the bench state.",
       proposal:
@@ -333,6 +337,16 @@ const server = http
           against: state ? { kind: "current-state", revision: state.revision } : { kind: "supplied" },
           leadsCompared: !shared,
           ...compare(shared ? withoutLeads(before) : before, view, { layout: data.layout === true }),
+        });
+      }
+      if (path === "/api/diagnostics/production") {
+        if (method !== "POST") fail(405, "Use POST");
+        const data = await body(req);
+        const { diagram, step } = proposal(data, ["against"]);
+        const state = data.against === undefined && readState();
+        return send(200, {
+          against: state ? { kind: "current-state", revision: state.revision } : { kind: "supplied" },
+          ...production(diagram, step, state ? state.diagram : checked(data.against)),
         });
       }
       if (path === "/api/proposals") {

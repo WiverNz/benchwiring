@@ -111,6 +111,12 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 **Tests** - `Comparison`, `Assembly`.
 
+### Production hardware
+
+`src/production.ts` reads the graph of `src/chain.ts` and answers the `needs` of a bare module, checks the antenna rectangle against the outline and compares GPIO assignments with a prototype. `src/ProductionCheck.tsx` shows the result. `settle` and `conceptual` in `src/layout.ts` assign a part to the outline below it and recognize a net between two parts of one board. Neither changes `analyze`. The optional JSON fields are `outline` in mm and `farads`. See [production hardware](PRODUCTION_HARDWARE.md).
+
+**Tests** - `Production`, `Antenna clearance`, `SMD parts`, `PCB outline` and `Connections on one PCB`.
+
 ### Agent workflow
 
 `/api/proposals` combines existing functions and adds no logic of its own: `compare`, `reviewElectrical`, `reviewLayout`, `assembly` and the preview store. It computes everything before it saves. `GET /api/info` returns `agentWorkflow`, `agentLimits` and the link to the [agent guide](AGENT_GUIDE.md). `PORT` starts another server for tests. The default stays 8765.
@@ -145,6 +151,7 @@ Vite copies `public/icon.png` into the build. The tab, home screen shortcut and 
 | `/api/docs/json-authoring-guide` | GET | Standalone Markdown |
 | `/api/docs/agent-guide` | GET | Agent workflow and limits |
 | `/api/diagnostics/layout` | POST | Validate and review without saving |
+| `/api/diagnostics/production` | POST | Supporting parts of a bare module and GPIO changes against a prototype, read-only |
 | `/api/diagnostics/electrical` | POST | Electrical findings and coverage per step without saving |
 | `/api/diagnostics/compare` | POST | Differences to the recorded bench state or a supplied diagram without saving |
 | `/api/proposals` | POST | Save a preview and return it with changes, findings and an optional assembly preview |

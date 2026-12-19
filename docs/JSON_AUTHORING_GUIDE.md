@@ -329,7 +329,8 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `usbPower` | No | Only `usb`. Recorded source state `"on"`, `"off"` or `"unknown"` (default). No sensing or control. Independent of diagram and step power instructions. ON during an OFF instruction warns. OFF removes the modeled USB source, unknown retains conservative legacy supply checks. |
 | `clipPosition` | No | Only `probe`. Local absolute contact `[x,y]` before rotation, default `[152,58]`. Drag the clip in Select mode within 100 drawing units of this default. The wire still references `clip`. The control close-up shows the standard position. |
 | `cableEnd` | No | Only `sen0601`. Local `[x,y]` of the cable jacket end before rotation, default `[300,68]`. Its four conductor contacts move along. |
-| `carrier` | No | For `sh1106`, a breadboard instance ID. Moves the drawing with the board without inserting any pins. Absolute x,y remain required. |
+| `carrier` | No | For `sh1106`, a breadboard instance ID. For parts of a custom PCB, the ID of a `pcbOutline`. Moves the drawing with the board without inserting or connecting any pins. Absolute x,y remain required. |
+| `outline` | No | Only `pcbOutline`. Width and height `[mm, mm]`, each 10 to 300. Parts of a custom PCB use 20 units per mm. |
 | `leadHoles` | No | Resistor only. Two entries in terminal 1, 2 order. Each is a breadboard hole ID or an absolute floating `[x,y]` pair. Hole IDs must be distinct. Supply `mount` exactly when at least one entry is a hole ID. |
 | `leadVia` | No | Resistor only. Two arrays of absolute finite `[x,y]` bend points, one per lead in order from body to tip. Empty arrays mean no extra bends. |
 | `connector` | No | For `loose` only. One of `unknown` (default), `pin` (Dupont male), `socket` (Dupont female), `bare`, `tip` or `clip`. |
@@ -337,7 +338,8 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `reversedMarkings` | No | BB830 only, shared across steps. Boolean, default false. See the BB830 conversion rules below. |
 | `splitRails` | No | Boolean for a breadboard. True splits all four rails after contact 25. False makes them continuous. Omit for the model default, true on `prt12615` and false on `bb830` and `mb102`. |
 | `ohms` | No | Nonnegative number in Ω for a resistor. Use `10000` for 10 kΩ. The editor creates 10 kΩ resistors, but import does not fill a missing value. Only 10000 has the illustrated color bands. |
-| `rating` | No | Only `diode`, `tvs` and `fuse`. `{volts, amps, bidirectional}` as [read from the part](#headers-splices-test-leads-and-protection-parts). |
+| `farads` | No | Only `smdCapacitor`. Positive capacitance in F, such as `1e-5` for 10 µF. Omit it while nobody chose the part. |
+| `rating` | No | Only `diode`, `tvs`, `fuse`, their SMD counterparts and `ldo33`. For the regulator `volts` is the maximum input and `amps` the output current. `{volts, amps, bidirectional}` as [read from the part](#headers-splices-test-leads-and-protection-parts). |
 | `ratio` | No | Numeric `1` or `10` for a passive probe. Display defaults to 10×. Specify it explicitly. |
 | `mode` | No | Meter setting from the mode list below. The face shows off if absent. Use explicit `"off"` for a meter used only by steps. |
 | `settings` | No | Scope, meter or probe only. Object mapping catalog control IDs to nonempty intended value strings. See Instrument actions. |
@@ -466,7 +468,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 5605178bce0b3412be167a0102a018b7ed148a193cb0145c46153a1beea5d848 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 d17ecc72183021ce5a96060eb9006d1911cc29980ed2962051a575272c2ce59d -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -521,6 +523,20 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `tvs` | Generic Axial TVS diode, DO-15 | passive | functional | Contacts K, A | Passive | Enter the stand-off voltage. Clamping and pulse power are not checked. |
 | `fuse` | Generic Inline holder for 5 × 20 mm fuses | passive | functional | None | Passive | Enter the rating printed on the fuse. Wire size and breaking capacity are not checked. |
 | `post` | Generic Jumper test point | prototyping | functional | Contacts leg | Passive | One inserted leg. Exposed end is on the same conductor. |
+| `pcbOutline` | Custom PCB outline | production | mechanical | None | None | Rectangle for arranging production parts. No layers, traces, holes or design rules. Make the real board in PCB software. |
+| `esp32c3mini1` | Espressif ESP32-C3-MINI-1-N4X | production | physical | Visual only | 3.0-3.6 V, source of at least 500 mA | SMD module, not a development board. 13.2 × 16.6 × 2.4 mm, 53 pads, 4 MB flash, chip revision v1.1, -40 to 85 °C. Espressif marks this ordering code as recommended. GPIO2, GPIO8 and GPIO9 are strapping pins. Antenna needs 15 mm free space. |
+| `esp32c3wroom02` | Espressif ESP32-C3-WROOM-02-N4 | production | physical | Visual only | 3.0-3.6 V, source of at least 500 mA | SMD module, not a development board. 18 × 20 × 3.2 mm, 19 pads, 4 MB flash, chip revision v0.4, -40 to 85 °C. The datasheet lists no variant with chip revision v1.1 and no mark against new designs. GPIO2, GPIO8 and GPIO9 are strapping pins. Antenna needs 15 mm free space. |
+| `ldo33` | Generic Fixed 3.3 V regulator, not selected | production | partial | Visual only | Depends on the chosen part | Placeholder without a real pinout. Enter the maximum input voltage and the output current. Dropout, heat, stability and input range are not checked. |
+| `smdCapacitor` | Generic Ceramic chip capacitor, 0603 size | production | functional | Visual only | Passive | Enter the capacitance. Voltage rating, dielectric and loss of capacitance under voltage are not checked. |
+| `smdResistor` | Generic Chip resistor, 0603 size | production | functional | Visual only | Passive | Enter the resistance. Power and tolerance are not checked. |
+| `tactSwitch` | Generic SMD push button | production | functional | Visual only | Passive | Open until pressed. Contact bounce is not modeled. Many real buttons have four pads in two joined pairs. |
+| `progPads` | Custom Six test pads for programming | production | functional | Visual only | From the programming adapter or the board | Copper areas without a part. Order and spacing must match your adapter or test fixture. Use one supply at a time. |
+| `usbC` | Generic USB-C receptacle for USB 2.0, not selected | production | partial | Visual only | USB 5 V | Grouped contacts instead of the 16-contact footprint. A device needs 5.1 kΩ from CC1 and from CC2 to ground. |
+| `usbEsd` | STMicroelectronics USBLC6-2SC6 | production | physical | Visual only | Reference to VBUS | Protects two data lines and VBUS against electrostatic discharge. Place it close to the connector. It is no fuse and no overvoltage regulator. |
+| `pcbTerminal` | Generic 4-way PCB screw terminal, not selected | production | functional | Visual only | Passive, rating of the actual part | Each way joins its board side and its wire side. Current, wire size and sealing depend on the chosen part. |
+| `smdFuse` | Generic Chip fuse, 1206 size | production | functional | Visual only | Passive | Enter the rating of the chosen part. Time characteristic and breaking capacity are not checked. |
+| `smdDiode` | Generic Schottky diode, SMA size | production | functional | Visual only | Passive | Enter voltage and current of the chosen part. Forward drop and heat are not checked. |
+| `smdTvs` | Generic TVS diode, SMA size | production | functional | Visual only | Passive | Enter the stand-off voltage of the chosen part. Clamping and pulse power are not checked. |
 
 ### Types and canvas dimensions
 
@@ -567,6 +583,20 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `tvs` | Axial TVS diode | 128 × 32 | 6.4 × 3.24 | verified | `K`, `A` |
 | `fuse` | Inline fuse holder 5 × 20 mm | 380 × 76 | 40 × 12 | estimated | `1`, `2` |
 | `post` | Jumper test point | 16 × 32 | 2.54 × 14 | compact | `leg`, `test` |
+| `pcbOutline` | Custom PCB outline | 1200 × 800 | 60 × 40 | pcb |  |
+| `esp32c3mini1` | ESP32-C3-MINI-1-N4X | 264 × 332 | 13.2 × 16.6 | pcb | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `37`, `38`, `39`, `40`, `41`, `42`, `43`, `44`, `45`, `46`, `47`, `48`, `49`, `50`, `51`, `52`, `53` |
+| `esp32c3wroom02` | ESP32-C3-WROOM-02-N4 | 380 × 400 | 18 × 20 | pcb | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19` |
+| `ldo33` | 3.3 V regulator | 84 × 80 | 2.9 × 1.6 | pcb | `VIN`, `GND`, `EN`, `VOUT` |
+| `smdCapacitor` | SMD capacitor | 60 × 28 | 1.6 × 0.8 | pcb | `1`, `2` |
+| `smdResistor` | SMD resistor | 60 × 28 | 1.6 × 0.8 | pcb | `1`, `2` |
+| `tactSwitch` | Push button | 128 × 80 | 4.2 × 3.2 | pcb | `1`, `2` |
+| `progPads` | Programming pads | 314 × 68 | 15.1 × 2.8 | pcb | `3V3`, `GND`, `TX`, `RX`, `EN`, `BOOT` |
+| `usbC` | USB-C receptacle | 208 × 180 | 8.94 × 7.3 | pcb | `SHIELD`, `GND`, `CC1`, `D+`, `D-`, `CC2`, `VBUS` |
+| `usbEsd` | ST USBLC6-2SC6 | 80 × 84 | 1.6 × 2.9 | pcb | `1`, `2`, `3`, `4`, `5`, `6` |
+| `pcbTerminal` | 4-way PCB terminal | 426 × 228 | 20.3 × 10 | pcb | `P1`, `1`, `P2`, `2`, `P3`, `3`, `P4`, `4` |
+| `smdFuse` | SMD fuse | 88 × 44 | 3.2 × 1.6 | pcb | `1`, `2` |
+| `smdDiode` | SMD diode | 108 × 64 | 4.3 × 2.6 | pcb | `K`, `A` |
+| `smdTvs` | SMD TVS diode | 108 × 64 | 4.3 × 2.6 | pcb | `K`, `A` |
 
 ### Pin coordinates and signals
 
@@ -747,6 +777,121 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `fuse` | `2` | 2 | 372, 38 | Terminal 2 | - |
 | `post` | `leg` | leg | 8, 28 | Inserted male end | - |
 | `post` | `test` | test | 8, 4 | Exposed jumper end | - |
+| `esp32c3mini1` | `1` | GND | 14, 140 | Logic GND | logic |
+| `esp32c3mini1` | `2` | GND | 14, 156 | Logic GND | logic |
+| `esp32c3mini1` | `3` | 3V3 | 14, 172 | 3.3 V supply input | logic |
+| `esp32c3mini1` | `4` | NC | 14, 188 | Not connected inside | - |
+| `esp32c3mini1` | `5` | IO2 | 14, 204 | GPIO2 · 3.3 V strap | logic |
+| `esp32c3mini1` | `6` | IO3 | 14, 220 | GPIO3 · 3.3 V I/O | logic |
+| `esp32c3mini1` | `7` | NC | 14, 236 | Not connected inside | - |
+| `esp32c3mini1` | `8` | EN | 14, 252 | Enable · must not float | logic |
+| `esp32c3mini1` | `9` | NC | 14, 268 | Not connected inside | - |
+| `esp32c3mini1` | `10` | NC | 14, 284 | Not connected inside | - |
+| `esp32c3mini1` | `11` | GND | 14, 300 | Logic GND | logic |
+| `esp32c3mini1` | `12` | IO0 | 36, 318 | GPIO0 · 3.3 V I/O | logic |
+| `esp32c3mini1` | `13` | IO1 | 52, 318 | GPIO1 · 3.3 V I/O | logic |
+| `esp32c3mini1` | `14` | GND | 68, 318 | Logic GND | logic |
+| `esp32c3mini1` | `15` | NC | 84, 318 | Not connected inside | - |
+| `esp32c3mini1` | `16` | IO10 | 100, 318 | GPIO10 · 3.3 V I/O | logic |
+| `esp32c3mini1` | `17` | NC | 116, 318 | Not connected inside | - |
+| `esp32c3mini1` | `18` | IO4 | 132, 318 | GPIO4 · 3.3 V I/O | logic |
+| `esp32c3mini1` | `19` | IO5 | 148, 318 | GPIO5 · 3.3 V ADC2 / MTDI | logic |
+| `esp32c3mini1` | `20` | IO6 | 164, 318 | GPIO6 · 3.3 V I/O | logic |
+| `esp32c3mini1` | `21` | IO7 | 180, 318 | GPIO7 · 3.3 V I/O | logic |
+| `esp32c3mini1` | `22` | IO8 | 196, 318 | GPIO8 · 3.3 V strap | logic |
+| `esp32c3mini1` | `23` | IO9 | 212, 318 | GPIO9 · 3.3 V strap / BOOT | logic |
+| `esp32c3mini1` | `24` | NC | 228, 318 | Not connected inside | - |
+| `esp32c3mini1` | `25` | NC | 250, 300 | Not connected inside | - |
+| `esp32c3mini1` | `26` | IO18 | 250, 284 | GPIO18 · 3.3 V USB D− | logic |
+| `esp32c3mini1` | `27` | IO19 | 250, 268 | GPIO19 · 3.3 V USB D+ | logic |
+| `esp32c3mini1` | `28` | NC | 250, 252 | Not connected inside | - |
+| `esp32c3mini1` | `29` | NC | 250, 236 | Not connected inside | - |
+| `esp32c3mini1` | `30` | RXD | 250, 220 | GPIO20 · 3.3 V UART0 RX | logic |
+| `esp32c3mini1` | `31` | TXD | 250, 204 | GPIO21 · 3.3 V UART0 TX | logic |
+| `esp32c3mini1` | `32` | NC | 250, 188 | Not connected inside | - |
+| `esp32c3mini1` | `33` | NC | 250, 172 | Not connected inside | - |
+| `esp32c3mini1` | `34` | NC | 250, 156 | Not connected inside | - |
+| `esp32c3mini1` | `35` | NC | 250, 140 | Not connected inside | - |
+| `esp32c3mini1` | `36` | GND | 228, 122 | Logic GND | logic |
+| `esp32c3mini1` | `37` | GND | 212, 122 | Logic GND | logic |
+| `esp32c3mini1` | `38` | GND | 196, 122 | Logic GND | logic |
+| `esp32c3mini1` | `39` | GND | 180, 122 | Logic GND | logic |
+| `esp32c3mini1` | `40` | GND | 164, 122 | Logic GND | logic |
+| `esp32c3mini1` | `41` | GND | 148, 122 | Logic GND | logic |
+| `esp32c3mini1` | `42` | GND | 132, 122 | Logic GND | logic |
+| `esp32c3mini1` | `43` | GND | 116, 122 | Logic GND | logic |
+| `esp32c3mini1` | `44` | GND | 100, 122 | Logic GND | logic |
+| `esp32c3mini1` | `45` | GND | 84, 122 | Logic GND | logic |
+| `esp32c3mini1` | `46` | GND | 68, 122 | Logic GND | logic |
+| `esp32c3mini1` | `47` | GND | 52, 122 | Logic GND | logic |
+| `esp32c3mini1` | `48` | GND | 36, 122 | Logic GND | logic |
+| `esp32c3mini1` | `49` | GND | 132, 220 | Logic GND | logic |
+| `esp32c3mini1` | `50` | GND | 251, 121 | Logic GND | logic |
+| `esp32c3mini1` | `51` | GND | 251, 319 | Logic GND | logic |
+| `esp32c3mini1` | `52` | GND | 13, 319 | Logic GND | logic |
+| `esp32c3mini1` | `53` | GND | 13, 121 | Logic GND | logic |
+| `esp32c3wroom02` | `1` | 3V3 | 15, 142 | 3.3 V supply input | logic |
+| `esp32c3wroom02` | `2` | EN | 15, 172 | Enable · must not float | logic |
+| `esp32c3wroom02` | `3` | IO4 | 15, 202 | GPIO4 · 3.3 V I/O | logic |
+| `esp32c3wroom02` | `4` | IO5 | 15, 232 | GPIO5 · 3.3 V ADC2 / MTDI | logic |
+| `esp32c3wroom02` | `5` | IO6 | 15, 262 | GPIO6 · 3.3 V I/O | logic |
+| `esp32c3wroom02` | `6` | IO7 | 15, 292 | GPIO7 · 3.3 V I/O | logic |
+| `esp32c3wroom02` | `7` | IO8 | 15, 322 | GPIO8 · 3.3 V strap | logic |
+| `esp32c3wroom02` | `8` | IO9 | 15, 352 | GPIO9 · 3.3 V strap / BOOT | logic |
+| `esp32c3wroom02` | `9` | GND | 15, 382 | Logic GND | logic |
+| `esp32c3wroom02` | `10` | IO10 | 365, 382 | GPIO10 · 3.3 V I/O | logic |
+| `esp32c3wroom02` | `11` | RXD | 365, 352 | GPIO20 · 3.3 V UART0 RX | logic |
+| `esp32c3wroom02` | `12` | TXD | 365, 322 | GPIO21 · 3.3 V UART0 TX | logic |
+| `esp32c3wroom02` | `13` | IO18 | 365, 292 | GPIO18 · 3.3 V USB D− | logic |
+| `esp32c3wroom02` | `14` | IO19 | 365, 262 | GPIO19 · 3.3 V USB D+ | logic |
+| `esp32c3wroom02` | `15` | IO3 | 365, 232 | GPIO3 · 3.3 V I/O | logic |
+| `esp32c3wroom02` | `16` | IO2 | 365, 202 | GPIO2 · 3.3 V strap | logic |
+| `esp32c3wroom02` | `17` | IO1 | 365, 172 | GPIO1 · 3.3 V I/O | logic |
+| `esp32c3wroom02` | `18` | IO0 | 365, 142 | GPIO0 · 3.3 V I/O | logic |
+| `esp32c3wroom02` | `19` | GND | 209.2, 266 | Logic GND | logic |
+| `ldo33` | `VIN` | VIN | 23, 14 | Regulator input | - |
+| `ldo33` | `GND` | GND | 42, 14 | Return | logic |
+| `ldo33` | `EN` | EN | 61, 14 | Regulator enable | - |
+| `ldo33` | `VOUT` | VOUT | 23, 66 | 3.3 V output (source) | logic |
+| `smdCapacitor` | `1` | 1 | 14, 14 | Terminal 1 | - |
+| `smdCapacitor` | `2` | 2 | 46, 14 | Terminal 2 | - |
+| `smdResistor` | `1` | 1 | 14, 14 | Terminal 1 | - |
+| `smdResistor` | `2` | 2 | 46, 14 | Terminal 2 | - |
+| `tactSwitch` | `1` | 1 | 14, 40 | Button contact | - |
+| `tactSwitch` | `2` | 2 | 114, 40 | Button contact | - |
+| `progPads` | `3V3` | 3V3 | 30, 34 | Test pad · 3.3 V | - |
+| `progPads` | `GND` | GND | 80.8, 34 | Test pad · ground | - |
+| `progPads` | `TX` | TX | 131.6, 34 | Test pad · module TXD | - |
+| `progPads` | `RX` | RX | 182.4, 34 | Test pad · module RXD | - |
+| `progPads` | `EN` | EN | 233.2, 34 | Test pad · EN | - |
+| `progPads` | `BOOT` | BOOT | 284, 34 | Test pad · IO9 | - |
+| `usbC` | `SHIELD` | SHIELD | 20, 16 | Connector shield | - |
+| `usbC` | `GND` | GND | 48, 16 | Return | logic |
+| `usbC` | `CC1` | CC1 | 76, 16 | USB-C CC1 | - |
+| `usbC` | `D+` | D+ | 104, 16 | USB D+ | - |
+| `usbC` | `D-` | D- | 132, 16 | USB D− | - |
+| `usbC` | `CC2` | CC2 | 160, 16 | USB-C CC2 | - |
+| `usbC` | `VBUS` | VBUS | 188, 16 | USB 5 V input | logic |
+| `usbEsd` | `1` | I/O1 | 14, 23 | ESD line 1 | - |
+| `usbEsd` | `2` | GND | 14, 42 | Return | logic |
+| `usbEsd` | `3` | I/O2 | 14, 61 | ESD line 2 | - |
+| `usbEsd` | `4` | I/O2 | 66, 61 | ESD line 2 | - |
+| `usbEsd` | `5` | VBUS | 66, 42 | ESD reference supply | - |
+| `usbEsd` | `6` | I/O1 | 66, 23 | ESD line 1 | - |
+| `pcbTerminal` | `P1` | P1 | 60, 40 | Board side | - |
+| `pcbTerminal` | `1` | 1 | 60, 192 | Wire side | - |
+| `pcbTerminal` | `P2` | P2 | 161.6, 40 | Board side | - |
+| `pcbTerminal` | `2` | 2 | 161.6, 192 | Wire side | - |
+| `pcbTerminal` | `P3` | P3 | 263.2, 40 | Board side | - |
+| `pcbTerminal` | `3` | 3 | 263.2, 192 | Wire side | - |
+| `pcbTerminal` | `P4` | P4 | 364.8, 40 | Board side | - |
+| `pcbTerminal` | `4` | 4 | 364.8, 192 | Wire side | - |
+| `smdFuse` | `1` | 1 | 14, 22 | Terminal 1 | - |
+| `smdFuse` | `2` | 2 | 74, 22 | Terminal 2 | - |
+| `smdDiode` | `K` | K | 14, 32 | Cathode · band | - |
+| `smdDiode` | `A` | A | 94, 32 | Anode | - |
+| `smdTvs` | `K` | K | 14, 32 | Cathode · band | - |
+| `smdTvs` | `A` | A | 94, 32 | Anode | - |
 
 ### Instrument control IDs
 
@@ -858,6 +1003,7 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `strap-low` | risk | certain | GPIO2, GPIO8 or GPIO9 is pulled low at reset | [link](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/boot-mode-selection.html) |
 | `strap-load` | risk | unknown | GPIO2, GPIO8 or GPIO9 is wired to another part | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `native-usb` | risk | unknown | GPIO18 or GPIO19 is used. Both belong to USB-JTAG until firmware changes them | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
+| `nc-pad` | risk | drawn | A pad that the module maker marks as not connected is wired | [link](https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf) |
 | `protection-reversed` | error | certain | A diode or unidirectional TVS conducts in normal operation, or blocks the supply it feeds | [link](https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf) |
 | `rating-exceeded` | error | certain | The voltage across a diode, TVS or fuse is above its entered rating | - |
 | `rating-unknown` | unknown | unknown | A connected diode, TVS or fuse has no entered rating | - |
@@ -921,6 +1067,15 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `diode` - Read the printed type. The band marks the cathode.
 - `tvs` - Check whether the type is bidirectional. It limits short pulses, not a wrong supply.
 - `fuse` - Drawn as an intact fuse. Place it close to the supply and check the rating printed on the fuse.
+- `pcbOutline` - Outline for planning. Connections on it are not routed traces.
+- `esp32c3mini1` - Bare SMD module. It needs a custom PCB with supply, reset and programming access.
+- `esp32c3wroom02` - Bare SMD module. It needs a custom PCB with supply, reset and programming access.
+- `ldo33` - Placeholder. Choose a real regulator, check its pinout and enter its limits.
+- `usbC` - Placeholder. Contacts are grouped by function and are not a footprint.
+- `pcbTerminal` - Placeholder. Choose a connector for your wires, current and housing.
+- `smdFuse` - Placeholder for a chosen fuse, drawn intact.
+- `smdDiode` - Placeholder for a chosen diode. The band marks the cathode.
+- `smdTvs` - Placeholder for a chosen TVS. Check whether the type is bidirectional.
 
 <!-- catalog:end -->
 

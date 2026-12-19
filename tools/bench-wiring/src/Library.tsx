@@ -18,6 +18,7 @@ const sections: Record<string, string> = {
   actuator: "Pumps and actuators",
   communication: "Communication modules",
   power: "Power supplies",
+  production: "Custom PCB and production parts",
   measurement: "Oscilloscopes and multimeters",
   probe: "Measurement probes",
   resistor: "Resistors and passives",
@@ -225,6 +226,7 @@ export function PartProperties({
               verified: "Size from the maker",
               estimated: "Estimated size",
               compact: "Not drawn to scale",
+              pcb: "PCB part, enlarged to one common scale",
             }[model(device).size!.source],
           )}
         </small>

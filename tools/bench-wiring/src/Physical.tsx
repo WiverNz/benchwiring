@@ -247,7 +247,7 @@ export function PhysicalPlacement({
     return true;
   }
   const oledHoles =
-    partOf(x.type)?.carrier && board
+    partOf(x.type)?.carrier === "breadboard" && board
       ? model(board).pins.filter((p) => /^[a-j]/.test(p.id) && fits(p, 4))
       : [];
   const mounted = boards.find((b) => b.id === x.mount);
@@ -258,7 +258,7 @@ export function PhysicalPlacement({
 
   return (
     <>
-      {partOf(x.type)?.carrier && (
+      {partOf(x.type)?.carrier === "breadboard" && (
         <>
           {!x.mount && (
             <label className="physical">

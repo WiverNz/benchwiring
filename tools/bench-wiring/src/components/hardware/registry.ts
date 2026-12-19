@@ -39,6 +39,20 @@ import diode from "./diode/part.ts";
 import tvs from "./tvs/part.ts";
 import fuse from "./fuse/part.ts";
 import post from "./post/part.ts";
+import pcbOutline from "./pcbOutline/part.ts";
+import esp32c3mini1 from "./esp32c3mini1/part.ts";
+import esp32c3wroom02 from "./esp32c3wroom02/part.ts";
+import ldo33 from "./ldo33/part.ts";
+import smdCapacitor from "./smdCapacitor/part.ts";
+import smdResistor from "./smdResistor/part.ts";
+import tactSwitch from "./tactSwitch/part.ts";
+import progPads from "./progPads/part.ts";
+import usbC from "./usbC/part.ts";
+import usbEsd from "./usbEsd/part.ts";
+import pcbTerminal from "./pcbTerminal/part.ts";
+import smdFuse from "./smdFuse/part.ts";
+import smdDiode from "./smdDiode/part.ts";
+import smdTvs from "./smdTvs/part.ts";
 import type { Part } from "./shared/contract.ts";
 
 // Library order. Add a new part here and nowhere else.
@@ -49,6 +63,9 @@ export const registry: Part[] = [
   jumper, sen0454, tps63070, bq25185, solar, pico, xvf3800, usb3,
   usbExtension, pinHeader, leverSplice, hookLead, cableGland, diode, tvs, fuse,
   post,
+  // Custom PCB and production parts.
+  pcbOutline, esp32c3mini1, esp32c3wroom02, ldo33, smdCapacitor, smdResistor, tactSwitch,
+  progPads, usbC, usbEsd, pcbTerminal, smdFuse, smdDiode, smdTvs,
 ];
 const byType = new Map(registry.map((p) => [p.type, p]));
 if (byType.size !== registry.length) throw Error("A hardware type is registered twice");

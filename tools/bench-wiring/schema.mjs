@@ -15,6 +15,7 @@ import {
   rated,
 } from "./src/catalog.ts";
 import { partOf, typesWith } from "./src/components/hardware/registry.ts";
+import { pcbUnitsPerMm } from "./src/components/hardware/shared/pcb.ts";
 import { rules } from "./src/ruleset.ts";
 import { panels } from "./src/controls.ts";
 import {
@@ -83,6 +84,7 @@ export const devices = Object.fromEntries(
       placement: {
         origin: "unrotated box top left",
         pivot: "center",
+        ...(partOf(type).carrier === "pcb" || partOf(type).outline ? { pcbUnitsPerMm } : {}),
         pinCoordinates: "local before scale and rotation",
         ...(isBoard(type)
           ? {
@@ -97,7 +99,10 @@ export const devices = Object.fromEntries(
       },
       scale: scale({ type }),
       ...(type === "loose" ? { connectors, conductive: false } : {}),
-      ...(partOf(type).carrier
+      ...(partOf(type).carrier === "pcb" ? { visualCarrier: "pcb", visualCarriers: typesWith("outline"), solderPads: true } : {}),
+      ...(partOf(type).outline ? { outlineMm: partOf(type).outline } : {}),
+      ...(partOf(type).needs ? { needs: partOf(type).needs.map(({ id, level, title, source }) => ({ id, level, title: title[0], source })) } : {}),
+      ...(partOf(type).carrier === "breadboard"
         ? { visualCarrier: "bb830", visualCarriers: Object.keys(breadboards) }
         : {}),
       ...partOf(type).descriptor?.fields,
@@ -194,6 +199,8 @@ const device = object(
     },
     ratio: { enum: [1, 10] },
     ohms: { ...number, minimum: 0 },
+    farads: { ...number, exclusiveMinimum: 0, description: "Capacitance of a chosen capacitor, for example 1e-5 for 10 µF. Omit it while nobody chose the part." },
+    outline: { ...pair(number), description: "Width and height of a PCB outline in mm." },
     rating: {
       ...object(
         {
@@ -204,7 +211,7 @@ const device = object(
         [],
       ),
       description:
-        "Only diode, tvs and fuse. Values read from the part: volts is the maximum reverse voltage of a diode, the stand-off voltage of a tvs or the voltage rating of a fuse. bidirectional is for tvs only. Omit what nobody read.",
+        "Only protection parts and the 3.3 V regulator. Values read from the chosen part, for a regulator its maximum input voltage and output current. For protection parts: volts is the maximum reverse voltage of a diode, the stand-off voltage of a tvs or the voltage rating of a fuse. bidirectional is for tvs only. Omit what nobody read.",
     },
     mode,
     part: text,
@@ -219,6 +226,8 @@ device.allOf = [
     if: { required: ["carrier"] },
     then: { not:{required:["mount"]}, properties: { type: only(typesWith("carrier")) } },
   },
+  { if:{required:["farads"]}, then:{properties:{type:only(typesWith("capacitive"))}} },
+  { if:{required:["outline"]}, then:{properties:{type:only(typesWith("outline"))}} },
   {
     if:{required:["usbPower"]}, then:{properties:{type:{const:"usb"}}},
   },

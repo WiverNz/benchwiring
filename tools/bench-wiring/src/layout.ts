@@ -187,6 +187,30 @@ export function footprint(x: Device) {
   const mount = partOf(x.type)?.mount;
   return mount ? model(x).pins.filter(mount.pins) : [];
 }
+// Surfaces that other parts lie on: solderless boards and PCB outlines.
+export const isBase = (type?: string) => isBoard(type) || !!partOf(type)?.outline;
+// A carrier holds a part in place and never connects it.
+export function carries(x: Device, b: Device) {
+  const on = partOf(x.type)?.carrier;
+  return on === "pcb" ? !!partOf(b.type)?.outline : on === "breadboard" && isBoard(b.type);
+}
+// A PCB part belongs to the outline below its center. Nothing else can hold it.
+export function settle(x: Device, devices: Device[]): Device {
+  if (partOf(x.type)?.carrier !== "pcb") return x;
+  const [cx, cy] = center(x);
+  const on = devices.find((b) => {
+    if (!carries(x, b)) return false;
+    const { l, t, r, b: bottom } = worldBox(b);
+    return cx >= l && cx <= r && cy >= t && cy <= bottom;
+  });
+  return x.carrier === on?.id ? x : { ...x, carrier: on?.id };
+}
+// Between two parts on one PCB a wire only says that both pads share a net. It
+// is not a routed trace.
+export function conceptual(devices: Device[], w: { from: string; to: string }) {
+  const [a, b] = [w.from, w.to].map((k) => devices.find((x) => x.id === k.split(":")[0])?.carrier);
+  return !!a && a === b && !!partOf(devices.find((x) => x.id === a)?.type)?.outline;
+}
 // What a part can be inserted into. Only the cable uses a module socket.
 export const hosts = (x: Device, b: Device) =>
   isPlug(x)
@@ -418,14 +442,15 @@ export function place(
   visibleWires = d.wires,
 ): Diagram {
   const old = d.devices.find((x) => x.id === next.id)!;
-  const board = isBoard(old.type) || Object.hasOwn(gravitySockets, old.type);
+  const board = isBase(old.type) || Object.hasOwn(gravitySockets, old.type);
   const [cx, cy] = center(old),
     r = (next.rotation || 0) - (old.rotation || 0);
   function shift([x, y]: number[]) {
     const [dx, dy] = turn(x - cx, y - cy, r);
     return [cx + dx + next.x - old.x, cy + dy + next.y - old.y];
   }
-  const devices = d.devices.map((x): Device => {
+  const devices = d.devices.map((x): Device => (x.id === old.id ? settle(moveTo(x), d.devices) : moveTo(x)));
+  function moveTo(x: Device): Device {
     if (x.id === old.id) {
       if (x.type === "resistor") {
         if (x.mount && !x.leadHoles) {
@@ -493,7 +518,7 @@ export function place(
       y: x.y + v - b,
       rotation: ((x.rotation || 0) + r + 360) % 360,
     };
-  });
+  }
   const onBoard = (s: string) => s.startsWith(old.id + ":");
   const wires = board
     ? d.wires.map((w) =>

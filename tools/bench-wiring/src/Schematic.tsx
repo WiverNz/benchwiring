@@ -1,4 +1,5 @@
 import { partOf } from "./components/hardware/registry.ts";
+import { valueText } from "./values.ts";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, Scan } from "lucide-react";
 import { local, num, ui } from "./i18n";
@@ -22,9 +23,9 @@ const titleOf = (x: Device) => {
   const text = name.length + x.id.length <= 36 && !name.includes(x.id) ? x.id + " · " + name : name;
   const { volts, amps } = x.rating || {};
   if (volts || amps) return text + " · " + [amps && num(amps) + " A", volts && num(volts) + " V"].filter(Boolean).join(" ");
-  return x.type === "resistor" && x.ohms != null && !/Ω|Ом/.test(text)
-    ? text + " · " + (x.ohms >= 1000 ? num(x.ohms / 1000) + " kΩ" : num(x.ohms) + " Ω")
-    : text;
+  if (x.type === "resistor" && x.ohms != null && !/Ω|Ом/.test(text))
+    return text + " · " + (x.ohms >= 1000 ? num(x.ohms / 1000) + " kΩ" : num(x.ohms) + " Ω");
+  return x.carrier && valueText(x) ? x.id + " · " + valueText(x) : text;
 };
 
 export default function Schematic({
@@ -214,7 +215,10 @@ export default function Schematic({
                   />
                   <path d={`M${p.x + 1} ${p.y + 26}H${p.x + p.w - 1}`} stroke={ink.line} strokeWidth="1" />
                   <text x={p.x + p.w / 2} y={p.y + 18} textAnchor="middle" fontSize="13" fontWeight="bold" fill={ink.ink}>{p.title}</text>
-                  {p.type === "resistor" && (
+                  {partOf(p.type)?.capacitive && (
+                    <path data-capacitor d={`M${p.x + p.w / 2 - 24} ${p.y + header + pitch / 2}h20m8 0h20m-28 -8v16m8 -16v16`} stroke={ink.ink} strokeWidth="1.6" />
+                  )}
+                  {partOf(p.type)?.resistive && (
                     <path d={`M${p.x + p.w / 2 - 24} ${p.y + header + pitch / 2}h8v-6h32v12h-32v-6m32 0h8`} stroke={ink.ink} strokeWidth="1.6" />
                   )}
                   {partOf(p.type)?.protection?.band && (

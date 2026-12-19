@@ -8,7 +8,7 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: "vendor", test: /[\\/]node_modules[\\/]/ },
-            { name: "texts", test: /[\\/]src[\\/](messages|components[\\/]hardware[\\/].*[\\/](part|help|overview|contract|panel|board|boardHelp)|components[\\/]hardware[\\/]registry)\.ts$/ },
+            { name: "texts", test: /[\\/]src[\\/](messages|components[\\/]hardware[\\/].*[\\/](part|help|overview|contract|esp32c3|pcb|panel|board|boardHelp)|components[\\/]hardware[\\/]registry)\.ts$/ },
           ],
         },
       },

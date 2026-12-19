@@ -11,6 +11,7 @@ import {
 } from "./wireMove";
 import { catalog, isBoard } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
+import { valueText } from "./values.ts";
 import { local, ui, technical, num, evidenceText } from "./i18n.ts";
 import { Instrument, panelState } from "./Instruments";
 import type { Step } from "./model.ts";
@@ -26,6 +27,8 @@ import {
   type Wire,
 } from "./model.ts";
 import {
+  conceptual,
+  isBase,
   isPlug,
   extent,
   worldBox,
@@ -90,7 +93,7 @@ type Drag = {
   moved?: boolean;
 };
 const depth = (x: Device) =>
-  isBoard(x.type) ? 0 : isPlug(x) ? 2 : 1;
+  isBase(x.type) ? 0 : isPlug(x) ? 2 : 1;
 // Square routes get small rounded corners, so a lane change is easy to follow.
 function rounded(pts: number[][], radius = 9) {
   let path = "M" + pts[0];
@@ -899,7 +902,9 @@ export default function Canvas({
                         : num(x.ohms) + " Ω")
                   : post
                     ? x.id
-                    : ui(m.name));
+                    : valueText(x)
+                      ? x.id + " · " + valueText(x)
+                      : ui(m.name));
               const spot = post || x.mount ? undefined : nameSpot(x, wiredAt(x));
               return (
                 <g
@@ -907,7 +912,7 @@ export default function Canvas({
                   data-t="device"
                   data-id={x.id}
                   opacity={
-                    bb ? (chain && focused ? 0.5 : 1) : fade(!!chain?.devices.has(x.id), 1)
+                    isBase(x.type) ? (chain && focused ? 0.5 : 1) : fade(!!chain?.devices.has(x.id), 1)
                   }
                 >
                   <title>
@@ -1121,7 +1126,7 @@ export default function Canvas({
                         strokeWidth="5"
                         paintOrder="stroke"
                         fontWeight="bold"
-                        fontSize={post ? 12 : x.mount ? 13 : 18}
+                        fontSize={post ? 12 : x.mount || x.carrier ? 13 : 18}
                       >
                         {name}
                       </text>
@@ -1172,6 +1177,7 @@ export default function Canvas({
                 : smooth(pts)
               : rounded(pts);
             const open = looseEnd(scene, w);
+            const planned = conceptual(scene.devices, w);
             const status =
               w.evidence ||
               (scene.kind === "current-state" ? "unverified" : "");
@@ -1189,6 +1195,7 @@ export default function Canvas({
               status && evidenceText(status),
               w.placementConfirmed && ui("Verified by me"),
               open && ui("Loose end"),
+              planned && ui("Same net, not a routed trace"),
               local(w.label),
             ]
               .filter(Boolean)
@@ -1198,6 +1205,7 @@ export default function Canvas({
                 key={w.id}
                 data-t="wire"
                 data-id={w.id}
+                data-planned={planned || undefined}
                 fill="none"
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -1213,22 +1221,34 @@ export default function Canvas({
               >
                 <title>{detail}</title>
                 <path d={path} stroke="transparent" strokeWidth="11" />
-                <path
-                  d={path}
-                  stroke={
-                    hit(w.from) || chain?.wires.has(w.id)
-                      ? "#44f5cc"
-                      : ["#161c27", "#1f2937", "#000000"].includes(
-                            w.color.toLowerCase(),
-                          )
-                        ? "#a0afc4"
-                        : "#0a1422"
-                  }
-                  strokeWidth={
-                    hit(w.from) || chain?.wires.has(w.id) || action?.wire === w.id ? 10 : 7
-                  }
-                />
-                <path d={path} stroke={w.color} strokeWidth="5" />
+                {planned ? (
+                  // A net of the board. Thin and dashed, so it cannot pass for copper.
+                  <path
+                    d={path}
+                    stroke={hit(w.from) || chain?.wires.has(w.id) ? "#44f5cc" : w.color}
+                    strokeWidth={hit(w.from) || chain?.wires.has(w.id) ? 4 : 2.5}
+                    strokeDasharray="9 6"
+                  />
+                ) : (
+                  <>
+                    <path
+                      d={path}
+                      stroke={
+                        hit(w.from) || chain?.wires.has(w.id)
+                          ? "#44f5cc"
+                          : ["#161c27", "#1f2937", "#000000"].includes(
+                                w.color.toLowerCase(),
+                              )
+                            ? "#a0afc4"
+                            : "#0a1422"
+                      }
+                      strokeWidth={
+                        hit(w.from) || chain?.wires.has(w.id) || action?.wire === w.id ? 10 : 7
+                      }
+                    />
+                    <path d={path} stroke={w.color} strokeWidth="5" />
+                  </>
+                )}
                 {ownConductor(scene.devices, w) &&
                   [w.from, w.to].map((k, i) => {
                     // Stripped end of the sensor's own wire in a terminal.

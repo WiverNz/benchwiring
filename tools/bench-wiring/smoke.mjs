@@ -928,6 +928,121 @@ await reviewInBrowser({ ...empty({ en: "Library", ru: "Каталог" }), kind:
     console.log("Board numbers and chips found, shown and kept apart");
   },
 });
+// A bare module on a board outline: geometry, planned nets, checks and dragging.
+const productionBoard = JSON.parse(readFileSync("fixtures/production-esp32c3-mini.json"));
+const recordedBench = { ...JSON.parse(readFileSync("fixtures/gravity-cable.json")), kind: "current-state" };
+await reviewInBrowser(productionBoard, {
+  url,
+  async prepare(page) {
+    await prepare(page);
+    await page.route("**/api/state/current", (r) => r.request().method() === "GET" ? r.fulfill({ json: recordedBench, headers: { etag: '"' + "a".repeat(64) + '"' } }) : r.abort());
+  },
+  async inspect(page, download, exported) {
+    const json = async () => JSON.parse(await download("JSON"));
+    const part = (id) => page.locator(`.workspace [data-t="device"][data-id="${id}"]`);
+    const wire = (id) => page.locator(`.workspace [data-t="wire"][data-id="${id}"]`);
+    const center = async (l) => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    if (process.env.PCB_SHOT) await page.screenshot({ path: process.env.PCB_SHOT + "board.png" });
+    // Rendered pads keep the pitch of the land pattern in proportion to the outline.
+    const pads = part("U1").locator('[data-t="pin"]');
+    assert.equal(await pads.count(), 53);
+    const spot = async (id) => center(part("U1").locator(`[data-t="pin"][data-id="U1:${id}"] > circle`).last());
+    const outline = await part("PCB1").locator("rect").first().evaluate((e) => e.getBoundingClientRect().toJSON());
+    const perMm = outline.width / 64;
+    assert.ok(Math.abs(outline.height / perMm - 44) < 0.1);
+    const [a, b, c, e] = [await spot(1), await spot(2), await spot(35), await spot(12)];
+    assert.ok(Math.abs((b[1] - a[1]) / perMm - 0.8) < 0.03, "Pad pitch");
+    assert.ok(Math.abs((c[0] - a[0]) / perMm - 11.8) < 0.05, "Row distance");
+    assert.ok(Math.abs((e[1] - a[1]) / perMm - 8.9) < 0.05, "Lower row");
+    assert.ok(await part("U1").locator("[data-clearance]").count(), "Clearance on the outline");
+    // Nets of the board are dashed and say what they are. Wires off the board are not.
+    const planned = await page.locator('.workspace [data-t="wire"][data-planned]').evaluateAll((l) => l.map((x) => x.dataset.id));
+    assert.equal(planned.length, productionBoard.wires.length - 2);
+    assert.ok(await wire(planned[0]).locator("path[stroke-dasharray]").count());
+    assert.match(await wire(planned[0]).locator("title").first().textContent(), /Same net, not a routed trace/);
+    const outside = productionBoard.wires.find((w) => w.to === "iso:T").id;
+    assert.equal(await wire(outside).getAttribute("data-planned"), null);
+    assert.match(await page.locator("footer").textContent(), /Same net, not a routed trace/);
+    // Requirements, then the comparison with the recorded development board.
+    const check = page.locator("[data-production]");
+    await check.locator("summary").first().click();
+    const status = (id) => check.locator(`[data-need="${id}"]`).getAttribute("data-status");
+    assert.deepEqual([await status("supply"), await status("delay"), await status("antenna")], ["drawn", "value", "drawn"]);
+    assert.equal(await check.locator('[data-level="required"] [data-need]').count(), 9);
+    assert.match(await check.textContent(), /not a verified circuit/);
+    await check.getByRole("button", { name: "Compare pins with the recorded bench" }).click();
+    await check.locator('[data-move="moved"]').first().waitFor();
+    assert.deepEqual((await check.locator("[data-move]").allTextContents()).map((t) => t.replace(/ other pin$/, "")), ["DFRobot DFR0845 · T: GPIO18 ⇒ GPIO4", "DFRobot DFR0845 · R: GPIO19 ⇒ GPIO3"]);
+    if (process.env.PCB_SHOT) await page.screenshot({ path: process.env.PCB_SHOT + "check.png" });
+    for (const lang of ["ru", "de", "es", "en"]) {
+      await page.locator("header .lang").selectOption(lang);
+      assert.ok(await page.locator("aside").first().evaluate((x) => x.scrollWidth <= x.clientWidth), lang);
+    }
+    // Choosing the open value closes the gap. Undo brings the draft back.
+    const pick = async (id) => { const [x, y] = await center(part(id).locator("rect").last()); await page.mouse.click(x, y); await page.locator("aside .deviceEdit").waitFor({ state: "attached" }); };
+    await pick("C3");
+    await page.locator("aside input[name=farads]").fill("1");
+    await page.locator("aside input[name=farads]").press("Tab");
+    assert.equal(await status("delay"), "drawn");
+    assert.equal((await json()).devices.find((x) => x.id === "C3").farads, 1e-6);
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    await undo.click();
+    // Dragging a part off the outline and back changes only its place.
+    const drag = async (id, dx, dy) => {
+      const [x, y] = await center(part(id).locator("rect").last());
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2); await page.mouse.move(x + dx, y + dy); await page.mouse.up();
+    };
+    await drag("C3", 0, outline.height);
+    assert.equal((await json()).devices.find((x) => x.id === "C3").carrier, undefined);
+    assert.match(await page.locator("aside [data-placed]").textContent(), /Not on a PCB outline/);
+    await undo.click();
+    // Moving the outline carries its parts, the external module stays.
+    const before = await json();
+    const corner = [outline.x + outline.width * 0.6, outline.y + outline.height * 0.12];
+    await page.mouse.move(...corner); await page.mouse.down(); await page.mouse.move(corner[0] + 30, corner[1] + 20); await page.mouse.move(corner[0] + 60, corner[1] + 40); await page.mouse.up();
+    const after = await json();
+    const delta = (id) => { const [p, q] = [before, after].map((d) => d.devices.find((x) => x.id === id)); return [q.x - p.x, q.y - p.y]; };
+    assert.ok(delta("PCB1")[0] > 0);
+    assert.deepEqual(delta("U1"), delta("PCB1"));
+    assert.deepEqual(delta("iso"), [0, 0]);
+    await undo.click();
+    await page.mouse.click(...corner);
+    await page.locator("aside input[name=boardWidth]").fill("80");
+    await page.locator("aside input[name=boardWidth]").press("Tab");
+    assert.deepEqual((await json()).devices[0].outline, [80, 44]);
+    await undo.click();
+    // The schematic draws the module and its capacitors from the same nets.
+    await page.getByRole("button", { name: "Schematic", exact: true }).first().click();
+    const sheet = page.locator("[data-part]");
+    assert.ok((await sheet.evaluateAll((l) => l.map((x) => x.dataset.part))).includes("U1"));
+    assert.equal(await page.locator("[data-capacitor]").count(), 4);
+    if (process.env.PCB_SHOT) await page.screenshot({ path: process.env.PCB_SHOT + "sheet.png" });
+    await page.getByRole("button", { name: "Schematic", exact: true }).first().click();
+    await exported();
+    console.log("Production module, board outline, planned nets, checks and pin comparison verified");
+  },
+});
+// A module dropped on a BB830 stays loose, the development board next to it plugs in.
+await reviewInBrowser({
+  ...empty({ en: "No insertion", ru: "Без вставки" }), kind: "temporary",
+  devices: [{ id: "bd", type: "bb830", x: 0, y: 400 }, { id: "U1", type: "esp32c3mini1", x: 300, y: 0 }, { id: "U2", type: "esp32c3wroom02", x: 700, y: 0 }],
+}, {
+  url, prepare,
+  async inspect(page, download, exported) {
+    for (const id of ["U1", "U2"]) {
+      const g = page.locator(`.workspace [data-t="device"][data-id="${id}"] rect`).nth(1);
+      const b = await g.boundingBox(), board = await page.locator('.workspace [data-t="device"][data-id="bd"]').boundingBox();
+      const from = [b.x + b.width / 2, b.y + b.height * 0.2];
+      await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(from[0], from[1] + 40); await page.mouse.move(from[0], board.y + board.height / 2); await page.mouse.up();
+      const d = JSON.parse(await download("JSON")).devices.find((x) => x.id === id);
+      assert.deepEqual([d.mount, d.carrier, d.evidence], [undefined, undefined, undefined]);
+      assert.match(await page.locator("aside").first().textContent(), /Not on a PCB outline/);
+    }
+    for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await exported();
+    console.log("Bare modules cannot be inserted into a breadboard");
+  },
+});
 // Selecting a whole part explains it. Selecting a contact still explains the contact.
 const everyPart = {
   ...empty({ en: "Every part", ru: "Все детали" }), kind: "temporary",

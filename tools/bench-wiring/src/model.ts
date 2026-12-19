@@ -9,7 +9,7 @@ import {
   type Action,
   type Settings,
 } from "./controls.ts";
-import { isPlug, contacts, footprint, hosts, espObstructions, clearanceReason } from "./layout.ts";
+import { carries, isPlug, contacts, footprint, hosts, espObstructions, clearanceReason } from "./layout.ts";
 import {
   catalog,
   cableTails,
@@ -68,6 +68,10 @@ export type Device = {
   reversedMarkings?: boolean;
   ratio?: 1 | 10;
   ohms?: number;
+  // Capacitance in farads. Absent means nobody chose it yet.
+  farads?: number;
+  // Width and height of a PCB outline in mm.
+  outline?: [number, number];
   // Printed on the part. Absent means nobody read it yet.
   rating?: { volts?: number; amps?: number; bidirectional?: boolean };
   mode?: Mode;
@@ -148,6 +152,15 @@ export function model(d: Device): Model {
 export const endpoint = (d: Device, p: Pin) => d.id + ":" + p.id;
 function check(value: unknown, message: string): asserts value {
   if (!value) throw Error(message);
+}
+function validOutline(x: Device) {
+  const limit = partOf(x.type)?.outline;
+  return (
+    !!limit &&
+    Array.isArray(x.outline) &&
+    x.outline.length === 2 &&
+    x.outline.every((n) => Number.isFinite(n) && n >= limit.min && n <= limit.max)
+  );
 }
 const string = (v: unknown) => typeof v === "string" && v.length > 0;
 const id = (v: string) => string(v) && /^[\w.-]+$/.test(v);
@@ -279,9 +292,7 @@ export function validate(d: Diagram) {
         (x.cableEnd === undefined ||
           (Object.hasOwn(cableTails, x.type) && point(x.cableEnd))) &&
         (x.carrier === undefined ||
-          (!!partOf(x.type)?.carrier &&
-            !x.mount &&
-            d.devices.some((b) => isBoard(b.type) && b.id === x.carrier))) &&
+          (!x.mount && d.devices.some((b) => b.id === x.carrier && carries(x, b)))) &&
         (x.connector === undefined ||
           (x.type === "loose" && connectors.includes(x.connector))) &&
         (x.leadHoles === undefined ||
@@ -309,6 +320,9 @@ export function validate(d: Diagram) {
             d.devices.some((b) => hosts(x, b) && b.id === x.mount))) &&
         (x.ratio === undefined || [1, 10].includes(x.ratio)) &&
         (x.mode === undefined || modes.includes(x.mode)) &&
+        (x.farads === undefined ||
+          (!!partOf(x.type)?.capacitive && Number.isFinite(x.farads) && x.farads > 0)) &&
+        (x.outline === undefined || validOutline(x)) &&
         (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)) &&
         (x.rating === undefined ||
           (rated.includes(x.type) &&
@@ -734,7 +748,9 @@ export function analyze(base: Diagram, s?: Step) {
       const k = w[side],
         plug = side === "from" ? w.fromConnector : w.toConnector;
       const type = d.devices.find((x) => x.id === k.split(":")[0])?.type;
+      const smd = !!plug && pins.get(k)?.contact === "smd";
       if (
+        smd ||
         (isBoard(type) && plug === "socket") ||
         (partOf(type)?.maleHeader && plug === "pin")
       ) {
@@ -742,7 +758,9 @@ export function analyze(base: Diagram, s?: Step) {
           "connector-gender",
           k +
             " · " +
-            (plug === "pin"
+            (smd
+              ? "A solder pad takes no Dupont end. Solder the part on a PCB."
+              : plug === "pin"
               ? "A bare OLED header needs a female socket."
               : "A breadboard hole needs a male pin."),
           [w.from, w.to],

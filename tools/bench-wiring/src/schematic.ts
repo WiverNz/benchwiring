@@ -1,5 +1,5 @@
 import { catalog, isBoard, splices, type Pin } from "./catalog.ts";
-import { typesWith } from "./components/hardware/registry.ts";
+import { partOf as hardwareOf, typesWith } from "./components/hardware/registry.ts";
 import { drawn, pinRole, wireRole } from "./chain.ts";
 import { contacts } from "./layout.ts";
 import { endpoint, instrument, looseEnd, model, type Device, type Diagram, type Wire } from "./model.ts";
@@ -132,7 +132,7 @@ export function schematic(
   }
   const feeds = (x: Device) => model(x).pins.some((p) => p.source && !p.diode);
   const column = new Map<string, number>();
-  const root = shown.find((x) => x.type === "esp") || shown.find(feeds) || shown[0];
+  const root = shown.find((x) => hardwareOf(x.type)?.mcu) || shown.find(feeds) || shown[0];
   const spread = (from: string, level: number) => {
     column.set(from, level);
     const queue = [from];

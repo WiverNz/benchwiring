@@ -2586,3 +2586,27 @@ button.hazard {
     gap: 2px;
   }
 }
+footer .net {
+  border-top: 2px dashed #8fd3b4;
+  margin-left: 12px;
+}
+.production > div {
+  margin: 6px 0;
+}
+.production details {
+  margin: 4px 0;
+}
+.production details > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.production li p {
+  margin: 1px 0 4px;
+}
+.production [data-status="open"] b,
+.production [data-status="value"] b {
+  color: var(--caution);
+}
+.production [data-status="drawn"] b {
+  color: var(--accent);
+}

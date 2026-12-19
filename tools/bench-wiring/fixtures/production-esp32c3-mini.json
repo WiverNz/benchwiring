@@ -1,0 +1,403 @@
+{
+  "version": 1,
+  "title": {
+    "en": "Proposed board with ESP32-C3-MINI-1-N4X",
+    "ru": "Предлагаемая плата с ESP32-C3-MINI-1-N4X"
+  },
+  "verification": {
+    "en": "Planning example. Not a verified circuit and not a layout",
+    "ru": "Пример для планирования. Не проверенная схема и не разводка"
+  },
+  "description": {
+    "en": "Shows a bare module with supporting parts on a board outline. Connections on the board are nets, not routed traces. Regulator, fuse and the capacitor at EN are left open on purpose.",
+    "ru": "Показывает голый модуль со вспомогательными деталями на контуре платы. Соединения на плате - цепи, а не разведённые дорожки. Стабилизатор, предохранитель и конденсатор на EN намеренно не выбраны."
+  },
+  "warnings": [
+    {
+      "en": "Do not order a board from this drawing. A complete schematic, layout and review are missing.",
+      "ru": "Не заказывайте плату по этому рисунку. Нет полной схемы, разводки и проверки."
+    }
+  ],
+  "power": "off",
+  "devices": [
+    {
+      "id": "PCB1",
+      "type": "pcbOutline",
+      "x": 0,
+      "y": 0,
+      "outline": [
+        64,
+        44
+      ],
+      "label": {
+        "en": "Proposed sensor board",
+        "ru": "Предлагаемая плата датчика"
+      }
+    },
+    {
+      "id": "U1",
+      "type": "esp32c3mini1",
+      "x": 10,
+      "y": -108,
+      "carrier": "PCB1",
+      "label": {
+        "en": "Radio module",
+        "ru": "Радиомодуль"
+      }
+    },
+    {
+      "id": "U2",
+      "type": "ldo33",
+      "x": 440,
+      "y": 390,
+      "carrier": "PCB1",
+      "rating": {
+        "amps": 0.6
+      }
+    },
+    {
+      "id": "C1",
+      "type": "smdCapacitor",
+      "x": 60,
+      "y": 290,
+      "carrier": "PCB1",
+      "farads": 1e-05
+    },
+    {
+      "id": "C2",
+      "type": "smdCapacitor",
+      "x": 60,
+      "y": 350,
+      "carrier": "PCB1",
+      "farads": 1e-07
+    },
+    {
+      "id": "C3",
+      "type": "smdCapacitor",
+      "x": 60,
+      "y": 470,
+      "carrier": "PCB1"
+    },
+    {
+      "id": "R1",
+      "type": "smdResistor",
+      "x": 60,
+      "y": 410,
+      "carrier": "PCB1",
+      "ohms": 10000
+    },
+    {
+      "id": "R2",
+      "type": "smdResistor",
+      "x": 300,
+      "y": 280,
+      "carrier": "PCB1",
+      "ohms": 10000
+    },
+    {
+      "id": "R3",
+      "type": "smdResistor",
+      "x": 300,
+      "y": 220,
+      "carrier": "PCB1",
+      "ohms": 10000
+    },
+    {
+      "id": "C4",
+      "type": "smdCapacitor",
+      "x": 440,
+      "y": 520,
+      "carrier": "PCB1",
+      "farads": 1e-05
+    },
+    {
+      "id": "F1",
+      "type": "smdFuse",
+      "x": 720,
+      "y": 390,
+      "carrier": "PCB1"
+    },
+    {
+      "id": "D1",
+      "type": "smdTvs",
+      "x": 700,
+      "y": 490,
+      "carrier": "PCB1",
+      "rating": {
+        "volts": 15
+      }
+    },
+    {
+      "id": "TP1",
+      "type": "progPads",
+      "x": 60,
+      "y": 580,
+      "carrier": "PCB1"
+    },
+    {
+      "id": "SW1",
+      "type": "tactSwitch",
+      "x": 60,
+      "y": 690,
+      "carrier": "PCB1",
+      "label": {
+        "en": "Boot",
+        "ru": "Загрузка"
+      }
+    },
+    {
+      "id": "J1",
+      "type": "pcbTerminal",
+      "x": 840,
+      "y": 600,
+      "carrier": "PCB1"
+    },
+    {
+      "id": "iso",
+      "type": "dfr0845",
+      "x": 1420,
+      "y": 330
+    }
+  ],
+  "wires": [
+    {
+      "id": "n1",
+      "kind": "circuit",
+      "from": "U2:VOUT",
+      "to": "U1:3",
+      "color": "#d73b3b"
+    },
+    {
+      "id": "n2",
+      "kind": "circuit",
+      "from": "U1:3",
+      "to": "C1:1",
+      "color": "#d73b3b"
+    },
+    {
+      "id": "n3",
+      "kind": "circuit",
+      "from": "C1:1",
+      "to": "C2:1",
+      "color": "#d73b3b"
+    },
+    {
+      "id": "n4",
+      "kind": "circuit",
+      "from": "C2:1",
+      "to": "R1:1",
+      "color": "#d73b3b"
+    },
+    {
+      "id": "n5",
+      "kind": "circuit",
+      "from": "U1:3",
+      "to": "R2:1",
+      "color": "#d73b3b"
+    },
+    {
+      "id": "n6",
+      "kind": "circuit",
+      "from": "R2:1",
+      "to": "R3:1",
+      "color": "#d73b3b"
+    },
+    {
+      "id": "n7",
+      "kind": "circuit",
+      "from": "U2:VOUT",
+      "to": "C4:1",
+      "color": "#d73b3b"
+    },
+    {
+      "id": "n8",
+      "kind": "circuit",
+      "from": "R1:1",
+      "to": "TP1:3V3",
+      "color": "#d73b3b"
+    },
+    {
+      "id": "n9",
+      "kind": "circuit",
+      "from": "U1:1",
+      "to": "C1:2",
+      "color": "#1f2937"
+    },
+    {
+      "id": "n10",
+      "kind": "circuit",
+      "from": "C1:2",
+      "to": "C2:2",
+      "color": "#1f2937"
+    },
+    {
+      "id": "n11",
+      "kind": "circuit",
+      "from": "C2:2",
+      "to": "C3:2",
+      "color": "#1f2937"
+    },
+    {
+      "id": "n12",
+      "kind": "circuit",
+      "from": "U2:GND",
+      "to": "C4:2",
+      "color": "#1f2937"
+    },
+    {
+      "id": "n13",
+      "kind": "circuit",
+      "from": "C2:2",
+      "to": "U2:GND",
+      "color": "#1f2937"
+    },
+    {
+      "id": "n14",
+      "kind": "circuit",
+      "from": "C3:2",
+      "to": "TP1:GND",
+      "color": "#1f2937"
+    },
+    {
+      "id": "n15",
+      "kind": "circuit",
+      "from": "TP1:GND",
+      "to": "SW1:2",
+      "color": "#1f2937"
+    },
+    {
+      "id": "n16",
+      "kind": "circuit",
+      "from": "U2:GND",
+      "to": "D1:A",
+      "color": "#1f2937"
+    },
+    {
+      "id": "n17",
+      "kind": "circuit",
+      "from": "D1:A",
+      "to": "J1:P2",
+      "color": "#1f2937"
+    },
+    {
+      "id": "n18",
+      "kind": "circuit",
+      "from": "U1:8",
+      "to": "R1:2",
+      "color": "#42dda6"
+    },
+    {
+      "id": "n19",
+      "kind": "circuit",
+      "from": "R1:2",
+      "to": "C3:1",
+      "color": "#42dda6"
+    },
+    {
+      "id": "n20",
+      "kind": "circuit",
+      "from": "C3:1",
+      "to": "TP1:EN",
+      "color": "#42dda6"
+    },
+    {
+      "id": "n21",
+      "kind": "circuit",
+      "from": "U1:22",
+      "to": "R2:2",
+      "color": "#42dda6"
+    },
+    {
+      "id": "n22",
+      "kind": "circuit",
+      "from": "U1:5",
+      "to": "R3:2",
+      "color": "#42dda6"
+    },
+    {
+      "id": "n23",
+      "kind": "circuit",
+      "from": "U1:31",
+      "to": "TP1:TX",
+      "color": "#42dda6"
+    },
+    {
+      "id": "n24",
+      "kind": "circuit",
+      "from": "U1:30",
+      "to": "TP1:RX",
+      "color": "#42dda6"
+    },
+    {
+      "id": "n25",
+      "kind": "circuit",
+      "from": "U1:23",
+      "to": "TP1:BOOT",
+      "color": "#42dda6"
+    },
+    {
+      "id": "n26",
+      "kind": "circuit",
+      "from": "TP1:BOOT",
+      "to": "SW1:1",
+      "color": "#42dda6"
+    },
+    {
+      "id": "n27",
+      "kind": "circuit",
+      "from": "J1:P1",
+      "to": "F1:2",
+      "color": "#e08a47"
+    },
+    {
+      "id": "n28",
+      "kind": "circuit",
+      "from": "F1:1",
+      "to": "U2:VIN",
+      "color": "#e08a47"
+    },
+    {
+      "id": "n29",
+      "kind": "circuit",
+      "from": "F1:1",
+      "to": "D1:K",
+      "color": "#e08a47"
+    },
+    {
+      "id": "n30",
+      "kind": "circuit",
+      "from": "U2:VIN",
+      "to": "U2:EN",
+      "color": "#e08a47"
+    },
+    {
+      "id": "n31",
+      "kind": "circuit",
+      "from": "U1:18",
+      "to": "J1:P3",
+      "color": "#c9a13b"
+    },
+    {
+      "id": "n32",
+      "kind": "circuit",
+      "from": "U1:6",
+      "to": "J1:P4",
+      "color": "#4b8fe0"
+    },
+    {
+      "id": "n33",
+      "kind": "circuit",
+      "from": "J1:3",
+      "to": "iso:T",
+      "color": "#c9a13b"
+    },
+    {
+      "id": "n34",
+      "kind": "circuit",
+      "from": "J1:4",
+      "to": "iso:R",
+      "color": "#4b8fe0"
+    }
+  ],
+  "steps": []
+}

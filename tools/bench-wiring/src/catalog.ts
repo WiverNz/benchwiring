@@ -32,4 +32,4 @@ export const cableTails = collect("tail");
 // Plain carriers of a connection. They join their contacts and do nothing else.
 export const splices = typesWith("splice");
 // Ratings belong to the part on the bench, so they are entered per device.
-export const rated = typesWith("protection");
+export const rated = registry.filter((p) => p.protection || p.ratings).map((p) => p.type);

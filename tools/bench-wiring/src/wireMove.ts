@@ -1,7 +1,7 @@
 import { catalog, isBoard } from "./catalog.ts";
 import { isPlug, covered } from "./layout.ts";
 import { conductor, crimped, fixedText } from "./cable.ts";
-import type { Diagram, Wire, analyze } from "./model.ts";
+import { model, type Diagram, type Wire, type analyze } from "./model.ts";
 
 export type Side = "from" | "to";
 export type Drop = { key?: string; point: number[]; problem?: string };
@@ -21,6 +21,8 @@ export function hasDupontEnds(
     const [id, pin] = key.split(":");
     const part = devices.find((x) => x.id === id);
     const type = part?.type;
+    // Solder pads take no plug.
+    if (part && model(part).pins.find((p) => p.id === pin)?.contact === "smd") return false;
     // Stripped wire, with no Dupont part on either end.
     if (conductor(devices, key)) return false;
     if (type === "probe") {

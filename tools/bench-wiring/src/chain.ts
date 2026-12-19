@@ -1,5 +1,5 @@
 import { isBoard, contactGroup, splices, type Pin } from "./catalog.ts";
-import { collect } from "./components/hardware/registry.ts";
+import { collect, partOf } from "./components/hardware/registry.ts";
 import { contacts } from "./layout.ts";
 import { endpoint, model, type Device, type Diagram, type Wire } from "./model.ts";
 
@@ -124,7 +124,7 @@ export function chain(g: Drawn, start: { device?: string; pins?: string[] }): Ch
     for (const p of model(picked).pins) {
       const key = endpoint(picked, p);
       // The controller touches every rail. Follow only its signals.
-      if (picked.type === "esp" && rail(g, g.nets.get(key)!) && p.id !== "USB") continue;
+      if (partOf(picked.type)?.mcu && rail(g, g.nets.get(key)!) && p.id !== "USB") continue;
       queue.push({ key, whole: false });
     }
   for (const key of start.pins || []) if (g.pins.has(key)) queue.push({ key, whole: true });
@@ -175,7 +175,7 @@ export function chain(g: Drawn, start: { device?: string; pins?: string[] }): Ch
         return !!e && e.device.id !== home && test(e);
       };
       used =
-        walk(key, is((e) => e.device.type === "esp" || !!e.pin.source)) ||
+        walk(key, is((e) => !!partOf(e.device.type)?.mcu || !!e.pin.source)) ||
         walk(key, is((e) => e.pin.volts !== undefined && !passive(e.device.type))) ||
         members;
     }
@@ -226,7 +226,7 @@ export function chain(g: Drawn, start: { device?: string; pins?: string[] }): Ch
     }
   const parts = g.d.devices.filter((x) => devices.has(x.id) && !passive(x.type));
   const root =
-    parts.find((x) => x.type === "esp") ||
+    parts.find((x) => partOf(x.type)?.mcu) ||
     parts.find((x) => model(x).pins.some((p) => p.source)) ||
     parts[0];
   const order: Device[][] = [];

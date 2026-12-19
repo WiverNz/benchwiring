@@ -1,5 +1,5 @@
 import { catalog, isBoard } from "./catalog.ts";
-import { typesWith } from "./components/hardware/registry.ts";
+import { partOf, typesWith } from "./components/hardware/registry.ts";
 import { compare, match, overlay, physicalView, withoutLeads, type Change } from "./compare.ts";
 import { asDrawn, electrical } from "./electrical.ts";
 import { translateMessage } from "./i18n.ts";
@@ -25,6 +25,8 @@ const refuse = (message: string) => Object.assign(Error(message), { status: 422 
 export function assembly(state: Diagram, proposal: Diagram, step?: Step): Diagram {
   const { view, shared } = physicalView(proposal, step);
   const target = asProcedure({ ...view, kind: proposal.kind });
+  if (target.devices.some((x) => partOf(x.type)?.outline))
+    throw refuse("A PCB is manufactured. Assembly guides cover bench wiring only.");
   const blank = !state.devices.length;
   const start = physicalView(asProcedure(shared ? withoutLeads(state) : state)).view;
   const { changes } = compare(start, target);
@@ -90,7 +92,7 @@ export function assembly(state: Diagram, proposal: Diagram, step?: Step): Diagra
       const place = remounted
         ? { x: was.x, y: was.y, rotation: was.rotation, mount: was.mount, carrier: was.carrier, leadHoles: was.leadHoles, leadVia: was.leadVia }
         : {};
-      return [x.id, { ...x, ...place, evidence: was.evidence, ohms: was.ohms, rating: was.rating, ratio: was.ratio, connector: was.connector, splitRails: was.splitRails }];
+      return [x.id, { ...x, ...place, evidence: was.evidence, ohms: was.ohms, farads: was.farads, rating: was.rating, ratio: was.ratio, connector: was.connector, splitRails: was.splitRails }];
     }),
   );
   const gone = start.devices.filter((x) => !pairs.devices.has(x.id));

@@ -26,6 +26,7 @@ export default definePart({
   section: "resistor",
   mount: { pins: () => true, upright: true },
   smallPins: true,
+  resistive: true,
   ruled: true,
   descriptor: { fields: { leadHoles: true, floatingLeads: true, leadVia: true } },
   help: {

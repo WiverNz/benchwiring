@@ -1,5 +1,5 @@
 import { isBoard } from "./catalog.ts";
-import { isPlug, bodyBox, coords, nameBox, nameSpot, place, position, worldBox } from "./layout.ts";
+import { isBase, isPlug, bodyBox, coords, nameBox, nameSpot, place, position, worldBox } from "./layout.ts";
 import { resolveText } from "./language.ts";
 import { model, type Device, type Diagram, type Wire } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
@@ -105,7 +105,7 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
   };
   for (const { x, box } of boxes) {
     if (["loose", "post"].includes(x.type) || isPlug(x)) paint(grow(box, 2), 8);
-    else if (isBoard(x.type)) paint(box, 1.7);
+    else if (isBase(x.type)) paint(box, 1.7);
     else {
       // The space of a fixed cable is costly too, not only the rigid body.
       paint(worldBox(x), 4);
@@ -241,7 +241,7 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
     return [];
   }
   const done = wires.filter((w) => !ids.has(w.id)).map((w) => ({ id: w.id, pts: full(w) }));
-  const bodies = boxes.filter(({ x }) => !isBoard(x.type) && !["loose", "post", "probe"].includes(x.type) && !isPlug(x));
+  const bodies = boxes.filter(({ x }) => !isBase(x.type) && !["loose", "post", "probe"].includes(x.type) && !isPlug(x));
   // Length, bends, crossings and the part hidden behind or over other bodies.
   function worth(pts: Point[], w: Wire) {
     let n = lengthOf(pts) + 30 * (pts.length - 2);

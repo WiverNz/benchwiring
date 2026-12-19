@@ -24,7 +24,8 @@ export type Pin = {
   // Line of an RS485 pair.
   bus?: "A" | "B";
   // How a conductor or cable physically attaches. Drawing metadata only.
-  contact?: "screw" | "lead" | "pad" | "port";
+  // `smd` is a solder pad. It takes no plug, no Dupont end and no breadboard.
+  contact?: "screw" | "lead" | "pad" | "port" | "smd";
   // Two-pole DC connector. A plug in a jack of the same kind joins both poles.
   connector?: {
     kind: string;
@@ -40,7 +41,8 @@ export type Size = {
   mm: [number, number];
   // verified: maker's drawing or specification. estimated: photo or typical part.
   // compact: deliberately shortened or enlarged, see the reason in ref.
-  source: "verified" | "estimated" | "compact";
+  // pcb: part of a custom board, drawn at the shared PCB scale. See shared/pcb.ts.
+  source: "verified" | "estimated" | "compact" | "pcb";
   ref: string;
   // Where that part is drawn, in local coordinates. May reach outside the box.
   at: [x: number, y: number, w: number, h: number];
@@ -119,6 +121,37 @@ export type Mount = {
   // Snaps across the center gap into these rows from a larger distance.
   across?: { rows: RegExp; reach: number };
 };
+// What a production module needs around it. The check only looks at the drawing.
+export type Need = {
+  id: string;
+  // required: the maker demands it or its typical circuit always shows it.
+  // optional: useful, the module works without it.
+  // design: depends on the product, so a person has to decide.
+  level: "required" | "optional" | "design";
+  title: FourLanguages;
+  why: FourLanguages;
+  source: string;
+  // The development board already carries this.
+  devkit?: boolean;
+  // Absent when a drawing cannot answer it.
+  check?: (c: NeedContext) => NeedResult;
+};
+// drawn: present in the drawing. value: present, but a value is missing or too
+// low. open: not drawn. decide: a person has to answer.
+export type NeedStatus = "drawn" | "value" | "open" | "decide";
+export type NeedResult = NeedStatus | { status: NeedStatus; contacts: string[] };
+export type Neighbor = { key: string; pin: Pin; part: Part; device: Values & { id: string } };
+export type Values = { ohms?: number; farads?: number; rating?: { volts?: number; amps?: number } };
+export type NeedContext = {
+  // Contacts of other parts on the net of a pad, by its label.
+  net: (label: string) => Neighbor[];
+  // The same, also through one series resistor.
+  reach: (label: string) => Neighbor[];
+  // Resistors or capacitors between the nets of two pads.
+  between: (a: string, b: string, kind: "resistive" | "capacitive") => (Values & { id: string })[];
+  // Placement of the antenna on the board outline.
+  antenna: () => NeedResult;
+};
 // One device in a rule, with helpers bound to the current drawing.
 export type CheckContext = {
   key: (pin: string) => string;
@@ -131,6 +164,8 @@ export type CheckContext = {
   warn: (code: string, text: string, pins: string[], whole?: boolean) => void;
 };
 export type ReviewContext = {
+  device: Values;
+  volts: (pin: string) => number[];
   key: (pin: string) => string;
   // Contacts of other parts on the net of this one. `gpio` is set on an ESP pin.
   others: (pin: string) => { key: string; pin: Pin; gpio?: string }[];
@@ -154,6 +189,8 @@ export type Part = {
   // Short English line on the library card.
   caption: string;
   overview: Overview;
+  // Start of the ID of a new device. The type by default.
+  prefix?: string;
   // Library group, when it differs from the category.
   section?: string;
   // Extra line among the properties.
@@ -173,11 +210,14 @@ export type Part = {
   // Settings of a newly placed device.
   pose?: { rotation?: number; reversedMarkings?: boolean };
   // Another model for some settings, with the same contact IDs.
-  variant?: (d: { reversedMarkings?: boolean }) => Model | undefined;
+  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number] }) => Model | undefined;
   board?: Board;
   mount?: Mount;
-  // May lie on a board without touching it.
-  carrier?: boolean;
+  // Lies on such a board without any contact to it. Pads of a PCB part are
+  // joined by drawn connections only.
+  carrier?: "breadboard" | "pcb";
+  // A board outline in mm that a device can change. Carries PCB parts.
+  outline?: { initial: [number, number]; min: number; max: number };
   // Contacts of a keyed cable socket, by position.
   socket?: string[];
   // A plug for such a socket, with the colors of its crimped conductors.
@@ -213,6 +253,19 @@ export type Part = {
   interchangeable?: boolean;
   // Must not carry a load current.
   signalOnly?: boolean;
+
+  // Runs the program. `supplies` are the extra inputs of a development board.
+  mcu?: { supplies?: string[] };
+  // Two contacts with an entered value between them.
+  resistive?: boolean;
+  capacitive?: boolean;
+  // Does nothing until somebody uses it, such as a button or a test pad.
+  idle?: boolean;
+  // Printed antenna and the free space its maker asks for, in local units.
+  antenna?: { area: [x: number, y: number, w: number, h: number]; clearance: number };
+  needs?: Need[];
+  // Limits read from the chosen part, entered per device. Implied by `protection`.
+  ratings?: boolean;
 
   // Has rules beyond the general net checks.
   ruled?: boolean;
@@ -255,7 +308,7 @@ type Geometry =
   | { grid: [number, number]; terminals: Terminal[]; k?: number }
   // Contacts in local coordinates.
   | { box: [number, number]; pins: Pin[] };
-type Input = Omit<Part, "model"> &
+export type PartInput = Omit<Part, "model"> &
   Geometry & {
     name: string;
     url?: string;
@@ -266,7 +319,7 @@ type Input = Omit<Part, "model"> &
     ports?: Port[];
     panel?: Panel;
   };
-export function definePart(input: Input): Part {
+export function definePart(input: PartInput): Part {
   const { name, url, note, art, size, ports, panel, ...rest } = input;
   let w: number, h: number, pins: Pin[], k: number | undefined;
   if ("grid" in rest) {

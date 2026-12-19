@@ -1,4 +1,5 @@
 import { isBoard } from "./catalog.ts";
+import { partOf } from "./components/hardware/registry.ts";
 import {
   isPlug,
   espObstructions,
@@ -112,6 +113,8 @@ export function reviewLayout(base: Diagram) {
           x.id,
           "Body over a board without inserted contacts. Confirm whether it is loose.",
         );
+      if (!x.carrier && partOf(x.type)?.carrier === "pcb" && boards.some((b) => !outside(center(x), box(b))))
+        warn("smd-on-breadboard", x.id, "SMD part over a breadboard. It has pads instead of pins and cannot be inserted.");
       if (x.carrier) {
         if (outside(center(x), box(byId.get(x.carrier)!)))
           warn(
@@ -119,7 +122,7 @@ export function reviewLayout(base: Diagram) {
             x.id,
             "Module center is outside its visual carrier.",
           );
-        if (!model(x).pins.some((p) => used.has(x.id + ":" + p.id)))
+        if (partOf(x.type)?.carrier === "breadboard" && !model(x).pins.some((p) => used.has(x.id + ":" + p.id)))
           warn(
             "carrier-only",
             x.id,

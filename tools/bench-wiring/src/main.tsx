@@ -30,6 +30,8 @@ import { ResultEditor } from "./ResultEditor";
 import { Translations, translationError } from "./Translations";
 import { Findings, findingId } from "./Findings";
 import { Changes } from "./Changes";
+import { ProductionCheck } from "./ProductionCheck";
+import { production } from "./production.ts";
 import { Ports } from "./Ports";
 import Schematic from "./Schematic.tsx";
 import { compare, marks, physicalView as benchView, withoutLeads } from "./compare.ts";
@@ -97,6 +99,8 @@ import {
   type Wire,
 } from "./model.ts";
 import {
+  conceptual,
+  settle,
   isPlug,
   espObstructions,
   reservedHoles,
@@ -398,9 +402,10 @@ function App() {
     const part: Device = {
       ...(type === "resistor" ? { ohms: 10000 } : {}),
       ...(!source && boardDefaults(type)),
+      ...(!source && partOf(type)?.outline && { outline: partOf(type)!.outline!.initial }),
       ...source,
       type,
-      id: nextId(type === "resistor" ? "R" : type),
+      id: nextId(type === "resistor" ? "R" : (partOf(type)?.prefix ?? type)),
       x: Math.round(x - m.w / 2),
       y: Math.round(y - m.h / 2),
       mount: undefined,
@@ -414,7 +419,7 @@ function App() {
       cableKit(d, { ...part, ...snap(part, d.devices, d.wires) });
     if (
       !commit({
-        devices: [...d.devices, ...(cable ? cable.devices : [part])],
+        devices: [...d.devices, ...(cable ? cable.devices : [settle(part, d.devices)])],
         ...(cable && { wires: [...d.wires, ...cable.wires] }),
       })
     )
@@ -428,6 +433,7 @@ function App() {
   // Read-only second view. The choice is not part of the diagram.
   const [sheet, setSheet] = useState(false);
   const [against, setAgainst] = useState<Awaited<ReturnType<typeof currentRequest>>>();
+  const [prototype, setPrototype] = useState<Diagram>();
   const [picked, setPicked] = useState<{ id: string; at: string }>();
   const skip = useRef(false);
   const fresh = useRef(false);
@@ -792,6 +798,11 @@ function App() {
     const result = compare(from, view);
     return { ...result, shared, marks: marks(from, view, result) };
   }, [against, base, active]);
+  // Only drawings with a bare module have a production part.
+  const needs = useMemo(() => {
+    const result = production(base, active, prototype);
+    return result.modules.length ? result : undefined;
+  }, [base, active, prototype]);
   // Another window may replace the recorded state meanwhile.
   const recorded = files[currentSlug];
   useEffect(() => {
@@ -881,7 +892,7 @@ function App() {
       : 0;
   }, [guide, folded, wire?.id, device?.id, index, key]);
   function moveToJ() {
-    if (!device || !partOf(device.type)?.carrier) return;
+    if (!device || partOf(device.type)?.carrier !== "breadboard") return;
     const occupied = new Set([
       ...analysis.mounts.values(),
       ...d.wires.flatMap((w) => [w.from, w.to]),
@@ -1627,6 +1638,20 @@ function App() {
             )}
           </div>
         </div>
+      )}
+      {needs && (
+        <ProductionCheck
+          result={needs}
+          show={(contact) => select(["pin", contact])}
+          compare={async () => {
+            if (prototype) return setPrototype(undefined);
+            try {
+              setPrototype((await currentRequest()).diagram);
+            } catch (e) {
+              alert(String(e));
+            }
+          }}
+        />
       )}
       {d.devices.length > 0 && (
         <Findings
@@ -2435,6 +2460,12 @@ function App() {
             {ui("Circuit")}
             <b className="dash" />
             {ui("Test leads")}
+            {wires.some((w) => conceptual(d.devices, w)) && (
+              <>
+                <b className="net" />
+                {ui("Same net, not a routed trace")}
+              </>
+            )}
             <span className="space" />
             {pin
               ? label(target) + " · " + technical(pin.signal)
@@ -2927,7 +2958,7 @@ function App() {
                   <PhysicalPlacement
                     key={"mount-" + device.id}
                     moveToJ={
-                      partOf(device.type)?.carrier &&
+                      partOf(device.type)?.carrier === "breadboard" &&
                       analysis.mounts.get(device.id + ":VCC")?.includes(":i") &&
                       d.wires.some((w) =>
                         [w.from, w.to].some((k) =>
@@ -3017,7 +3048,7 @@ function App() {
                       ))}
                     </select>
                   )}
-                  {device.type === "resistor" && (
+                  {partOf(device.type)?.resistive && (
                     <label>
                       Ω
                       <LiveInput
@@ -3031,6 +3062,49 @@ function App() {
                         }
                       />
                     </label>
+                  )}
+                  {partOf(device.type)?.capacitive && (
+                    <label>
+                      µF
+                      <LiveInput
+                        type="number"
+                        name="farads"
+                        min="0.000001"
+                        step="any"
+                        placeholder={ui("Unknown")}
+                        value={device.farads === undefined ? "" : +(device.farads * 1e6).toPrecision(9)}
+                        change={(v) => changeDevice(device, { farads: v === "" ? undefined : +(Number(v) / 1e6).toPrecision(9) })}
+                      />
+                    </label>
+                  )}
+                  {partOf(device.type)?.outline && (
+                    <div className="rating" data-outline>
+                      {[0, 1].map((i) => (
+                        <label key={i}>
+                          {ui(i ? "Board height" : "Board width")}
+                          <LiveInput
+                            type="number"
+                            name={i ? "boardHeight" : "boardWidth"}
+                            min={partOf(device.type)!.outline!.min}
+                            max={partOf(device.type)!.outline!.max}
+                            step="any"
+                            required
+                            value={(device.outline ?? partOf(device.type)!.outline!.initial)[i]}
+                            change={(v) => {
+                              const size = [...(device.outline ?? partOf(device.type)!.outline!.initial)] as [number, number];
+                              size[i] = Number(v);
+                              changeDevice(device, { outline: size });
+                            }}
+                          />
+                          mm
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  {partOf(device.type)?.carrier === "pcb" && (
+                    <p data-placed={device.carrier || ""}>
+                      {device.carrier ? ui("Placed on") + " " + device.carrier : ui("Not on a PCB outline. Drag it onto one.")}
+                    </p>
                   )}
                   {rated.includes(device.type) && (
                     <div className="rating" data-rating>
