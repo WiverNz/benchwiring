@@ -1,10 +1,9 @@
-name: Docker image
+name: Release image
 
+# Only a version tag publishes. A manual run builds and checks without publishing.
 on:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -13,16 +12,28 @@ permissions:
 
 concurrency:
   group: docker-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
   image:
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Match the tag with the version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(node -p 'require("./tools/bench-wiring/package.json").version')
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "The tagged commit is not on main"; exit 1; }
 
       - name: Validate Compose files
         run: |
@@ -36,17 +47,18 @@ jobs:
           docker build -f tools/bench-wiring/Dockerfile \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            -t "$image:sha-$GITHUB_SHA" .
+            -t "$image:candidate" .
 
       - name: Check standalone image
-        run: bash .github/check-image.sh "$IMAGE:sha-$GITHUB_SHA"
+        run: bash .github/check-image.sh "$IMAGE:candidate"
 
       - name: Publish to GitHub Container Registry
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:sha-$GITHUB_SHA"
-          docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:latest"
-          docker push "$IMAGE:latest"
+          for tag in "${GITHUB_REF_NAME#v}" latest; do
+            docker tag "$IMAGE:candidate" "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done

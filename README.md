@@ -25,13 +25,13 @@ Open [Bench Wiring at localhost:8765](http://localhost:8765/) after starting one
 
 ### Run the published image
 
-After the first successful publication, save [compose.ghcr.yml](compose.ghcr.yml) in a dedicated directory and run this command there to start or update Bench Wiring on Linux/amd64.
+After the first release, save [compose.ghcr.yml](compose.ghcr.yml) in a dedicated directory and run this command there to start or update Bench Wiring on Linux/amd64.
 
 ```sh
 docker compose -f compose.ghcr.yml up -d --pull always
 ```
 
-This pulls `ghcr.io/wivernz/benchwiring:latest`. For a private package, [sign in to GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) first. To select a specific build, set `BENCH_WIRING_TAG=sha-<full-commit-sha>` in the directory's `.env` file.
+This pulls `ghcr.io/wivernz/benchwiring:latest`. For a private package, [sign in to GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) first. `latest` is the newest release. To stay on one version, set for example `BENCH_WIRING_TAG=1.1.0` in the directory's `.env` file. An older version can reject diagrams that use newer parts or fields.
 
 The first run starts with a blank bench. Docker volumes store diagrams and previews separately from the source checkout. Keep using the same directory and Compose project to reuse them. Stop with `docker compose -f compose.ghcr.yml down`. Adding `-v` deletes both volumes, including saved diagrams.
 
@@ -230,6 +230,6 @@ Checks follow wires, common ESP rails, jumper links, breadboard strips and attac
 
 ## For developers and AI coding agents
 
-The [Docker image workflow](.github/workflows/docker.yml) builds and checks the standalone container on pull requests targeting `main`. Pushes to `main` and manual runs on `main` also publish `latest` and `sha-<full-commit-sha>` to GitHub Container Registry using the repository's `GITHUB_TOKEN`. Review the package visibility in GitHub Packages before sharing the pull command.
+Pushes and pull requests run the [checks](.github/workflows/checks.yml): tests, documentation and the build. No image is made for them. A `vX.Y.Z` tag starts the [release workflow](.github/workflows/docker.yml), which repeats the checks, tests the standalone container and publishes the image as `X.Y.Z` and `latest` to GitHub Container Registry. See [how to make a release](docs/DEVELOPMENT_GUIDE.md#releases).
 
 Start with the [architecture map](docs/ARCHITECTURE.md), [invariants](docs/INVARIANTS.md) and [development guide](docs/DEVELOPMENT_GUIDE.md). Use the [decision record](docs/DECISIONS.md) for trade-offs and the [regression checklist](docs/REGRESSION_CHECKLIST.md) for targeted checks. The [JSON authoring guide](docs/JSON_AUTHORING_GUIDE.md) and [hardware coverage](docs/HARDWARE_COVERAGE.md) document supported data and equipment.

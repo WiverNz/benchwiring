@@ -37,3 +37,18 @@ Paths below are relative to the application directory. Test fragments refer to `
 | 11. Localize | Add UI keys in `src/messages.ts` in slot order. Review `src/i18n.ts` for composed warnings. For diagram text check `src/language.ts`, `src/Translations.tsx` and `patchDiagram` in `previews.mjs`. | `Localized display` and `PATCH preserves`. Check all four interfaces, a fifth data language and legacy strings. Update the guide's localized fields if needed. |
 | 12. Change workspace layout | Follow `src/style.css` and `src/main.tsx` through inspector sizing, library, persistent help and `src/Canvas.tsx` resize logic. Preserve manual pan, pointer conversion, keyboard focus and the working area. | Build and inspect wide and reduced CSS viewports in a long translation. Update README controls and the photo helper if selectors change. |
 | 13. Change image export | Follow `src/Export.tsx` through the independent snapshot Canvas and root SVG definitions. Keep all visible contacts, labels and evidence in bounds. Check blob image CSP, object URL lifetime, pixel limits and ZIP metadata. | Compare PNG pixels at different zooms, open SVG offline, compare full JSON and inspect clipboard. Update README export guidance and `review-photo.mjs` if JSON navigation changes. |
+
+## Releases
+
+The version lives in `tools/bench-wiring/package.json` and its lock file. `GET /api/info` returns it. Pushes and pull requests run tests, documentation checks and the build without an image. Only a `vX.Y.Z` tag builds, checks and publishes the image as `X.Y.Z` and `latest`.
+
+```sh
+bash scripts/release.sh minor --dry-run
+bash scripts/release.sh minor
+```
+
+The script needs a clean `main` that contains everything on GitHub. It runs the checks, then creates the release commit and the tag locally and prints the push command. `--push` pushes both at once and starts the publication. Run `npm run test:browser` before a release that changes the canvas, import or export. To check the image without publishing, start **Release image** by hand in GitHub Actions.
+
+- `patch` fixes behavior.
+- `minor` adds features, parts or optional JSON fields. Files that use them need this version or a newer one.
+- `major` is for a change that older diagrams do not survive.
