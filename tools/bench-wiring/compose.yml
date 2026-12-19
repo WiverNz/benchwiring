@@ -6,7 +6,7 @@ services:
     ports:
       - "127.0.0.1:8765:8765"
     volumes:
-      - ./diagrams:/app/diagrams
+      - ${DIAGRAMS_DIR:-./diagrams}:/app/diagrams
       - previews:/var/lib/bench-wiring/previews
       - ../../docs/JSON_AUTHORING_GUIDE.md:/app/guide.md:ro
       - ../../docs/AGENT_GUIDE.md:/app/agent-guide.md:ro
