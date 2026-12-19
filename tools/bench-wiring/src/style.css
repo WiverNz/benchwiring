@@ -2752,10 +2752,10 @@ footer .net {
   display: none;
 }
 
+[data-viewport][data-pointer-focus]:focus { outline: none; }
 [data-viewport]:focus-visible {
-  outline: 3px solid #129e93;
-  outline-offset: -4px;
-  box-shadow: inset 0 0 0 5px white;
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
 }
 .shortcuts {
   width: min(475px, 94vw);

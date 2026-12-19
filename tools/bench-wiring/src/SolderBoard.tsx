@@ -184,7 +184,8 @@ export function SolderBoard({ d, wires, wire, pickWire, edit }: {
     if (x !== undefined) view.current?.scrollTo(x, y);
   }, [zoom]);
   const viewport = useViewport(view, (dx, dy) => view.current?.scrollBy(-dx, -dy),
-    magnify, () => magnify(1 / zoom));
+    magnify, () => magnify(1 / zoom), undefined,
+    target => !target.closest("[data-hole], [data-link]"));
   useLayoutEffect(() => {
     function cancel(e: KeyboardEvent) {
       if (!blocked(e) && e.key === "Escape") {

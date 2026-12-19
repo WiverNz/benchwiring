@@ -146,7 +146,7 @@ Use **Diagrams** to see every permanent and temporary diagram with its creation 
 - Hover over the amber clock beside a temporary diagram for its expiration date. Select it to open preview management.
 - In Guide, the power badge describes the **required board state**. Disconnect all actuator loads throughout the GPIO5 checks. Check physical labels and earth compatibility first. The meter preview shows a mode or expected reading. Read the actual instrument. The 9.2-10 kΩ range is specific to this bench procedure. Stop on uncertainty.
 - Saved marks are shared with everyone opening the same preview or file. Editing the procedure resets its checklist. Step navigation allows preview at any time.
-- Files open fitted to the canvas. Drag the divider to resize the guide. Use Ctrl + wheel to zoom at the cursor, drag empty space to pan and choose **Fit**, **Board** or **100%** to recenter. The app remembers the panel width locally and keeps manual zoom and pan while switching steps or modes.
+- Files open fitted to the canvas. Drag the divider to resize the guide. Use the wheel to zoom at the cursor, drag empty space with the left mouse button to pan and choose **Fit**, **Board** or **100%** to recenter. The app remembers the panel width locally and keeps manual zoom and pan while switching steps or modes.
 - Guide displays each step’s layout. Select a step to show its active leads, click a wire or pin to trace a net, or open **Wiring details** → **Physical placement** for the hole list. Hover for contact IDs. Crossings without a terminal are separate.
 - **Edit wiring** opens the current guide step. Use **Edit scope** to switch steps, append a draft with **＋ New step**, or choose **Shared wiring** to add and remove devices. Shared values apply unless overridden. In a step, moving devices, editing wires, setting power and selecting meter modes affects that step alone. The layer selector sets the type of new wire. Use **Translations** to edit the instructions. Review text, thresholds and connection points after any edit.
 - Drag a device, then use Rotate or Delete in shared wiring. Drag a breadboard by its edge or center gap to carry seated parts. Alt-drag moves it independently and disconnects those parts. Rotate an unseated ESP across the gap before dragging it into position. A seated ESP rotates 180°. Shifted headers use their new strips. Check disconnect warnings before proceeding.
@@ -168,9 +168,11 @@ Press **?** or choose the keyboard icon in the toolbar. Use **Tab** to focus the
 | Guide | Space | Toggle **Completed** on release. Navigation alone leaves every checkmark unchanged. |
 | Edit wiring | Delete / Backspace, Esc | Delete the selection with the usual checks, or cancel the tool and clear the selection with Esc |
 | Edit wiring | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
+| Focused canvas | W / A / S / D | Pan up / left / down / right in either mode. Hold Shift to move faster. |
 | Focused canvas in Edit | Arrows, Shift+arrows | Pan, or pan faster |
 | Focused canvas | Ctrl+Plus, Ctrl+Minus, Ctrl+0 | Zoom in, zoom out, fit the layout |
-| Canvas | Wheel, Ctrl + wheel | Scroll the view, or zoom at the cursor with Ctrl |
+| Canvas | Wheel | Zoom at the cursor. Hold Ctrl for faster zoom. Outside the canvas, scrolling works as usual. |
+| Canvas | Left drag on empty space | Pan while keeping the selection |
 | Canvas | Middle drag or Space + drag | Pan over a component without moving it or marking a step |
 | General | Ctrl+S | Save pending edits. A draft needs a filename. Replacing the current state still requires confirmation. |
 

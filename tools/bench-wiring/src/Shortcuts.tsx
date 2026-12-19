@@ -25,6 +25,7 @@ export function useViewport(
   zoom: (factor: number, x?: number, y?: number) => void,
   fit: () => void,
   busy: () => boolean = () => false,
+  background?: (target: Element) => boolean,
 ) {
   const nav = useContext(Navigation);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -34,17 +35,15 @@ export function useViewport(
     if (!nav || !el) return;
     function wheel(e: WheelEvent) {
       if (e.altKey || e.metaKey || document.querySelector("dialog[open]")) return;
-      if (!e.ctrlKey && el instanceof HTMLDivElement) return; // native solder scroll
+      if (!e.deltaY) return;
       e.preventDefault();
       if (busy() || drag.current) return;
       const units = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
       const dy = e.deltaY * units;
-      if (e.ctrlKey) {
-        const box = el!.getBoundingClientRect();
-        zoom(Math.exp(-Math.max(-120, Math.min(120, dy)) * 0.002),
-          e.clientX - box.left, e.clientY - box.top);
-      } else if (e.shiftKey && !e.deltaX) pan(-dy, 0);
-      else pan(-e.deltaX * units, -dy);
+      const box = el!.getBoundingClientRect();
+      const rate = e.ctrlKey ? 0.002 : 0.00052;
+      zoom(Math.exp(-Math.max(-120, Math.min(120, dy)) * rate),
+        e.clientX - box.left, e.clientY - box.top);
     }
     function key(e: KeyboardEvent) {
       if (blocked(e)) return;
@@ -55,14 +54,19 @@ export function useViewport(
         else if (e.key === "-") zoom(1 / 1.15);
         else if (e.key === "0") fit();
         else return;
-      } else if (!nav!.guide) {
+      } else {
+        // Physical keys also work with the Russian keyboard layout.
+        const arrow = e.key.startsWith("Arrow");
+        if (arrow && nav!.guide) return;
         const n = e.shiftKey ? 160 : 40;
-        if (e.key === "ArrowLeft") pan(n, 0);
-        else if (e.key === "ArrowRight") pan(-n, 0);
-        else if (e.key === "ArrowUp") pan(0, n);
-        else if (e.key === "ArrowDown") pan(0, -n);
-        else return;
-      } else return;
+        switch (arrow ? e.key : e.code) {
+          case "KeyA": case "ArrowLeft": pan(n, 0); break;
+          case "KeyD": case "ArrowRight": pan(-n, 0); break;
+          case "KeyW": case "ArrowUp": pan(0, n); break;
+          case "KeyS": case "ArrowDown": pan(0, -n); break;
+          default: return;
+        }
+      }
       e.preventDefault();
     }
     el.addEventListener("wheel", wheel as EventListener, { passive: false });
@@ -78,12 +82,16 @@ export function useViewport(
     tabIndex: 0,
     "aria-label": ui("Canvas"),
     "data-viewport": "",
+    onBlur(e: React.FocusEvent<Element>) { e.currentTarget.removeAttribute("data-pointer-focus"); },
+    onKeyDownCapture(e: React.KeyboardEvent<Element>) { e.currentTarget.removeAttribute("data-pointer-focus"); },
     onPointerDownCapture(e: PointerEvent<Element>) {
       suppress.current = false;
       if (e.button !== 0 && e.button !== 1) return;
+      // Programmatic SVG focus may inherit the previous keyboard focus ring.
+      e.currentTarget.setAttribute("data-pointer-focus", "");
       (e.currentTarget as SVGSVGElement | HTMLDivElement).focus({ preventScroll: true });
       const held = nav.space.current;
-      if (e.button !== 1 && !held) return;
+      if (e.button !== 1 && !held && !background?.(e.target as Element)) return;
       if (held) held.step = undefined;
       e.preventDefault();
       e.stopPropagation();
@@ -121,10 +129,12 @@ export function Shortcuts({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
       ["Esc", ui("Cancel or deselect")],
     ]],
     [ui("Canvas"), [
+      ["W A S D", ui("Pan (Shift for faster)")],
       ["← ↑ ↓ →", ui("Pan in Edit mode (Shift for faster)")],
       [mod + " + / " + mod + " -", ui("Zoom in") + " / " + ui("Zoom out")],
       [mod + "+0", ui("Fit to view")],
-      ["Ctrl + " + ui("Wheel"), ui("Zoom at cursor")],
+      [ui("Wheel"), ui("Zoom at cursor")],
+      [ui("Left button"), ui("Drag an empty area to pan")],
       [ui("Space") + " / " + ui("Middle button"), ui("Drag to pan")],
     ]],
     [ui("General"), [

@@ -2613,7 +2613,7 @@ function App() {
                     " · ✓ " +
                     evidenceText("verified")
                   : ui(
-                      "Drag background to pan · Ctrl + wheel to zoom · Select a pin to trace",
+                      "Drag background to pan · Wheel to zoom · Select a pin to trace",
                     )}
           </footer>
         </section>

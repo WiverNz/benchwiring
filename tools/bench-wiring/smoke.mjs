@@ -448,7 +448,11 @@ for (const mode of ["edit", "guide"]) {
       const before = await lit();
       assert.ok(before > 0, mode);
       const scene = page.locator(".workspace .canvas > svg > g").first();
-      const place = await scene.getAttribute("transform");
+      const transform = () => scene.evaluate(el => {
+        const { a, e, f } = el.getCTM();
+        return { zoom: a, x: e, y: f };
+      });
+      const place = await transform();
       const box = await page.locator(".workspace .canvas").boundingBox();
       const empty = await page.evaluate(({ x, y, width, height }) => {
         for (let v = y + 30; v < y + height - 80; v += 15)
@@ -464,7 +468,10 @@ for (const mode of ["edit", "guide"]) {
       await page.mouse.move(empty[0] + 50, empty[1] + 30, { steps: 5 });
       await page.mouse.up();
       assert.equal(await lit(), before, "Selection lost after panning");
-      assert.notEqual(await scene.getAttribute("transform"), place);
+      const moved = await transform();
+      assert.equal(moved.zoom, place.zoom);
+      assert.ok(Math.abs(moved.x - place.x - 50) < 1);
+      assert.ok(Math.abs(moved.y - place.y - 30) < 1);
       await page.mouse.click(empty[0] + 50, empty[1] + 30);
       assert.equal(await lit(), 0, "A click on empty space clears the selection");
       await exported();
@@ -1502,6 +1509,9 @@ async function checkEditDuringSave(fixture) {
     await page.locator("aside .translations summary").click();
     const name = page.locator('aside .translations textarea[data-lang="en"]');
     const write = async (text) => { await name.fill(text); await name.press("Tab"); };
+    await name.fill("");
+    await name.pressSequentially("wasd");
+    assert.equal(await name.inputValue(), "wasd");
     await name.fill("abc");
     await name.press("End");
     await name.press("ArrowLeft");
@@ -1598,7 +1608,20 @@ async function checkKeys(page, fixture) {
     assert.equal(await done.isChecked(), false);
   };
   await steps.waitFor();
-  await canvas.focus();
+  const dimensions = await canvas.boundingBox();
+  const original = await view();
+  await canvas.click({ position: { x: 8, y: 8 } });
+  assert.equal(await canvas.evaluate(el => getComputedStyle(el).outlineStyle), "none");
+  await keys.press("Tab");
+  await keys.press("Shift+Tab");
+  assert.ok(await canvas.evaluate(el => el === document.activeElement));
+  assert.equal(await canvas.evaluate(el => getComputedStyle(el).outlineStyle), "solid");
+  assert.ok(await canvas.evaluate(el => parseFloat(getComputedStyle(el).outlineWidth) <= 1));
+  assert.deepEqual(await canvas.boundingBox(), dimensions);
+  assert.deepEqual(await view(), original);
+  await keys.press("w");
+  assert.ok((await view())[1] > original[1]);
+  await keys.press("s");
   await keys.press("ArrowLeft");
   await action(0, 0);
   await keys.press("ArrowRight");
@@ -1628,6 +1651,9 @@ async function checkKeys(page, fixture) {
   await keys.press("?");
   const help = page.locator("dialog.shortcuts[open]");
   await help.waitFor();
+  const modalView = await view();
+  await keys.press("a");
+  assert.deepEqual(await view(), modalView);
   assert.equal(await help.locator("section").count(), 4);
   await keys.press("Home");
   await keys.press("ArrowLeft");
@@ -1655,6 +1681,18 @@ async function checkKeys(page, fixture) {
   await page.getByRole("button", { name: "Edit wiring", exact: true }).first().click();
   await canvas.focus();
   const start = await view();
+  for (const [key, axis, sign] of [["w", 1, 1], ["a", 0, 1], ["s", 1, -1], ["d", 0, -1]]) {
+    const prev = await view();
+    await keys.press(key);
+    const normal = await view();
+    const distance = (normal[axis] - prev[axis]) * sign;
+    assert.ok(distance > 0);
+    await keys.press("Shift+" + key);
+    const fast = await view();
+    assert.ok((fast[axis] - normal[axis]) * sign > distance);
+    assert.equal(fast[1 - axis], prev[1 - axis]);
+    assert.equal(fast[2], prev[2]);
+  }
   await keys.press("ArrowRight");
   const normal = await view();
   assert.ok(normal[0] < start[0]);
@@ -1668,17 +1706,24 @@ async function checkKeys(page, fixture) {
   const fit = await view();
   const box = await canvas.boundingBox();
   await page.mouse.move(box.x + 105, box.y + 80);
-  await page.mouse.wheel(0, 75);
-  await page.waitForFunction(y => document.querySelector("[data-viewport] > g").getCTM().f < y, fit[1]);
-  const before = await view();
-  assert.equal(before[2], fit[2]);
-  await keys.down("Control");
-  await page.mouse.wheel(0, -100);
-  await keys.up("Control");
-  await page.waitForFunction(z => document.querySelector("[data-viewport] > g").getCTM().a > z, fit[2]);
-  const after = await view();
-  for (const [i, cursor] of [105, 80].entries())
-    assert.ok(Math.abs(cursor - after[i] - (cursor - before[i]) * after[2] / before[2]) < 2);
+  for (const [dy, ctrl] of [[-100, false], [75, false], [-100, true]]) {
+    const before = await view();
+    if (ctrl) await keys.down("Control");
+    await page.mouse.wheel(0, dy);
+    if (ctrl) await keys.up("Control");
+    await page.waitForFunction(z => document.querySelector("[data-viewport] > g").getCTM().a !== z, before[2]);
+    const after = await view();
+    assert.ok(Math.abs(after[2] / before[2] - Math.exp(-dy * (ctrl ? 0.002 : 0.00052))) < 0.001);
+    for (const [i, cursor] of [105, 80].entries())
+      assert.ok(Math.abs(cursor - after[i] - (cursor - before[i]) * after[2] / before[2]) < 2);
+  }
+  const outside = await view();
+  await page.locator("header").hover();
+  const scrolled = page.evaluate(() => new Promise(resolve =>
+    window.addEventListener("wheel", e => resolve(!e.defaultPrevented), { once: true })));
+  await page.mouse.wheel(0, 90);
+  assert.ok(await scrolled);
+  assert.deepEqual(await view(), outside);
   await keys.press("Control+0");
   assert.deepEqual(await view(), fit);
   assert.equal(await page.locator("header .dirty").count(), 0);
@@ -1735,8 +1780,11 @@ async function checkSavedProgress(page, fixture) {
     assert.equal(await page.locator(".guidePanel .instruction").textContent(), before);
     await page.locator("header .dirty").waitFor();
     await page.locator(".workspace [data-viewport]").focus();
+    const scene = page.locator(".workspace [data-viewport] > g").first();
+    const position = await scene.getAttribute("transform");
     await page.keyboard.press("Control+s");
     await page.locator("header .dirty").waitFor({ state: "detached" });
+    assert.equal(await scene.getAttribute("transform"), position);
     await checkMarker(false);
     const expected = structuredClone(fixture);
     if (value) expected.steps[2].completed = true;
