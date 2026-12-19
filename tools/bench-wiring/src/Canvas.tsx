@@ -84,6 +84,7 @@ type Drag = {
   index: number;
   lead?: number;
   independent: boolean;
+  moved?: boolean;
 };
 const depth = (x: Device) =>
   isBoard(x.type) ? 0 : x.type === "gravityCable" ? 2 : 1;
@@ -677,7 +678,6 @@ export default function Canvas({
             pick(a.t, a.id);
             if (guide) a.t = "";
           }
-          if (!a.t && !a.id) pick("", "");
           drag.current = {
             ...a,
             start: [e.clientX, e.clientY],
@@ -736,6 +736,7 @@ export default function Canvas({
             draw(undefined);
             return;
           }
+          a.moved = true;
           const p = world(e.clientX, e.clientY);
           if (a.lead !== undefined) {
             draw(dragLead(a, a.lead, e.clientX, e.clientY));
@@ -827,6 +828,9 @@ export default function Canvas({
                 mark(dest.key || "");
               }
             }
+          } else if (a && !a.t && !a.id) {
+            // Only a click on empty space clears the selection. Panning keeps it.
+            if (!a.moved) pick("", "");
           } else if (preview) edit(preview);
           finish();
         }}

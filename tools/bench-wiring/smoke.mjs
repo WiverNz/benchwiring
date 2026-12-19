@@ -424,6 +424,48 @@ for (const rotation of [0, 90]) {
   });
 }
 const gravity = JSON.parse(readFileSync(new URL("./fixtures/gravity-cable.json", import.meta.url)));
+// Panning keeps the highlighted chain. A plain click on empty space clears it.
+for (const mode of ["edit", "guide"]) {
+  const source = mode === "edit" ? gravity : JSON.parse(readFileSync(new URL("./fixtures/gpio5-boot-check.json", import.meta.url)));
+  await reviewInBrowser(source, {
+    url, prepare,
+    async inspect(page, download, exported) {
+      const id = source.wires.find((w) => w.kind === "circuit").id;
+      const line = page.locator(`.workspace [data-t="wire"][data-id="${id}"] path`);
+      const lit = () => page.locator('.workspace [data-t="wire"] path[stroke="#44f5cc"]').count();
+      assert.equal(await lit(), 0);
+      const [x, y] = await line.first().evaluate((e) => {
+        const p = e.getPointAtLength(e.getTotalLength() * 0.4).matrixTransform(e.getScreenCTM());
+        return [p.x, p.y];
+      });
+      await page.mouse.click(x, y);
+      const before = await lit();
+      assert.ok(before > 0, mode);
+      const scene = page.locator(".workspace .canvas > svg > g").first();
+      const place = await scene.getAttribute("transform");
+      const box = await page.locator(".workspace .canvas").boundingBox();
+      const empty = await page.evaluate(({ x, y, width, height }) => {
+        for (let v = y + 30; v < y + height - 80; v += 15)
+          for (let u = x + 30; u < x + width - 80; u += 15)
+            if (document.elementFromPoint(u, v)?.matches(".canvas > svg")) return [u, v];
+      }, box);
+      await page.mouse.move(...empty);
+      await page.mouse.down();
+      await page.mouse.move(empty[0] + 70, empty[1] + 40, { steps: 5 });
+      assert.equal(await lit(), before, "Selection lost while panning");
+      // Returning to the start is still a drag, not a click.
+      await page.mouse.move(...empty, { steps: 5 });
+      await page.mouse.move(empty[0] + 50, empty[1] + 30, { steps: 5 });
+      await page.mouse.up();
+      assert.equal(await lit(), before, "Selection lost after panning");
+      assert.notEqual(await scene.getAttribute("transform"), place);
+      await page.mouse.click(empty[0] + 50, empty[1] + 30);
+      assert.equal(await lit(), 0, "A click on empty space clears the selection");
+      await exported();
+      console.log("Panning keeps the selection in", mode);
+    },
+  });
+}
 // The schematic shares its selection with the wiring and changes nothing.
 await reviewInBrowser(gravity, {
   url, prepare,
