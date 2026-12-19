@@ -52,6 +52,14 @@ To use the repository's `tools/bench-wiring/diagrams` directory and local author
 docker compose -f tools/bench-wiring/compose.yml up -d --build
 ```
 
+To keep diagrams in another project, set `DIAGRAMS_DIR` in `tools/bench-wiring/.env` to an absolute path and run the same command again. Git ignores this file.
+
+```sh
+DIAGRAMS_DIR=/path/to/your-project/docs/wiring
+```
+
+The app then reads and writes everything there, including the current bench state, its rolling backup and measurement records. Existing diagrams are not moved, so copy them first. Without the variable the app uses `tools/bench-wiring/diagrams`. The published image does not read this setting.
+
 Stop with `docker compose -f tools/bench-wiring/compose.yml down`. All options use the same local port. Stop one before starting another.
 
 ### Explore the wiring
@@ -95,7 +103,7 @@ Open [Current bench state](http://localhost:8765/diagrams/current-bench-state) f
 - The source stays unchanged. Steps, actions and expected results are omitted. A promoted preview can expire normally after seven days without affecting the state.
 - To share the state, open it and choose **Export → JSON**. Give the downloaded JSON and [authoring guide](docs/JSON_AUTHORING_GUIDE.md) to ChatGPT, Claude or Codex. **Import** opens a separate copy. **Save as** creates a regular permanent diagram.
 
-Before writing wiring or measurement instructions, read [the current bench state](http://localhost:8765/api/state/current) or its local copy at `tools/bench-wiring/diagrams/current-bench-state.json`. Use the recorded layout as the default starting point. An empty state means the wiring is unknown. Author the procedure separately. Only after the user confirms the final wiring and approves replacement may you update the permanent state with a complete step-free PUT to `/api/state/current` using the GET ETag in `If-Match`. Preserve unrelated wiring, review conflicts and never infer verification from a completed guide.
+Before writing wiring or measurement instructions, read [the current bench state](http://localhost:8765/api/state/current) or its local copy at `tools/bench-wiring/diagrams/current-bench-state.json`, or in your `DIAGRAMS_DIR`. Use the recorded layout as the default starting point. An empty state means the wiring is unknown. Author the procedure separately. Only after the user confirms the final wiring and approves replacement may you update the permanent state with a complete step-free PUT to `/api/state/current` using the GET ETag in `If-Match`. Preserve unrelated wiring, review conflicts and never infer verification from a completed guide.
 
 ## Exporting a diagram
 
@@ -210,7 +218,7 @@ Write every new diagram with English and Russian translations for all human-read
 
 Upload the [standalone JSON authoring guide](docs/JSON_AUTHORING_GUIDE.md) to ChatGPT or another assistant to generate importable diagrams. It includes the catalog, mounting formulas, examples and a reusable prompt.
 
-Write UTF-8 JSON with LF to `tools/bench-wiring/diagrams/<slug>.json`. Use lowercase letters, digits, hyphens and underscores, beginning with a letter or digit, up to 81 characters. Prefer atomic replacement. Files are polled about every 1.6 seconds. Open `http://localhost:8765/diagrams/<slug>`. No restart, plugin or API call required. Copy [the complete example](tools/bench-wiring/fixtures/gpio5-boot-check.json) or start with this minimal document.
+Write UTF-8 JSON with LF to `tools/bench-wiring/diagrams/<slug>.json`, or to your `DIAGRAMS_DIR`. Use lowercase letters, digits, hyphens and underscores, beginning with a letter or digit, up to 81 characters. Prefer atomic replacement. Files are polled about every 1.6 seconds. Open `http://localhost:8765/diagrams/<slug>`. No restart, plugin or API call required. Copy [the complete example](tools/bench-wiring/fixtures/gpio5-boot-check.json) or start with this minimal document.
 
 ```json
 {
