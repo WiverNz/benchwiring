@@ -60,7 +60,7 @@ import {
 } from "./i18n.ts";
 import { languages, resolveText, type LocalText } from "./language.ts";
 import { actionStep, mark, spotlight, targetExists } from "./guide.ts";
-import { ActionCard, ActionList } from "./GuidePanel";
+import { ActionCard } from "./GuidePanel";
 import { useFlag } from "./prefs.ts";
 import { ExpectedResult } from "./Expected";
 import { activeOutput, outputDevice, checkOutput } from "./outputs.ts";
@@ -2748,6 +2748,7 @@ function App() {
                   d={d}
                   step={step}
                   n={actionIndex}
+                  go={actionMove}
                 />
                 <div className="stop">
                   <b>{ui("Stop condition")}</b>
@@ -2765,7 +2766,6 @@ function App() {
                     step={step}
                   />
                 )}
-                <ActionList d={d} step={step} n={actionIndex} go={actionMove} />
                 {currentAction?.device && (
                   <Lens
                     key={index + "-" + actionIndex}

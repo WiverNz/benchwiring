@@ -1924,9 +1924,8 @@ await reviewInBrowser(manual, {
   async inspect(page, download) {
     const shot = async (name) => process.env.SOLDER_SHOT && page.screenshot({ path: process.env.SOLDER_SHOT + "guide-" + name + ".png" });
     const card = page.locator(".guidePanel"), done = page.locator(".guideNav input[name=done]"), light = page.locator(".guide > .highlight input");
-    const steps = page.locator(".steps select"), next = page.locator(".guideNav .primary"), list = page.locator(".actionList li");
+    const steps = page.locator(".steps select"), next = page.locator(".guideNav .primary"), jump = card.locator("select");
     const json = async () => JSON.parse(await download("JSON"));
-    const states = () => list.evaluateAll((l) => l.map((x) => x.dataset.state));
     const leads = () => page.locator('.workspace [data-t="wire"]').evaluateAll((l) => l.map((x) => x.dataset.id).filter((id) => /^(com|red)-/.test(id)));
     for (const [width, height] of [[1440, 900], [1280, 720]]) {
       await page.setViewportSize({ width, height });
@@ -1966,9 +1965,11 @@ await reviewInBrowser(manual, {
     assert.ok(await next.isDisabled());
     await page.locator(".guideNav button").first().click();
     assert.equal(await card.getAttribute("data-action"), "3");
-    // Each pair has its own leads. The list tells done, current and later apart.
+    // Each pair has its own leads. The number of the action opens the others.
     assert.deepEqual(await leads(), ["com-gnd", "red-tx"]);
-    await list.nth(2).locator("button").click();
+    assert.deepEqual(await jump.locator("option").allTextContents(), ["Action 1 of 4 · Selector to continuity and diode", "Action 2 of 4 · SELECT until the sound symbol shows", "Action 3 of 4 · 3V3 to GND", "Action 4 of 4"]);
+    await jump.selectOption("2");
+    assert.equal(await card.getAttribute("data-action"), "2");
     assert.deepEqual(await leads(), ["com-gnd", "red-3v3"]);
     await page.locator(".workspace [data-viewport]").focus();
     await page.keyboard.press("Home");
@@ -1981,7 +1982,7 @@ await reviewInBrowser(manual, {
     await page.keyboard.press("Space");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
-    assert.deepEqual(await states(), ["before", "before", "current", "later"]);
+    assert.equal(await jump.inputValue(), "2");
     const marked = structuredClone(manual);
     marked.steps[1] = mark(marked.steps[1], true);
     assert.deepEqual(await json(), marked);

@@ -78,7 +78,7 @@ In **Guide**, jump to **Step 7 of 9**. The canvas shows the leads for that step.
 
 ### Follow an action and save progress
 
-Import the [PeakTech P4390 example](tools/bench-wiring/fixtures/peaktech-gpio5.json) and select **Step 4 of 5**. **Next** and **Back** move through the actions of a step and then to the neighbouring step. The list below the current action jumps to any of them. **Highlight current action** dims everything else on the canvas and labels the black and red probe points.
+Import the [PeakTech P4390 example](tools/bench-wiring/fixtures/peaktech-gpio5.json) and select **Step 4 of 5**. **Next** and **Back** move through the actions of a step and then to the neighbouring step. **Action 1 of 2** opens a list to jump to any of them. **Highlight current action** dims everything else on the canvas and labels the black and red probe points.
 
 | Action 1 of 2 | Action 2 of 2 |
 | --- | --- |

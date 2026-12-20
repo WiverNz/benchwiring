@@ -1,4 +1,3 @@
-import { ChevronRight } from "lucide-react";
 import { control, type Action } from "./controls.ts";
 import { ContinuityIndicator } from "./Expected";
 import { local, technical, ui } from "./i18n.ts";
@@ -11,18 +10,25 @@ export function actionTitle(d: Diagram, a: Action) {
   const spec = x && control(x.type, a.control!);
   return spec ? `${a.device} · ${technical(spec.label)}${a.value ? " · " + ui(a.value) : ""}` : local(a.instruction);
 }
-// The one thing to do now and what should happen. A step
-// without actions is a single one. `step` is already the view of this action.
-export function ActionCard({ d, step, n }: { d: Diagram; step: Step; n: number }) {
+// The one thing to do now and what should happen. Its number opens the other
+// actions of the step. A step without actions is a single one. `step` is already the view of this action.
+export function ActionCard({ d, step, n, go }: { d: Diagram; step: Step; n: number; go: (n: number) => void }) {
   const actions = step.actions ?? [];
   const a = actions[n];
   return (
     <section className="guidePanel" data-action={n}>
-      <div className="line">
-        <small>
-          {a ? `${ui("Action")} ${n + 1} ${ui("of")} ${actions.length}` : ui("Action")}
-        </small>
-      </div>
+      {actions.length > 1 ? (
+        <select aria-label={ui("Action")} value={n} onChange={(e) => go(Number(e.target.value))}>
+          {actions.map((a, i) => (
+            <option key={i} value={i}>
+              {ui("Action")} {i + 1} {ui("of")} {actions.length}
+              {i !== n && " · " + actionTitle(d, a)}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <small>{ui("Action")}</small>
+      )}
       {a && <h2>{actionTitle(d, a)}</h2>}
       <p className="instruction" aria-live="polite">
         {local(a ? a.instruction : step.instruction)}
@@ -35,24 +41,5 @@ export function ActionCard({ d, step, n }: { d: Diagram; step: Step; n: number }
         {!a?.expected && step.mode === "continuity" && actions.some((a) => a.device === step.meter && a.control === "select") && <ContinuityIndicator />}
       </div>
     </section>
-  );
-}
-// All actions of the step. The current one differs in sign and weight, not in
-// color alone.
-export function ActionList({ d, step, n, go }: { d: Diagram; step: Step; n: number; go: (n: number) => void }) {
-  if ((step.actions?.length ?? 0) < 2) return null;
-  return (
-    <ol className="actionList" aria-label={ui("Actions of this step")}>
-      {step.actions!.map((a, i) => {
-        return (
-          <li key={i} data-state={i < n ? "before" : i === n ? "current" : "later"}>
-            <button type="button" aria-current={i === n ? "step" : undefined} title={local(a.instruction)} onClick={() => go(i)}>
-              <i aria-hidden="true">{i === n ? <ChevronRight /> : i + 1}</i>
-              <span>{actionTitle(d, a)}</span>
-            </button>
-          </li>
-        );
-      })}
-    </ol>
   );
 }

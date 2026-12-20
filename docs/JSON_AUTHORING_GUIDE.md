@@ -1287,7 +1287,7 @@ An action is **one physical operation that can be done and checked alone**. Wiri
 | Key | Required | Meaning |
 |---|---|---|
 | `instruction` | Yes | The operation in one or two sentences. Put prerequisites before it. |
-| `title` | No | Short name for the list of actions. Recommended. |
+| `title` | No | Short name, shown as heading and in the action selector. Recommended. |
 | `expected`, `stop` | No | What should happen and when to stop. Replace the texts of the step during this action. |
 | `leads` | No | Lead wire IDs shown during this action instead of the `leads` of the step. Give each probe pair its own two leads. |
 | `targets` | No | IDs of parts, wires or contacts this action is about, such as `"tx:leg"` or `"cable-green"`. Only for the highlight, never a connection. |

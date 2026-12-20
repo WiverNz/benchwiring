@@ -28,7 +28,6 @@ const common: Record<string, [string, string, string]> = {
   "Dims everything the current action does not use. One setting for all steps, saved in this browser.": ["Приглушает всё, что не нужно для текущего действия. Одна настройка для всех шагов, хранится в этом браузере.", "Blendet alles ab, was die aktuelle Aktion nicht braucht. Eine Einstellung für alle Schritte, in diesem Browser gespeichert.", "Atenúa lo que la acción actual no usa. Un ajuste para todos los pasos, guardado en este navegador."],
   "Toggle step completion": ["Поставить или снять отметку готовности", "Schritt als erledigt oder offen markieren", "Marcar o desmarcar el paso"],
   "Expected result of the step": ["Ожидаемый результат шага", "Erwartetes Ergebnis des Schritts", "Resultado esperado del paso"],
-  "Actions of this step": ["Действия этого шага", "Aktionen dieses Schritts", "Acciones de este paso"],
   "black": ["чёрный", "schwarz", "negro"],
   "red": ["красный", "rot", "rojo"],
   "Male-to-male jumper, inserted in {0}": ["Перемычка папа-папа, вставлена в {0}", "Steckbrücke Stift-Stift, eingesteckt in {0}", "Puente macho-macho, insertado en {0}"],

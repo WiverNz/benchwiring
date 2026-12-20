@@ -2026,15 +2026,16 @@ main:not(.folded) .guide {
   border-radius: 8px;
   background: var(--soft);
 }
-.guidePanel > .line {
-  flex-wrap: wrap;
-  gap: 2px 10px;
-}
-.guidePanel > .line small {
+.guidePanel > small,
+.guidePanel > select {
   letter-spacing: normal;
   color: var(--accent);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
+}
+.guidePanel > select {
+  min-width: 0;
+  padding: 5px 8px;
 }
 .guidePanel h2 {
   margin: 0;
@@ -2071,51 +2072,6 @@ main:not(.folded) .guide {
 .guidePanel .expect strong {
   display: block;
   font-size: 11px;
-}
-.actionList {
-  display: grid;
-  gap: 1px;
-  margin: 8px 0;
-  padding: 0;
-  list-style: none;
-}
-.actionList button {
-  width: 100%;
-  justify-content: start;
-  gap: 8px;
-  padding: 3px 6px;
-  border-color: transparent;
-  background: none;
-  font-size: 13px;
-  font-weight: 500;
-  text-align: start;
-}
-.actionList button span:not(.srOnly) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.actionList i {
-  display: grid;
-  place-items: center;
-  flex: 0 0 20px;
-  height: 20px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  font-size: 11px;
-  font-style: normal;
-}
-.actionList i svg {
-  width: 13px;
-  height: 13px;
-}
-.actionList [data-state="later"] button {
-  color: var(--secondary);
-}
-.actionList [data-state="current"] button {
-  background: var(--tint);
-  border-color: var(--accent);
-  font-weight: 700;
 }
 .safety {
   display: block;
