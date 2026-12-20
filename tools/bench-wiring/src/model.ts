@@ -1,6 +1,6 @@
 import { pieces, validCuts, validDrills, type Cut } from "./copper.ts";
 import { checkSolder, held, inHole, isSolderBoard, sizeLimit, soldered, type Joint } from "./solder.ts";
-import { actionStep, stepDone, targetExists } from "./guide.ts";
+import { actionStep, targetExists } from "./guide.ts";
 import { forStep, checkLayout, type Layout } from "./stepLayout.ts";
 import { type LocalText, isText, resolveText } from "./language.ts";
 import { checkOutput, type Output } from "./outputs.ts";
@@ -488,7 +488,6 @@ export function validate(d: Diagram) {
         check(a && isText(a.instruction) && (a.device === undefined) === (a.control === undefined), "Invalid instrument action in " + name);
         check(
           [a.title, a.expected, a.stop].every((t) => t === undefined || isText(t)) &&
-            (a.completed === undefined || typeof a.completed === "boolean") &&
             [a.min, a.max].every((n) => n === undefined || Number.isFinite(n)) &&
             (a.unit === undefined || string(a.unit)) &&
             (a.leads === undefined || (Array.isArray(a.leads) && a.leads.every((l) => leads.has(l)))) &&
@@ -682,7 +681,7 @@ export function importFile(raw: any) {
 }
 // A procedure is finished only when every step carries its saved mark.
 export const finished = (d: Pick<Diagram, "steps">) =>
-  d.steps.length > 0 && d.steps.every(stepDone);
+  d.steps.length > 0 && d.steps.every((s) => s.completed);
 export const visible = (d: Diagram, s?: Step) =>
   d.wires.filter((w) => w.kind === "circuit" || !s || s.leads.includes(w.id));
 // Parts that only carry a connection or only look at one.

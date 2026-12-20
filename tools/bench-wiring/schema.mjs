@@ -358,7 +358,6 @@ const action = object(
     min: number,
     max: number,
     unit: text,
-    completed: bool,
   },
   ["instruction"],
 );

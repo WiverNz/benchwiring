@@ -1947,7 +1947,7 @@ header:has(nav) .diagrams {
 main:not(.folded) .guide {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   min-width: 0;
   overflow: hidden;
   padding: 0;
@@ -2042,22 +2042,19 @@ main:not(.folded) .guide {
   line-height: 1.25;
   color: var(--ink);
 }
-.guidePanel label {
+.guide > .highlight {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.guidePanel .highlight {
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--line);
   font-size: 12px;
   font-weight: 500;
   color: var(--secondary);
 }
-.guidePanel .highlight input {
+.guide > .highlight input {
   width: 14px;
   height: 14px;
-}
-.guidePanel .done {
-  font-size: 14px;
 }
 .guideBody .instruction {
   color: var(--ink);
@@ -2120,11 +2117,7 @@ main:not(.folded) .guide {
   border-color: var(--accent);
   font-weight: 700;
 }
-.actionList [data-done="true"] i {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-.guideBody .safety {
+.safety {
   display: block;
 }
 .safety summary {

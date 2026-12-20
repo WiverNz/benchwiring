@@ -27,8 +27,6 @@ export type Action = {
   min?: number;
   max?: number;
   unit?: string;
-  // A note of a person, never evidence.
-  completed?: boolean;
 };
 export const colors = ["#ffe135", "#19f2fa", "#ff44c3", "#4593ff"];
 export const panels: Record<string, Panel> = Object.fromEntries(

@@ -132,7 +132,7 @@ The editor, imports and API use the same version 1 document. There are no editor
 3. In **Select / Move**, clicking two holes only inspects them. Drag an existing colored endpoint directly or select the wire first and drag a white end handle. **Move endpoint** also lets you do this without moving devices. Check the exact ID next to the green target before dropping. A red occupied or covered target cancels the drop. The highlighted strip describes internal connectivity, even if the wire has no measured continuity. Drop on empty canvas in shared wiring to pull a connector free. Escape cancels a drag. Reconnecting can trim bends that double back or create a large detour.
 4. Choose **Add wire**, a color and **Circuit** or **Test leads**. Click two exposed contacts in either order. In shared wiring, click blank canvas for the second end to create a movable `loose` socket instead. Select its body to change the connector. A wire starts straight. Select it to change **From**, **To**, evidence, label or color. Drag a teal midpoint to add a bend, drag a white handle to move it, double-click a bend to remove it. Select **Straighten** to remove all bends. Change the kind in shared wiring and review guide lead membership.
 5. Manual wires and newly seated parts start with `evidence: "unverified"`. Unverified, inferred, observed and loose links do not establish continuity. Physical occupancy still matters. For a proposed topology in a walkthrough, explicitly choose **Planned circuit** to omit evidence on the relevant wires and mounts. Never select verified solely to make a net highlight. Hover over individual holes to inspect the strip. Check rail splits separately.
-6. Press **?** for shortcuts. Use Escape to cancel, Delete or Backspace to remove, Ctrl+Z to undo and Ctrl+Y to redo. In Guide, Left and Right move through actions across steps. Space marks the current action as done. Ctrl+S uses the usual save workflow, including current-state confirmation. Use **Fit** after large moves. **Save** writes explicitly, **Save as** creates a separate permanent file and **Export → JSON** downloads native JSON. Importing opens a draft. Review warnings, translations and actual placements before publishing.
+6. Press **?** for shortcuts. Use Escape to cancel, Delete or Backspace to remove, Ctrl+Z to undo and Ctrl+Y to redo. In Guide, Left and Right move through actions across steps. Space marks the step as completed. Ctrl+S uses the usual save workflow, including current-state confirmation. Use **Fit** after large moves. **Save** writes explicitly, **Save as** creates a separate permanent file and **Export → JSON** downloads native JSON. Importing opens a draft. Review warnings, translations and actual placements before publishing.
 
 ## Current bench state
 
@@ -444,7 +444,7 @@ The editor adds the plug, four conductors and four loose ends together. Drag the
 | `instruction` | Yes | Text explaining what to disconnect, connect, configure and observe. |
 | `expected` | Yes | Text shown to the operator. Write the actual criterion and units here, even if numeric metadata is present. |
 | `stop` | Yes | Text describing failure, uncertainty and what action to take. |
-| `completed` | No | Boolean. `true` marks the whole step with all its actions as done. Actions can carry their own mark. Omit or set to `false` for an unchecked step. |
+| `completed` | No | Boolean. `true` checks Completed for this step. Omit or set to `false` for an unchecked step. |
 | `layout` | No | Step-specific changes to shared wiring, defined below. |
 | `leads` | Yes | Array of **wire IDs** whose kind is `lead`. Use `[]` for no temporary connections. Device IDs, endpoints and circuit wire IDs fail. |
 | `meter`, `mode` | Together or neither | `meter` is an existing `meter` instance ID. `mode` is one supported mode. Overrides that meter for this step only. |
@@ -453,7 +453,7 @@ The editor adds the plug, four conductors and four loose ends together. Drag the
 | `actions` | No | Ordered array of [actions](#actions). Each is one operation that a person does and checks alone. Without it the step itself is the only action. |
 | `command` | No | Nonempty display-only text. Include only if the user has specified or confirmed the external procedure. |
 
-The editor writes `"completed": true` on the action. Once all actions of a step are done, one mark on the step replaces theirs. It removes the field when unchecked. Reopening one action of a step that was marked as a whole keeps the marks of the others. Save writes progress to the shared preview or file. Export includes the current marks. New guides start unchecked. Preserve explicit progress when copying unchanged steps and clear stale marks when revising a procedure. A check mark cannot establish electrical verification or authorize a bench update.
+The editor writes `"completed": true` on the step and removes the field when unchecked. Actions have no mark of their own. Save writes progress to the shared preview or file. Export includes the current marks. New guides start unchecked. Preserve explicit progress when copying unchanged steps and clear stale marks when revising a procedure. A check mark cannot establish electrical verification or authorize a bench update.
 
 No automatic delays, pass/fail branches or recorded measurements are defined. Use prose for procedure-specific settings. The current guide uses `expected` rather than rendering a range from `min` and `max`.
 
@@ -476,7 +476,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 1f70c8de252b4f5423180356f3b2c5330b4fa9d1fc68171d5c1725666eadfbc4 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 25bc9ada57675b0242b4f1efb8d8a246680fb974ec2ae3942a78a34aa6a71631 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -1283,7 +1283,6 @@ An action is **one physical operation that can be done and checked alone**. Wiri
 3. Waiting for another person or for an armed instrument is its own action, in a step before the power change.
 4. A measurement names the quantity, the power state and how 0 V was proven, the dial position **and** the SELECT state, the sockets of the leads, the black and the red contact, the expected value with its unit or the tone, and the stop condition.
 5. When something is plugged together, name both connectors, for example a female Dupont end onto the male end of a jumper.
-6. New actions start without `completed`.
 
 | Key | Required | Meaning |
 |---|---|---|
@@ -1293,14 +1292,13 @@ An action is **one physical operation that can be done and checked alone**. Wiri
 | `leads` | No | Lead wire IDs shown during this action instead of the `leads` of the step. Give each probe pair its own two leads. |
 | `targets` | No | IDs of parts, wires or contacts this action is about, such as `"tx:leg"` or `"cable-green"`. Only for the highlight, never a connection. |
 | `preview`, `min`, `max`, `unit` | No | As on the step, for the result of this action. A preview here has no `fromAction`. |
-| `completed` | No | Boolean mark of a person. Never evidence. |
 | `device`, `control` | Together or neither | Instrument setting, see below. `value`, `wire` and `focus` need them. |
 
 ```text
 {"title":{"en":"3V3 to GND","ru":"3V3 и GND"},"instruction":{"en":"Black on j58, red on a46.","ru":"Чёрный на j58, красный на a46."},"expected":{"en":"No steady tone","ru":"Нет постоянного сигнала"},"leads":["m-com-gnd","m-v-33"]}
 ```
 
-**Highlight current action** in Guide dims everything that the action does not name. It uses `targets`, `leads`, `wire` and `device`, and otherwise the leads of the step. Leads that the step lists too, such as scope probes that stay connected, remain visible in the background. The choice stays in the browser. A complete example is the [guide fixture](../tools/bench-wiring/fixtures/guide-actions.json). `POST /api/proposals` returns `guideHints` for a meter step without a named pair of contacts and for an action with more than one pair.
+**Highlight current action** in Guide dims everything that the action does not name. It uses `targets`, `leads`, `wire` and `device`, and otherwise the leads of the step. Leads that the step lists too, such as scope probes that stay connected, remain visible in the background. In a step whose actions name no contacts it adds the leads at the instrument. It is one switch for the whole guide and stays in the browser. A complete example is the [guide fixture](../tools/bench-wiring/fixtures/guide-actions.json). `POST /api/proposals` returns `guideHints` for a meter step without a named pair of contacts and for an action with more than one pair.
 
 ## Instrument actions
 
@@ -1319,7 +1317,7 @@ An action with `device` and `control` points at one control of an instrument.
 | `wire` | No | ID of an existing circuit wire or a lead shown in this action. It must touch the named device. Highlights both endpoints. |
 | `focus` | No | `"detail"` (default) or `"panel"` for initial close-up or full instrument. Both preserve the diagram viewport. |
 
-**Sequence.** Back, Next and the arrow keys walk through the actions and then to the next step. Completed marks the current action. Circuit wires appear as a complete snapshot of the step. Test leads can change with each action. Selecting a later step replays earlier scope and probe targets for display. Explicit meter socket targets persist until changed. Use `empty` when unplugging a lead. Other meter actions apply only within their own step. The current action's value overlays the baseline and earlier values. The user can preview steps out of order. Target states do not establish that any action actually occurred.
+**Sequence.** Back, Next and the arrow keys walk through the actions and then to the next step. Completed marks the whole step. Circuit wires appear as a complete snapshot of the step. Test leads can change with each action. Selecting a later step replays earlier scope and probe targets for display. Explicit meter socket targets persist until changed. Use `empty` when unplugging a lead. Other meter actions apply only within their own step. The current action's value overlays the baseline and earlier values. The user can preview steps out of order. Target states do not establish that any action actually occurred.
 
 **DHO814.** Use `channel1` through `channel4` to show enabled channels, `ratio1` through `ratio4` for displayed probe settings and `scale1` through `scale4` for channel scale text. The physical knob is shared. Select the correct channel first. To change ratio, tap the corresponding channel label at the bottom, then Probe → Attenuation. On the separate probe, target `ratio` for the switch. Its shape is generic. Verify the actual probe. For edge triggering use `trigger` with an enabled source, instruct Trigger → Type → Edge → Source, then set `slope` and `level`. Pressing LEVEL selects the waveform midpoint. Use `single` to highlight SINGLE and preview the armed state, then `runStop` to illustrate the expected acquisition status. Set `measure` to short target text such as `Vavg 3.3 V` to annotate the display. AUTO can replace scale, timebase and trigger choices. `screen: "square"` shows an illustrative CH1 reference waveform with no calibrated timing or amplitude. Use a step preview for scaled traces.
 

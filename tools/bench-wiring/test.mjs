@@ -2570,7 +2570,7 @@ test("Agent routes cannot replace the bench state without its precondition", asy
   assert.equal((await call("/api/state/current", "PUT", other, { "If-Match": etag })).status, 200);
 });
 
-import { actionDone, actionStep, firstOpen, guideHints, mark, probes, spotlight, stepDone, unmarked } from "./src/guide.ts";
+import { actionStep, guideHints, mark, probes, spotlight } from "./src/guide.ts";
 import { plugEnds, visible } from "./src/model.ts";
 const manual = JSON.parse(readFileSync(new URL("./fixtures/guide-actions.json", import.meta.url)));
 const alter = (f) => { const x = structuredClone(manual); f(x); return x; };
@@ -2610,7 +2610,8 @@ test("Actions without an instrument describe work by hand and their own result",
   bad((a) => (a[2].leads = ["nothing"]));
   bad((a) => (a[2].wire = "com-gnd"));
   bad((a) => (a[2].value = "dc"));
-  bad((a) => (a[2].completed = "yes"));
+  // Only a step carries a mark.
+  bad((a) => (a[2].completed = true));
   bad((a) => (a[2].preview.fromAction = 1));
   bad((a) => (a[2].preview = { kind: "meter", dial: "dc", value: 1, unit: "V" }));
   // A wire that a step removes is no target there.
@@ -2630,27 +2631,11 @@ test("Actions without an instrument describe work by hand and their own result",
   const hot = alter((x) => { x.wires.push({ id: "bad", kind: "lead", from: "DMM:VΩ", to: "board:a1", color: "#ffffff" }); x.steps[1].power = "on"; x.steps[1].actions[2].leads = ["com-gnd", "red-3v3"]; });
   assert.ok(reviewElectrical(hot).steps[1].findings.some((f) => f.code === "meter-powered"));
 });
-test("Marks belong to actions, and old marks of a step stay valid", () => {
+test("A mark belongs to the whole step", () => {
   const s = manual.steps[1];
-  assert.deepEqual([stepDone(s), firstOpen(s)], [false, 0]);
-  let x = mark(s, 1, true);
-  assert.deepEqual([stepDone(x), firstOpen(x), x.completed, [0, 1, 2].map((n) => actionDone(x, n))], [false, 0, undefined, [false, true, false]]);
-  for (const n of [0, 2, 3]) x = mark(x, n, true);
-  assert.deepEqual([stepDone(x), x.completed, finished({ steps: [x] })], [true, true, true]);
+  const x = mark(s, true);
   assert.deepEqual(x, { ...s, completed: true });
-  assert.deepEqual(mark(mark(x, 2, false), 2, true), x);
-  const back = mark(x, 2, false);
-  assert.deepEqual([stepDone(back), back.completed, firstOpen(back)], [false, undefined, 2]);
-  // One mark for the whole step, as in every older file, covers all its actions.
-  const old = { ...s, completed: true };
-  assert.ok(stepDone(old) && actionDone(old, 3));
-  assert.deepEqual(checked(alter((d) => (d.steps[1].completed = true))).steps[1], old);
-  const opened = mark(old, 3, false);
-  assert.deepEqual([opened.completed, opened.actions.map((a) => !!a.completed)], [undefined, [true, true, true, false]]);
-  assert.equal(mark(manual.steps[2], 0, true).completed, true);
-  assert.deepEqual(mark(mark(manual.steps[2], 0, true), 0, false), manual.steps[2]);
-  assert.deepEqual(unmarked(x), s);
-  assert.equal(unmarked(s), s);
+  assert.deepEqual(mark(x, false), s);
   // A mark is neither evidence nor part of the bench state.
   const marked = alter((d) => (d.steps[1] = x));
   assert.deepEqual(snapshot(marked, undefined, false, "/x"), snapshot(manual, undefined, false, "/x"));
@@ -2671,6 +2656,9 @@ test("The highlight names what an action uses and never guesses", () => {
   const kept = alter((x) => { x.steps[1].leads = ["com-gnd"]; });
   assert.deepEqual([...spotlight(kept, kept.steps[1], 2).wires], ["red-3v3"]);
   assert.equal(at(2, 0), undefined);
+  // An older guide names only the instrument. Its leads show the contacts.
+  const older = alter((x) => { x.steps[1].leads = ["com-gnd", "red-3v3"]; x.steps[1].actions.splice(2); });
+  assert.deepEqual(spotlight(older, older.steps[1], 0).probes.map((p) => p.key), ["gnd:test", "v33:test"]);
   // A hole is meant, not the whole board.
   const hole = spotlight(manual, { ...manual.steps[0], actions: [{ instruction: "x", targets: ["board:j56"] }] }, 0);
   assert.deepEqual([[...hole.devices], [...hole.pins]], [[], ["board:j56"]]);

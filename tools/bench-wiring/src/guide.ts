@@ -19,26 +19,10 @@ export function actionStep(step: Step, n: number): Step {
   return views.get(a)!.view;
 }
 
-// Marks are notes of a person. A step without marks of its own actions may
-// carry one for all of them, as every older file does.
-type Marked = Pick<Step, "completed" | "actions">;
-export const stepDone = (s: Marked) => !!s.completed || (!!s.actions?.length && s.actions.every((a) => a.completed));
-export const actionDone = (s: Marked, n: number) => !!s.completed || !!s.actions?.[n]?.completed;
-export const firstOpen = (s?: Marked) =>
-  !s || stepDone(s) ? 0 : Math.max(0, (s.actions ?? []).findIndex((_, n) => !actionDone(s, n)));
-const without = <T extends { completed?: boolean }>({ completed, ...rest }: T) => rest as T;
-export function mark(step: Step, n: number, on: boolean): Step {
-  const s = without(step);
-  if (!step.actions?.length) return on ? { ...s, completed: true } : s;
-  const done = step.actions.map((_, i) => (i === n ? on : actionDone(step, i)));
-  // One mark says that everything is done, in the form older files have too.
-  if (done.every(Boolean)) return { ...s, actions: step.actions.map(without), completed: true };
-  return { ...s, actions: step.actions.map((a, i) => (done[i] ? { ...a, completed: true } : without(a))) };
+// A mark is a note of a person about a whole step.
+export function mark({ completed, ...step }: Step, on: boolean): Step {
+  return on ? { ...step, completed: true } : step;
 }
-export const unmarked = (step: Step): Step =>
-  step.completed === undefined && !step.actions?.some((a) => a.completed !== undefined)
-    ? step
-    : { ...without(step), ...(step.actions && { actions: step.actions.map(without) }) };
 
 const owner = (key: string) => key.slice(0, key.indexOf(":"));
 export type Probe = { key: string; side: "black" | "red"; jack: string };
@@ -64,6 +48,10 @@ export function spotlight(d: Diagram, step: Step, n: number): Spot | undefined {
   const named = !!a && !!(a.targets?.length || a.leads?.length || a.wire || a.device);
   const ids = a ? [...(a.targets ?? []), ...leads, ...(a.wire ? [a.wire] : []), ...(a.device ? [a.device] : [])] : [];
   if (!named) ids.push(...view.leads);
+  // Older files name no contacts in any action. The leads at the instrument
+  // then show where to measure.
+  else if (a?.device && !step.actions!.some((x) => x.targets || x.leads))
+    ids.push(...d.wires.filter((w) => view.leads.includes(w.id) && [w.from, w.to].some((k) => owner(k) === a.device)).map((w) => w.id));
   const spot: Spot = { devices: new Set(), wires: new Set(), pins: new Set(), probes: [] };
   const contact = (key: string) => {
     spot.pins.add(key);

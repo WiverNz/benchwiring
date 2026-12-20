@@ -14,7 +14,7 @@ export function blocked(e: KeyboardEvent) {
 
 export const Navigation = createContext<{
   guide: boolean;
-  space: RefObject<{ step?: object; action?: number } | null>;
+  space: RefObject<{ step?: object } | null>;
 } | null>(null);
 
 // The drawing and schematic share view gestures, but own their transforms.
@@ -120,7 +120,7 @@ export function Shortcuts({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
     [ui("Guide"), [
       ["← / →", ui("Previous / next action across steps")],
       ["Home / End", ui("First / last action in this step")],
-      [ui("Space"), ui("Toggle completion of this action")],
+      [ui("Space"), ui("Toggle step completion")],
     ]],
     [ui("Editing"), [
       ["Delete / Backspace", ui("Delete")],

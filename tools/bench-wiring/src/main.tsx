@@ -59,7 +59,7 @@ import {
   errorText,
 } from "./i18n.ts";
 import { languages, resolveText, type LocalText } from "./language.ts";
-import { actionDone, actionStep, firstOpen, mark, spotlight, stepDone, targetExists, unmarked } from "./guide.ts";
+import { actionStep, mark, spotlight, targetExists } from "./guide.ts";
 import { ActionCard, ActionList } from "./GuidePanel";
 import { useFlag } from "./prefs.ts";
 import { ExpectedResult } from "./Expected";
@@ -475,9 +475,8 @@ function App() {
     back([]);
     forward([]);
     end(null);
-    const open = Math.max(0, data.steps.findIndex((step) => !stepDone(step)));
-    jump(open);
-    actionGo(firstOpen(data.steps[open]));
+    jump(Math.max(0, data.steps.findIndex((step) => !step.completed)));
+    actionGo(0);
     choose(["", ""]);
     select(["", ""]);
     alert("");
@@ -645,7 +644,7 @@ function App() {
     commit({ steps: base.steps.map((s, i) => (i === index ? changed : s)) });
   }
   function setCompleted(checked: boolean) {
-    const steps = base.steps.map((step, i) => (i === index ? mark(step, actionIndex, checked) : step));
+    const steps = base.steps.map((step, i) => (i === index ? mark(step, checked) : step));
     // Record progress like other document edits without changing the action,
     // revalidating instrument settings or marking the wiring for review.
     record({ ...base, steps });
@@ -714,7 +713,7 @@ function App() {
     )
       next.reviewRequired = true;
     // A changed procedure invalidates the previous checklist.
-    next.steps = next.steps.map(unmarked);
+    next.steps = next.steps.map((step) => (step.completed ? mark(step, false) : step));
     record(next);
     actionGo(0);
     return true;
@@ -1302,16 +1301,16 @@ function App() {
     end(null);
   }
   const shortcuts = useRef<HTMLDialogElement>(null);
-  const space = useRef<{ step?: Step; action?: number } | null>(null);
+  const space = useRef<{ step?: Step } | null>(null);
   useEffect(() => {
     function release() { space.current = null; }
     function keyup(e: KeyboardEvent) {
       if (e.key !== " ") return;
       const held = space.current;
       release();
-      if (step && held?.step === base.steps[index] && held?.action === actionIndex && !blocked(e) &&
+      if (step && held?.step === base.steps[index] && !blocked(e) &&
           !e.ctrlKey && !e.metaKey && !e.shiftKey)
-        setCompleted(!actionDone(step, actionIndex));
+        setCompleted(!step.completed);
     }
     function keypress(e: KeyboardEvent) {
       const command = e.ctrlKey || e.metaKey;
@@ -1343,7 +1342,7 @@ function App() {
         const native = e.target instanceof Element && e.target.closest("button,summary,a,input,[role=button]");
         if (!native) e.preventDefault();
         // Wait for release so a pan gesture never records physical work.
-        if (!e.repeat) space.current = { step: !native && guide ? base.steps[index] : undefined, action: actionIndex };
+        if (!e.repeat) space.current = { step: !native && guide ? base.steps[index] : undefined };
         return;
       }
       if (step && !command && !e.shiftKey) {
@@ -2726,7 +2725,7 @@ function App() {
                 >
                   {d.steps.map((s, i) => (
                     <option key={i} value={i}>
-                      {stepDone(s) ? "✓ " : ""}
+                      {s.completed ? "✓ " : ""}
                       {ui("Step")} {i + 1} {ui("of")} {d.steps.length}
                       {i !== index && " · " + local(s.title)}
                     </option>
@@ -2737,6 +2736,10 @@ function App() {
                   {ui(step.power.toUpperCase())}
                 </span>
               </div>
+              <label className="highlight" title={ui("Dims everything the current action does not use. One setting for all steps, saved in this browser.")}>
+                <input data-nav type="checkbox" name="highlight" checked={highlight} onChange={(e) => setHighlight(e.target.checked)} />
+                {ui("Highlight current action")}
+              </label>
               <div className="guideBody" key={key + "-" + index} tabIndex={0}>
                 <h1 aria-live="polite">{local(step.title)}</h1>
                 {differences}
@@ -2745,10 +2748,6 @@ function App() {
                   d={d}
                   step={step}
                   n={actionIndex}
-                  done={actionDone(step, actionIndex)}
-                  toggle={setCompleted}
-                  highlight={highlight}
-                  setHighlight={setHighlight}
                 />
                 <div className="stop">
                   <b>{ui("Stop condition")}</b>
@@ -2882,6 +2881,10 @@ function App() {
                 {reference}
               </div>
               <div className="actions guideNav">
+                <label className="done" title={ui("Toggle step completion") + " (" + ui("Space") + ")"}>
+                  <input data-nav type="checkbox" name="done" checked={!!step.completed} onChange={(e) => setCompleted(e.target.checked)} />{" "}
+                  {ui("Completed")}
+                </label>
                 <button disabled={!index && !actionIndex} title={ui(actionIndex ? "Previous action" : "Previous step") + " (←)"} onClick={() => walk(-1)}>
                   <ChevronLeft />
                   {ui("Back")}

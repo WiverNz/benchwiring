@@ -1596,7 +1596,7 @@ async function checkKeys(page, fixture) {
   const keys = page.keyboard;
   const canvas = page.locator(".workspace [data-viewport]");
   const steps = page.locator(".steps select");
-  const done = page.locator(".guidePanel input[name=done]");
+  const done = page.locator(".guideNav input[name=done]");
   const scene = canvas.locator("> g").first();
   const view = () => scene.evaluate(el => {
     const { e, f, a } = el.getCTM();
@@ -1758,7 +1758,7 @@ async function checkSavedProgress(page, fixture) {
   await page.goto(preview);
   await checkKeys(page, fixture);
   await page.reload();
-  const done = page.locator(".guidePanel input[name=done]");
+  const done = page.locator(".guideNav input[name=done]");
   const steps = page.locator(".steps select");
   const save = page.getByRole("button", { name: "Save", exact: true });
   const selected = page.locator("header .diagrams option:checked");
@@ -1788,33 +1788,23 @@ async function checkSavedProgress(page, fixture) {
     assert.equal(await scene.getAttribute("transform"), position);
     await checkMarker(false);
     const expected = structuredClone(fixture);
-    if (value) expected.steps[2] = mark(expected.steps[2], 1, true);
+    if (value) expected.steps[2] = mark(expected.steps[2], true);
     const { createdAt, updatedAt, ...content } = saved;
     assert.deepEqual(content, expected);
     await page.reload();
     assert.equal(await steps.inputValue(), "0");
     await steps.selectOption("2");
     await checkMarker(false);
+    // The mark is the same during every action of the step.
+    assert.equal(await done.isChecked(), value);
     await page.locator(".guideNav .primary").click();
     assert.equal(await done.isChecked(), value);
-    // One of several actions does not finish the step.
-    assert.ok(!(await steps.locator("option:checked").textContent()).includes("✓"));
-  }
-  // Every action of the shown step, one after the other.
-  const whole = async (value) => {
-    const { length } = fixture.steps[Number(await steps.inputValue())].actions;
-    await page.locator(".workspace [data-viewport]").focus();
-    await page.keyboard.press("Home");
-    for (let n = 0; n < length; n++) {
-      if (n) await page.locator(".guideNav .primary").click();
-      await done.setChecked(value);
-    }
     assert.equal((await steps.locator("option:checked").textContent()).includes("✓"), value);
-  };
+  }
   // Steps 1 and 3 are complete. Resume at the gap, regardless of the last selection.
-  await whole(true);
+  await done.check();
   await steps.selectOption("0");
-  await whole(true);
+  await done.check();
   assert.equal(await steps.inputValue(), "0");
   await save.click();
   await page.locator("header .dirty").waitFor({ state: "detached" });
@@ -1826,9 +1816,9 @@ async function checkSavedProgress(page, fixture) {
   await checkMarker(false);
 
   // Complete step 2 and reopen step 3 so only steps 1 and 2 are done.
-  await whole(true);
+  await done.check();
   await steps.selectOption("2");
-  await whole(false);
+  await done.uncheck();
   await save.click();
   await page.locator("header .dirty").waitFor({ state: "detached" });
   await steps.selectOption("0");
@@ -1840,7 +1830,6 @@ async function checkSavedProgress(page, fixture) {
   await checkMarker(false);
 
   assert.ok(!(await selected.textContent()).includes("✓"));
-  // Marks of a file from before actions had their own.
   for (const step of saved.steps) step.completed = true;
   revision++;
   await page.reload();
@@ -1876,7 +1865,7 @@ await reviewInBrowser(guide, {
     const body = page.locator(".guideBody");
     const steps = page.locator(".steps select");
     const footer = page.locator(".guideNav");
-    const done = page.locator(".guidePanel input[name=done]");
+    const done = page.locator(".guideNav input[name=done]");
     const next = footer.locator("button.primary");
     const action = body.locator(".guidePanel");
     await page.setViewportSize({width:1280, height:720});
@@ -1886,7 +1875,7 @@ await reviewInBrowser(guide, {
     await page.keyboard.press("Escape");
     await done.check();
     const marked = structuredClone(guide);
-    marked.steps[0] = mark(marked.steps[0], 0, true);
+    marked.steps[0] = mark(marked.steps[0], true);
     assert.deepEqual(JSON.parse(await download("JSON")), marked);
     await page.locator("header .panelToggle").click();
     assert.ok(await body.isHidden());
@@ -1934,10 +1923,10 @@ await reviewInBrowser(manual, {
   prepare,
   async inspect(page, download) {
     const shot = async (name) => process.env.SOLDER_SHOT && page.screenshot({ path: process.env.SOLDER_SHOT + "guide-" + name + ".png" });
-    const card = page.locator(".guidePanel"), done = card.locator("input[name=done]"), light = card.locator("input[name=highlight]");
+    const card = page.locator(".guidePanel"), done = page.locator(".guideNav input[name=done]"), light = page.locator(".guide > .highlight input");
     const steps = page.locator(".steps select"), next = page.locator(".guideNav .primary"), list = page.locator(".actionList li");
     const json = async () => JSON.parse(await download("JSON"));
-    const states = () => list.evaluateAll((l) => l.map((x) => x.dataset.state + (x.dataset.done === "true" ? "+" : "")));
+    const states = () => list.evaluateAll((l) => l.map((x) => x.dataset.state));
     const leads = () => page.locator('.workspace [data-t="wire"]').evaluateAll((l) => l.map((x) => x.dataset.id).filter((id) => /^(com|red)-/.test(id)));
     for (const [width, height] of [[1440, 900], [1280, 720]]) {
       await page.setViewportSize({ width, height });
@@ -1950,13 +1939,15 @@ await reviewInBrowser(manual, {
             // What to do, the result and the mark need no scrolling.
             const visible = await page.locator(".guideBody").evaluate((body) => {
               const b = body.getBoundingClientRect();
-              return [".instruction", ".expect", "input[name=done]"].every((q) => {
+              return [".instruction", ".expect"].every((q) => {
                 const r = body.querySelector(".guidePanel " + q).getBoundingClientRect();
                 return r.height > 0 && r.top >= b.top && r.bottom <= b.bottom;
               });
             });
             assert.ok(visible, [width, lang, s, n].join());
             assert.ok(await page.locator(".guideBody").evaluate((x) => x.scrollWidth <= x.clientWidth), lang);
+            assert.ok(await page.locator(".guideNav").evaluate((x) => x.scrollWidth <= x.clientWidth), lang + " footer");
+            assert.ok(await done.isVisible() && await light.isVisible());
           }
         }
       }
@@ -1990,9 +1981,9 @@ await reviewInBrowser(manual, {
     await page.keyboard.press("Space");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
-    assert.deepEqual(await states(), ["done+", "later", "current", "later"]);
+    assert.deepEqual(await states(), ["before", "before", "current", "later"]);
     const marked = structuredClone(manual);
-    marked.steps[1] = mark(marked.steps[1], 0, true);
+    marked.steps[1] = mark(marked.steps[1], true);
     assert.deepEqual(await json(), marked);
     // The highlight dims, hides nothing, follows the action and stays out of the file.
     const opacity = (id) => page.locator(`.workspace [data-id="${id}"]`).first().evaluate((x) => Number(x.getAttribute("opacity") ?? 1));
@@ -2014,6 +2005,8 @@ await reviewInBrowser(manual, {
     const metal = await page.locator('.workspace [data-id="cable-green"] [data-bare-end]').boundingBox();
     assert.ok(Math.max(metal.width, metal.height) >= 7, JSON.stringify(metal));
     assert.match(await page.locator('.workspace [data-t="device"][data-id="tx"] > title').textContent(), /^Male-to-male jumper, inserted in j\d+/);
+    // One switch for the whole guide: it stays on while steps and actions change.
+    assert.ok(await light.isChecked());
     await shot("wiring");
     assert.equal(await page.locator('.workspace [data-t="device"], .workspace [data-t="wire"]').count(), items - 2, "only the two leads of the other action are gone");
     assert.deepEqual(await json(), marked);
@@ -2134,9 +2127,9 @@ try {
   await page.reload();
   await steps.selectOption("2");
   await record.locator("[data-stale]").waitFor();
-  await page.locator(".guidePanel input[name=done]").click();
+  await page.locator(".guideNav input[name=done]").click();
   assert.ok(await panel.getByRole("button", { name: "Record a result" }).isDisabled());
-  await page.locator(".guidePanel input[name=done]").click();
+  await page.locator(".guideNav input[name=done]").click();
   for (const [lang, text] of [["ru", "ИЗМЕРЕНО"], ["de", "GEMESSEN"], ["es", "MEDIDO"], ["en", "MEASURED"]]) {
     await page.locator("header .lang").selectOption(lang);
     assert.match(await record.textContent(), new RegExp(text));
