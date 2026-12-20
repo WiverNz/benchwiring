@@ -124,7 +124,8 @@ function patchDiagram(previous, patch) {
             prior.device === a?.device &&
             prior.control === a.control
           )
-            merge(prior, a, "instruction");
+            for (const key of ["title", "instruction", "expected", "stop"]) merge(prior, a, key);
+          if (prior?.preview && a?.preview?.kind === prior.preview.kind) merge(prior.preview, a.preview, "note");
         });
       if (step.preview?.kind === old.preview?.kind) {
         merge(old.preview, step.preview, "note");

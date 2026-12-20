@@ -26,6 +26,9 @@ export type Pin = {
   // How a conductor or cable physically attaches. Drawing metadata only.
   // `smd` is a solder pad. It takes no plug, no Dupont end and no breadboard.
   contact?: "screw" | "lead" | "pad" | "port" | "smd";
+  // Connector crimped to the far end of the conductor that starts here. A
+  // property of the cable, so it wins over what a wire says or leaves out.
+  wireEnd?: "pin" | "socket";
   // Two-pole DC connector. A plug in a jack of the same kind joins both poles.
   connector?: {
     kind: string;
@@ -253,6 +256,8 @@ export type Part = {
   shade?: (x: number, y: number, plugged: boolean) => "antenna" | "pcb" | "margin" | "usb" | undefined;
 
   smallPins?: boolean;
+  // Length of bare pin that stays visible in front of a female housing.
+  bareEnd?: number;
   // Shows no name on the canvas.
   unnamed?: boolean;
   // Bare male header. A Dupont pin cannot go onto it.

@@ -1,5 +1,6 @@
 import { pieces, validCuts, validDrills, type Cut } from "./copper.ts";
 import { checkSolder, held, inHole, isSolderBoard, sizeLimit, soldered, type Joint } from "./solder.ts";
+import { actionStep, stepDone, targetExists } from "./guide.ts";
 import { forStep, checkLayout, type Layout } from "./stepLayout.ts";
 import { type LocalText, isText, resolveText } from "./language.ts";
 import { checkOutput, type Output } from "./outputs.ts";
@@ -246,6 +247,17 @@ export function looseEnd(d: Diagram, w: Wire) {
     (x) => x.type === "loose" && [w.from, w.to].includes(x.id + ":test"),
   );
 }
+// Dupont end at each side of a wire. An end that is crimped to a cable wins over
+// the file. Undefined means nobody said it, which is not the same as fitting.
+export function plugEnds(devices: Device[], w: Pick<Wire, "from" | "to" | "kind" | "fromConnector" | "toConnector">) {
+  const crimp = (key: string) => {
+    if (w.kind !== "circuit") return;
+    const x = devices.find((x) => key.startsWith(x.id + ":"));
+    return x && model(x).pins.find((p) => endpoint(x, p) === key)?.wireEnd;
+  };
+  const [a, b] = [crimp(w.from), crimp(w.to)];
+  return { from: b ?? w.fromConnector, to: a ?? w.toConnector };
+}
 export function rewire(w: Wire, side: string, key: string) {
   return {
     ...w,
@@ -472,12 +484,28 @@ export function validate(d: Diagram) {
     if (s.actions !== undefined) {
       check(Array.isArray(s.actions), "Expected actions array");
       for (const a of s.actions) {
-        const x = d.devices.find((x) => x.id === a?.device);
+        const name = resolveText(s.title);
+        check(a && isText(a.instruction) && (a.device === undefined) === (a.control === undefined), "Invalid instrument action in " + name);
+        check(
+          [a.title, a.expected, a.stop].every((t) => t === undefined || isText(t)) &&
+            (a.completed === undefined || typeof a.completed === "boolean") &&
+            [a.min, a.max].every((n) => n === undefined || Number.isFinite(n)) &&
+            (a.unit === undefined || string(a.unit)) &&
+            (a.leads === undefined || (Array.isArray(a.leads) && a.leads.every((l) => leads.has(l)))) &&
+            (a.targets === undefined || (Array.isArray(a.targets) && a.targets.every((t) => string(t) && targetExists(d, t)))) &&
+            (a.preview === undefined || a.preview?.fromAction === undefined),
+          "Invalid result, lead or target of an action in " + name,
+        );
+        if (a.preview) checkOutput(d, actionStep(s, s.actions.indexOf(a)));
+        if (a.device === undefined || a.control === undefined) {
+          check([a.value, a.wire, a.focus].every((v) => v === undefined), "Invalid instrument action in " + name);
+          continue;
+        }
+        const x = d.devices.find((x) => x.id === a.device);
         check(
           x &&
             string(a.control) &&
             control(x.type, a.control) &&
-            isText(a.instruction) &&
             (a.value === undefined ||
               validSetting(x.type, a.control, a.value)) &&
             (a.focus === undefined || ["panel", "detail"].includes(a.focus)) &&
@@ -485,7 +513,7 @@ export function validate(d: Diagram) {
               d.wires.some(
                 (w) =>
                   w.id === a.wire &&
-                  (w.kind === "circuit" || s.leads?.includes(w.id)) &&
+                  (w.kind === "circuit" || (a.leads ?? s.leads)?.includes(w.id)) &&
                   [w.from, w.to].some((k) => k.startsWith(x.id + ":")),
               )),
           "Invalid instrument action in " + resolveText(s.title),
@@ -654,7 +682,7 @@ export function importFile(raw: any) {
 }
 // A procedure is finished only when every step carries its saved mark.
 export const finished = (d: Pick<Diagram, "steps">) =>
-  d.steps.length > 0 && d.steps.every((s) => s.completed);
+  d.steps.length > 0 && d.steps.every(stepDone);
 export const visible = (d: Diagram, s?: Step) =>
   d.wires.filter((w) => w.kind === "circuit" || !s || s.leads.includes(w.id));
 // Parts that only carry a connection or only look at one.
@@ -811,9 +839,10 @@ export function analyze(base: Diagram, s?: Step) {
   for (const x of d.devices) if (x.type === "scope") join(x.id + ":GND", "#PE");
   const wires = visible(d, s).filter((w) => {
     let compatible = true;
+    const fitted = plugEnds(d.devices, w);
     for (const side of ["from", "to"] as const) {
       const k = w[side],
-        plug = side === "from" ? w.fromConnector : w.toConnector;
+        plug = fitted[side];
       const type = d.devices.find((x) => x.id === k.split(":")[0])?.type;
       const smd = !!plug && pins.get(k)?.contact === "smd";
       const hole = !!plug && isSolderBoard(type);

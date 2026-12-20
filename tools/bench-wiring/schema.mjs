@@ -350,9 +350,19 @@ const action = object(
     value: { ...text, pattern: "\\S" },
     wire: id,
     focus: { enum: ["panel", "detail"] },
+    title: localized,
+    expected: localized,
+    stop: localized,
+    leads: { ...array(id), description: "Test leads shown during this action instead of the leads of the step. One pair of meter leads is one action." },
+    targets: { ...array(text), description: "IDs of parts, wires or contacts this action is about, for the highlight. No electrical meaning." },
+    min: number,
+    max: number,
+    unit: text,
+    completed: bool,
   },
-  ["device", "control", "instruction"],
+  ["instruction"],
 );
+action.dependencies = { device: ["control"], control: ["device"], value: ["device"], wire: ["device"], focus: ["device"] };
 action.allOf = Object.values(panels).flatMap((p) =>
   Object.entries(p.controls)
     .filter(([, c]) => c.options)
@@ -471,6 +481,8 @@ const overrides = (spec, keys) =>
       ["id"],
     ),
   );
+// Declared late, because the displays are described above this point.
+action.properties.preview = { oneOf: [scope, reading], description: "Expected display of this action. Without fromAction." };
 const layout = object(
   {
     devices: overrides(device, deviceKeys),

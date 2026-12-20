@@ -2,6 +2,7 @@ import { blocked as shortcutBlocked, mod, useViewport } from "./Shortcuts";
 import { conductor, conductorWired, crimpEnd, fixedEnd, ownConductor } from "./cable.ts";
 import { drawn, wireRole, type Chain } from "./chain.ts";
 import type { Mark } from "./compare.ts";
+import type { Spot } from "./guide.ts";
 import { useFlag } from "./prefs.ts";
 import {
   leadDrop,
@@ -23,6 +24,7 @@ import {
   endpoint,
   analyze,
   looseEnd,
+  plugEnds,
   type Diagram,
   type Device,
   type Wire,
@@ -77,6 +79,8 @@ type Props = {
   wire?: Wire;
   guide: boolean;
   step?: Step;
+  // Parts, wires and contacts of the current action. Everything else steps back.
+  lit?: Spot;
   actionIndex: number;
   selectedControl?: string;
   onControl: (id: string, key: string) => void;
@@ -150,6 +154,7 @@ export default function Canvas({
   wire,
   guide,
   step,
+  lit,
   actionIndex,
   selectedControl,
   onControl,
@@ -903,10 +908,13 @@ export default function Canvas({
                   data-t="device"
                   data-id={x.id}
                   opacity={
-                    isBase(x.type) ? (chain && focused ? 0.5 : 1) : fade(!!chain?.devices.has(x.id), 1)
+                    !chain && lit
+                      ? lit.devices.has(x.id) ? 1 : isBase(x.type) ? 0.55 : 0.25
+                      : isBase(x.type) ? (chain && focused ? 0.5 : 1) : fade(!!chain?.devices.has(x.id), 1)
                   }
                 >
                   <title>
+                    {post && x.mount && ui("Male-to-male jumper, inserted in {0}", mounts.get(x.id + ":leg")?.split(":")[1] ?? "?") + " · "}
                     {local(x.label) || name} · {x.id}{" "}
                     {x.evidence && ui(x.evidence)} {local(x.description)} {boardAndChip(x.type)}
                   </title>
@@ -946,10 +954,9 @@ export default function Canvas({
                             ? {
                                 ...x,
                                 connector:
-                                  shown.find((w) => w.from === x.id + ":test")
-                                    ?.fromConnector ??
-                                  shown.find((w) => w.to === x.id + ":test")
-                                    ?.toConnector ??
+                                  shown.map((w) => [w, plugEnds(scene.devices, w)] as const)
+                                    .map(([w, p]) => w.from === x.id + ":test" ? p.from : w.to === x.id + ":test" ? p.to : undefined)
+                                    .find(Boolean) ??
                                   x.connector,
                               }
                             : x
@@ -1172,6 +1179,7 @@ export default function Canvas({
               : rounded(pts);
             const open = looseEnd(scene, w);
             const planned = conceptual(scene.devices, w);
+            const plugs = plugEnds(scene.devices, w);
             const status =
               w.evidence ||
               (scene.kind === "current-state" ? "unverified" : "");
@@ -1212,6 +1220,8 @@ export default function Canvas({
                     ? fade(chain.wires.has(w.id), 0.34)
                     : focus && !hit(w.from)
                     ? 0.42
+                    : lit
+                    ? lit.wires.has(w.id) ? 1 : 0.16
                     : action?.wire && w.kind === "lead" && w.id !== action.wire
                       ? 0.55
                       : 1
@@ -1265,7 +1275,7 @@ export default function Canvas({
                       const [x, y] = turn(-5, 0, own.rotation || 0);
                       return <path key={i} d={`M${p[0] + x} ${p[1] + y}L${p}`} stroke={w.color} strokeWidth="5" strokeLinecap="butt" />;
                     }
-                    if (open || (i ? w.toConnector : w.fromConnector)) return null;
+                    if (open || (i ? plugs.to : plugs.from)) return null;
                     const n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
                     const tip = Math.min(15, n / 2) / n;
                     return (
@@ -1278,7 +1288,7 @@ export default function Canvas({
                       />
                     );
                   })}
-                {([w.fromConnector, w.toConnector] as const).map((plug, i) => {
+                {[plugs.from, plugs.to].map((plug, i) => {
                   if (
                     !plug ||
                     scene.devices.some(
@@ -1288,18 +1298,28 @@ export default function Canvas({
                     )
                   )
                     return null;
-                  const [x, y] = pts[i ? pts.length - 1 : 0],
-                    [a, b] = pts[i ? pts.length - 2 : 1];
+                  const [x, y] = pts[i ? pts.length - 1 : 0];
+                  let [a, b] = pts[i ? pts.length - 2 : 1];
+                  const room = Math.hypot(b - y, a - x);
+                  const end = scene.devices.find((x) => (i ? w.to : w.from).startsWith(x.id + ":"));
+                  const bare = plug === "socket" ? (partOf(end?.type)?.bareEnd ?? 0) : 0;
+                  if (bare) {
+                    // A housing sits in line with the pin it is pushed onto,
+                    // wherever the wire turns afterwards.
+                    const [u, v] = center(end!);
+                    [a, b] = [2 * x - u, 2 * y - v];
+                  }
                   return (
                     <g
                       key={i}
                       data-plug={plug}
                       pointerEvents="none"
-                      transform={`translate(${x} ${y}) rotate(${(Math.atan2(b - y, a - x) * 180) / Math.PI}) scale(${Math.min(1, Math.hypot(b - y, a - x) / 52)})`}
+                      transform={`translate(${x} ${y}) rotate(${(Math.atan2(b - y, a - x) * 180) / Math.PI}) scale(${bare ? Math.max(0.75, Math.min(1, room / 66)) : Math.min(1, room / 52)})`}
                     >
-                      <path d="M0 0 H10" stroke="#ded7bc" strokeWidth="3" />
+                      <path d={`M0 0 H${10 + bare}`} stroke={bare ? "#6b4a12" : "#ded7bc"} strokeWidth={bare ? 6 : 3} />
+                      {bare > 0 && <path data-bare-end d={`M0 0 H${bare}`} stroke="#f0c05a" strokeWidth="3.6" />}
                       <rect
-                        x={plug === "socket" ? 0 : 8}
+                        x={plug === "socket" ? bare : 8}
                         y="-5"
                         width={plug === "socket" ? 22 : 14}
                         height="10"
@@ -1309,7 +1329,7 @@ export default function Canvas({
                       />
                       {plug === "socket" && (
                         <rect
-                          x="1"
+                          x={bare + 1}
                           y="-3"
                           width="5"
                           height="6"
@@ -1317,7 +1337,7 @@ export default function Canvas({
                           fill="#080a0c"
                         />
                       )}
-                      <path d="M18 0 H22" stroke={w.color} strokeWidth="5" />
+                      <path d={`M${18 + bare} 0 H${22 + bare}`} stroke={w.color} strokeWidth="5" />
                     </g>
                   );
                 })}
@@ -1384,7 +1404,7 @@ export default function Canvas({
               key={w.id}
               data-wire-label={w.id}
               pointerEvents="none"
-              opacity={chain ? fade(chain.wires.has(w.id), 0.34) : 1}
+              opacity={chain ? fade(chain.wires.has(w.id), 0.34) : lit && !lit.wires.has(w.id) ? 0.16 : 1}
               transform={`translate(${x} ${y}) rotate(${turned ? -90 : 0})`}
             >
               <rect x={-width / 2} y="-8" width={width} height="16" rx="5" fill="#0f1b28" stroke="#8ba0b3" />
@@ -1411,6 +1431,7 @@ export default function Canvas({
               <g
                 key={w.id}
                 pointerEvents="none"
+                opacity={!chain && lit && !lit.wires.has(w.id) ? 0.16 : undefined}
                 transform={`translate(${x} ${y}) rotate(${angle}) scale(${Math.min(1, Math.hypot(u - x, v - y) / 70)})`}
               >
                 <path d="M1 0L22 -2V2Z" fill="#dbe4ed" stroke="#667b8a" />
@@ -1455,6 +1476,7 @@ export default function Canvas({
             <circle
               key={k}
               className="plug"
+              opacity={!chain && lit && !lit.pins.has(k) ? 0.25 : undefined}
               data-t="pin"
               data-id={k}
               cx={points.get(k)![0]}
@@ -1467,6 +1489,25 @@ export default function Canvas({
               <title>{describe(k)}</title>
             </circle>
           ))}
+          {!chain && lit && [...lit.pins].filter((k) => points.has(k)).map((k) => {
+            const [x, y] = points.get(k)!;
+            const probe = lit.probes.find((p) => p.key === k);
+            const black = probe?.side === "black";
+            // Screen sized. Black sits above its contact and red below it, so
+            // two neighbours do not cover each other.
+            return (
+              <g key={k} data-spot={k} data-probe={probe?.side} pointerEvents="none" transform={`translate(${x} ${y}) scale(${1 / view.z})`}>
+                <circle r="13" fill="none" stroke="#fff" strokeWidth="6" strokeOpacity=".85" />
+                <circle r="13" fill="none" stroke="#e8710a" strokeWidth="3" strokeDasharray="7 3" />
+                {probe && (
+                  <g transform={`translate(0 ${black ? -30 : 30})`}>
+                    <rect x="-48" y="-11" width="96" height="22" rx="6" fill={black ? "#14181d" : "#c5221f"} stroke="#fff" strokeWidth="2" />
+                    <text y="5" textAnchor="middle" fontSize="13" fontWeight="bold" fill="#fff">{ui(black ? "black" : "red")} · {probe.jack}</text>
+                  </g>
+                )}
+              </g>
+            );
+          })}
           {changes?.map((m, i) => {
             const box = m.ghost && worldBox(m.ghost);
             const paint = { added: "#1f9d62", removed: "#d84a3a", changed: "#c98412" }[m.shape];

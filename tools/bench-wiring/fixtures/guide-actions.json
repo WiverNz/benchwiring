@@ -1,0 +1,431 @@
+{
+  "version": 1,
+  "kind": "walkthrough",
+  "title": {
+    "en": "Guide with one operation per action",
+    "ru": "Инструкция: одно действие - одна операция"
+  },
+  "verification": {
+    "en": "Proposed only · power removed",
+    "ru": "Только проект · питание отключено"
+  },
+  "power": "off",
+  "warnings": [
+    {
+      "en": "Keep all power off while plugging the cable. Read T, R, - and + on the board. Wire color alone does not set the function. Use 3.3 V at + with the ESP32.",
+      "ru": "Подключайте кабель только без питания. Сверьте T, R, - и + на плате. Цвет провода не определяет функцию. Для ESP32 подавайте на + 3, 3 В."
+    }
+  ],
+  "devices": [
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 21,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board"
+    },
+    {
+      "id": "tx",
+      "type": "post",
+      "x": 56,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board"
+    },
+    {
+      "id": "rx",
+      "type": "post",
+      "x": 40,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board"
+    },
+    {
+      "id": "v33",
+      "type": "post",
+      "x": 232,
+      "y": 410,
+      "mount": "board"
+    },
+    {
+      "id": "gnd",
+      "type": "post",
+      "x": 248,
+      "y": 410,
+      "mount": "board"
+    },
+    {
+      "id": "iso",
+      "type": "dfr0845",
+      "x": 22,
+      "y": -28
+    },
+    {
+      "id": "cable",
+      "type": "gravityCable",
+      "x": 132,
+      "y": 202,
+      "mount": "iso",
+      "rotation": 0
+    },
+    {
+      "id": "DMM",
+      "type": "meter",
+      "x": 1120,
+      "y": 40,
+      "mode": "off",
+      "label": {
+        "en": "PeakTech P4390",
+        "ru": "PeakTech P4390"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "cable-green",
+      "kind": "circuit",
+      "from": "cable:green",
+      "to": "tx:test",
+      "toConnector": "socket",
+      "color": "#1c9b5e",
+      "via": [
+        [
+          148,
+          334
+        ],
+        [
+          -40,
+          334
+        ],
+        [
+          -40,
+          654
+        ],
+        [
+          64,
+          654
+        ]
+      ]
+    },
+    {
+      "id": "cable-blue",
+      "kind": "circuit",
+      "from": "cable:blue",
+      "to": "rx:test",
+      "toConnector": "socket",
+      "color": "#2450a4",
+      "via": [
+        [
+          172,
+          350
+        ],
+        [
+          -24,
+          350
+        ],
+        [
+          -24,
+          638
+        ]
+      ]
+    },
+    {
+      "id": "cable-black",
+      "kind": "circuit",
+      "from": "cable:black",
+      "to": "gnd:test",
+      "toConnector": "socket",
+      "color": "#161c27",
+      "via": [
+        [
+          196,
+          350
+        ],
+        [
+          256,
+          350
+        ]
+      ]
+    },
+    {
+      "id": "cable-red",
+      "kind": "circuit",
+      "from": "cable:red",
+      "to": "v33:test",
+      "toConnector": "socket",
+      "color": "#d9302c",
+      "via": [
+        [
+          220,
+          334
+        ],
+        [
+          240,
+          334
+        ]
+      ]
+    },
+    {
+      "id": "com-gnd",
+      "kind": "lead",
+      "from": "DMM:COM",
+      "to": "gnd:test",
+      "color": "#161c27",
+      "label": {
+        "en": "COM to GND",
+        "ru": "COM к GND"
+      }
+    },
+    {
+      "id": "red-3v3",
+      "kind": "lead",
+      "from": "DMM:VΩ",
+      "to": "v33:test",
+      "color": "#ff4e59",
+      "label": {
+        "en": "VΩ to 3V3",
+        "ru": "VΩ к 3V3"
+      }
+    },
+    {
+      "id": "red-tx",
+      "kind": "lead",
+      "from": "DMM:VΩ",
+      "to": "tx:test",
+      "color": "#ff4e59",
+      "label": {
+        "en": "VΩ to T",
+        "ru": "VΩ к T"
+      }
+    }
+  ],
+  "requiredNets": [
+    [
+      "esp:J3.13",
+      "iso:T"
+    ],
+    [
+      "esp:J3.14",
+      "iso:R"
+    ],
+    [
+      "esp:J1.1",
+      "iso:-"
+    ],
+    [
+      "esp:J1.2",
+      "iso:+"
+    ]
+  ],
+  "steps": [
+    {
+      "title": {
+        "en": "Connect the logic side",
+        "ru": "Подключите сторону логики"
+      },
+      "power": "off",
+      "instruction": {
+        "en": "USB is out. Every female cable end goes onto a male-to-male jumper, never into a hole.",
+        "ru": "USB вынут. Каждое гнездо кабеля надевается на перемычку папа-папа, а не вставляется в отверстие."
+      },
+      "expected": {
+        "en": "Four conductors match the drawing.",
+        "ru": "Четыре жилы совпадают со схемой."
+      },
+      "stop": {
+        "en": "Anything differs from the drawing: stop.",
+        "ru": "Что-то не совпадает со схемой: остановитесь."
+      },
+      "leads": [],
+      "actions": [
+        {
+          "title": {
+            "en": "Plug the cable into the module",
+            "ru": "Вставьте кабель в модуль"
+          },
+          "instruction": {
+            "en": "Push the white keyed plug into the DFR0845.",
+            "ru": "Вставьте белый штекер с ключом в DFR0845."
+          },
+          "expected": {
+            "en": "The plug sits flush.",
+            "ru": "Штекер сидит до упора."
+          },
+          "targets": [
+            "cable",
+            "iso"
+          ]
+        },
+        {
+          "title": {
+            "en": "Jumper into j56",
+            "ru": "Перемычка в j56"
+          },
+          "instruction": {
+            "en": "Push one male end of a jumper into j56.",
+            "ru": "Вставьте один штырь перемычки в j56."
+          },
+          "expected": {
+            "en": "The other male end stands free.",
+            "ru": "Второй штырь остаётся свободным."
+          },
+          "targets": [
+            "tx:leg",
+            "tx"
+          ]
+        },
+        {
+          "title": {
+            "en": "Green female end onto that jumper",
+            "ru": "Зелёное гнездо на эту перемычку"
+          },
+          "instruction": {
+            "en": "Push the green female Dupont end onto the free male end of the jumper in j56.",
+            "ru": "Наденьте зелёное гнездо Dupont на свободный штырь перемычки в j56."
+          },
+          "expected": {
+            "en": "T leads to GPIO18.",
+            "ru": "T соединён с GPIO18."
+          },
+          "targets": [
+            "cable-green"
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "No shorts",
+        "ru": "Нет замыканий"
+      },
+      "power": "off",
+      "instruction": {
+        "en": "USB stays out. 0 V was proven before this step.",
+        "ru": "USB вынут. Отсутствие напряжения проверено до этого шага."
+      },
+      "expected": {
+        "en": "No steady tone on both pairs.",
+        "ru": "Нет постоянного сигнала на обеих парах."
+      },
+      "stop": {
+        "en": "Steady tone: unplug the cable and check the wiring.",
+        "ru": "Постоянный сигнал: отключите кабель и проверьте проводку."
+      },
+      "leads": [],
+      "meter": "DMM",
+      "mode": "continuity",
+      "actions": [
+        {
+          "device": "DMM",
+          "control": "dial",
+          "value": "continuity",
+          "title": {
+            "en": "Selector to continuity and diode",
+            "ru": "Переключатель на прозвонку и диоды"
+          },
+          "instruction": {
+            "en": "Turn the selector to •))) ▷│. Black lead in COM, red in VΩ.",
+            "ru": "Поставьте переключатель на •))) ▷│. Чёрный провод в COM, красный в VΩ."
+          },
+          "expected": {
+            "en": "The display is on.",
+            "ru": "Дисплей включён."
+          }
+        },
+        {
+          "device": "DMM",
+          "control": "select",
+          "title": {
+            "en": "SELECT until the sound symbol shows",
+            "ru": "SELECT до значка звука"
+          },
+          "instruction": {
+            "en": "Press SELECT until •))) shows. ▷│ is the diode test.",
+            "ru": "Нажимайте SELECT, пока не появится •))). ▷│ - это проверка диодов."
+          },
+          "expected": {
+            "en": "•))) on the display. Touching the tips gives a tone.",
+            "ru": "•))) на дисплее. При касании щупов есть сигнал."
+          }
+        },
+        {
+          "title": {
+            "en": "3V3 to GND",
+            "ru": "3V3 и GND"
+          },
+          "instruction": {
+            "en": "Black on the GND jumper, red on the 3V3 jumper. Hold for 3 seconds.",
+            "ru": "Чёрный на перемычку GND, красный на перемычку 3V3. Держите 3 секунды."
+          },
+          "expected": {
+            "en": "No steady tone. A short chirp is fine.",
+            "ru": "Нет постоянного сигнала. Короткий писк допустим."
+          },
+          "leads": [
+            "com-gnd",
+            "red-3v3"
+          ],
+          "preview": {
+            "kind": "meter",
+            "dial": "continuity",
+            "state": "noTone"
+          }
+        },
+        {
+          "title": {
+            "en": "T to GND",
+            "ru": "T и GND"
+          },
+          "instruction": {
+            "en": "Black stays on GND, red on the jumper in j56.",
+            "ru": "Чёрный остаётся на GND, красный на перемычку в j56."
+          },
+          "expected": {
+            "en": "No steady tone. A short chirp is fine.",
+            "ru": "Нет постоянного сигнала. Короткий писк допустим."
+          },
+          "stop": {
+            "en": "Steady tone: T touches GND. Stop.",
+            "ru": "Постоянный сигнал: T касается GND. Остановитесь."
+          },
+          "leads": [
+            "com-gnd",
+            "red-tx"
+          ],
+          "preview": {
+            "kind": "meter",
+            "dial": "continuity",
+            "state": "noTone"
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Compare with the drawing",
+        "ru": "Сравните со схемой"
+      },
+      "power": "off",
+      "instruction": {
+        "en": "Compare every conductor with the print on the module.",
+        "ru": "Сравните каждую жилу с надписью на модуле."
+      },
+      "expected": {
+        "en": "T, R, - and + match.",
+        "ru": "T, R, - и + совпадают."
+      },
+      "stop": {
+        "en": "Anything differs from the drawing: stop.",
+        "ru": "Что-то не совпадает со схемой: остановитесь."
+      },
+      "leads": []
+    }
+  ]
+}

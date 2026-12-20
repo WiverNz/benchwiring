@@ -75,6 +75,9 @@ export type Scope = Common & {
 export type Output = Reading | Scope;
 
 export function activeOutput(s: Step | undefined, n: number) {
+  // A result of the action itself is shown with it.
+  const own = s?.actions?.[n]?.preview;
+  if (own) return own;
   const p = s?.preview;
   return p && n + 1 >= (p.fromAction ?? s?.actions?.length ?? 1)
     ? p
@@ -176,6 +179,7 @@ export function checkOutput(d: Diagram, s: Step) {
     }
     for (const a of s.actions || [])
       if (
+        a.control &&
         a.device === s.meter &&
         (a.control.startsWith("dial.") || (a.control === "dial" && a.value))
       )

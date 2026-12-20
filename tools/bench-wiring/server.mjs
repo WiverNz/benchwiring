@@ -1,4 +1,5 @@
 import { reviewLayout } from "./src/photo.ts";
+import { guideHints } from "./src/guide.ts";
 import { reviewElectrical } from "./src/electrical.ts";
 import { compare, physicalView, withoutLeads } from "./src/compare.ts";
 import { assembly } from "./src/assembly.ts";
@@ -168,7 +169,7 @@ function info(base) {
       assembly:
         "POST {diagram, step?} to /api/assembly. Creates a temporary preview with ordered power-off steps from the recorded bench state to the proposal. It never changes the bench state.",
       proposal:
-        "POST {diagram, step?, assembly?} to /api/proposals. Saves a preview and returns it with changes from the bench record, electrical findings per step, coverage and layout warnings. assembly: true adds a second preview with power-off steps. The bench state stays as it is.",
+        "POST {diagram, step?, assembly?} to /api/proposals. Saves a preview and returns it with changes from the bench record, electrical findings per step, coverage, layout warnings and guideHints about actions. assembly: true adds a second preview with power-off steps. The bench state stays as it is.",
       create:
         "POST a native diagram as application/json to /api/diagrams. Use browserUrl and apiUrl from the response.",
       read: "GET apiUrl returns native JSON with ETag. GET /api/diagrams lists metadata.",
@@ -396,6 +397,7 @@ const server = http
         const { view, shared } = physicalView(diagram, step);
         const difference = compare(shared ? withoutLeads(before) : before, view);
         const electrical = reviewElectrical(diagram);
+        const hints = guideHints(diagram);
         const layout = reviewLayout(diagram);
         let guide = null;
         if (data.assembly)
@@ -430,6 +432,7 @@ const server = http
           ...difference,
           electrical,
           layout,
+          guideHints: hints,
           assembly: steps && metadata(base, steps),
           summary: {
             changes: difference.changes.length,

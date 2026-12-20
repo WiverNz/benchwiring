@@ -105,6 +105,7 @@ export function download(name: string, blob: Blob) {
 export function ExportDialog({
   base,
   step,
+  shown,
   actionIndex,
   revision,
   dirty,
@@ -116,6 +117,8 @@ export function ExportDialog({
 }: {
   base: Diagram;
   step?: Step;
+  // The same step with the leads of the current action.
+  shown?: Step;
   actionIndex: number;
   revision: string;
   dirty: boolean;
@@ -142,10 +145,10 @@ export function ExportDialog({
     return (
       <Canvas
         d={d}
-        wires={visible(d, step)}
+        wires={visible(d, shown)}
         step={step}
         actionIndex={actionIndex}
-        analysis={analyze(base, step)}
+        analysis={analyze(base, shown)}
         guide={false}
         selected=""
         focus=""
@@ -162,11 +165,11 @@ export function ExportDialog({
         onControl={() => {}}
       />
     );
-  }, [base, step, actionIndex]);
+  }, [base, step, shown, actionIndex]);
   const schematic = useMemo(() => {
     const d = forStep(base, step);
-    return base.devices.length > 0 && <Schematic d={d} wires={visible(d, step)} paper={background === "Dark" ? "dark" : "light"} />;
-  }, [base, step, background]);
+    return base.devices.length > 0 && <Schematic d={d} wires={visible(d, shown)} paper={background === "Dark" ? "dark" : "light"} />;
+  }, [base, step, shown, background]);
   useLayoutEffect(() => {
     dialog.current!.showModal();
   }, []);
@@ -177,16 +180,16 @@ export function ExportDialog({
       (["top", "bottom"] as const).map((side) => ({
         key: (all.length > 1 ? board.id + "-" : "") + (side === "top" ? "component-side" : "solder-side"),
         name: (all.length > 1 ? board.id + " · " : "") + ui(side === "top" ? "Component side" : "Solder side"),
-        picture: <SolderPicture d={d} wires={visible(d, step)} board={board} side={side} />,
+        picture: <SolderPicture d={d} wires={visible(d, shown)} board={board} side={side} />,
       })),
     );
-  }, [base, step]);
+  }, [base, step, shown]);
   const boardSvg = (key: string) => sides.current?.querySelector<SVGSVGElement>(`[data-export="${key}"] svg`);
   useLayoutEffect(() => {
     const picture = capture(boardSvg(content) ?? (content === "Wiring" ? scene : plan).current!.querySelector("svg")!, background);
     setPic(picture);
     return () => URL.revokeObjectURL(picture.url);
-  }, [background, content, base, step, actionIndex]);
+  }, [background, content, base, step, shown, actionIndex]);
   const w = (pic?.width || 0) * scale,
     h = (pic?.height || 0) * scale;
   const large = w > 32767 || h > 32767 || w * h > 64000000;

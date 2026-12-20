@@ -1,21 +1,21 @@
 import { local, ui, technical } from "./i18n.ts";
-import { ContinuityIndicator } from "./Expected";
 import { activeOutput, outputDevice, type Output, type Reading } from "./outputs.ts";
-import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
+import { Maximize2 } from "lucide-react";
 import { useId, useState, useRef } from "react";
 import { control, dialForMode, panels, type Settings, modeForDial } from "./controls.ts";
 import { panelFaces } from "./components/hardware/faces.ts";
+import { actionStep } from "./guide.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import type { Device, Diagram } from "./model.ts";
 
 export function panelState(x: Device, d: Diagram, index: number, n: number) {
   const settings = { ...x.settings };
-  const step = d.steps[index];
-  if (!step) return { s: settings };
+  if (!d.steps[index]) return { s: settings };
+  const step = actionStep(d.steps[index], n);
   // Each guide step can be opened directly. Replay scope/probe targets and explicit meter plugs,
   // never the leads or a previous meter reading.
   for (let i = 0; i <= index; i++) {
-    const s = d.steps[i];
+    const s = i === index ? step : d.steps[i];
     if (i === index && x.type === "meter" && s.meter === x.id)
       settings.dial =
         x.settings?.dial && modeForDial(x.settings.dial) === s.mode
@@ -24,6 +24,7 @@ export function panelState(x: Device, d: Diagram, index: number, n: number) {
     const actions = s.actions || [];
     for (const a of i === index ? actions.slice(0, n + 1) : actions) {
       if (
+        !a.control ||
         a.device !== x.id ||
         (i < index && a.control === "screen" && s.preview)
       )
@@ -107,7 +108,9 @@ export function Instrument({
     Draw = panelFaces[d.type],
     id = useId(),
     paint = `url(#${id})`;
-  const current = control(d.type, active || "");
+  // A known detent is framed itself, so the frame leaves its label readable.
+  const detent = active === "dial" && s.dial ? control(d.type, "dial." + s.dial) : undefined;
+  const current = detent ?? control(d.type, active || "");
   const moveClip = d.clipPosition
     ? `translate(${d.clipPosition[0] - 152} ${d.clipPosition[1] - 58})`
     : undefined;
@@ -185,8 +188,10 @@ export function Lens({
     t = control(d.type, active || "");
   const detail = t && (full ? toggle : !toggle);
   const wholeDial = d.type === "meter" && !!active?.startsWith("dial");
+  // SELECT chooses between the two tests of this detent, so it stays in view.
+  const shared = wholeDial && (active === "dial.continuity" || s.dial === "continuity");
   const w = wholeDial && detail
-    ? 400
+    ? shared ? 480 : 400
     : detail
     ? Math.min(
         panel.w,
@@ -197,8 +202,8 @@ export function Lens({
         ),
       )
     : panel.w;
-  const h = detail ? Math.min(panel.h, w * 0.66) : panel.h;
-  const [fx, fy] = wholeDial ? [262, 505] : [t?.x ?? 0, t?.y ?? 0];
+  const h = detail ? Math.min(panel.h, w * (shared ? 0.75 : 0.66)) : panel.h;
+  const [fx, fy] = wholeDial ? (shared ? [262, 460] : [262, 505]) : [t?.x ?? 0, t?.y ?? 0];
   const x = detail ? Math.max(0, Math.min(panel.w - w, fx - w / 2)) : 0;
   const y = detail ? Math.max(0, Math.min(panel.h - h, fy - h / 2)) : 0;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -362,77 +367,6 @@ export function PanelEditor({
           )}
         </>
       )}
-    </div>
-  );
-}
-export function GuidePanel({
-  children,
-  diagram,
-  index,
-  n,
-  go,
-  choose,
-}: {
-  children: React.ReactNode;
-  choose: (id: string, key: string) => void;
-  diagram: Diagram;
-  index: number;
-  n: number;
-  go: (n: number) => void;
-}) {
-  const step = diagram.steps[index],
-    devices = diagram.devices;
-  const actions = step.actions || [];
-  const a = actions[n];
-  if (!a) return children;
-  const d = devices.find((x) => x.id === a.device)!;
-  const spec = control(d.type, a.control)!;
-  const s = panelState(d, diagram, index, n);
-  return (
-    <div className="guidePanel">
-      <div className="line">
-        <small>
-          {ui("Action")} {n + 1} {ui("of")} {actions.length}
-        </small>
-        <div className="pair">
-          <button
-            disabled={!n}
-            onClick={() => go(n - 1)}
-            title={ui("Previous action") + " (←)"}
-            aria-label={ui("Previous action")}
-          >
-            <ChevronLeft />
-          </button>
-          <button
-            className="primary"
-            title={ui("Next action") + " (→)"}
-            aria-label={ui("Next action")}
-            disabled={n === actions.length - 1}
-            onClick={() => go(n + 1)}
-          >
-            <ChevronRight />
-          </button>
-        </div>
-      </div>
-      <strong>
-        {d.id} · {technical(spec.label)}
-        {a.value ? " · " + ui(a.value) : ""}
-      </strong>
-      <p className="instruction" aria-live="polite">
-        {local(a.instruction)}
-        {step.mode === "continuity" && step.meter === a.device && a.control === "select" && (
-          <ContinuityIndicator />
-        )}
-      </p>
-      {children}
-      <Lens
-        key={index + "-" + n}
-        d={d}
-        {...s}
-        active={a.control}
-        choose={(key) => choose(d.id, key)}
-        full={a.focus === "panel"}
-      />
     </div>
   );
 }

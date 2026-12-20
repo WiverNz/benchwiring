@@ -1,3 +1,4 @@
+import { actionStep } from "./guide.ts";
 import { isBoard, type Pin } from "./catalog.ts";
 import { isSolderBoard } from "./solder.ts";
 import { collect, partOf, typesWith } from "./components/hardware/registry.ts";
@@ -304,7 +305,20 @@ export const excludes = (x: Exclusion, f: Finding) =>
 // Every step separately, because leads and layout differ between them.
 export function reviewElectrical(base: Diagram) {
   const views: (Step | undefined)[] = base.steps.length ? base.steps : [undefined];
-  const steps = views.map((s, i) => ({ ...(s && { step: i + 1 }), ...electrical(base, s) }));
+  const steps = views.map((s, i) => {
+    const result = { ...(s && { step: i + 1 }), ...electrical(base, s) };
+    // Leads that belong to one action only exist during it.
+    const seen = new Set(result.findings.map((f) => f.code + JSON.stringify(f.message)));
+    s?.actions?.forEach((a, n) => {
+      if (!a.leads) return;
+      for (const f of electrical(base, actionStep(s, n)).findings) {
+        const id = f.code + JSON.stringify(f.message);
+        if (!seen.has(id)) result.findings.push({ ...f, action: n + 1 });
+        seen.add(id);
+      }
+    });
+    return result;
+  });
   return { steps, expiredExclusions: expired(base, steps.flatMap((s) => s.findings)) };
 }
 export const expired = (base: Diagram, findings: Finding[]) =>

@@ -2010,49 +2010,153 @@ main:not(.folded) .guide {
 }
 .guideBody h1 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.3;
+  color: var(--secondary);
 }
+/* The one thing to do now. Larger and framed, so nothing else competes. */
 .guidePanel {
-  grid-template-columns: minmax(0, 1fr);
   display: grid;
-  gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 9px 11px;
+  border: 1px solid var(--accent);
+  border-left-width: 5px;
+  border-radius: 8px;
+  background: var(--soft);
 }
 .guidePanel > .line {
-  flex-wrap: nowrap;
-  background: var(--tint);
-  border-radius: 6px;
-  padding: 3px 4px 3px 10px;
-}
-.guidePanel small {
-  letter-spacing: normal;
+  flex-wrap: wrap;
+  gap: 2px 10px;
 }
 .guidePanel > .line small {
+  letter-spacing: normal;
   color: var(--accent);
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 700;
 }
-.guidePanel .pair button {
-  min-width: 32px;
-  padding: 4px 7px;
+.guidePanel h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.guidePanel label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.guidePanel .highlight {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+}
+.guidePanel .highlight input {
+  width: 14px;
+  height: 14px;
+}
+.guidePanel .done {
+  font-size: 14px;
 }
 .guideBody .instruction {
   color: var(--ink);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.42;
-  margin: 0 0 4px;
+  margin: 0;
+}
+.guideBody .guidePanel .expect {
+  margin: 0;
+  padding: 6px 9px;
+  font-size: 14px;
+}
+.guidePanel .expect strong {
+  display: block;
+  font-size: 11px;
+}
+.actionList {
+  display: grid;
+  gap: 1px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.actionList button {
+  width: 100%;
+  justify-content: start;
+  gap: 8px;
+  padding: 3px 6px;
+  border-color: transparent;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: start;
+}
+.actionList button span:not(.srOnly) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actionList i {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  height: 20px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 11px;
+  font-style: normal;
+}
+.actionList i svg {
+  width: 13px;
+  height: 13px;
+}
+.actionList [data-state="later"] button {
+  color: var(--secondary);
+}
+.actionList [data-state="current"] button {
+  background: var(--tint);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.actionList [data-done="true"] i {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.guideBody .safety {
+  display: block;
+}
+.safety summary {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+  align-items: center;
+  padding: 0;
+}
+.safety summary svg {
+  flex: none;
+}
+.safety summary b {
+  flex: none;
+}
+.safety summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+.safety[open] summary span {
+  display: none;
 }
 .guideBody .stepContext {
-  color: var(--ink);
+  color: var(--secondary);
   margin: 9px 0;
 }
 .guideBody .advisory {
   margin: 6px 0;
   padding: 5px 7px;
   font-size: 12px;
-}
-.guidePanel .advisory {
-  margin: 0;
 }
 .guideBody .lens {
   border-radius: 6px;

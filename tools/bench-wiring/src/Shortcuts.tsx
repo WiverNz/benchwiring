@@ -8,13 +8,13 @@ export function blocked(e: KeyboardEvent) {
   return e.defaultPrevented || e.isComposing || e.altKey ||
     document.querySelector("dialog[open]") ||
     (e.target instanceof Element && e.target.closest(
-      'input,textarea,select,[contenteditable],[role="textbox"],[role="combobox"],[role="slider"]',
+      'input:not([data-nav]),textarea,select,[contenteditable],[role="textbox"],[role="combobox"],[role="slider"]',
     ));
 }
 
 export const Navigation = createContext<{
   guide: boolean;
-  space: RefObject<{ step?: object } | null>;
+  space: RefObject<{ step?: object; action?: number } | null>;
 } | null>(null);
 
 // The drawing and schematic share view gestures, but own their transforms.
@@ -120,7 +120,7 @@ export function Shortcuts({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
     [ui("Guide"), [
       ["← / →", ui("Previous / next action across steps")],
       ["Home / End", ui("First / last action in this step")],
-      [ui("Space"), ui("Toggle step completion")],
+      [ui("Space"), ui("Toggle completion of this action")],
     ]],
     [ui("Editing"), [
       ["Delete / Backspace", ui("Delete")],

@@ -39,6 +39,7 @@ Copy the parts and wires you keep, then change `kind` to `temporary`. Give every
 | `against`, `changes`, `renamed`, `power` | Revision of the bench record and each physical difference |
 | `electrical` | Findings and coverage for every step, as in [the electrical check](JSON_AUTHORING_GUIDE.md#check-the-wiring-electrically) |
 | `layout` | Geometry warnings |
+| `guideHints` | Steps and actions that do not name one pair of contacts |
 | `assembly` | The second preview, or `null` if nothing needs assembly or it was not asked for |
 | `summary` | Number of changes, errors, risks, unknowns and links nobody tested |
 | `promotion` | Reminder that the bench record changes only after approval |
@@ -55,7 +56,7 @@ For a permanent prototype POST `{board: {type, outline?, holes?}, diagram?}` to 
 
 ### 4. Guide
 
-The generated steps have power off and end with open points. They are a draft. Read them, correct names and limits, and add measurements with expected ranges and a stop condition. Write English and Russian.
+The generated steps have power off and end with open points. They are a draft. Read them, correct names and limits, and add measurements with expected ranges and a stop condition. One action is one operation, so one jumper, one conductor or one probe pair each. A power change starts a new step. Follow [the rules for actions](JSON_AUTHORING_GUIDE.md#actions). Write English and Russian.
 
 ### 5. Measure
 

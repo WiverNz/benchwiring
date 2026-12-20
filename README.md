@@ -78,13 +78,13 @@ In **Guide**, jump to **Step 7 of 9**. The canvas shows the leads for that step.
 
 ### Follow an action and save progress
 
-Import the [PeakTech P4390 example](tools/bench-wiring/fixtures/peaktech-gpio5.json) and select **Step 4 of 5**. Use the arrows beside **Action** to move between controls within the same step. **Back** and **Next** move between steps.
+Import the [PeakTech P4390 example](tools/bench-wiring/fixtures/peaktech-gpio5.json) and select **Step 4 of 5**. **Next** and **Back** move through the actions of a step and then to the neighbouring step. The list below the current action jumps to any of them. **Highlight current action** dims everything else on the canvas and labels the black and red probe points.
 
 | Action 1 of 2 | Action 2 of 2 |
 | --- | --- |
 | ![Guide highlights the rotary selector on the meter](docs/images/dial.png) | ![Guide highlights Select, shows the expected sound symbol and displays the completed step checkmark](docs/images/select.png) |
 
-**Completed** marks the entire step. A leading `*` in the browser tab and diagram selector indicates unsaved changes. It clears after saving or returning to the saved version. Use **Save as** to keep an imported draft as a new diagram, then **Save** for later changes. Reopening a saved guide resumes at the first unchecked step. **Export → JSON** also carries the checkmarks, including unsaved ones.
+**Completed** marks the current action. A step is done when all its actions are. A leading `*` in the browser tab and diagram selector indicates unsaved changes. It clears after saving or returning to the saved version. Use **Save as** to keep an imported draft as a new diagram, then **Save** for later changes. Reopening a saved guide resumes at the first unchecked action. **Export → JSON** also carries the checkmarks, including unsaved ones.
 
 ### Trace a sensor and switch to the schematic
 
@@ -150,7 +150,7 @@ Use **Diagrams** to see every permanent and temporary diagram with its creation 
 
 ## Use
 
-- Opening or importing a guide starts at the first unchecked step. If all steps are complete, it opens at step 1 with all marks intact. In **Guide**, use the step selector to jump directly to a step. The arrows beside **Action** change the highlighted instrument control within the current step. **Completed**, **Back** and **Next** stay below the scrolling instructions and apply to whole steps. Expand **Wiring details** for connections and placement. Warnings and stop conditions are available without expanding it.
+- Opening or importing a guide starts at the first unchecked action. If all steps are complete, it opens at step 1 with all marks intact. In **Guide**, use the step selector to jump directly to a step. The framed block shows the current action with its expected result and **Completed**. **Back** and **Next** stay below the scrolling instructions. Expand **Wiring details** for connections and placement, and **Warnings** for all notes of the author. The stop condition is always visible.
 - Hover over the amber clock beside a temporary diagram for its expiration date. Select it to open preview management.
 - In Guide, the power badge describes the **required board state**. Disconnect all actuator loads throughout the GPIO5 checks. Check physical labels and earth compatibility first. The meter preview shows a mode or expected reading. Read the actual instrument. The 9.2-10 kΩ range is specific to this bench procedure. Stop on uncertainty.
 - Saved marks are shared with everyone opening the same preview or file. Editing the procedure resets its checklist. Step navigation allows preview at any time.
@@ -173,7 +173,7 @@ Press **?** or choose the keyboard icon in the toolbar. Use **Tab** to focus the
 | --- | --- | --- |
 | Guide | Left / Right | Move by one action. Across a step boundary, go to the last action of the previous step or the first of the next. A step without actions is a single stop. |
 | Guide | Home / End | First / last action in this step |
-| Guide | Space | Toggle **Completed** on release. Navigation alone leaves every checkmark unchanged. |
+| Guide | Space | Toggle **Completed** of the current action on release. Navigation alone leaves every checkmark unchanged. |
 | Edit wiring | Delete / Backspace, Esc | Delete the selection with the usual checks, or cancel the tool and clear the selection with Esc |
 | Edit wiring | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
 | Focused canvas | W / A / S / D | Pan up / left / down / right in either mode. Hold Shift to move faster. |

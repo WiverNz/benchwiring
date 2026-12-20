@@ -57,6 +57,8 @@ src/components/hardware/
 
 ### Parts of a custom PCB
 
+A contact with `wireEnd` starts a conductor whose far end carries a fixed Dupont connector. `plugEnds` in `src/model.ts` lets it win over the wire. `bareEnd` keeps some metal of a male pin visible in front of a female housing.
+
 `definePcbPart` in `shared/pcb.ts` takes millimeters and gives solder pads. These parts have no `mount`, so nothing can insert them. `carrier: "pcb"` lets them lie on a part with the `outline` trait. `shared/esp32c3.ts` holds what both ESP32-C3 modules share: pad signals and the list of supporting parts with sources. A module for another chip brings its own `needs`. See [production hardware](PRODUCTION_HARDWARE.md).
 
 ## What stays generic

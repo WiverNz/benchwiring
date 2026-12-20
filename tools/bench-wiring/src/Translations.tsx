@@ -41,13 +41,15 @@ function fields(d: Diagram, stepIndex?: number) {
     const prefix = ui("Step") + " " + (i + 1) + " · ";
     field(step, "title", prefix + ui("Title"));
     field(step, "instruction", prefix + ui("Instruction"));
-    s.actions?.forEach((a, j) =>
-      field(
-        (x) => step(x).actions![j],
-        "instruction",
-        prefix + ui("Action") + " " + (j + 1) + " · " + a.device,
-      ),
-    );
+    s.actions?.forEach((a, j) => {
+      const at = (x: Diagram) => step(x).actions![j];
+      const name = prefix + ui("Action") + " " + (j + 1) + (a.device ? " · " + a.device : "");
+      field(at, "instruction", name);
+      if (a.title) field(at, "title", name + " · " + ui("Title"), true);
+      if (a.expected) field(at, "expected", name + " · " + ui("Expected result"), true);
+      if (a.stop) field(at, "stop", name + " · " + ui("Stop condition"), true);
+      if (a.preview) field((x) => at(x).preview!, "note", name + " · " + ui("Note"), true);
+    });
     field(step, "expected", prefix + ui("Expected result"));
     field(step, "stop", prefix + ui("Stop condition"));
     field(step, "hint", prefix + ui("Hint"), true);

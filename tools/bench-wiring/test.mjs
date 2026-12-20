@@ -2569,3 +2569,114 @@ test("Agent routes cannot replace the bench state without its precondition", asy
   for (const { id } of (await call("/api/diagrams")).body) assert.equal((await call("/api/diagrams/" + id)).body.kind, "temporary");
   assert.equal((await call("/api/state/current", "PUT", other, { "If-Match": etag })).status, 200);
 });
+
+import { actionDone, actionStep, firstOpen, guideHints, mark, probes, spotlight, stepDone, unmarked } from "./src/guide.ts";
+import { plugEnds, visible } from "./src/model.ts";
+const manual = JSON.parse(readFileSync(new URL("./fixtures/guide-actions.json", import.meta.url)));
+const alter = (f) => { const x = structuredClone(manual); f(x); return x; };
+test("A crimped cable end decides the connector, whatever the wire says", () => {
+  const cable = JSON.parse(readFileSync(new URL("./fixtures/gravity-cable.json", import.meta.url)));
+  const green = (to, end) => {
+    const x = structuredClone(cable), w = x.wires.find((w) => w.id === "cable-green");
+    Object.assign(w, { to, toConnector: end });
+    if (!end) delete w.toConnector;
+    return checked(x);
+  };
+  const gender = (x) => pick(x, "connector-gender");
+  for (const end of ["socket", undefined, "pin"]) {
+    assert.deepEqual(gender(green("tx:test", end)), [], "onto a male pin " + end);
+    const [f] = gender(green("board:h56", end));
+    assert.deepEqual([f?.severity, f?.wires], ["error", ["cable-green"]], "into a hole " + end);
+    // A refused plug joins nothing.
+    assert.notEqual(analyze(green("board:h56", end)).net("cable:green"), analyze(green("board:h56", end)).net("board:h56"));
+  }
+  // Turned around the far end is the start of the wire.
+  const turned = green("board:h56");
+  const w = turned.wires.find((w) => w.id === "cable-green");
+  [w.from, w.to] = [w.to, w.from];
+  assert.equal(plugEnds(turned.devices, w).from, "socket");
+  assert.equal(gender(turned).length, 1);
+  // A common wire keeps what the file says, and silence stays silence.
+  assert.deepEqual(plugEnds(d.devices, { from: "board:a1", to: "board:a2", kind: "circuit" }), { from: undefined, to: undefined });
+});
+test("Actions without an instrument describe work by hand and their own result", () => {
+  assert.deepEqual(checked(structuredClone(manual)), manual);
+  const bad = (f) => assert.throws(() => checked(alter((x) => f(x.steps[1].actions, x))), { status: 422 });
+  bad((a) => delete a[0].control);
+  bad((a) => delete a[0].device);
+  bad((a) => (a[2].targets = ["nothing"]));
+  bad((a) => (a[2].targets = ["tx:nothing"]));
+  bad((a) => (a[2].leads = ["cable-green"]));
+  bad((a) => (a[2].leads = ["nothing"]));
+  bad((a) => (a[2].wire = "com-gnd"));
+  bad((a) => (a[2].value = "dc"));
+  bad((a) => (a[2].completed = "yes"));
+  bad((a) => (a[2].preview.fromAction = 1));
+  bad((a) => (a[2].preview = { kind: "meter", dial: "dc", value: 1, unit: "V" }));
+  // A wire that a step removes is no target there.
+  bad((a, x) => { x.steps[1].layout = { removed: ["cable-green"] }; a[2].targets = ["cable-green"]; });
+  const s = manual.steps[1];
+  assert.equal(actionStep(s, 0).leads, s.leads);
+  const view = actionStep(s, 3);
+  assert.equal(actionStep(s, 3), view);
+  assert.deepEqual([view.leads, view.expected, view.stop, view.power, view.mode], [["com-gnd", "red-tx"], s.actions[3].expected, s.actions[3].stop, "off", "continuity"]);
+  // The red lead visits two points, one per action, so nothing is shorted.
+  assert.deepEqual([2, 3].map((n) => probes(manual, actionStep(s, n)).map((p) => p.side + " " + p.key)),
+    [["black gnd:test", "red v33:test"], ["black gnd:test", "red tx:test"]]);
+  for (const n of [2, 3]) assert.deepEqual(analyze(manual, actionStep(s, n)).findings.filter((f) => f.severity === "error"), []);
+  assert.deepEqual(visible(manual, view).filter((w) => w.kind === "lead").map((w) => w.id), ["com-gnd", "red-tx"]);
+  assert.deepEqual([0, 1, 2].map((n) => activeOutput(s, n)?.state), [undefined, undefined, "noTone"]);
+  // A check sees the leads of every action and says which one.
+  const hot = alter((x) => { x.wires.push({ id: "bad", kind: "lead", from: "DMM:VΩ", to: "board:a1", color: "#ffffff" }); x.steps[1].power = "on"; x.steps[1].actions[2].leads = ["com-gnd", "red-3v3"]; });
+  assert.ok(reviewElectrical(hot).steps[1].findings.some((f) => f.code === "meter-powered"));
+});
+test("Marks belong to actions, and old marks of a step stay valid", () => {
+  const s = manual.steps[1];
+  assert.deepEqual([stepDone(s), firstOpen(s)], [false, 0]);
+  let x = mark(s, 1, true);
+  assert.deepEqual([stepDone(x), firstOpen(x), x.completed, [0, 1, 2].map((n) => actionDone(x, n))], [false, 0, undefined, [false, true, false]]);
+  for (const n of [0, 2, 3]) x = mark(x, n, true);
+  assert.deepEqual([stepDone(x), x.completed, finished({ steps: [x] })], [true, true, true]);
+  assert.deepEqual(x, { ...s, completed: true });
+  assert.deepEqual(mark(mark(x, 2, false), 2, true), x);
+  const back = mark(x, 2, false);
+  assert.deepEqual([stepDone(back), back.completed, firstOpen(back)], [false, undefined, 2]);
+  // One mark for the whole step, as in every older file, covers all its actions.
+  const old = { ...s, completed: true };
+  assert.ok(stepDone(old) && actionDone(old, 3));
+  assert.deepEqual(checked(alter((d) => (d.steps[1].completed = true))).steps[1], old);
+  const opened = mark(old, 3, false);
+  assert.deepEqual([opened.completed, opened.actions.map((a) => !!a.completed)], [undefined, [true, true, true, false]]);
+  assert.equal(mark(manual.steps[2], 0, true).completed, true);
+  assert.deepEqual(mark(mark(manual.steps[2], 0, true), 0, false), manual.steps[2]);
+  assert.deepEqual(unmarked(x), s);
+  assert.equal(unmarked(s), s);
+  // A mark is neither evidence nor part of the bench state.
+  const marked = alter((d) => (d.steps[1] = x));
+  assert.deepEqual(snapshot(marked, undefined, false, "/x"), snapshot(manual, undefined, false, "/x"));
+  assert.deepEqual(analyze(marked, marked.steps[1]).findings, analyze(manual, manual.steps[1]).findings);
+});
+test("The highlight names what an action uses and never guesses", () => {
+  const at = (s, n) => spotlight(manual, manual.steps[s], n);
+  assert.deepEqual([...at(0, 0).devices].sort(), ["cable", "iso"]);
+  const jumper = at(0, 1);
+  assert.deepEqual([[...jumper.devices], [...jumper.pins]], [["tx"], ["tx:leg"]]);
+  const green = at(0, 2);
+  assert.deepEqual([[...green.wires], [...green.devices].sort()], [["cable-green"], ["cable", "tx"]]);
+  const pair = at(1, 2);
+  assert.deepEqual([...pair.wires], ["com-gnd", "red-3v3"]);
+  assert.deepEqual(pair.probes.map((p) => [p.key, p.side, p.jack]), [["gnd:test", "black", "COM"], ["v33:test", "red", "VΩ"]]);
+  assert.deepEqual([...at(1, 0).devices], ["DMM"]);
+  // A lead that belongs to the whole step stays visible and steps back.
+  const kept = alter((x) => { x.steps[1].leads = ["com-gnd"]; });
+  assert.deepEqual([...spotlight(kept, kept.steps[1], 2).wires], ["red-3v3"]);
+  assert.equal(at(2, 0), undefined);
+  // A hole is meant, not the whole board.
+  const hole = spotlight(manual, { ...manual.steps[0], actions: [{ instruction: "x", targets: ["board:j56"] }] }, 0);
+  assert.deepEqual([[...hole.devices], [...hole.pins]], [[], ["board:j56"]]);
+  assert.deepEqual(guideHints(manual), []);
+  const vague = alter((x) => { x.steps[1].actions.splice(2); x.steps[1].leads = ["com-gnd", "red-3v3"]; });
+  assert.deepEqual(guideHints(vague).map((h) => [h.step, h.action]), [[2, undefined]]);
+  const many = alter((x) => x.steps[1].actions[2].leads.push("red-tx"));
+  assert.deepEqual(guideHints(many).map((h) => [h.step, h.action]), [[2, 3]]);
+});

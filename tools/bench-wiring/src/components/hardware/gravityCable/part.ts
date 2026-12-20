@@ -15,7 +15,7 @@ export default definePart({
   grid: [104, 60],
   terminals: Object.keys(conductors).flatMap((name, i): Terminal[] => [
     [String(i + 1), 16 + i * 24, 12, "port", "Plug position " + (i + 1), { group: "way" + (i + 1) }],
-    [name, 16 + i * 24, 50, "port", "Crimped conductor · " + name, { group: "way" + (i + 1) }],
+    [name, 16 + i * 24, 50, "port", "Crimped conductor · " + name, { group: "way" + (i + 1), wireEnd: "socket" }],
   ]),
   size: { mm: [9.9, 6], source: "compact", ref: "PH2.0 plug enlarged about 1.6 times so its contacts can be selected" },
   ports: [{ name: "Gravity plug", pins: ["1", "2", "3", "4"], kind: dfrWiki("PH2.0"), contacts: dfrCable(4) }],

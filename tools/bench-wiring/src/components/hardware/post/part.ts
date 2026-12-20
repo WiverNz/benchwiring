@@ -31,6 +31,7 @@ export default definePart({
   splice: true,
   interchangeable: true,
   signalOnly: true,
+  bareEnd: 14,
   help: {
     topic: () => "post",
     texts: {

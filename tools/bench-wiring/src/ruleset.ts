@@ -24,6 +24,8 @@ export type Finding = {
   contacts: string[];
   wires: string[];
   source?: string;
+  // Number of the action whose own leads raise it. Absent for the whole step.
+  action?: number;
   // Reason of a reviewed exclusion. The finding itself stays in the result.
   excluded?: LocalText;
 };

@@ -335,6 +335,7 @@ export function ExpectedResult({
   inLens,
 }: {
   p: Output;
+  // The text of the result stands in the current action.
   step: Step;
   s: Settings;
   inLens: boolean;
@@ -357,7 +358,7 @@ export function ExpectedResult({
   return (
     <div className="result">
       <div className="line">
-        <strong>{ui("Expected result")}</strong>
+        <strong>{ui("Expected instrument display")}</strong>
         <button onClick={() => expand(!large)} aria-expanded={large}>
           {large ? ui("Collapse") : ui("Enlarge")}
         </button>
@@ -384,7 +385,6 @@ export function ExpectedResult({
               {p.range.map((v) => num(v, p.precision ?? 2)).join(" - ")} {p.unit}
             </b>
           )}
-      <p>{local(step.expected)}</p>
       {p.note && local(p.note) !== local(step.expected) && (
         <p>{local(p.note)}</p>
       )}

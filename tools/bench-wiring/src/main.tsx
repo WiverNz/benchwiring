@@ -59,9 +59,12 @@ import {
   errorText,
 } from "./i18n.ts";
 import { languages, resolveText, type LocalText } from "./language.ts";
-import { ContinuityIndicator, ExpectedResult } from "./Expected";
+import { actionDone, actionStep, firstOpen, mark, spotlight, stepDone, targetExists, unmarked } from "./guide.ts";
+import { ActionCard, ActionList } from "./GuidePanel";
+import { useFlag } from "./prefs.ts";
+import { ExpectedResult } from "./Expected";
 import { activeOutput, outputDevice, checkOutput } from "./outputs.ts";
-import { PanelEditor, GuidePanel, Lens, panelState } from "./Instruments";
+import { PanelEditor, Lens, panelState } from "./Instruments";
 import { control } from "./controls.ts";
 import { useMemo, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -292,6 +295,7 @@ function App() {
     }
   }
   const [actionIndex, actionGo] = useState(0);
+  const [highlight, setHighlight] = useFlag("bw-highlight", false);
   const [panelKey, choose] = useState(["", ""]);
   const [files, list] = useState<Record<string, string>>({}),
     [error, alert] = useState(""),
@@ -321,6 +325,8 @@ function App() {
   const active = guide || !shared ? base.steps[index] : undefined;
   const editing = !guide && active;
   const d = forStep(base, active);
+  // During a guide the leads and results of the current action apply.
+  const now = guide && active ? actionStep(active, actionIndex) : active;
   const isCurrent = !temporary && id === currentSlug;
   const stateView = base.kind === "current-state";
   const promote = useRef<HTMLDialogElement>(null);
@@ -469,8 +475,9 @@ function App() {
     back([]);
     forward([]);
     end(null);
-    jump(Math.max(0, data.steps.findIndex((step) => !step.completed)));
-    actionGo(0);
+    const open = Math.max(0, data.steps.findIndex((step) => !stepDone(step)));
+    jump(open);
+    actionGo(firstOpen(data.steps[open]));
     choose(["", ""]);
     select(["", ""]);
     alert("");
@@ -638,11 +645,7 @@ function App() {
     commit({ steps: base.steps.map((s, i) => (i === index ? changed : s)) });
   }
   function setCompleted(checked: boolean) {
-    const steps = base.steps.map((step, i) => {
-      if (i !== index) return step;
-      const { completed, ...rest } = step;
-      return checked ? { ...rest, completed: true } : rest;
-    });
+    const steps = base.steps.map((step, i) => (i === index ? mark(step, actionIndex, checked) : step));
     // Record progress like other document edits without changing the action,
     // revalidating instrument settings or marking the wiring for review.
     record({ ...base, steps });
@@ -654,10 +657,17 @@ function App() {
       try {
         next.steps = next.steps.map((s, i) => {
           const resolved = forStep(next, s);
-          if (s.actions && (p.wires || s !== base.steps[i]))
+          if (s.actions && (p.wires || p.devices || s !== base.steps[i]))
             s = {
               ...s,
               actions: s.actions.map((a) => {
+                // References to something that is gone go with it.
+                const kept = (key: "targets" | "leads", list: string[]) => list.length !== a[key]!.length && { [key]: list };
+                a = {
+                  ...a,
+                  ...(a.targets && kept("targets", a.targets.filter((t) => targetExists(resolved, t)))),
+                  ...(a.leads && kept("leads", a.leads.filter((l) => resolved.wires.some((w) => w.id === l)))),
+                };
                 if (
                   !a.wire ||
                   resolved.wires.some(
@@ -704,12 +714,7 @@ function App() {
     )
       next.reviewRequired = true;
     // A changed procedure invalidates the previous checklist.
-    if (next.steps.some((step) => step.completed))
-      next.steps = next.steps.map((step) => {
-        if (!step.completed) return step;
-        const { completed, ...rest } = step;
-        return rest;
-      });
+    next.steps = next.steps.map(unmarked);
     record(next);
     actionGo(0);
     return true;
@@ -729,8 +734,9 @@ function App() {
     forward([]);
     update(next);
   }
-  const step = guide ? d.steps[index] : undefined;
+  const step = guide && d.steps[index] ? actionStep(d.steps[index], actionIndex) : undefined;
   const output = activeOutput(step, actionIndex);
+  const spot = guide && highlight && active ? spotlight(d, d.steps[index], actionIndex) : undefined;
   const instrument = step && d.devices.find((x) => x.id === outputDevice(step));
   const currentAction = step?.actions?.[actionIndex];
   const physicalView =
@@ -738,12 +744,12 @@ function App() {
     (!d.steps.length &&
       (d.wires.some((w) => w.evidence) ||
         d.devices.some((x) => x.type === "loose")));
-  const wires = active
-    ? visible(d, active)
+  const wires = now
+    ? visible(d, now)
     : physicalView
       ? d.wires
       : d.wires.filter((w) => kind === "lead" || w.kind === "circuit");
-  const analysis = active ? analyze(base, active) : analyze({ ...d, wires });
+  const analysis = now ? analyze(base, now) : analyze({ ...d, wires });
   if (!guide && !editing && kind === "lead" && d.steps.length) {
     // Separate tests may reuse the same meter sockets.
     const extra = wires.filter(
@@ -760,8 +766,8 @@ function App() {
     ];
   }
   const check = useMemo(
-    () => (active ? electrical(base, active) : electrical({ ...d, wires })),
-    [base, active, guide, kind, physicalView],
+    () => (now ? electrical(base, now) : electrical({ ...d, wires })),
+    [base, now, guide, kind, physicalView],
   );
   const stale = useMemo(
     () =>
@@ -1134,7 +1140,7 @@ function App() {
       changes = { meter: a.id, mode: props.mode };
       if (editing.actions)
         changes.actions = editing.actions.map((action) => {
-          if (action.device !== a.id) return action;
+          if (action.device !== a.id || !action.control) return action;
           if (action.control.startsWith("dial."))
             return { ...action, control: "dial." + dial };
           return action.control === "dial"
@@ -1230,7 +1236,7 @@ function App() {
           ? {
               actions: s.actions.filter(
                 (a) =>
-                  !gone.has(a.device) &&
+                  !(a.device && gone.has(a.device)) &&
                   (!a.wire || remaining.some((w) => w.id === a.wire)),
               ),
             }
@@ -1296,16 +1302,16 @@ function App() {
     end(null);
   }
   const shortcuts = useRef<HTMLDialogElement>(null);
-  const space = useRef<{ step?: Step } | null>(null);
+  const space = useRef<{ step?: Step; action?: number } | null>(null);
   useEffect(() => {
     function release() { space.current = null; }
     function keyup(e: KeyboardEvent) {
       if (e.key !== " ") return;
       const held = space.current;
       release();
-      if (step && held?.step === base.steps[index] && !blocked(e) &&
+      if (step && held?.step === base.steps[index] && held?.action === actionIndex && !blocked(e) &&
           !e.ctrlKey && !e.metaKey && !e.shiftKey)
-        setCompleted(!step.completed);
+        setCompleted(!actionDone(step, actionIndex));
     }
     function keypress(e: KeyboardEvent) {
       const command = e.ctrlKey || e.metaKey;
@@ -1334,24 +1340,21 @@ function App() {
         return;
       }
       if (!command && !e.shiftKey && e.key === " ") {
-        const native = e.target instanceof Element && e.target.closest("button,summary,a,[role=button]");
+        const native = e.target instanceof Element && e.target.closest("button,summary,a,input,[role=button]");
         if (!native) e.preventDefault();
         // Wait for release so a pan gesture never records physical work.
-        if (!e.repeat) space.current = { step: !native && guide ? base.steps[index] : undefined };
+        if (!e.repeat) space.current = { step: !native && guide ? base.steps[index] : undefined, action: actionIndex };
         return;
       }
       if (step && !command && !e.shiftKey) {
-        const last = (i: number) => Math.max(0, (base.steps[i].actions?.length || 0) - 1);
         switch (e.key) {
           case "Home": actionMove(0); break;
-          case "End": actionMove(last(index)); break;
+          case "End": actionMove(lastAction(index)); break;
           case "ArrowRight":
-            if (actionIndex < last(index)) actionMove(actionIndex + 1);
-            else if (index + 1 < base.steps.length) go(index + 1);
+            walk(1);
             break;
           case "ArrowLeft":
-            if (actionIndex > 0) actionMove(actionIndex - 1);
-            else if (index > 0) go(index - 1, last(index - 1));
+            walk(-1);
             break;
           default: return;
         }
@@ -1407,6 +1410,13 @@ function App() {
     actionGo(action);
     end(null);
     select(["", ""]);
+  }
+  const lastAction = (i: number) => Math.max(0, (base.steps[i]?.actions?.length || 0) - 1);
+  // Action by action, then on to the neighbouring step.
+  function walk(direction: 1 | -1) {
+    const n = actionIndex + direction;
+    if (n >= 0 && n <= lastAction(index)) actionMove(n);
+    else if (base.steps[index + direction]) go(index + direction, direction > 0 ? 0 : lastAction(index - 1));
   }
   function actionMove(n: number) {
     choose(["", ""]);
@@ -1677,7 +1687,7 @@ function App() {
   const failures = check.findings.filter(
     (f) => f.severity === "error" && !analysis.warnings.includes(f.message),
   );
-  const warnings = (
+  const hazards = (
     <>
       {failures.map((f) => (
         <button type="button" className="warn hazard" data-failure={f.code} key={findingId(f)} onClick={() => pickFinding(f)}>
@@ -1689,6 +1699,11 @@ function App() {
           <TriangleAlert /> {warningText(w)}
         </div>
       ))}
+    </>
+  );
+  const warnings = (
+    <>
+      {!step && hazards}
       {!step && !!notes.length && (
         <div className="advisory">
           <TriangleAlert />
@@ -2067,6 +2082,7 @@ function App() {
         <ExportDialog
           base={base}
           step={active}
+          shown={now}
           actionIndex={
             editing
               ? Math.max(0, (editing.actions?.length || 1) - 1)
@@ -2582,6 +2598,7 @@ function App() {
               edit={edit}
               guide={guide}
               wire={wire}
+              lit={spot}
             />}
             </Navigation.Provider>
           </div>
@@ -2709,40 +2726,60 @@ function App() {
                 >
                   {d.steps.map((s, i) => (
                     <option key={i} value={i}>
-                      {s.completed ? "✓ " : ""}
+                      {stepDone(s) ? "✓ " : ""}
                       {ui("Step")} {i + 1} {ui("of")} {d.steps.length}
                       {i !== index && " · " + local(s.title)}
                     </option>
                   ))}
                 </select>
                 <span className={"power " + step.power}>
-                  <Power /> {step.actions ? ui("DUT power") : ui("Power")}{" "}
+                  <Power /> {step.actions?.some((a) => a.device) ? ui("DUT power") : ui("Power")}{" "}
                   {ui(step.power.toUpperCase())}
                 </span>
               </div>
               <div className="guideBody" key={key + "-" + index} tabIndex={0}>
                 <h1 aria-live="polite">{local(step.title)}</h1>
                 {differences}
-                {warnings}
-                <GuidePanel
-                  diagram={d}
-                  index={index}
+                {hazards}
+                <ActionCard
+                  d={d}
+                  step={step}
                   n={actionIndex}
-                  go={actionMove}
-                  choose={inspect}
-                >
-                  {safetyNotes.length > 0 && (
-                    <div className="advisory">
-                      <TriangleAlert /> {warningText(safetyNotes[0])}
-                    </div>
-                  )}
-                </GuidePanel>
+                  done={actionDone(step, actionIndex)}
+                  toggle={setCompleted}
+                  highlight={highlight}
+                  setHighlight={setHighlight}
+                />
+                <div className="stop">
+                  <b>{ui("Stop condition")}</b>
+                  <div>{local(step.stop)}</div>
+                </div>
+                {output && instrument && (
+                  <ExpectedResult
+                    key={index}
+                    inLens={
+                      currentAction?.device === instrument.id &&
+                      ["display", "screen"].includes(currentAction.control!)
+                    }
+                    p={output}
+                    s={panelState(instrument, d, index, actionIndex).s}
+                    step={step}
+                  />
+                )}
+                <ActionList d={d} step={step} n={actionIndex} go={actionMove} />
+                {currentAction?.device && (
+                  <Lens
+                    key={index + "-" + actionIndex}
+                    d={d.devices.find((x) => x.id === currentAction.device)!}
+                    {...panelState(d.devices.find((x) => x.id === currentAction.device)!, d, index, actionIndex)}
+                    active={currentAction.control}
+                    choose={(key) => inspect(currentAction.device!, key)}
+                    full={currentAction.focus === "panel"}
+                  />
+                )}
                 {step.hint && <p>{local(step.hint)}</p>}
-                {local(currentAction?.instruction) !==
-                  local(step.instruction) && (
-                  <p className={currentAction ? "stepContext" : "instruction"}>
-                    {local(step.instruction)}
-                  </p>
+                {currentAction && local(currentAction.instruction) !== local(step.instruction) && (
+                  <p className="stepContext">{local(step.instruction)}</p>
                 )}
                 {step.meter && (
                   <strong>
@@ -2770,32 +2807,21 @@ function App() {
                         }
                       />
                     ))}
-                {output && instrument && (
-                  <ExpectedResult
-                    key={index}
-                    inLens={
-                      currentAction?.device === instrument.id &&
-                      ["display", "screen"].includes(currentAction.control)
-                    }
-                    p={output}
-                    s={panelState(instrument, d, index, actionIndex).s}
-                    step={step}
-                  />
+                {safetyNotes.length > 0 && (
+                  <details className="advisory safety">
+                    <summary>
+                      <TriangleAlert />
+                      <b>
+                        {ui("Warnings")} ({safetyNotes.length})
+                      </b>
+                      <span>{warningText(safetyNotes[0])}</span>
+                    </summary>
+                    {safetyNotes.map((w, i) => (
+                      <p key={i}>{warningText(w)}</p>
+                    ))}
+                  </details>
                 )}
-                {!output && (
-                  <div className="expect">
-                    <strong>{ui("Expected result")}</strong>
-                    {local(step.expected)}
-                    {step.mode === "continuity" && !step.preview &&
-                      step.actions?.some(a => a.device === step.meter && a.control === "select") && (
-                        <ContinuityIndicator />
-                      )}
-                  </div>
-                )}
-                <div className="stop">
-                  <b>{ui("Stop condition")}</b>
-                  <div>{local(step.stop)}</div>
-                </div>
+                {warnings}
                 {results}
                 {(d.reviewRequired ||
                   resolveText(d.verification).startsWith("Edited")) && (
@@ -2812,11 +2838,6 @@ function App() {
                     )}
                   </div>
                 )}
-                {safetyNotes.slice(1).map((w, i) => (
-                  <div className="advisory" key={i}>
-                    <TriangleAlert /> {warningText(w)}
-                  </div>
-                ))}
                 <details className="wiringDetails">
                   <summary>{ui("Wiring details")}</summary>
                   {d.devices.some((x) => x.mount) && (
@@ -2861,24 +2882,17 @@ function App() {
                 {reference}
               </div>
               <div className="actions guideNav">
-                <label className="done" title={ui("Toggle step completion") + " (" + ui("Space") + ")"}>
-                  <input
-                    type="checkbox"
-                    checked={!!step.completed}
-                    onChange={(e) => setCompleted(e.target.checked)}
-                  />{" "}
-                  {ui("Completed")}
-                </label>
-                <button disabled={!index} onClick={() => go(index - 1)}>
+                <button disabled={!index && !actionIndex} title={ui(actionIndex ? "Previous action" : "Previous step") + " (←)"} onClick={() => walk(-1)}>
                   <ChevronLeft />
                   {ui("Back")}
                 </button>
                 <button
                   className="primary"
-                  disabled={index === d.steps.length - 1}
-                  onClick={() => go(index + 1)}
+                  disabled={index === d.steps.length - 1 && actionIndex >= lastAction(index)}
+                  title={ui("Previous / next action across steps") + " (→)"}
+                  onClick={() => walk(1)}
                 >
-                  {ui("Next")}
+                  {ui(actionIndex < lastAction(index) ? "Next action" : "Next step")}
                   <ChevronRight />
                 </button>
               </div>
