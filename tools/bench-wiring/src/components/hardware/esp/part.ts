@@ -58,6 +58,7 @@ const pins = headers.flatMap((row, i) =>
 );
 pins.push(
   pin("USB", 123, 394, "Micro-B · 5 V USB input", "USB", {
+    usb: { form: "Micro-B", end: "port" },
     volts: 5,
     domain: "logic",
   }),

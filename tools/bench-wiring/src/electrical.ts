@@ -128,10 +128,10 @@ export function electrical(base: Diagram, s?: Step): Check {
           report("native-usb", name(e) + " · USB-JTAG uses this pin by default. Firmware must set it up as a normal pin.", [e.key]);
       }
     }
-    const cable = usb.flatMap((pin) => others(x.id + ":" + pin)).find((e) => e.device.type === "usb");
+    const cable = usb.flatMap((pin) => others(x.id + ":" + pin)).find((e) => partOf(e.device.type)?.usbPower);
     for (const pin of supplies) {
       const key = x.id + ":" + pin;
-      const feed = others(key).find((e) => e.device.type !== "usb" && (e.pin.source || e.pin.dir === "supply"));
+      const feed = others(key).find((e) => !partOf(e.device.type)?.usbPower && (e.pin.source || e.pin.dir === "supply"));
       if (cable && feed)
         report(
           "esp-second-supply",

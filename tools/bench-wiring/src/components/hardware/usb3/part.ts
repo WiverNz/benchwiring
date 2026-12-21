@@ -8,7 +8,7 @@ export default definePart({
   note: "Wide USB 3.0 Micro-B only.",
   grid: [500, 112],
   terminals: [
-    ["A", 10, 56, "port", "USB-A plug", { group: "cable" }],
+    ["A", 10, 56, "port", "USB-A plug", { group: "cable", usb: { form: "USB-A", end: "plug" } }],
     ["MicroB3", 488, 56, "port", "Wide Micro-B", { group: "cable" }],
   ],
   size: { mm: [38, 17], source: "estimated", ref: "Typical USB-A plug with overmold. Cable shortened", at: [0, 3, 240, 105] },

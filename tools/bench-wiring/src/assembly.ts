@@ -36,7 +36,7 @@ export function assembly(state: Diagram, proposal: Diagram, step?: Step): Diagra
   // Knobs, USB power marks and canvas position need no assembly.
   const work = changes.filter((c) => {
     const x = target.devices.find((x) => x.id === c.after);
-    return !(c.kind === "device" && c.change === "settings" && (instrument(x?.type) ? !c.from?.startsWith("ratio") : x?.type === "usb"));
+    return !(c.kind === "device" && c.change === "settings" && (instrument(x?.type) ? !c.from?.startsWith("ratio") : partOf(x?.type)?.usbPower));
   });
   if (!work.length) throw refuse("The proposal matches the recorded bench state. Nothing to assemble.");
   const pairs = match(start, target);
@@ -77,7 +77,7 @@ export function assembly(state: Diagram, proposal: Diagram, step?: Step): Diagra
       ...(x.carrier && { carrier: name.get(x.carrier) }),
     };
   };
-  const off = (x: Device): Device => (x.type === "usb" ? { ...x, usbPower: "off" } : x);
+  const off = (x: Device): Device => (partOf(x.type)?.usbPower ? { ...x, usbPower: "off" } : x);
   const touched = new Set(changed("device", "added", "remounted", "settings").map((c) => c.after));
   const final = target.devices.map((x) => {
     const { evidence, ...plain } = x;

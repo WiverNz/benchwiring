@@ -2,7 +2,7 @@
 
 Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 37 unique rows including TEST-04. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 33 rows with 70 catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, the pin header, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 4 items have no supported low-voltage wiring role.
+Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 33 rows with 71 catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, the pin header, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining 4 items have no supported low-voltage wiring role.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -120,6 +120,7 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `esp32c6firebeetle` | 25.4 × 60 | verified | DFRobot dimension drawing V1.1.0. Without the USB port |
 | `esp32c6xiao` | 17.8 × 21 | verified | Seeed wiki and board file V1.0. Without the USB port |
 | `esp32c6devkitlipo` | 25.4 × 44.45 | verified | Olimex board file, revision B. Without the USB ports and the overhanging antenna |
+| `usbCCable` | 38 × 17 | estimated | Typical USB-A plug with overmold. Cable shortened |
 | `pcbOutline` | 60 × 40 | pcb | Entered outline |
 | `esp32c3mini1` | 13.2 × 16.6 | pcb | Espressif datasheet v2.3, figures 10-1 and 11-1 |
 | `esp32c3wroom02` | 18 × 20 | pcb | Espressif datasheet v1.7, figures 10-1 and 11-1 |
@@ -211,6 +212,7 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `esp32c6firebeetle` | [DFRobot wiki](https://wiki.dfrobot.com/dfr1075/), [schematics](https://dfimg.dfrobot.com/wiki/20576/DFR1075_firebeetle-esp32-c6-microcontroller_schematics_v1.zip), [dimension drawing](https://dfimg.dfrobot.com/wiki/20576/DFR1075_firebeetle-esp32-c6-microcontroller_dimension_v1.pdf) | Two rows of 18 and 14 pins, buttons and battery connector placed after the drawing. Component outlines are illustrative |
 | `esp32c6xiao` | [Seeed wiki](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/), [schematic](https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32C6/XIAO_ESP32_C6_v1.0_SCH_260114.pdf), [board file](https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32C6/XIAO_ESP32_C6_v1.0_SCH%26PCB_260114.zip) | Outline, 15.24 mm between the rows, hole order and battery pads from the board file. The pads lie on the underside and are drawn as seen through the board |
 | `esp32c6devkitlipo` | [Olimex board file](https://github.com/OLIMEX/ESP32-C6-DevKit-Lipo/blob/main/HARDWARE/ESP32-C6-DevKit-Lipo.Rev.B/ESP32-C6-DevKit-Lipo_Rev_B.kicad_pcb), [schematic](https://github.com/OLIMEX/ESP32-C6-DevKit-Lipo/blob/main/HARDWARE/ESP32-C6-DevKit-Lipo.Rev.B/ESP32-C6-DevKit-Lipo_Rev_B.pdf), [user manual](https://github.com/OLIMEX/ESP32-C6-DevKit-Lipo/blob/main/DOCUMENTS/ESP32-C6-DevKit-Lipo-user-manual.pdf) | Outline, 22.86 mm between the rows, connectors and antenna overhang from the board file. Battery contacts are drawn 2.54 mm apart, on the board they are 2 mm apart. Component outlines are illustrative |
+| `usbCCable` | [USB Type-C specification 2.0, section 3.5.2](https://www.usb.org/sites/default/files/USB%20Type-C%20Spec%20R2.0%20-%20August%202019.pdf) | One USB-A and one USB-C plug on a shortened cable. Housing outlines are illustrative |
 | `pcbOutline` | Rectangle from the entered size | Outline and a 5 mm grid. Nothing else is claimed |
 | `esp32c3mini1` | [Datasheet v2.3](https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf) | Land pattern with 48 edge pads at 0.8 mm, four corner pads and nine center fields. The shield is drawn smaller so that the pads stay visible |
 | `esp32c3wroom02` | [Datasheet v1.7](https://documentation.espressif.com/esp32-c3-wroom-02_datasheet_en.pdf) | 18 castellated pads at 1.5 mm and nine center fields. The shield is drawn smaller so that the pads stay visible |

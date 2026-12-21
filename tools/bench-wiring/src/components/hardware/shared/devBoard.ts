@@ -18,6 +18,7 @@ type Input = Omit<PartInput, "box" | "pins" | "size" | "mount" | "shade" | "mcu"
   extra?: Extra[];
   // USB ports by the middle of their opening, all on one short edge.
   usb: { id: string; x: number; signal: string }[];
+  usbForm: "Micro-B" | "USB-C";
   usbEdge: "top" | "bottom";
   // Part of the antenna that hangs over the edge, from the maker's board file.
   overhang?: [x: number, y: number, w: number, h: number];
@@ -44,7 +45,7 @@ function contact(id: string, label: string, kind: Kind, x: number, y: number, fu
   return pin(id, x, y, signal, label, { contact: port ? "port" : "pad", ...attrs });
 }
 
-export function defineDevBoard({ mm, ref, rows, extra = [], usb, usbEdge, overhang, functions = {}, seats, mcu, ...input }: Input): Part {
+export function defineDevBoard({ mm, ref, rows, extra = [], usb, usbForm, usbEdge, overhang, functions = {}, seats, mcu, ...input }: Input): Part {
   const [w, h] = mm.map(even);
   const edge = usbEdge === "top" ? 0 : h;
   const plugs = usb.map((p) => ({ id: p.id, x: p.x - plugSpace.w / 2, y: usbEdge === "top" ? -plugSpace.reach : h, w: plugSpace.w, h: plugSpace.reach }));
@@ -55,7 +56,7 @@ export function defineDevBoard({ mm, ref, rows, extra = [], usb, usbEdge, overha
     pins: [
       ...rows.flatMap(({ x, y, step = 1, pins }) => pins.map(([id, label, kind], i) => contact(id, label, kind, x, y + i * 16 * step, functions))),
       ...extra.map(([id, label, kind, x, y]) => contact(id, label, kind, x, y, functions, true)),
-      ...usb.map(({ id, x, signal }) => pin(id, x, edge + (usbEdge === "top" ? 8 : -8), signal, id, { volts: 5, domain: "logic", contact: "port" })),
+      ...usb.map(({ id, x, signal }) => pin(id, x, edge + (usbEdge === "top" ? 8 : -8), signal, id, { volts: 5, domain: "logic", contact: "port", usb: { form: usbForm, end: "port" } })),
     ],
     size: { mm, source: "verified", ref },
     mount: { pins: (p) => p.contact === "pad", choose: true, across: { rows: seats, reach: 26 } },

@@ -57,7 +57,7 @@ src/components/hardware/
 
 ### Controller boards
 
-`mcu` marks a part that runs a program. `usb` in it names the contacts of the USB ports and makes the part a finished board, which `isDevBoard` asks for. `supplies` lists the other supply contacts, `boot` and `usbData` the GPIOs with a role at reset, `buttons` the controls with a help entry. The power, USB, strapping and plug clearance rules read these fields, so they apply to every controller. `signalOnly` keeps pump current off its pins.
+`mcu` marks a part that runs a program. `usb` in it names the contacts of the USB ports and makes the part a finished board, which `isDevBoard` asks for. `supplies` lists the other supply contacts, `boot` and `usbData` the GPIOs with a role at reset, `buttons` the controls with a help entry. The power, USB, strapping and plug clearance rules read these fields, so they apply to every controller. `signalOnly` keeps pump current off its pins. `usb` on a contact names the form of a USB plug or port, so `usb-plug` finds a cable that does not fit. `usbPower` marks a host cable with the manual power state.
 
 `defineDevBoard` in `shared/devBoard.ts` builds a board with two header rows at 2.54 mm from the outline, the first contact of each row and the pin list. It adds footprint, seats, clearance and scale. `DevBoardFace` in `shared/devBoardFace.tsx` draws pads, buttons, ports and plugs. State extra connectors in `extra`, no board takes them. The `esp` board keeps its own v1 geometry at scale 2/3.
 

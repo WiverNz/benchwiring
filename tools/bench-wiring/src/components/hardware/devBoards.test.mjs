@@ -117,7 +117,7 @@ test("A USB plug and an overhanging antenna cover holes of a controller board", 
 
 test("Rules of the first controller board hold for the others", () => {
   for (const [type, { ground, supply, gpio, usb }] of Object.entries(boards)) {
-    const u = { u: type }, cable = { c: { type: "usb", usbPower: "on" } }, on = { power: "on" };
+    const u = { u: type }, cable = { c: { type: type === "rp2350w" ? "usb" : "usbCCable", usbPower: "on" } }, on = { power: "on" };
     const plug = ["c:USB", "u:" + usb];
     assert.ok(!codes(rig({ ...u, ...cable }, [plug], on)).some((c) => ["esp-inputs", "esp-second-supply", "usb-plug"].includes(c)), type);
     assert.ok(codes(rig({ ...u, ...cable, d: "dc5" }, [plug, ["d:+", "u:" + supply]], on)).includes("esp-inputs"), type);
@@ -139,4 +139,21 @@ test("A GPIO on two header pins is not a conflict with itself", () => {
   const joined = (a, b) => codes(rig({ u: "esp32c6firebeetle" }, [["u:" + a, "u:" + b]])).includes("gpio-joined");
   assert.ok(!joined("P1.4", "P2.9"));
   assert.ok(joined("P1.4", "P2.10"));
+});
+
+test("A USB cable fits only a port of its own form", () => {
+  const ports = [["esp", "USB", "Micro-B"], ["rp2350w", "USB", "Micro-B"], ["esp32c6firebeetle", "USB", "USB-C"], ["esp32c6xiao", "USB", "USB-C"], ["esp32c6devkitlipo", "USB-UART1", "USB-C"], ["esp32c6devkitlipo", "USB-JTAG1", "USB-C"]];
+  const plugs = [["usb", "USB", "Micro-B"], ["usbCCable", "USB", "USB-C"], ["usb3", "MicroB3", "wide"], ["usb3", "A", "USB-A"], ["usbExtension", "A", "USB-A"]];
+  for (const [type, port, takes] of ports)
+    for (const [cable, end, form] of plugs)
+      for (const flip of [false, true]) {
+        const link = ["c:" + end, "u:" + port];
+        const found = electrical(rig({ u: type, c: cable }, [flip ? link.reverse() : link])).findings.filter((f) => f.code === "usb-plug");
+        assert.equal(found.length, takes === form ? 0 : 1, [type, port, cable, end].join(" "));
+        if (found.length) assert.equal(found[0].severity, "error");
+      }
+  // The power state is a field of both host cables and of nothing else.
+  assert.equal(rig({ c: { type: "usbCCable", usbPower: "off" } }).devices[0].usbPower, "off");
+  assert.throws(() => rig({ c: { type: "usb3", usbPower: "off" } }));
+  assert.ok(codes(rig({ c: { type: "usbCCable", usbPower: "on" } })).includes("usb-power-state"));
 });

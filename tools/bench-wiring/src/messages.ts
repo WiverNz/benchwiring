@@ -88,6 +88,8 @@ const common: Record<string, [string, string, string]> = {
   "Physical placement only. Continuity requires a separate test.": ["Только физическое подключение. Для подтверждения контакта нужна отдельная прозвонка.", "Nur die Platzierung. Durchgang separat messen.", "Solo confirma la colocación física. Comprueba la continuidad por separado."],
   "Remove my confirmation": ["Снять моё подтверждение", "Meine Bestätigung entfernen", "Quitar mi confirmación"],
   "Verified by me": ["Проверено мной", "Von mir geprüft", "Verificado por mí"],
+  "This port takes a USB-C plug.": ["В этот порт подходит штекер USB-C.", "In diesen Anschluss passt ein USB-C-Stecker.", "Este puerto admite un conector USB-C."],
+  "This port takes a Micro-B plug.": ["В этот порт подходит штекер Micro-B.", "In diesen Anschluss passt ein Micro-B-Stecker.", "Este puerto admite un conector Micro-B."],
   "Not connected on the board": ["Не соединён на плате", "Auf der Platine nicht verbunden", "Sin conexión en la placa"],
   "Reset input": ["Вход сброса", "Reset-Eingang", "Entrada de reinicio"],
   "USB-C · 5 V input": ["USB-C · вход 5 В", "USB-C · 5-V-Eingang", "USB-C · entrada de 5 V"],

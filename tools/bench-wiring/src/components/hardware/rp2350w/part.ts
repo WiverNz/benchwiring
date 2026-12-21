@@ -40,6 +40,7 @@ export default defineDevBoard({
     ["SWDIO", "SWDIO", ["Debug data", { domain: "logic" }], 102, 197],
   ],
   usb: [{ id: "USB", x: 66, signal: "Micro-B · 5 V USB input" }],
+  usbForm: "Micro-B",
   usbEdge: "top",
   functions,
   seats: /^[b-i]/,

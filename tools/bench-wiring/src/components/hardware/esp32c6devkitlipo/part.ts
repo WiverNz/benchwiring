@@ -26,6 +26,7 @@ export default defineDevBoard({
     ["BAT1.2", "BAT-", ["Battery -", { group: "GND" }], 11, 190],
   ],
   usb: [{ id: "USB-UART1", x: 120, signal: "USB-C · 5 V input" }, { id: "USB-JTAG1", x: 40, signal: "USB-C · 5 V input" }],
+  usbForm: "USB-C",
   usbEdge: "bottom",
   // The module reaches 5.28 mm past the edge in the board file.
   overhang: [38, -33, 84, 33],
@@ -43,7 +44,7 @@ export default defineDevBoard({
     category: "controller",
     level: "physical",
     supply: "3.3 V logic. USB-C, 5 V at EXT1.1 or one LiPo cell.",
-    limitations: "Never feed EXT1.1 while USB is connected, and never more than 5 V. 3.3 V is an output only. UART0 is only on USB-UART1. GPIO4, GPIO5, GPIO8, GPIO9 and GPIO15 are read at reset. UEXT repeats header pins. The library has no USB-C cable, its USB cable ends in Micro-B.",
+    limitations: "Never feed EXT1.1 while USB is connected, and never more than 5 V. 3.3 V is an output only. UART0 is only on USB-UART1. GPIO4, GPIO5, GPIO8, GPIO9 and GPIO15 are read at reset. UEXT repeats header pins.",
   },
   caption: "Wi-Fi 6 / BLE controller with UEXT and charger",
   prefix: "mcu",

@@ -159,7 +159,7 @@ const settings = (x: Device): Record<string, unknown> => ({
   splitRails: x.splitRails,
   reversedMarkings: x.reversedMarkings || undefined,
   connector: x.connector,
-  usbPower: x.type === "usb" ? (x.usbPower ?? "unknown") : undefined,
+  usbPower: partOf(x.type)?.usbPower ? (x.usbPower ?? "unknown") : undefined,
   mode: x.type === "meter" ? (x.mode ?? "off") : undefined,
   settings: x.settings && Object.keys(x.settings).length ? x.settings : undefined,
 });

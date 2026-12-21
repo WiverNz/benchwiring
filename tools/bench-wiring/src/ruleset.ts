@@ -50,7 +50,7 @@ export const rules: Record<string, Rule> = {
   "inserted-pin": { severity: "error", about: "A wire ends on a pin that is already inserted" },
   "connector-gender": { severity: "error", about: "A Dupont end does not fit its contact" },
   "barrel-mismatch": { severity: "error", about: "Barrel plug and jack differ or a single wire uses a barrel contact" },
-  "usb-plug": { severity: "error", about: "A wide USB 3.0 Micro-B plug is used on a controller board", source: kit },
+  "usb-plug": { severity: "error", about: "A USB plug does not fit the port of a controller board", source: kit },
   // Soldered boards
   "joint-missing": { severity: "risk", about: "A lead or wire is in a hole of a soldered board without a joint", limit: "drawn" },
   "solder-short": { severity: "error", about: "Two nets that the intended circuit keeps apart are joined on a soldered board" },

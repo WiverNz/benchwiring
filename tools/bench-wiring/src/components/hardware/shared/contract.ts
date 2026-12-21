@@ -30,6 +30,8 @@ export type Pin = {
   // property of the cable, so it wins over what a wire says or leaves out.
   wireEnd?: "pin" | "socket";
   // Two-pole DC connector. A plug in a jack of the same kind joins both poles.
+  // USB connector. A plug fits only a port of the same form.
+  usb?: { form: "Micro-B" | "USB-C" | "USB-A"; end: "plug" | "port" };
   connector?: {
     kind: string;
     gender: "plug" | "jack";
@@ -276,6 +278,8 @@ export type Part = {
   instrument?: boolean;
   // Outside supply. Comes off first and goes on last.
   feed?: boolean;
+  // Cable from a USB host with a manual, recorded power state.
+  usbPower?: boolean;
   // Joined, but shown in line in the schematic.
   series?: boolean;
   // Any two of these are alike, so a comparison never pairs them by type.

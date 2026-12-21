@@ -344,7 +344,7 @@ export function validate(d: Diagram) {
         (x.evidence === undefined ||
           (footprint(x).length && evidenceLevels.includes(x.evidence))) &&
         (x.usbPower === undefined ||
-          (x.type === "usb" &&
+          (partOf(x.type)?.usbPower &&
             (x.usbPower === "unknown" || power(x.usbPower)))) &&
         (x.clipPosition === undefined ||
           (x.type === "probe" && point(x.clipPosition))) &&
@@ -776,7 +776,7 @@ export function analyze(base: Diagram, s?: Step) {
       const group = cut.has(p.id) ? cut.get(p.id) : contactGroup(x, p);
       pins.set(
         key,
-        x.type === "usb" && x.usbPower === "off"
+        partOf(x.type)?.usbPower && x.usbPower === "off"
           ? { ...p, source: false, volts: undefined }
           : group === p.group
             ? p
@@ -885,12 +885,12 @@ export function analyze(base: Diagram, s?: Step) {
     }
     return compatible && conducts(d, w) && !looseEnd(d, w) && soldered(d.devices, w, (j) => conducts(d, j));
   });
-  const usbOn = d.devices.some((x) => x.type === "usb" && x.usbPower === "on");
+  const usbOn = d.devices.some((x) => partOf(x.type)?.usbPower && x.usbPower === "on");
   if (usbOn && (s?.power ?? d.power) === "off")
     warn(
       "usb-power-state",
       "USB marked ON while the diagram requires power OFF.",
-      d.devices.filter((x) => x.type === "usb" && x.usbPower === "on").map((x) => x.id + ":USB"),
+      d.devices.filter((x) => partOf(x.type)?.usbPower && x.usbPower === "on").map((x) => endpoint(x, model(x).pins.find((p) => p.source)!)),
     );
   const usedHoles = new Set(occupied);
   // Physical occupancy also applies when continuity is unknown.
@@ -1025,6 +1025,13 @@ export function analyze(base: Diagram, s?: Step) {
     });
     const wide = usb.filter((pin) => at(k(pin)).some((p) => p.id === "MicroB3"));
     if (wide.length) warn("usb-plug", "Wide USB 3.0 Micro-B does not fit this board.", wide.map(k), true);
+    // Each cable by its own wire, since a net may join several contacts.
+    for (const w of visible(d, s))
+      for (const [port, plug] of [[w.from, w.to], [w.to, w.from]]) {
+        const [own, other] = [pins.get(port)?.usb, pins.get(plug)?.usb];
+        if (port.startsWith(x.id + ":") && !wide.some((pin) => k(pin) === port) && own?.end === "port" && other?.end === "plug" && own.form !== other.form)
+          warn("usb-plug", own.form === "USB-C" ? "This port takes a USB-C plug." : "This port takes a Micro-B plug.", [port, plug]);
+      }
     if (x.type === "probe" && used("clip")) {
       const ps = at(k("clip"));
       if (

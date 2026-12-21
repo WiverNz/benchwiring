@@ -1,3 +1,4 @@
+import { partOf } from "./components/hardware/registry.ts";
 import { isHoled } from "./catalog.ts";
 import { inHole, isSolderBoard } from "./solder.ts";
 import { isPlug, covered } from "./layout.ts";
@@ -29,7 +30,7 @@ export function hasDupontEnds(
     if (conductor(devices, key)) return false;
     if (type === "probe") {
       if (pin !== "tip" || ++tips > 1) return false;
-    } else if (isPlug(part) || type === "usb" || type === "scope" || type === "meter") {
+    } else if (isPlug(part) || partOf(type)?.usbPower || type === "scope" || type === "meter") {
       return false;
     }
   }

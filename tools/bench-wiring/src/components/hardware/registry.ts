@@ -67,6 +67,7 @@ import terminal350 from "./terminal350/part.ts";
 import rp2350w from "./rp2350w/part.ts";
 import esp32c6firebeetle from "./esp32c6firebeetle/part.ts";
 import esp32c6xiao from "./esp32c6xiao/part.ts";
+import usbCCable from "./usbCCable/part.ts";
 import esp32c6devkitlipo from "./esp32c6devkitlipo/part.ts";
 import type { Part } from "./shared/contract.ts";
 
@@ -79,7 +80,7 @@ export const registry: Part[] = [
   usbExtension, pinHeader, leverSplice, hookLead, cableGland, diode, tvs, fuse,
   post,
   // More controller boards.
-  rp2350w, esp32c6firebeetle, esp32c6xiao, esp32c6devkitlipo,
+  rp2350w, esp32c6firebeetle, esp32c6xiao, esp32c6devkitlipo, usbCCable,
   // Custom PCB and production parts.
   pcbOutline, esp32c3mini1, esp32c3wroom02, ldo33, smdCapacitor, smdResistor, tactSwitch,
   progPads, usbC, usbEsd, pcbTerminal, smdFuse, smdDiode, smdTvs,

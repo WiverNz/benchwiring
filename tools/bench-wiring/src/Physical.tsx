@@ -94,7 +94,7 @@ export function PhysicalPlacement({
       {b.id} · {model(b).name}
     </option>
   ));
-  if (x.type === "usb")
+  if (partOf(x.type)?.usbPower)
     return (
       <label className="physical">
         {ui("USB power · manual")}

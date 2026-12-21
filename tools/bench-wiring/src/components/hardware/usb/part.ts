@@ -6,7 +6,7 @@ export default definePart({
   type: "usb",
   name: "USB 2.0 A → Micro-B",
   box: [148, 44],
-  pins: [pin("USB", 144, 22, "USB power + return", "USB", { volts: 5, source: true })],
+  pins: [pin("USB", 144, 22, "USB power + return", "USB", { volts: 5, source: true, usb: { form: "Micro-B", end: "plug" } })],
   size: { mm: [38, 17], source: "estimated", ref: "Typical USB-A plug with overmold. Cable shortened", at: [-322, -30, 240, 105] },
   about: {
     manufacturer: "CNC Tech / Delock",
@@ -23,6 +23,7 @@ export default definePart({
     "USB power + return": ["Питание USB и общий провод", "USB-Versorgung und Rückleiter", "Alimentación USB y retorno"],
   },
   feed: true,
+  usbPower: true,
   ruled: true,
   descriptor: { fields: { usbPower: ["unknown", "on", "off"] } },
   help: {

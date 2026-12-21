@@ -259,7 +259,7 @@ device.allOf = [
   { if:{required:["ways"]}, then:{properties:{type:only(typesWith("ways"))}} },
   { if:{required:["joints"]}, then:{properties:{type:only(typesWith("solder"))}} },
   {
-    if:{required:["usbPower"]}, then:{properties:{type:{const:"usb"}}},
+    if:{required:["usbPower"]}, then:{properties:{type:only(typesWith("usbPower"))}},
   },
   {
     if:{required:["clipPosition"]}, then:{properties:{type:{const:"probe"}}},

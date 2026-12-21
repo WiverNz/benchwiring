@@ -600,7 +600,7 @@ export default function Canvas({
             (e.target as Element).closest("[data-usb-power]")
           ) {
             const usb = d.devices.find(
-              (x) => x.type === "usb" && x.id === a.id,
+              (x) => partOf(x.type)?.usbPower && x.id === a.id,
             );
             if (usb) {
               pick("device", usb.id);
@@ -886,7 +886,7 @@ export default function Canvas({
                   (a) => a.type === "post" && a.x === x.x - 16 && a.y === x.y,
                 );
               const name =
-                (x.type === "usb" && x.usbPower && x.usbPower !== "unknown"
+                (partOf(x.type)?.usbPower && x.usbPower && x.usbPower !== "unknown"
                   ? ui("USB power · manual")
                   : "") ||
                 (local(x.label).length <= 32 ? local(x.label) : "") ||

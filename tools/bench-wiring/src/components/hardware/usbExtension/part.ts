@@ -7,7 +7,7 @@ export default definePart({
   note: "Verify cable type and rating.",
   grid: [590, 112],
   terminals: [
-    ["A", 10, 56, "port", "USB-A plug", { group: "cable" }],
+    ["A", 10, 56, "port", "USB-A plug", { group: "cable", usb: { form: "USB-A", end: "plug" } }],
     ["socket", 580, 56, "port", "USB-A socket", { group: "cable" }],
   ],
   size: { mm: [38, 17], source: "estimated", ref: "Typical USB-A plug with overmold. Cable shortened", at: [0, 3, 240, 105] },
