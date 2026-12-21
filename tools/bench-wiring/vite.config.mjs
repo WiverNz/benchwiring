@@ -5,10 +5,13 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         // Libraries and translations change less often than the application.
+        // A group takes its imports along, so its imports come first.
         codeSplitting: {
           groups: [
             { name: "vendor", test: /[\\/]node_modules[\\/]/ },
-            { name: "texts", test: /[\\/]src[\\/](messages|components[\\/]hardware[\\/].*[\\/](part|help|overview|contract|esp32c3|pcb|panel|board|boardHelp)|components[\\/]hardware[\\/]registry)\.ts$/ },
+            { name: "overviews", test: /[\\/]hardware[\\/].*[\\/]overview\.ts$/ },
+            { name: "hardware", test: /[\\/]src[\\/]components[\\/]hardware[\\/](?!faces\.ts).*\.ts$/ },
+            { name: "texts", test: /[\\/]src[\\/]messages\.ts$/ },
           ],
         },
       },
