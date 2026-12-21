@@ -3,6 +3,10 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "pico",
+  mpn: ["PP907"],
+  open: [
+    "PP907 is the kit with probes. Without probes it is the PicoScope 2205A-D2, PP966. Check which one you have.",
+  ],
   name: "PicoScope 2205A",
   url: "https://www.picotech.com/oscilloscope/2000/picoscope-2205a",
   note: "Verify common PC ground. Logical ports only.",

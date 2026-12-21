@@ -44,7 +44,7 @@ src/components/hardware/
 | Rules | `ruled`, `driver`, `bus`, `protection`, `ownRange`, `check`, `review` | `model.ts`, `electrical.ts` |
 | Production | `mcu`, `needs`, `antenna`, `resistive`, `capacitive`, `idle`, `ratings` | `production.ts`, `electrical.ts`, `chain.ts` |
 | Instruments | `panel`, `lens`, `help` | `controls.ts`, `Instruments.tsx`, `help.ts` |
-| Component API | `mpn`, `interfaces`, `modes`, `open`, `examples` | `componentApi.ts` |
+| Component API | `mpn`, `similar`, `interfaces`, `modes`, `open`, `examples` | `componentApi.ts` |
 | Text and sources | `texts`, `artwork`, `breakout`, `descriptor` | `messages.ts`, documentation, API |
 
 `texts` holds the Russian, German and Spanish text of strings that only this part uses. Strings used by several parts or by the interface stay in `messages.ts`. Declaring the same key twice is an error.
@@ -61,7 +61,7 @@ src/components/hardware/
 
 ### Facts for the component API
 
-All five are optional and only state what a document says. `mpn` lists order numbers and stays absent for generic parts. `interfaces` adds what the contacts cannot show, such as PWM on a control input or the peripherals of a chip. `modes` names ways of operation with their source. `open` lists what no document answers or where documents disagree. `examples` holds suggested circuits as parts and pairs of contacts. They appear under every part that takes part in them, must import and must hold no electrical error.
+All are optional and only state what a document says. `mpn` lists order numbers and stays absent for generic parts. `similar` names real products such a part follows, with a source, and claims nothing about the unit the user owns. `interfaces` adds what the contacts cannot show, such as PWM on a control input or the peripherals of a chip. `modes` names ways of operation with their source. `open` lists what no document answers or where documents disagree. `examples` holds suggested circuits as parts and pairs of contacts. They appear under every part that takes part in them, must import and must hold no electrical error.
 
 ### Soldered boards
 

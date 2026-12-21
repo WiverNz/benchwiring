@@ -231,6 +231,8 @@ export type Part = {
   type: string;
   // Order numbers of the maker. Absent for generic parts.
   mpn?: string[];
+  // Real products a generic part follows. Not a claim that the user owns one.
+  similar?: { manufacturer: string; mpn: string; source: string }[];
   interfaces?: Interface[];
   // Ways to operate the part that the maker describes.
   modes?: { name: string; how: string; source: string }[];

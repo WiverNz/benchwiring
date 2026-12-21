@@ -4,6 +4,7 @@ import { overview } from "./overview.ts";
 
 export default defineGridBoard({
   type: "stripboard",
+  similar: [{ manufacturer: "BusBoard Prototype Systems", mpn: "ST1", source: "https://www.busboard.com/documents/datasheets/BPS-DAT-(ST1)-Datasheet.pdf" }],
   name: "Stripboard, copper below",
   url: "https://www.busboard.com/documents/datasheets/BPS-DAT-(ST1)-Datasheet.pdf",
   initial: [80, 50],

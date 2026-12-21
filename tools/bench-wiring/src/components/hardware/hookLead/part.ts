@@ -5,6 +5,7 @@ const pomona = from("https://nz.element14.com/pomona/3782-36-0/test-lead-blk-914
 
 export default definePart({
   type: "hookLead",
+  similar: [{ manufacturer: "Pomona", mpn: "3782-36-0", source: "https://nz.element14.com/pomona/3782-36-0/test-lead-blk-914-4mm-60v-5a/dp/3704257" }],
   name: "Banana to hook test lead",
   url: "https://nz.element14.com/pomona/3782-36-0/test-lead-blk-914-4mm-60v-5a/dp/3704257",
   note: "Check the voltage rating printed on the lead. Attach and remove it with power off.",

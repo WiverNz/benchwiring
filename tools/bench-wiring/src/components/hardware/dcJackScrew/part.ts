@@ -6,6 +6,7 @@ const jackSize = from("https://thepihut.com/collections/adafruit-breakout-boards
 
 export default definePart({
   type: "dcJackScrew",
+  similar: [{ manufacturer: "Adafruit", mpn: "368", source: "https://www.adafruit.com/product/368" }],
   open: [
     "The printed + and - are right only for a center-positive supply.",
   ],

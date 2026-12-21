@@ -4,6 +4,7 @@ import { overview } from "./overview.ts";
 
 export default defineGridBoard({
   type: "perfboard",
+  similar: [{ manufacturer: "BusBoard Prototype Systems", mpn: "PAD1", source: "https://www.busboard.com/documents/datasheets/BPS-DAT-(PAD1)-Datasheet.pdf" }],
   name: "Perfboard, separate pads",
   url: "https://www.busboard.com/documents/datasheets/BPS-DAT-(PAD1)-Datasheet.pdf",
   initial: [80, 50],

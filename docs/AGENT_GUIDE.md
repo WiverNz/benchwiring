@@ -49,6 +49,7 @@ curl -fsS http://127.0.0.1:8765/api/catalog/components/sht45 |
 | How does it talk? | `protocols` with default address and speed, `interfaceDetails` |
 | Where does it fit? | `mounting.mountsOn`, `insertableContacts` |
 | What do I write in the diagram? | `instantiation.device` and the settings in `instantiation.options` |
+| Which product is it? | `mpn`. Generic parts have none, `similarProducts` names real ones they follow, not what the user owns |
 | How sure is it? | `status` beside a value, explained in `evidenceLevels`, and the list in `unverified` |
 
 A missing field means not recorded. A missing limit is not an unlimited one. Report what `unverified` lists for the parts you used, and ask instead of filling a gap. For hardware that is not listed use the type `unknown` with `part` and `ports`.

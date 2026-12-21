@@ -285,6 +285,7 @@ function documents(part: Part) {
   for (const s of [part.artwork?.source, part.breakout?.board, part.breakout?.chip])
     for (const [, title, url] of (s ?? "").matchAll(/\[([^\]]+)\]\((https?:(?:[^()\s]|\([^()\s]*\)|\)(?=[-\w%]))+)\)/g)) add(title, url);
   add("Product or manual page", part.model.url);
+  for (const x of part.similar ?? []) add(`${x.manufacturer} ${x.mpn}`, x.source);
   add("Overview source", part.overview.source);
   add("Help source", part.help?.source);
   add("I²C address", part.i2c?.source);
@@ -392,6 +393,7 @@ const about = (part: Part, lang: Language) => ({
   manufacturer: part.about.manufacturer,
   model: part.about.model,
   mpn: part.mpn ?? [],
+  similarProducts: part.similar ?? [],
   mainChip: part.about.ic ?? null,
   category: part.about.category,
   description: say(part.caption, lang),
@@ -409,7 +411,7 @@ export function componentList(base: string, query: URLSearchParams, lang: Langua
     .map((part) => ({ part, row: about(part, lang) }))
     .filter(({ part, row }) => {
       const words = (query.get("q") ?? "").split(/\s+/).map(plain).filter(Boolean);
-      const text = [row.type, row.name, part.model.name, row.manufacturer, row.model, ...row.mpn, row.mainChip, row.category, row.description, part.caption, part.overview.summary[0], ...row.interfaces, ...stock(part.type).map((s) => s.variant)].join(" ").split(/\s+/).map(plain).join(" ");
+      const text = [row.type, row.name, part.model.name, row.manufacturer, row.model, ...row.mpn, ...row.similarProducts.map((s) => s.mpn), row.mainChip, row.category, row.description, part.caption, part.overview.summary[0], ...row.interfaces, ...stock(part.type).map((s) => s.variant)].join(" ").split(/\s+/).map(plain).join(" ");
       return (
         (!want("category") || plain(row.category) === want("category")) &&
         (!want("manufacturer") || plain(row.manufacturer).includes(want("manufacturer"))) &&
@@ -528,6 +530,7 @@ const row = {
   type: { ...text, description: "Stable type ID for devices[].type." },
   name: text, manufacturer: text, model: text,
   mpn: { ...strings, description: "Order numbers of the maker. Empty when none is recorded." },
+  similarProducts: { ...list(obj({ manufacturer: text, mpn: text, source: text })), description: "Real products a generic part follows. They tell nothing about the unit the user owns." },
   mainChip: { type: ["string", "null"] },
   category: text, description: text, interfaces: strings,
   supportLevel: { enum: Object.keys(levels) },

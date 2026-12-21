@@ -5,6 +5,10 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "probe",
+  mpn: ["PVP3150"],
+  open: [
+    "PVP3150 is the probe that RIGOL lists for the DHO814. The P6100 kit has no confirmed number of its own.",
+  ],
   name: "Passive probe",
   box: [192, 64],
   // Positions come from the front panel.
@@ -27,7 +31,7 @@ export default definePart({
     category: "measurement",
     level: "partial",
     supply: "Passive",
-    limitations: "Generic tip, BNC and clip. Check markings, rating and ratio. Kit count and RIGOL probe model unknown.",
+    limitations: "Generic tip, BNC and clip. Check markings, rating and ratio. Kit count unknown. RIGOL lists the PVP3150 for the DHO814.",
   },
   caption: "Passive probe",
   overview,

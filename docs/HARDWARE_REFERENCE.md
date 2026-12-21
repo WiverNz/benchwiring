@@ -122,6 +122,20 @@ Compared contact by contact. No definition had to change.
 | Olimex ESP32-C6-DevKit-Lipo | `esp32c6devkitlipo` | [Board file revision B](https://github.com/OLIMEX/ESP32-C6-DevKit-Lipo/tree/main/HARDWARE/ESP32-C6-DevKit-Lipo.Rev.B) of 2025-10-17, EXT1, EXT2, UEXT and battery | Revision printed on the board |
 | XIAO ESP32C6 113991254 | `esp32c6xiao` | [Schematic V1.0](https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32C6/XIAO_ESP32_C6_v1.0_SCH_260114.pdf) and the Arduino pin file | Headers come loose |
 
+## Part numbers looked up later
+
+Read on 2026-12-21. Numbers of other parts come from their own sections or module sources.
+
+| Type | Number | Read in |
+|---|---|---|
+| `pico` | PP907, PP966 without probes | [Farnell](https://jp.farnell.com/en-JP/pico-technology/pp907/oscilloscope-pc-25mhz-with-awg/dp/2365426) and [dataTec](https://datatec.eu/de/en/pico-pp907-usb-oszilloskope) listings. The current [Pico data sheet](https://www.picotech.com/download/datasheets/picoscope-2000-series-data-sheet-en.pdf) orders by name and calls the second one 2205A-D2 |
+| `xvf3800` | 114993701 | [Seeed product sheet](https://files.seeedstudio.com/Bazaar/product_pdf/114993701.pdf) of the version with case |
+| `probe` | PVP3150 | [DHO800 user guide](https://rigoltechnologies.com/wp-content/uploads/2026/07/DHO800_UserGuide_EN.pdf), accessories of the DHO814 |
+| `jumper` | PRT-12794, PRT-12795, PRT-12796 | SparkFun product pages |
+| `usb` | 102-1092-BL-00100, 102-1492-BL-F0100, 83901 | Inventory, found again at distributors and Delock |
+
+The SH1106 board, the P6100 kit and the Dupont set have no number a maker confirms. Placeholders without a selected product have none either.
+
 ## What the electrical check covers
 
 Equal I²C or Modbus addresses, different baud rates, unknown addresses on a shared bus, supply ranges, outputs that may exceed 3.3 V at a GPIO, the control return of the DFR0457 and a wire on `VBus` while jumper VB is assumed closed. It does not know jumper positions, currents, temperatures, brightness or relay states. A clean result is no proof of safe wiring.

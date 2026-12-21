@@ -4,6 +4,7 @@ import { overview } from "./overview.ts";
 
 const part: Part = definePart({
   type: "socketStrip",
+  mpn: ["5583"],
   name: "4-pin female header",
   box: [64, 40],
   // `a` is soldered to the board, `b` takes a male pin.

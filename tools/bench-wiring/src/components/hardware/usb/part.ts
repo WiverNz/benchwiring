@@ -4,6 +4,10 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "usb",
+  mpn: ["102-1092-BL-00100", "102-1492-BL-F0100", "83901"],
+  open: [
+    "Each number is another cable: two from CNC Tech and 83901 from Delock.",
+  ],
   name: "USB 2.0 A → Micro-B",
   box: [148, 44],
   pins: [pin("USB", 144, 22, "USB power + return", "USB", { volts: 5, source: true, usb: { form: "Micro-B", end: "plug" } })],

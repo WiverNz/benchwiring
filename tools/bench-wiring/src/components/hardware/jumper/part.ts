@@ -3,6 +3,7 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "jumper",
+  mpn: ["PRT-12794", "PRT-12795", "PRT-12796"],
   name: "Jumper cable",
   note: "Verify continuity. Signal only.",
   grid: [304, 44],

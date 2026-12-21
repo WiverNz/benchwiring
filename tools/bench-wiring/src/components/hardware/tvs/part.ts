@@ -5,6 +5,7 @@ const st = from("https://st.com/resource/en/datasheet/p6ke18a.pdf");
 
 export default definePart({
   type: "tvs",
+  similar: [{ manufacturer: "STMicroelectronics", mpn: "P6KE18A", source: "https://st.com/resource/en/datasheet/p6ke18a.pdf" }],
   name: "Axial TVS diode",
   url: "https://st.com/resource/en/datasheet/p6ke18a.pdf",
   note: "Check whether the type is bidirectional. It limits short pulses, not a wrong supply.",

@@ -3,6 +3,7 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "xvf3800",
+  mpn: ["114993701"],
   name: "ReSpeaker XVF3800",
   url: "https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/",
   note: "Check revision, firmware and accessible ports.",

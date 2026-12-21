@@ -9,6 +9,7 @@ const conductors = { green: "#1c9b5e", blue: "#2450a4", black: "#161c27", red: "
 
 export default definePart({
   type: "gravityCable",
+  similar: [{ manufacturer: "DFRobot", mpn: "FIT0513", source: "https://www.dfrobot.com/product-1581.html" }],
   name: "Gravity 4-pin cable",
   url: "https://www.dfrobot.com/product-2392.html",
   note: "Functions follow the socket position, not the wire color. Connect with power off.",

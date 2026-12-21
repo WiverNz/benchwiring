@@ -514,7 +514,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `esp` | Espressif ESP32-C3-DevKitM-1-N4X | controller | physical | Contacts J1.1, J1.2, J1.3, J1.4, J1.5, J1.6, J1.7, J1.8, J1.9, J1.10, J1.11, J1.12, J1.13, J1.14, J1.15, J3.1, J3.2, J3.3, J3.4, J3.5, J3.6, J3.7, J3.8, J3.9, J3.10, J3.11, J3.12, J3.13, J3.14, J3.15 | 3.3 V logic. USB, 5V or 3V3 supply. | Use one input. Check strap pins. GPIO5 reserved for pump control. |
 | `meter` | PeakTech P 4390 | measurement | physical | None | Battery | Use COM and the mode-specific socket. No powered resistance tests. |
 | `scope` | RIGOL DHO814 | measurement | physical | None | Bench instrument | Primary. BNC shells share protective earth. Low voltage only. No rear LAN or USB controls. |
-| `probe` | AUTOUTLET / RIGOL P6100 kit / passive probe | measurement | partial | None | Passive | Generic tip, BNC and clip. Check markings, rating and ratio. Kit count and RIGOL probe model unknown. |
+| `probe` | AUTOUTLET / RIGOL P6100 kit / passive probe | measurement | partial | None | Passive | Generic tip, BNC and clip. Check markings, rating and ratio. Kit count unknown. RIGOL lists the PVP3150 for the DHO814. |
 | `resistor` | SparkFun COM-10969 assortment | prototyping | functional | Contacts 1, 2 | Passive, ¼ W | Check resistance. Independent axial leads. Reach warning is illustrative. |
 | `usb` | CNC Tech / Delock USB 2.0 A to Micro-B | cable | functional | None | USB 5 V | Whole cable to device. Confirm data support. No individual USB pins. |
 | `bb830` | BusBoard Prototype Systems BB830 | prototyping | physical | Continuous rails | Passive | Check rail splits. No pump current. |

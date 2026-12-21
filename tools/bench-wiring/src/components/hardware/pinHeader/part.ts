@@ -6,6 +6,7 @@ const harwin = from("https://www.digikey.co.uk/en/products/detail/harwin-inc/M20
 
 const part: Part = definePart({
   type: "pinHeader",
+  mpn: ["PRPC040SAAN-RC"],
   name: "4-pin male header",
   url: "https://www.digikey.co.uk/en/products/detail/harwin-inc/M20-9994045/3921304",
   note: "Each pin is separate. The strip breaks at any pin.",

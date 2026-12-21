@@ -55,6 +55,7 @@ test("Only recorded facts are reported, each with its status", () => {
   for (const part of registry) {
     const d = detail(part.type);
     assert.deepEqual(d.mpn, part.mpn ?? [], part.type);
+    assert.deepEqual(d.similarProducts, part.similar ?? [], part.type);
     for (const l of d.electrical.limits) assert.equal(l.status === "sourced", !!l.source, part.type);
     for (const p of d.protocols) assert.ok(/^https?:/.test(p.source), part.type);
     for (const text of part.open ?? []) assert.ok(d.unverified.includes(text), part.type);
@@ -116,6 +117,7 @@ test("Component filters combine and ignore case and accents", () => {
   assert.ok(types("interface=i2c&category=sensor").includes("veml7700"));
   assert.ok(types("interface=modbus%20rtu").every((t) => partOf(t).modbus));
   assert.deepEqual(types("manufacturer=wurth"), ["terminal254"]);
+  assert.deepEqual(types("q=FIT0513"), ["gravityCable"]);
   assert.deepEqual(types("q=no-such-hardware"), []);
   assert.notEqual(list("", "de").components[0].description, list().components[0].description);
   assert.equal(detail("sht45", "", "ru").summary, partOf("sht45").overview.summary[1]);

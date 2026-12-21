@@ -5,6 +5,7 @@ const vishay = from("https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e
 
 export default definePart({
   type: "diode",
+  similar: [{ manufacturer: "Vishay", mpn: "1N5817", source: "https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf" }],
   name: "Axial diode",
   url: "https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf",
   note: "Read the printed type. The band marks the cathode.",

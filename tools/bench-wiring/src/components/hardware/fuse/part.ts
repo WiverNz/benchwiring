@@ -5,6 +5,7 @@ const littelfuse = from("https://uk.rs-online.com/web/p/fuse-holders/8783882");
 
 export default definePart({
   type: "fuse",
+  similar: [{ manufacturer: "Littelfuse", mpn: "01500274Z", source: "https://www.littelfuse.com/products/fuses-overcurrent-protection/fuse-holders-fuse-blocks-accessories/fuse-holders/in-line-fuse-holders/150/150274" }],
   name: "Inline fuse holder 5 × 20 mm",
   url: "https://uk.rs-online.com/web/p/fuse-holders/8783882",
   note: "Drawn as an intact fuse. Place it close to the supply and check the rating printed on the fuse.",
