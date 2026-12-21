@@ -1,3 +1,4 @@
+import { partOf } from "./components/hardware/registry.ts";
 import { isHoled } from "./catalog.ts";
 import { analyze, model, endpoint, type Diagram, type Wire } from "./model.ts";
 import { ui, local, technical } from "./i18n.ts";
@@ -27,7 +28,7 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
   const strip = (key: string) => {
     return key.split(":")[0] + ":" + (pins.get(key)!.group ?? pins.get(key)!.id);
   };
-  const covers = d.devices.filter((x) => x.type === "esp" && x.mount);
+  const covers = d.devices.filter((x) => partOf(x.type)?.shade && x.mount);
   for (const b of boards)
     for (const pin of model(b).pins) {
       const key = endpoint(b, pin);

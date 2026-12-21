@@ -1,6 +1,6 @@
 import { cutName } from "./copper.ts";
 import { isHoled } from "./catalog.ts";
-import { partOf } from "./components/hardware/registry.ts";
+import { isDevBoard, partOf } from "./components/hardware/registry.ts";
 import { center, contacts, coords, turn } from "./layout.ts";
 import { handheld, model, visible, type Device, type Diagram, type Step, type Wire } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
@@ -277,7 +277,7 @@ export function carrier(from?: Device, to?: Device) {
 export function overlay(a: Diagram, b: Diagram, pairs = match(a, b)) {
   const to = (id?: string) => b.devices.find((y) => y.id === pairs.devices.get(id!));
   const anchor =
-    a.devices.find((x) => isHoled(x.type) && to(x.id)) || a.devices.find((x) => x.type !== "esp" && to(x.id));
+    a.devices.find((x) => isHoled(x.type) && to(x.id)) || a.devices.find((x) => !isDevBoard(x.type) && to(x.id));
   const main = carrier(anchor, to(anchor?.id));
   const place = (x: Device): Device => {
     const host = a.devices.find((h) => h.id === x.mount);

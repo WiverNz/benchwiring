@@ -12,7 +12,7 @@ import {
   type Side,
 } from "./wireMove";
 import { catalog, isHoled } from "./catalog.ts";
-import { partOf } from "./components/hardware/registry.ts";
+import { isDevBoard, partOf } from "./components/hardware/registry.ts";
 import { valueText } from "./values.ts";
 import { local, ui, technical, num, evidenceText } from "./i18n.ts";
 import { Instrument, panelState } from "./Instruments";
@@ -41,7 +41,7 @@ import {
   cableEnd,
   espObstructions,
   clearanceReason,
-  usbAttached,
+  usbPlugs,
   coords,
   turn,
   leadPath,
@@ -97,6 +97,8 @@ type Drag = {
   independent: boolean;
   moved?: boolean;
 };
+// The name of a seated controller stands left of it in the center gap.
+const labelGap = (x: Device) => (model(x).h * scale(x)) / 2 + 93;
 const depth = (x: Device) =>
   isBase(x.type) ? 0 : isPlug(x) ? 2 : 1;
 // Square routes get small rounded corners, so a lane change is easy to follow.
@@ -876,7 +878,7 @@ export default function Canvas({
               const board = scene.devices.find((a) => a.id === x.mount);
               const horizontal = board && !((board.rotation || 0) % 180);
               const seated =
-                horizontal && (x.type === "esp" || x.type === "resistor");
+                horizontal && (isDevBoard(x.type) || x.type === "resistor");
               const left =
                 post &&
                 x.rotation !== 180 &&
@@ -961,7 +963,7 @@ export default function Canvas({
                               }
                             : x
                         }
-                        plugged={x.type === "esp" && usbAttached(x, shown)}
+                        plugged={usbPlugs(x, shown)}
                         contacts={contacts}
                         wired={
                           cableEnd(x) &&
@@ -1105,14 +1107,14 @@ export default function Canvas({
                       x.label &&
                       local(x.label).length > 32
                     ) &&
-                    !(seated && x.type === "esp" && cx - board.x < 330) && (
+                    !(seated && isDevBoard(x.type) && cx - board.x < labelGap(x) + 97) && (
                       <text
                         pointerEvents={seated ? "none" : undefined}
                         x={
                           post
                             ? cx + (left ? -12 : 12)
-                            : seated && x.type === "esp"
-                              ? cx - 233
+                            : seated && isDevBoard(x.type)
+                              ? cx - labelGap(x)
                               : spot?.x ?? (over.l + over.r) / 2
                         }
                         y={

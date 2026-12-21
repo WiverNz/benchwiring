@@ -1,0 +1,62 @@
+import { from } from "../shared/contract.ts";
+import { defineDevBoard, devBoardHelp, esp32c6Functions, esp32c6Pins, type HeaderPin } from "../shared/devBoard.ts";
+import { overview } from "./overview.ts";
+
+// Holes, nets and outline from the KiCad board of revision B. The headers of
+// revision A are the same. Supply notes from the user manual, revision 2.
+const repo = "https://github.com/OLIMEX/ESP32-C6-DevKit-Lipo";
+const board = repo + "/blob/main/HARDWARE/ESP32-C6-DevKit-Lipo.Rev.B/ESP32-C6-DevKit-Lipo_Rev_B";
+const file = from(board + ".kicad_pcb");
+const io = (header: string, first: number, list: number[]) => list.map((n, i): HeaderPin => [`${header}.${first + i}`, "IO" + n, n]);
+const uext: [HeaderPin[2], string][] = [["3V3", "3.3V"], ["GND", "GND"], [5, "TXD"], [4, "RXD"], [7, "SCL"], [6, "SDA"], [14, "MISO"], [1, "MOSI"], [0, "SCK"], [8, "CS"]];
+
+export default defineDevBoard({
+  type: "esp32c6devkitlipo",
+  name: "Olimex ESP32-C6-DevKit-Lipo",
+  url: repo,
+  mm: [25.4, 44.45],
+  ref: "Olimex board file, revision B. Without the USB ports and the overhanging antenna",
+  rows: [
+    { x: 8, y: 168, step: -1, pins: [["EXT1.1", "+5V", "5V"], ["EXT1.2", "ESP_EN", "RST"], ...io("EXT1", 3, [0, 1, 2, 3, 4, 5, 6, 7, 8])] },
+    { x: 152, y: 168, step: -1, pins: [["EXT2.1", "+3.3V", "3V3"], ["EXT2.2", "GND", "GND"], ...io("EXT2", 3, [9, 14, 15, 18, 19, 20, 21, 22, 23])] },
+  ],
+  extra: [
+    ...uext.map(([kind, label], i): [...HeaderPin, number, number] => ["UEXT1." + (i + 1), label, kind, 48 + 16 * Math.floor(i / 2), i % 2 ? 120 : 136]),
+    ["BAT1.1", "BAT+", ["Battery +"], 11, 206],
+    ["BAT1.2", "BAT-", ["Battery -", { group: "GND" }], 11, 190],
+  ],
+  usb: [{ id: "USB-UART1", x: 120, signal: "USB-C · 5 V input" }, { id: "USB-JTAG1", x: 40, signal: "USB-C · 5 V input" }],
+  usbEdge: "bottom",
+  // The module reaches 5.28 mm past the edge in the board file.
+  overhang: [38, -33, 84, 33],
+  functions: esp32c6Functions,
+  seats: /^[bi]/,
+  mcu: { supplies: ["EXT1.1", "EXT2.1"], ...esp32c6Pins, buttons: ["BOOT"] },
+  ports: [
+    { name: "Header EXT1", pins: ["EXT1.1", "EXT1.11"], contacts: file(11), pitchMm: file(2.54) },
+    { name: "Header EXT2", pins: ["EXT2.1", "EXT2.11"], contacts: file(11), pitchMm: file(2.54) },
+    { name: "Connector UEXT", pins: uext.map((_, i) => "UEXT1." + (i + 1)), contacts: file(10), pitchMm: file(2.54) },
+  ],
+  about: {
+    manufacturer: "Olimex",
+    model: "ESP32-C6-DevKit-Lipo",
+    category: "controller",
+    level: "physical",
+    supply: "3.3 V logic. USB-C, 5 V at EXT1.1 or one LiPo cell.",
+    limitations: "Never feed EXT1.1 while USB is connected, and never more than 5 V. 3.3 V is an output only. UART0 is only on USB-UART1. GPIO4, GPIO5, GPIO8, GPIO9 and GPIO15 are read at reset. UEXT repeats header pins. The library has no USB-C cable, its USB cable ends in Micro-B.",
+  },
+  caption: "Wi-Fi 6 / BLE controller with UEXT and charger",
+  prefix: "mcu",
+  overview,
+  help: devBoardHelp("https://github.com/OLIMEX/ESP32-C6-DevKit-Lipo/blob/main/DOCUMENTS/ESP32-C6-DevKit-Lipo-user-manual.pdf"),
+  artwork: {
+    source: `[Olimex board file](${board}.kicad_pcb), [schematic](${board}.pdf), [user manual](${repo}/blob/main/DOCUMENTS/ESP32-C6-DevKit-Lipo-user-manual.pdf)`,
+    detail: "Outline, 22.86 mm between the rows, connectors and antenna overhang from the board file. Battery contacts are drawn 2.54 mm apart, on the board they are 2 mm apart. Component outlines are illustrative",
+  },
+  texts: {
+    "Wi-Fi 6 / BLE controller with UEXT and charger": ["Контроллер Wi-Fi 6 / BLE с UEXT и зарядкой", "Wi-Fi 6 / BLE-Controller mit UEXT und Laderegler", "Controlador Wi-Fi 6 / BLE con UEXT y cargador"],
+    "Header EXT1": ["Разъём EXT1", "Leiste EXT1", "Conector EXT1"],
+    "Header EXT2": ["Разъём EXT2", "Leiste EXT2", "Conector EXT2"],
+    "Connector UEXT": ["Разъём UEXT", "UEXT-Anschluss", "Conector UEXT"],
+  },
+});

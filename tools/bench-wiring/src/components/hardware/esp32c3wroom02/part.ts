@@ -1,4 +1,4 @@
-import { antennaClearance, esp32c3Needs, modulePad } from "../shared/esp32c3.ts";
+import { antennaClearance, esp32c3Needs, esp32c3Pins, modulePad } from "../shared/esp32c3.ts";
 import { definePcbPart, mm } from "../shared/pcb.ts";
 import { overview } from "./overview.ts";
 
@@ -33,7 +33,7 @@ export default definePcbPart({
   caption: "Wi-Fi / BLE module with edge pads",
   overview,
   prefix: "U",
-  mcu: {},
+  mcu: esp32c3Pins,
   signalOnly: true,
   ruled: true,
   antenna: { area: [mm(edge), 0, mm(18), mm(6)], clearance: mm(antennaClearance) },

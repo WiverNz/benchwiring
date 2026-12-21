@@ -71,6 +71,19 @@ A module sits on a soldered board only when the maker's board file gives the pla
 
 The right row of the `bq25185` has 0.8 mm holes in that file. A square 0.64 mm pin is 0.9 mm across the corners, so try your header first. Select the module and enter the hole of its first contact. Other modules, such as the DFRobot boards, have no matching header and stay beside the board on wires.
 
+## Removable controller boards
+
+`rp2350w`, `esp32c6firebeetle`, `esp32c6xiao` and `esp32c6devkitlipo` fit the perfboard and the Perma-Proto boards where the board is large enough. Select **In female headers, removable** and the part list names the strips to solder. The headers are part of the seat and need no `socketStrip`.
+
+| Board | Female headers | Between the rows |
+|---|---|---|
+| `rp2350w` | 2 of 20 contacts | 17.78 mm |
+| `esp32c6firebeetle` | 1 of 18 and 1 of 14 | 22.86 mm, measured in the maker's drawing. Try your headers first |
+| `esp32c6xiao` | 2 of 7 | 15.24 mm |
+| `esp32c6devkitlipo` | 2 of 11 | 22.86 mm |
+
+To draw the strips on their own, add a `socketStrip` and set its contacts, 1 to 40. IDs `1a` to `4b` stay the same at every length. A strip and a seated board cannot share holes.
+
 A part or link over a mounting hole is reported, because a screw needs the room. The check knows the hole, not the size of the screw head.
 
 ## From breadboard to soldered board

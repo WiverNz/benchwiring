@@ -8,8 +8,8 @@ export type FaceProps = {
   model: Model;
   // Contacts where they really are, for parts with movable ends.
   contacts?: Pin[];
-  // The USB cable is attached to the controller.
-  plugged?: boolean;
+  // USB ports of the controller with a cable attached.
+  plugged?: string[];
   // Contacts whose own conductor continues as a wire on the canvas.
   wired?: string[];
   // Insulation of the wire that ends in a loose connector.

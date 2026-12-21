@@ -50,7 +50,7 @@ export default definePart({
       // Both UART lines have pull-ups to the module supply.
       ["T", "R"].some((t) => at(key(t)).some((p) => p.signal.startsWith("GPIO")))
     )
-      warn("logic-supply", "Use 3.3 V at DFR0845 + with ESP32 UART pins.", ["+"], true);
+      warn("logic-supply", "Use 3.3 V at DFR0845 + with 3.3 V UART pins.", ["+"], true);
   },
   review({ key, others, report }) {
     for (const [pin, wrong] of [["T", "GPIO20"], ["R", "GPIO21"]]) {

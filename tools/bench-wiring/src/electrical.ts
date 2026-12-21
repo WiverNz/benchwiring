@@ -85,7 +85,8 @@ export function electrical(base: Diagram, s?: Step): Check {
     const outs = list.filter((e) => e.pin.dir === "out");
     if (outs.length > 1)
       report("output-conflict", outs.map((e) => e.key).join(" ↔ ") + " · Two outputs on one net.", [outs[0].key]);
-    const io = list.filter((e) => gpioOf(e.pin));
+    // A board may bring one GPIO out twice.
+    const io = list.filter((e, i) => gpioOf(e.pin) && list.findIndex((o) => o.device === e.device && gpioOf(o.pin) === gpioOf(e.pin)) === i);
     if (io.length > 1)
       report("gpio-joined", io.map(name).join(" ↔ ") + " · GPIOs are joined. Firmware must not drive both.", [io[0].key]);
   }
@@ -107,6 +108,7 @@ export function electrical(base: Diagram, s?: Step): Check {
       ),
     );
   for (const x of all(...typesWith("mcu"))) {
+    const { boot = [], usbData: native = [], usb = [], supplies = [] } = partOf(x.type)!.mcu!;
     for (const pin of model(x).pins)
       if (pin.label === "NC" && wires.some((w) => [w.from, w.to].includes(x.id + ":" + pin.id)))
         report("nc-pad", x.id + ":" + pin.id + " · This pad is not connected inside the module.", [x.id + ":" + pin.id]);
@@ -114,7 +116,7 @@ export function electrical(base: Diagram, s?: Step): Check {
       const io = gpioOf(e.pin);
       const list = others(e.key);
       if (io && list.length) {
-        if (["GPIO2", "GPIO8", "GPIO9"].includes(io)) {
+        if (boot.includes(io)) {
           const pull = pulls(e.key);
           const loads = list.filter((o) => !partOf(o.device.type)?.resistive && !partOf(o.device.type)?.idle);
           if (volts(e.key).includes(0) || pull.some((p) => p.level === 0))
@@ -122,18 +124,18 @@ export function electrical(base: Diagram, s?: Step): Check {
           else if (loads.length || pull.some((p) => p.level === undefined))
             report("strap-load", name(e) + " · Strapping pin has a load. Check its level at reset.", [e.key]);
         }
-        if (["GPIO18", "GPIO19"].includes(io) && !usbData(e.key))
+        if (native.includes(io) && !usbData(e.key))
           report("native-usb", name(e) + " · USB-JTAG uses this pin by default. Firmware must set it up as a normal pin.", [e.key]);
       }
     }
-    const cable = others(x.id + ":USB").find((e) => e.device.type === "usb");
-    for (const pin of partOf(x.type)!.mcu!.supplies ?? []) {
+    const cable = usb.flatMap((pin) => others(x.id + ":" + pin)).find((e) => e.device.type === "usb");
+    for (const pin of supplies) {
       const key = x.id + ":" + pin;
       const feed = others(key).find((e) => e.device.type !== "usb" && (e.pin.source || e.pin.dir === "supply"));
       if (cable && feed)
         report(
           "esp-second-supply",
-          feed.key + " → " + key + " · Second ESP32 supply while the USB cable is attached. Use only one.",
+          feed.key + " → " + key + " · Second controller supply while the USB cable is attached. Use only one.",
           [key],
           cable.device.usbPower === "on" ? { severity: "error" } : {},
         );
@@ -209,7 +211,7 @@ export function electrical(base: Diagram, s?: Step): Check {
       const down = pulls(input).filter((p) => p.level === 0);
       const fed = others(supply).length > 0;
       if (!down.length && io.length)
-        report("control-floating", `${io.map(name).join(", ")} → ${input} · No pull-down. The input floats while the ESP32 resets.`, [input]);
+        report("control-floating", `${io.map(name).join(", ")} → ${input} · No pull-down. The input floats while the controller resets.`, [input]);
       else if (!down.length && fed)
         report("control-open", input + " · Control input has no drawn pull-down.", [input]);
       for (const p of down)
@@ -218,7 +220,7 @@ export function electrical(base: Diagram, s?: Step): Check {
       for (const e of io) {
         const own = e.device.id + ":" + model(e.device).pins.find((p) => p.volts === 0)!.id;
         if (!same(ground, own))
-          report("control-reference", `${ground} ↔ ${e.device.id} GND · Driver and ESP32 have no common ground.`, [ground, own]);
+          report("control-reference", `${ground} ↔ ${e.device.id} GND · Driver and controller have no common ground.`, [ground, own]);
       }
       if (!fed) continue;
       report("load-rating", x.id + " · Current ratings of the supply, wiring and load are not recorded.", [supply]);
@@ -227,7 +229,7 @@ export function electrical(base: Diagram, s?: Step): Check {
         t.checkPath &&
         ([...path].some((c) => isBoard(c) || partOf(c)?.signalOnly) || at(supply).some((e) => partOf(e.device.type)?.signalOnly))
       )
-        report("pump-path", supply + " · Keep load current off breadboards, jumpers and the ESP32.", [supply]);
+        report("pump-path", supply + " · Keep load current off breadboards, jumpers and the controller.", [supply]);
     }
 
   // 0 for a ground, a voltage if known, "+" for a supply of unknown voltage.

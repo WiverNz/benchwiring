@@ -129,7 +129,7 @@ export function chain(g: Drawn, start: { device?: string; pins?: string[] }): Ch
     for (const p of model(picked).pins) {
       const key = endpoint(picked, p);
       // The controller touches every rail. Follow only its signals.
-      if (partOf(picked.type)?.mcu && rail(g, g.nets.get(key)!) && p.id !== "USB") continue;
+      if (partOf(picked.type)?.mcu && rail(g, g.nets.get(key)!) && !partOf(picked.type)!.mcu!.usb?.includes(p.id)) continue;
       queue.push({ key, whole: false });
     }
   for (const key of start.pins || []) if (g.pins.has(key)) queue.push({ key, whole: true });

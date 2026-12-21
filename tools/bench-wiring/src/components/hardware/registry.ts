@@ -64,6 +64,10 @@ import permaProtoHat from "./permaProtoHat/part.ts";
 import socketStrip from "./socketStrip/part.ts";
 import terminal508 from "./terminal508/part.ts";
 import terminal350 from "./terminal350/part.ts";
+import rp2350w from "./rp2350w/part.ts";
+import esp32c6firebeetle from "./esp32c6firebeetle/part.ts";
+import esp32c6xiao from "./esp32c6xiao/part.ts";
+import esp32c6devkitlipo from "./esp32c6devkitlipo/part.ts";
 import type { Part } from "./shared/contract.ts";
 
 // Library order. Add a new part here and nowhere else.
@@ -74,6 +78,8 @@ export const registry: Part[] = [
   jumper, sen0454, tps63070, bq25185, solar, pico, xvf3800, usb3,
   usbExtension, pinHeader, leverSplice, hookLead, cableGland, diode, tvs, fuse,
   post,
+  // More controller boards.
+  rp2350w, esp32c6firebeetle, esp32c6xiao, esp32c6devkitlipo,
   // Custom PCB and production parts.
   pcbOutline, esp32c3mini1, esp32c3wroom02, ldo33, smdCapacitor, smdResistor, tactSwitch,
   progPads, usbC, usbEsd, pcbTerminal, smdFuse, smdDiode, smdTvs,
@@ -85,6 +91,8 @@ if (byType.size !== registry.length) throw Error("A hardware type is registered 
 
 // Undefined for the placeholder `unknown` and for text that is no type.
 export const partOf = (type?: string) => byType.get(type!);
+// A finished controller board with its own USB port, unlike a bare module.
+export const isDevBoard = (type?: string) => !!partOf(type)?.mcu?.usb;
 // Types that declare a trait, in library order.
 export const typesWith = (trait: keyof Part) => registry.filter((p) => p[trait]).map((p) => p.type);
 // One value per type that declares it.

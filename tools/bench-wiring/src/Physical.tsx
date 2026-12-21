@@ -207,11 +207,13 @@ export function PhysicalPlacement({
   if (!footprint(x).length || partOf(x.type)?.mount?.solderOnly || (x.mount && !boards.some((b) => b.id === x.mount))) return null;
   const blocked = reservedHoles(d.devices, x.id, d.wires);
   const free = (id: string, b = board) => !blocked.has(b.id + ":" + id);
-  function seatHeader(selected: Device, id: string) {
+  const across = partOf(x.type)?.mount?.across;
+  // The part with its first contact in this hole, when every contact fits.
+  function headerSeat(selected: Device, id: string) {
     const hole = model(selected).pins.find((h) => h.id === id);
-    if (!hole || !free(id, selected)) return;
+    if (!hole || !free(id, selected) || (across && !across.rows.test(id))) return;
     const rotation =
-      x.type === "esp"
+      across
         ? ((selected.rotation || 0) +
             (hole.y < model(selected).h / 2 ? 90 : 270)) %
           360
@@ -228,9 +230,13 @@ export function PhysicalPlacement({
     const links = contacts({ ...x, ...next }, selected);
     if (
       links.size === footprint(x).length &&
-      [...links.values()].every((k) => !blocked.has(k))
+      [...links.values()].every((k) => !blocked.has(k) && (!across || across.rows.test(k.split(":")[1])))
     )
-      change(next);
+      return next;
+  }
+  function seatHeader(selected: Device, id: string) {
+    const next = headerSeat(selected, id);
+    if (next) change(next);
   }
   // Follow physical x, including boards whose column IDs run right to left.
   function fits(first: { id: string; y: number }, count: number) {
@@ -238,12 +244,9 @@ export function PhysicalPlacement({
     const top = first.y < model(board).h / 2;
     const direction =
       (top ? 1 : -1) * Math.sign(breadboards[board.type].columnStep);
-    const step = x.type === "esp" ? -direction : direction;
     for (let i = 0; i < count; i++) {
-      const n = Number(first.id.slice(1)) + i * step;
+      const n = Number(first.id.slice(1)) + i * direction;
       if (n < 1 || n > 63 || !free(first.id[0] + n)) return false;
-      if (x.type === "esp" && !free((first.id[0] === "b" ? "i" : "b") + n))
-        return false;
     }
     return true;
   }
@@ -373,10 +376,7 @@ export function PhysicalPlacement({
               </option>
               {model(board)
                 .pins.filter((h) => free(h.id))
-                .filter(
-                  (h) =>
-                    x.type !== "esp" || (/^[bi]/.test(h.id) && fits(h, 15)),
-                )
+                .filter((h) => !across || headerSeat(board, h.id))
                 .map((h) => (
                   <option key={h.id}>{h.id}</option>
                 ))}

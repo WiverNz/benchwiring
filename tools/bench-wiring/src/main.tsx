@@ -127,7 +127,7 @@ import {
 } from "./layout.ts";
 import { Undo2, Redo2, RotateCw } from "lucide-react";
 import Canvas from "./Canvas";
-import { partOf, typesWith } from "./components/hardware/registry.ts";
+import { isDevBoard, partOf, typesWith } from "./components/hardware/registry.ts";
 import { Recovery, openDocument } from "./Recovery";
 import "./style.css";
 import { currentSlug, currentPath, snapshot } from "./current.ts";
@@ -1604,16 +1604,16 @@ function App() {
   const context = (
     <>
       {helpDevice &&
-        (helpDevice.type === "esp" || (guide && model(helpDevice).panel)) && (
+        (isDevBoard(helpDevice.type) || (guide && model(helpDevice).panel)) && (
           <div className="boardHelp">
             <label>
               {ui(
-                helpDevice.type === "esp" ? "Board reference" : "Control help",
+                isDevBoard(helpDevice.type) ? "Board reference" : "Control help",
               )}{" "}
               · {helpDevice.id}
               <select
                 aria-label={ui(
-                  helpDevice.type === "esp"
+                  isDevBoard(helpDevice.type)
                     ? "Board reference"
                     : "Control help",
                 )}
@@ -1622,15 +1622,18 @@ function App() {
               >
                 <option value="">
                   {ui(
-                    helpDevice.type === "esp"
+                    isDevBoard(helpDevice.type)
                       ? "Choose a button or pin"
                       : "Click a control or choose one",
                   )}
                 </option>
-                {helpDevice.type === "esp" ? (
+                {isDevBoard(helpDevice.type) ? (
                   <>
-                    <option value="RST">RST</option>
-                    <option value="BOOT">BOOT</option>
+                    {partOf(helpDevice.type)?.mcu?.buttons?.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
                     {model(helpDevice).pins.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.id} · {p.label} · {technical(p.signal)}
@@ -2443,7 +2446,7 @@ function App() {
                             ...device,
                             rotation:
                               ((device.rotation || 0) +
-                                (device.mount && device.type === "esp"
+                                (device.mount && partOf(device.type)?.mount?.across
                                   ? 180
                                   : 90)) %
                               360,

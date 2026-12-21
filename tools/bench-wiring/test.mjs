@@ -67,7 +67,7 @@ test("isolation, powered meter, shorts and source conflicts", () => {
   for (const r of [
     /isolation/,
     /Short/,
-    /one ESP32 power input/,
+    /one controller power input/,
     /Current input across rails/,
   ])
     assert.match(issues, r);
@@ -1197,8 +1197,8 @@ test("USB clearance follows the physical plug, without changing sockets or nets"
   assert.equal(rotated.get("board:e43"),"usb");
   assert.equal(rotated.get("board:f59"),"antenna");
   const bad={...d,wires:[...d.wires,{...d.wires[0],id:"conflict",from:"board:e59",to:"board:a12"}]};
-  assert.ok(reviewLayout(bad).warnings.some(w=>w.code==="blocked-hole" && w.message.includes("Micro-USB")));
-  assert.ok(analyze(bad).warnings.some(w=>String(w).includes("Micro-USB")));
+  assert.ok(reviewLayout(bad).warnings.some(w=>w.code==="blocked-hole" && w.message.includes("USB plug")));
+  assert.ok(analyze(bad).warnings.some(w=>String(w).includes("USB plug")));
   const guide={...bad,steps:[{leads:[]},{leads:["plug"]}]};
   assert.deepEqual(reviewLayout(guide).warnings.filter(w=>w.code==="blocked-hole").map(w=>w.step),[2]);
 });
@@ -1459,13 +1459,13 @@ test("Saved dates belong to the server and completion needs every step", (t) => 
 
 import { unitsPerMm } from "./src/catalog.ts";
 import { pcbUnitsPerMm } from "./src/components/hardware/shared/pcb.ts";
-import { extent, worldBox } from "./src/layout.ts";
+import { extent, scale, worldBox } from "./src/layout.ts";
 test("Parts are drawn at their real size next to the breadboard pitch", () => {
   assert.ok(Math.abs(unitsPerMm * 2.54 - 16) < 1e-9);
   for (const [type, m] of Object.entries(catalog)) {
     assert.ok(m.size?.ref, type + " size source");
     if (m.size.source === "compact") continue;
-    const k = type === "esp" ? 2 / 3 : 1;
+    const k = scale({ type });
     // Parts of a custom board share their own, exact scale.
     if (m.size.source === "pcb") {
       m.size.mm.forEach((mm, i) => assert.ok(Math.abs(m.size.at[i + 2] - mm * pcbUnitsPerMm) < 0.02, type));

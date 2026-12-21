@@ -172,7 +172,7 @@ export type ReviewContext = {
   device: Values;
   volts: (pin: string) => number[];
   key: (pin: string) => string;
-  // Contacts of other parts on the net of this one. `gpio` is set on an ESP pin.
+  // Contacts of other parts on the net of this one. `gpio` is set on a controller pin.
   others: (pin: string) => { key: string; pin: Pin; gpio?: string }[];
   report: (code: string, text: string, pins: string[]) => void;
 };
@@ -252,8 +252,9 @@ export type Part = {
   // of a conductor that belongs to the part. A circuit wire on such a contact
   // is that conductor, not an extension.
   tail?: { tail: [number, number]; conductors: Record<string, string> };
-  // What the part covers at a point in its own coordinates.
-  shade?: (x: number, y: number, plugged: boolean) => "antenna" | "pcb" | "margin" | "usb" | undefined;
+  // What the part covers at a point in its own coordinates. `plugged` names the
+  // USB ports with a cable.
+  shade?: (x: number, y: number, plugged: string[]) => "antenna" | "pcb" | "margin" | "usb" | undefined;
 
   smallPins?: boolean;
   // Length of bare pin that stays visible in front of a female housing.
@@ -282,8 +283,19 @@ export type Part = {
   // Must not carry a load current.
   signalOnly?: boolean;
 
-  // Runs the program. `supplies` are the extra inputs of a development board.
-  mcu?: { supplies?: string[] };
+  // Runs the program. GPIO names are those of its signals.
+  mcu?: {
+    // Contacts of the USB ports. Only a finished board has them.
+    usb?: string[];
+    // Other supply contacts, one per rail. Feeding one while USB is attached warns.
+    supplies?: string[];
+    // GPIOs whose level at reset selects the start or the download mode.
+    boot?: string[];
+    // GPIOs that belong to the native USB port until firmware changes them.
+    usbData?: string[];
+    // Buttons on the board with an entry in `help`.
+    buttons?: string[];
+  };
   // Two contacts with an entered value between them.
   resistive?: boolean;
   capacitive?: boolean;

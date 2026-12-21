@@ -980,7 +980,7 @@ export function analyze(base: Diagram, s?: Step) {
     if (ps.some((p) => p.signal.startsWith("GPIO")) && v.some((n) => n > 3.3))
       warn(
         "gpio-overvoltage",
-        "Overvoltage on ESP32 GPIO. Disconnect " + Math.max(...v) + " V.",
+        "Overvoltage on a 3.3 V GPIO. Disconnect " + Math.max(...v) + " V.",
         here,
         true,
       );
@@ -1003,12 +1003,11 @@ export function analyze(base: Diagram, s?: Step) {
     const k = (p: string) => x.id + ":" + p;
     const used = (p: string) =>
       wires.some((w) => [w.from, w.to].includes(k(p)));
-    if (
-      x.type === "esp" &&
-      ["USB", "J1.2", "J1.13"].filter((t) => at(k(t)).some((p) => p.source))
-        .length > 1
-    )
-      warn("esp-inputs", "Use only one ESP32 power input.", ["USB", "J1.2", "J1.13"].map(k), true);
+    const { usb = [], supplies = [] } = partOf(x.type)?.mcu ?? {};
+    const fed = (pin: string) => at(k(pin)).some((p) => p.source);
+    // Several USB ports count as one supply. Their board joins them through diodes.
+    if (Number(usb.some(fed)) + supplies.filter(fed).length > 1)
+      warn("esp-inputs", "Use only one controller power input.", [...usb, ...supplies].map(k), true);
     const voltsAt = (pin: string) =>
       at(k(pin)).flatMap((p) => (p.volts === undefined ? [] : [p.volts]));
     partOf(x.type)?.check?.({
@@ -1024,8 +1023,8 @@ export function analyze(base: Diagram, s?: Step) {
         ),
       warn: (code, text, list, whole) => warn(code, text, list.map(k), whole),
     });
-    if (x.type === "esp" && at(k("USB")).some((p) => p.id === "MicroB3"))
-      warn("usb-plug", "Wide USB 3.0 Micro-B does not fit the ESP32.", [k("USB")], true);
+    const wide = usb.filter((pin) => at(k(pin)).some((p) => p.id === "MicroB3"));
+    if (wide.length) warn("usb-plug", "Wide USB 3.0 Micro-B does not fit this board.", wide.map(k), true);
     if (x.type === "probe" && used("clip")) {
       const ps = at(k("clip"));
       if (

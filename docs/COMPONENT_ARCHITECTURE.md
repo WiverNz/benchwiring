@@ -55,6 +55,12 @@ src/components/hardware/
 
 `solder` marks a board that parts are soldered to, `board` a solderless one. `isHoled` covers both, `isBoard` only the second. Ask for the narrower one when a rule depends on spring contacts. `definePermaProto` in `shared/solderBoard.ts` builds boards with breadboard copper, `defineGridBoard` in `shared/solderGrid.ts` builds a grid or strips from the entered size. `ways` lets a header take any length, see `shared/strip.ts`. `mount.solderOnly` keeps thick pins off a breadboard. Positions and nets in `shared/perma-proto-holes.json` were read from the board files of the maker and serve the test only. See [soldered boards](SOLDERED_BOARDS.md).
 
+### Controller boards
+
+`mcu` marks a part that runs a program. `usb` in it names the contacts of the USB ports and makes the part a finished board, which `isDevBoard` asks for. `supplies` lists the other supply contacts, `boot` and `usbData` the GPIOs with a role at reset, `buttons` the controls with a help entry. The power, USB, strapping and plug clearance rules read these fields, so they apply to every controller. `signalOnly` keeps pump current off its pins.
+
+`defineDevBoard` in `shared/devBoard.ts` builds a board with two header rows at 2.54 mm from the outline, the first contact of each row and the pin list. It adds footprint, seats, clearance and scale. `DevBoardFace` in `shared/devBoardFace.tsx` draws pads, buttons, ports and plugs. State extra connectors in `extra`, no board takes them. The `esp` board keeps its own v1 geometry at scale 2/3.
+
 ### Parts of a custom PCB
 
 A contact with `wireEnd` starts a conductor whose far end carries a fixed Dupont connector. `plugEnds` in `src/model.ts` lets it win over the wire. `bareEnd` keeps some metal of a male pin visible in front of a female housing.
@@ -71,11 +77,11 @@ A contact with `wireEnd` starts a conductor whose far end carries a fixed Dupont
 
 ### Structural parts
 
-Some types are tools of the editor, not only devices. Generic code may name them: `esp` (controller), `bb830`, `prt12615`, `mb102` (boards), `scope`, `meter`, `probe`, `pico` (instruments), `usb`, `resistor`, `loose` and `post`. They have their own data fields in JSON, such as `usbPower`, `clipPosition`, `leadHoles` or `reversedMarkings`, or a fixed role, such as the meter that observes a net. Their facts and drawings still live in their folders. The test `Generic code` rejects any other type name in shared files. Extend this list only for a new kind of interaction, never for a new device.
+Some types are tools of the editor, not only devices. Generic code may name them: `esp` (first controller, with its own v1 geometry), `bb830`, `prt12615`, `mb102` (boards), `scope`, `meter`, `probe`, `pico` (instruments), `usb`, `resistor`, `loose` and `post`. They have their own data fields in JSON, such as `usbPower`, `clipPosition`, `leadHoles` or `reversedMarkings`, or a fixed role, such as the meter that observes a net. Their facts and drawings still live in their folders. The test `Generic code` rejects any other type name in shared files. Extend this list only for a new kind of interaction, never for a new device.
 
 ## Add a device
 
-1. Create the folder with the new `type`. Copy a similar part, for example `float` for two leads, `fit0737` for screw terminals, `sen0601` for a fixed cable or `dfr0845` for a board with rules.
+1. Create the folder with the new `type`. Copy a similar part, for example `rp2350w` for a controller board, `float` for two leads, `fit0737` for screw terminals, `sen0601` for a fixed cable or `dfr0845` for a board with rules.
 2. Fill in `part.ts` from primary sources. Leave out values nobody documents.
 3. Explain the part in `overview.ts`.
 4. Draw `Face.tsx` around the contacts with the helpers in `shared/drawing.tsx`.

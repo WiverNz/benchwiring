@@ -7,6 +7,8 @@ const layout = "https://docs.espressif.com/projects/esp-hardware-design-guidelin
 // Base board and other parts stay this far from the antenna, in mm.
 export const antennaClearance = 15;
 
+// Pins that select the boot mode and pins of the native USB port.
+export const esp32c3Pins = { boot: ["GPIO2", "GPIO8", "GPIO9"], usbData: ["GPIO18", "GPIO19"] };
 const extra: Record<number, string> = {
   2: "strap", 8: "strap", 9: "strap / BOOT", 18: "USB D−", 19: "USB D+", 20: "UART0 RX", 21: "UART0 TX", 5: "ADC2 / MTDI",
 };

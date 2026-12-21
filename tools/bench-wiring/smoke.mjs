@@ -280,7 +280,7 @@ async function inspect(page, download, exported, fixture) {
     assert.equal(await page.locator('[data-region="usb"]').count(), 10);
     hole = "board:f59";
     await target().hover();
-    await page.locator(".tooltip").filter({hasText:"Micro-USB"}).waitFor();
+    await page.locator(".tooltip").filter({hasText:"USB plug"}).waitFor();
     await drag(page.locator('[data-t="leadTip"]').first());
     hole = "board:e59";
     await drag(page.locator('.plug[data-t="pin"][data-id="board:j53"]'));

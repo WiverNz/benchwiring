@@ -1,4 +1,5 @@
 import { definePart, from, pin } from "../shared/contract.ts";
+import { esp32c3Pins } from "../shared/esp32c3.ts";
 import { help } from "./help.ts";
 import { overview } from "./overview.ts";
 
@@ -100,10 +101,10 @@ export default definePart({
     if (inside(c.antenna)) return "antenna";
     if (x > 0 && x < 246 && y >= c.bodyStart && y < c.bodyEnd) return "pcb";
     if (c.keepouts.some((p) => Math.hypot(x - p.x, y - p.y) < 8)) return "margin";
-    if (plugged && (inside(c.usbNeck) || inside(c.usbGrip))) return "usb";
+    if (plugged.length && (inside(c.usbNeck) || inside(c.usbGrip))) return "usb";
   },
   descriptor: { placement: { clearance: espClearance } },
-  mcu: { supplies: ["J1.2", "J1.13"] },
+  mcu: { usb: ["USB"], supplies: ["J1.2", "J1.13"], ...esp32c3Pins, buttons: ["RST", "BOOT"] },
   signalOnly: true,
   ruled: true,
 });

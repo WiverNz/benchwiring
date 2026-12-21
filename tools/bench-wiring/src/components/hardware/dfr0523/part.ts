@@ -33,7 +33,7 @@ export default definePart({
   check({ volts, used, thin, warn }) {
     if (!used("+")) return;
     if (volts("+").some((v) => v < 5 || v > 6)) warn("pump-supply", "DFR0523 requires 5-6 V at +.", ["+"], true);
-    if (thin("+")) warn("pump-path", "Keep pump power off breadboards, jumpers and the ESP32.", ["+"], true);
+    if (thin("+")) warn("pump-path", "Keep pump power off breadboards, jumpers and the controller.", ["+"], true);
   },
   artwork: {
     source: "[DFRobot wiki](https://wiki.dfrobot.com/dfr0523/)",

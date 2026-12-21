@@ -272,20 +272,23 @@ export function contacts(x: Device, b: Device) {
   return pairs;
 }
 export const clearanceReason = {
-  antenna: "ESP32 antenna blocks this hole",
-  pcb: "Hole under ESP32",
-  margin: "Reserved clearance at ESP32 USB edge",
-  usb: "Micro-USB plug blocks this hole",
+  antenna: "Controller antenna blocks this hole",
+  pcb: "Hole under the controller board",
+  margin: "Reserved clearance at the USB edge",
+  usb: "USB plug blocks this hole",
 };
 
 // Physical presence follows the visible cable, even with no power or continuity evidence.
-export function usbAttached(part: Device, wires: Diagram["wires"]) {
-  const port = part.id + ":USB";
-  return wires.some(w => w.from === port || w.to === port);
+// A board may have two ports, so the attached ones are named.
+export function usbPlugs(part: Device, wires: Diagram["wires"]) {
+  return (partOf(part.type)?.mcu?.usb ?? []).filter((id) => {
+    const port = part.id + ":" + id;
+    return wires.some((w) => w.from === port || w.to === port);
+  });
 }
 
 // The area a part covers beyond its contacts, in its own coordinates.
-function region(a: Device, point: number[], plugged: boolean) {
+function region(a: Device, point: number[], plugged: string[]) {
   const shade = partOf(a.type)?.shade;
   if (!shade) return;
   const [cx, cy] = center(a);
@@ -300,7 +303,7 @@ export function espObstructions(devices: Device[], wires: Diagram["wires"]) {
     if (!partOf(part.type)?.shade || !part.mount) continue;
     const board = devices.find((b) => b.id === part.mount);
     if (!board) continue;
-    const plugged = usbAttached(part,wires);
+    const plugged = usbPlugs(part, wires);
     const header = new Set(contacts(part,board).values());
     for (const p of model(board).pins) {
       const key = endpoint(board,p);
@@ -323,7 +326,7 @@ export function covered(
     // Upright pins and thin leads leave the holes beside them free.
     const part = partOf(a.type);
     if (a.mount !== board.id || part?.mount?.upright) return false;
-    if (part?.shade) return !!region(a, [x, y], usbAttached(a, wires));
+    if (part?.shade) return !!region(a, [x, y], usbPlugs(a, wires));
     const [cx, cy] = center(a);
     const [u, v] = turn(x - cx, y - cy, -(a.rotation || 0));
     return (

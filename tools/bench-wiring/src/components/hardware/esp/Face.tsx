@@ -66,7 +66,7 @@ export default function Face({ d, model: { w, pins }, active, plugged }: FacePro
         strokeWidth="5"
       />
       <rect x="90" y="389" width="66" height="8" fill="#111" />
-      {plugged && (
+      {!!plugged?.length && (
         <g pointerEvents="none">
           <rect
             x={espClearance.usbNeck.x}

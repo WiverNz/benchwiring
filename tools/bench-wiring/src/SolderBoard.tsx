@@ -6,7 +6,7 @@ import { drawn } from "./chain.ts";
 import { cutName, neighbours, padless, spotCut, strips, type Cut } from "./copper.ts";
 import { BoardSide, colors, Joints } from "./components/hardware/shared/SolderFace";
 import { ui, evidenceText } from "./i18n.ts";
-import { center, contacts, localPoint, scale, usbAttached } from "./layout.ts";
+import { center, contacts, localPoint, scale, usbPlugs } from "./layout.ts";
 import { evidenceLevels, model, type Device, type Diagram, type Evidence, type Wire } from "./model.ts";
 import { jointAt, sideX, solderBoards, unsoldered, type Joint } from "./solder.ts";
 import { valueText } from "./values.ts";
@@ -96,7 +96,7 @@ export function SolderPicture({ d, wires, board, side, picked = "", wire = "", s
     ) : (
       <g key={x.id} data-part={x.id} pointerEvents="none">
         <g transform={`translate(${u} ${v}) rotate(${turn(x)}) scale(${k}) translate(${-b.w / 2} ${-b.h / 2})`} fill="#eef5ff" fontSize="14">
-          <Face d={x} contacts={b.pins} plugged={usbAttached(x, wires)} />
+          <Face d={x} contacts={b.pins} plugged={usbPlugs(x, wires)} />
         </g>
         <text x={u} y={v + 4} textAnchor="middle" fontSize="11" fontWeight="bold" fill="#fff" stroke="#17232d" strokeWidth="3" paintOrder="stroke">{name}</text>
       </g>
