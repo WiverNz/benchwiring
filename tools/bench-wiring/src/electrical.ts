@@ -182,9 +182,9 @@ export function electrical(base: Diagram, s?: Step): Check {
   }
   for (const w of wires)
     for (const side of ["from", "to"] as const) {
-      const key = w[side], form = g.pins.get(key)?.form;
-      // The holes of a seated board are soldered to that board.
-      if (!form || forms[form].dupont || plugEnds(view.devices, w)[side] || (form === "hole" && part.get(key.split(":")[0])?.mount)) continue;
+      const key = w[side], { form, contact } = g.pins.get(key) ?? {};
+      // The header holes of a seated board are soldered to that board.
+      if (!form || forms[form].dupont || plugEnds(view.devices, w)[side] || (form === "hole" && contact === "pad" && part.get(key.split(":")[0])?.mount)) continue;
       report("connector-fit", key + " · " + forms[form].misfit, [key]);
     }
 

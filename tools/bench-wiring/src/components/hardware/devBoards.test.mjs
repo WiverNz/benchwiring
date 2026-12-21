@@ -33,6 +33,8 @@ const boards = {
       "EXT2.1": "3V3", "EXT2.2": "GND", "EXT2.3": 9, "EXT2.4": 14, "EXT2.5": 15, "EXT2.6": 18, "EXT2.7": 19, "EXT2.8": 20, "EXT2.9": 21, "EXT2.10": 22, "EXT2.11": 23 },
   },
 };
+// The same circuit board without headers.
+boards.rp2350wBare = boards.rp2350w;
 const rig = (parts, links = [], extra = {}) =>
   checked({
     ...emptyState(), kind: "walkthrough",
@@ -55,7 +57,7 @@ test("Controller boards bring out the pins of their makers", () => {
       else assert.ok(!p.signal.startsWith("GPIO"), type + " " + p.id);
     }
   }
-  // Only the four boards and the first one are finished controllers.
+  // Only these boards and the first one are finished controllers.
   assert.deepEqual(registry.filter((p) => isDevBoard(p.type)).map((p) => p.type).sort(), ["esp", ...Object.keys(boards)].sort());
 });
 
@@ -117,7 +119,7 @@ test("A USB plug and an overhanging antenna cover holes of a controller board", 
 
 test("Rules of the first controller board hold for the others", () => {
   for (const [type, { ground, supply, gpio, usb }] of Object.entries(boards)) {
-    const u = { u: type }, cable = { c: { type: type === "rp2350w" ? "usb" : "usbCCable", usbPower: "on" } }, on = { power: "on" };
+    const u = { u: type }, cable = { c: { type: type.startsWith("rp2350w") ? "usb" : "usbCCable", usbPower: "on" } }, on = { power: "on" };
     const plug = ["c:USB", "u:" + usb];
     assert.ok(!codes(rig({ ...u, ...cable }, [plug], on)).some((c) => ["esp-inputs", "esp-second-supply", "usb-plug"].includes(c)), type);
     assert.ok(codes(rig({ ...u, ...cable, d: "dc5" }, [plug, ["d:+", "u:" + supply]], on)).includes("esp-inputs"), type);
@@ -146,7 +148,7 @@ test("A GPIO on two header pins is not a conflict with itself", () => {
 });
 
 test("A USB cable fits only a port of its own form", () => {
-  const ports = [["esp", "USB", "Micro-B"], ["rp2350w", "USB", "Micro-B"], ["esp32c6firebeetle", "USB", "USB-C"], ["esp32c6xiao", "USB", "USB-C"], ["esp32c6devkitlipo", "USB-UART1", "USB-C"], ["esp32c6devkitlipo", "USB-JTAG1", "USB-C"]];
+  const ports = [["esp", "USB", "Micro-B"], ["rp2350w", "USB", "Micro-B"], ["rp2350wBare", "USB", "Micro-B"], ["esp32c6firebeetle", "USB", "USB-C"], ["esp32c6xiao", "USB", "USB-C"], ["esp32c6devkitlipo", "USB-UART1", "USB-C"], ["esp32c6devkitlipo", "USB-JTAG1", "USB-C"]];
   const plugs = [["usb", "USB", "Micro-B"], ["usbCCable", "USB", "USB-C"], ["usbCToC", "USB", "USB-C"], ["usb3", "MicroB3", "wide"], ["usb3", "A", "USB-A"], ["usbExtension", "A", "USB-A"]];
   for (const [type, port, takes] of ports)
     for (const [cable, end, form] of plugs)
@@ -221,11 +223,49 @@ test("Loose headers and antenna space are checked on every board they are seated
   const plate = { id: "b", type: "perfboard", x: 0, y: 0, outline: [100, 80], holes: [36, 28] };
   const seat = (type, more = {}) => ({ ...seats({ id: "u", type, x: 0, y: 0, rotation: 0 }, plate)[0][1], ...more });
   const has = (devices, code) => codes(checked({ ...emptyState(), devices })).includes(code);
-  for (const type of ["esp32c6xiao", "esp32c6firebeetle"]) {
+  for (const type of ["esp32c6xiao", "esp32c6firebeetle", "rp2350wBare"]) {
     // Soldered straight in, the board needs no female header, and no headers either.
     assert.ok(!has([plate, seat(type)], "headers-missing"), type);
     assert.ok(has([plate, seat(type, { socketed: true })], "headers-missing"), type);
     assert.ok(!has([plate, seat(type, { socketed: true, headers: true })], "headers-missing"), type);
   }
   assert.ok(!has([plate, seat("rp2350w", { socketed: true })], "headers-missing"));
+});
+
+test("Both versions of the Pico 2 W share one circuit and differ only in headers and debug contacts", () => {
+  const [wh, bare] = ["rp2350w", "rp2350wBare"].map((type) => model({ id: "u", type }));
+  const circuit = (m) => m.pins.map(({ x, y, form, ...p }) => p);
+  assert.deepEqual(circuit(wh), circuit(bare));
+  assert.deepEqual([wh.w, wh.h], [bare.w, bare.h]);
+  const pads = (m) => m.pins.filter((p) => p.contact === "pad");
+  assert.deepEqual(pads(wh).map((p) => [p.id, p.x, p.y]), pads(bare).map((p) => [p.id, p.x, p.y]));
+  assert.ok(pads(wh).every((p) => p.form === "header") && pads(bare).every((p) => p.form === "hole"));
+  // Soldering the long headers leaves the debug holes empty.
+  const fitted = model({ id: "u", type: "rp2350wBare", headers: true });
+  assert.ok(pads(fitted).every((p) => p.form === "header"));
+  for (const id of ["SWCLK", "SWGND", "SWDIO"]) assert.deepEqual([wh, bare, fitted].map((m) => m.pins.find((p) => p.id === id).form), ["JST-SH", "hole", "hole"]);
+  // Datasheet, figure 3, in mm from the upper left corner. 16 units are 2.54 mm.
+  const mm = (m, id) => { const p = m.pins.find((p) => p.id === id); return [p.x, p.y].map((n) => (n * 2.54) / 16); };
+  const near = (m, id, x, y) => mm(m, id).forEach((n, i) => assert.ok(Math.abs(n - [x, y][i]) < 0.1, m.name + " " + id + " " + mm(m, id)));
+  for (const m of [wh, bare]) { near(m, "1", 1.61, 1.37); near(m, "20", 1.61, 49.63); near(m, "21", 19.39, 49.63); near(m, "40", 19.39, 1.37); }
+  near(bare, "SWGND", 21 - 7.376, 51 - 19.8);
+});
+
+test("A Pico 2 WH snaps to the numbered holes of a breadboard in both directions", () => {
+  const board = { id: "b", type: "bb830", x: 0, y: 0 };
+  const holes = (rotation, first) => {
+    const s = seatAt({ id: "u", type: "rp2350w", x: 0, y: 0, rotation }, board, first);
+    const d = checked({ ...emptyState(), devices: [board, s] });
+    const { mounts, findings } = analyze(d);
+    assert.deepEqual(findings.filter((f) => f.severity === "error"), []);
+    return (pin) => mounts.get("u:" + pin).slice(2);
+  };
+  // USB to the right, seen from above: pin 1 is the upper right one.
+  const right = holes(90, "c30");
+  for (let n = 0; n < 20; n++) assert.deepEqual([right(1 + n), right(40 - n)], ["c" + (30 - n), "h" + (30 - n)]);
+  // USB to the left: pin 1 is the lower left one.
+  const left = holes(270, "h30");
+  for (let n = 0; n < 20; n++) assert.deepEqual([left(1 + n), left(40 - n)], ["h" + (30 + n), "c" + (30 + n)]);
+  // Upright, the pins of one row would share strips.
+  assert.equal(seats({ id: "u", type: "rp2350w", x: 0, y: 0, rotation: 0 }, board).length, 0);
 });

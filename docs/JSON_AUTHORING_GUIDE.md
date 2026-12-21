@@ -337,7 +337,7 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `drills` | No | Only `perfboard` and `stripboard`. Up to 20 mounting holes `[x, y, diameter]` in mm from the upper left corner of the component side. Holes they touch are unusable. |
 | `ways` | No | Only `pinHeader` and `socketStrip`. Number of contacts from 1 to 40, default 4. IDs run from `1a`, `1b` on. |
 | `socketed` | No | Boolean for a part with several contacts on a soldered board. True means that female headers are soldered and the part can be taken out. |
-| `headers` | No | Only `esp32c6xiao` and `esp32c6firebeetle`, which come without soldered headers. `true` records that somebody soldered male headers. Without it their header contacts are bare holes, and a board plugged into a breadboard or a female header raises `headers-missing`. |
+| `headers` | No | Only `rp2350wBare`, `esp32c6xiao` and `esp32c6firebeetle`, which come without soldered headers. `true` records that somebody soldered male headers. Without it their header contacts are bare holes, and a board plugged into a breadboard or a female header raises `headers-missing`. |
 | `usbData` | No | Only the USB cables that take `usbPower`. `"data"` or `"charge"`. Omit it when nobody checked. A charging cable on a controller raises `usb-charge-only`. |
 | `leadHoles` | No | Resistor only. Two entries in terminal 1, 2 order. Each is a breadboard hole ID or an absolute floating `[x,y]` pair. Hole IDs must be distinct. Supply `mount` exactly when at least one entry is a hole ID. |
 | `leadVia` | No | Resistor only. Two arrays of absolute finite `[x,y]` bend points, one per lead in order from body to tip. Empty arrays mean no extra bends. |
@@ -478,7 +478,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 bc55ae1d1f6371c40e752e006cc919ea86faa63989461d545d85aae13b1652a1 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 dd9a3e4fcaca36c77245049ee808153500e6f0be16f346db3628812a7cd65b46 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -533,7 +533,8 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `tvs` | Generic Axial TVS diode, DO-15 | passive | functional | Contacts K, A | Passive | Enter the stand-off voltage. Clamping and pulse power are not checked. |
 | `fuse` | Generic Inline holder for 5 × 20 mm fuses | passive | functional | None | Passive | Enter the rating printed on the fuse. Wire size and breaking capacity are not checked. |
 | `post` | Generic Jumper test point | prototyping | functional | Contacts leg | Passive | One inserted leg. Exposed end is on the same conductor. |
-| `rp2350w` | Raspberry Pi Pico 2 W with headers | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21 | 3.3 V logic. USB or 1.8-5.5 V at VSYS. | Not the PicoScope of type pico. Use one supply, or add a diode as in the datasheet. Load 3V3(OUT) with less than 300 mA. Keep metal and copper away from the 14 x 9 mm antenna area opposite to USB. The debug connector is JST SH with 1.0 mm pitch, drawn wider. It takes no Dupont wire and does not supply the board. Its pin order on this version is not printed by the maker, only derived. |
+| `rp2350w` | Raspberry Pi Pico 2 W with headers, SC1634 | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21 | 3.3 V logic. USB or 1.8-5.5 V at VSYS. | Not the PicoScope of type pico. Use one supply, or add a diode as in the datasheet. Load 3V3(OUT) with less than 300 mA. Keep metal and copper away from the 14 x 9 mm antenna area opposite to USB. The headers are soldered at the factory and point down. The debug connector is JST SH with 1.0 mm pitch, drawn wider. It takes no Dupont wire and does not supply the board. Its pin order on this version is not printed by the maker, only derived. |
+| `rp2350wBare` | Raspberry Pi Pico 2 W without headers, SC1633 | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21 | 3.3 V logic. USB or 1.8-5.5 V at VSYS. | Not the PicoScope of type pico. Use one supply, or add a diode as in the datasheet. Load 3V3(OUT) with less than 300 mA. Keep metal and copper away from the 14 x 9 mm antenna area opposite to USB. Shipped without headers. They must be soldered before it fits a breadboard or a female header. The edge contacts also allow soldering it flat onto a custom PCB, which is not drawn. The three debug contacts are holes with 2.54 mm pitch and stay empty when only the two long headers are soldered. |
 | `esp32c6firebeetle` | DFRobot DFR1075 FireBeetle 2 ESP32-C6 | controller | physical | Contacts P2.1, P2.2, P2.3, P2.4, P2.5, P2.6, P2.7, P2.8, P2.9, P2.10, P2.11, P2.12, P2.13, P2.14, P2.15, P2.16, P2.17, P2.18, P1.1, P1.2, P1.3, P1.4, P1.5, P1.6, P1.7, P1.8, P1.9, P1.10, P1.11, P1.12, P1.13, P1.14 | 3.3 V logic. USB-C, 5 V at VIN or one Li-ion cell. | VIN is an input, not a 5 V output, and USB switches it off. The charger takes up to 0.5 A. GPIO4, GPIO5, GPIO8, GPIO9 and GPIO15 are read at reset. SDA and SCL repeat GPIO19 and GPIO20. GDI is an 18-pin FPC connector with 0.5 mm pitch, drawn larger, and shares its GPIOs with the headers. Two headers are packed loose, inferred from the packing list. The maker prints no distance between the rows. V1.0 and V1.1 have the same headers, no schematic of V1.2 was found. Battery polarity must be measured. |
 | `esp32c6xiao` | Seeed Studio XIAO ESP32C6 | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 14, 13, 12, 11, 10, 9, 8 | 3.3 V logic. USB-C, 5V pin or one 3.7 V cell. | Shipped without headers. They must be soldered before it fits a board. Use one input, 5V is joined to USB and has no voltage on battery power. An external 5 V source needs a diode. GPIO3 and GPIO14 switch the antenna and are on no pin. BAT, JTAG, EN and BOOT are solder pads on the underside, drawn as seen through the board. Solder their wires before the board is seated. BAT- is the pad near D8. |
 | `esp32c6devkitlipo` | Olimex ESP32-C6-DevKit-Lipo | controller | physical | Contacts EXT1.1, EXT1.2, EXT1.3, EXT1.4, EXT1.5, EXT1.6, EXT1.7, EXT1.8, EXT1.9, EXT1.10, EXT1.11, EXT2.1, EXT2.2, EXT2.3, EXT2.4, EXT2.5, EXT2.6, EXT2.7, EXT2.8, EXT2.9, EXT2.10, EXT2.11 | 3.3 V logic. USB-C, 5 V at EXT1.1 or one LiPo cell. | Never feed EXT1.1 while USB is connected, and never more than 5 V. EXT1.1 has no voltage on battery power. 3.3 V is an output only. UART0 is only on USB-UART1, native USB only on USB-JTAG1. GPIO4, GPIO5, GPIO8, GPIO9 and GPIO15 are read at reset. UEXT is a keyed 2 x 5 boxed header and repeats header pins. GPIO6 and GPIO7 have 2.2 kΩ pull-ups on the board. The charger gives 100 mA. GPIO2 and GPIO3 measure supply and battery only after closing solder jumpers. Revision A has another regulator and calls the second port USB-C1. |
@@ -610,7 +611,8 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `tvs` | Axial TVS diode | 128 × 32 | 6.4 × 3.24 | verified | `K`, `A` |
 | `fuse` | Inline fuse holder 5 × 20 mm | 380 × 76 | 40 × 12 | estimated | `1`, `2` |
 | `post` | Jumper test point | 16 × 32 | 2.54 × 14 | compact | `leg`, `test` |
-| `rp2350w` | Raspberry Pi Pico 2 W with headers | 132 × 322 | 21 × 51 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `40`, `39`, `38`, `37`, `36`, `35`, `34`, `33`, `32`, `31`, `30`, `29`, `28`, `27`, `26`, `25`, `24`, `23`, `22`, `21`, `SWCLK`, `SWGND`, `SWDIO`, `USB` |
+| `rp2350w` | Raspberry Pi Pico 2 WH (SC1634) | 132 × 322 | 21 × 51 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `40`, `39`, `38`, `37`, `36`, `35`, `34`, `33`, `32`, `31`, `30`, `29`, `28`, `27`, `26`, `25`, `24`, `23`, `22`, `21`, `SWCLK`, `SWGND`, `SWDIO`, `USB` |
+| `rp2350wBare` | Raspberry Pi Pico 2 W (SC1633) | 132 × 322 | 21 × 51 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `40`, `39`, `38`, `37`, `36`, `35`, `34`, `33`, `32`, `31`, `30`, `29`, `28`, `27`, `26`, `25`, `24`, `23`, `22`, `21`, `SWCLK`, `SWGND`, `SWDIO`, `USB` |
 | `esp32c6firebeetle` | DFRobot FireBeetle 2 ESP32-C6 | 160 × 378 | 25.4 × 60 | verified | `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13`, `P2.14`, `P2.15`, `P2.16`, `P2.17`, `P2.18`, `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13`, `P1.14`, `P4.1`, `P4.2`, `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13`, `P3.14`, `P3.15`, `P3.16`, `P3.17`, `P3.18`, `USB` |
 | `esp32c6xiao` | Seeed Studio XIAO ESP32C6 | 112 × 132 | 17.8 × 21 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `14`, `13`, `12`, `11`, `10`, `9`, `8`, `BAT+`, `BAT-`, `B.MTDI`, `B.MTDO`, `B.EN`, `B.GND`, `B.MTMS`, `B.MTCK`, `B.BOOT`, `B.3V3`, `USB` |
 | `esp32c6devkitlipo` | Olimex ESP32-C6-DevKit-Lipo | 160 × 280 | 25.4 × 44.45 | verified | `EXT1.1`, `EXT1.2`, `EXT1.3`, `EXT1.4`, `EXT1.5`, `EXT1.6`, `EXT1.7`, `EXT1.8`, `EXT1.9`, `EXT1.10`, `EXT1.11`, `EXT2.1`, `EXT2.2`, `EXT2.3`, `EXT2.4`, `EXT2.5`, `EXT2.6`, `EXT2.7`, `EXT2.8`, `EXT2.9`, `EXT2.10`, `EXT2.11`, `UEXT1.1`, `UEXT1.2`, `UEXT1.3`, `UEXT1.4`, `UEXT1.5`, `UEXT1.6`, `UEXT1.7`, `UEXT1.8`, `UEXT1.9`, `UEXT1.10`, `BAT1.1`, `BAT1.2`, `USB-UART1`, `USB-JTAG1` |
@@ -882,6 +884,50 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `rp2350w` | `SWGND` | GND | 84, 193 | Logic GND · JST SH, 1.0 mm | logic |
 | `rp2350w` | `SWDIO` | SWDIO | 100, 193 | Debug data · JST SH, 1.0 mm | logic |
 | `rp2350w` | `USB` | USB | 66, 8 | Micro-B · 5 V USB input | logic |
+| `rp2350wBare` | `1` | GP0 | 10, 9 | GPIO0 · 3.3 V UART0 TX · Hole without header | logic |
+| `rp2350wBare` | `2` | GP1 | 10, 25 | GPIO1 · 3.3 V UART0 RX · Hole without header | logic |
+| `rp2350wBare` | `3` | GND | 10, 41 | Logic GND · Hole without header | logic |
+| `rp2350wBare` | `4` | GP2 | 10, 57 | GPIO2 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `5` | GP3 | 10, 73 | GPIO3 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `6` | GP4 | 10, 89 | GPIO4 · 3.3 V I2C0 SDA · Hole without header | logic |
+| `rp2350wBare` | `7` | GP5 | 10, 105 | GPIO5 · 3.3 V I2C0 SCL · Hole without header | logic |
+| `rp2350wBare` | `8` | GND | 10, 121 | Logic GND · Hole without header | logic |
+| `rp2350wBare` | `9` | GP6 | 10, 137 | GPIO6 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `10` | GP7 | 10, 153 | GPIO7 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `11` | GP8 | 10, 169 | GPIO8 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `12` | GP9 | 10, 185 | GPIO9 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `13` | GND | 10, 201 | Logic GND · Hole without header | logic |
+| `rp2350wBare` | `14` | GP10 | 10, 217 | GPIO10 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `15` | GP11 | 10, 233 | GPIO11 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `16` | GP12 | 10, 249 | GPIO12 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `17` | GP13 | 10, 265 | GPIO13 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `18` | GND | 10, 281 | Logic GND · Hole without header | logic |
+| `rp2350wBare` | `19` | GP14 | 10, 297 | GPIO14 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `20` | GP15 | 10, 313 | GPIO15 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `40` | VBUS | 122, 9 | 5 V rail · Hole without header | logic |
+| `rp2350wBare` | `39` | VSYS | 122, 25 | 1.8-5.5 V supply input · Hole without header | logic |
+| `rp2350wBare` | `38` | GND | 122, 41 | Logic GND · Hole without header | logic |
+| `rp2350wBare` | `37` | 3V3_EN | 122, 57 | 3.3 V regulator on, low switches it off · Hole without header | - |
+| `rp2350wBare` | `36` | 3V3(OUT) | 122, 73 | 3.3 V rail · Hole without header | logic |
+| `rp2350wBare` | `35` | ADC_VREF | 122, 89 | ADC reference · filtered 3.3 V · Hole without header | - |
+| `rp2350wBare` | `34` | GP28 | 122, 105 | GPIO28 · 3.3 V ADC2 · Hole without header | logic |
+| `rp2350wBare` | `33` | AGND | 122, 121 | Analog GND of the ADC · Hole without header | logic |
+| `rp2350wBare` | `32` | GP27 | 122, 137 | GPIO27 · 3.3 V ADC1 · Hole without header | logic |
+| `rp2350wBare` | `31` | GP26 | 122, 153 | GPIO26 · 3.3 V ADC0 · Hole without header | logic |
+| `rp2350wBare` | `30` | RUN | 122, 169 | Reset input · Hole without header | logic |
+| `rp2350wBare` | `29` | GP22 | 122, 185 | GPIO22 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `28` | GND | 122, 201 | Logic GND · Hole without header | logic |
+| `rp2350wBare` | `27` | GP21 | 122, 217 | GPIO21 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `26` | GP20 | 122, 233 | GPIO20 · 3.3 V I/O · Hole without header | logic |
+| `rp2350wBare` | `25` | GP19 | 122, 249 | GPIO19 · 3.3 V SPI0 TX · Hole without header | logic |
+| `rp2350wBare` | `24` | GP18 | 122, 265 | GPIO18 · 3.3 V SPI0 SCK · Hole without header | logic |
+| `rp2350wBare` | `23` | GND | 122, 281 | Logic GND · Hole without header | logic |
+| `rp2350wBare` | `22` | GP17 | 122, 297 | GPIO17 · 3.3 V SPI0 CSn · Hole without header | logic |
+| `rp2350wBare` | `21` | GP16 | 122, 313 | GPIO16 · 3.3 V SPI0 RX · Hole without header | logic |
+| `rp2350wBare` | `SWCLK` | SWCLK | 70, 197 | Debug clock · Hole without header | logic |
+| `rp2350wBare` | `SWGND` | GND | 86, 197 | Logic GND · Hole without header | logic |
+| `rp2350wBare` | `SWDIO` | SWDIO | 102, 197 | Debug data · Hole without header | logic |
+| `rp2350wBare` | `USB` | USB | 66, 8 | Micro-B · 5 V USB input | logic |
 | `esp32c6firebeetle` | `P2.1` | RST | 8, 73 | Reset input · Hole without header | logic |
 | `esp32c6firebeetle` | `P2.2` | 3V3 | 8, 89 | 3.3 V rail · Hole without header | logic |
 | `esp32c6firebeetle` | `P2.3` | NC | 8, 105 | Not connected on the board · Hole without header | - |
@@ -1422,7 +1468,7 @@ The editor's **Tidy** button previews shorter parallel routes and can move parts
 Let the board origin be (X,Y). The breadboard examples use (0,360).
 
 - **ESP**. Front view at 0° has Micro-B down, J1 on the left and J3 on the right, numbered from the top. Mounted at 90° USB faces left. Use `x = X + 405` and `y = Y − 44`. The center is (X + 528, Y + 166). J1.1 through J1.15 occupy b39 down to b25. J3.1 through J3.15 occupy i39 down to i25. Pin number k maps to column 40 − k. At 270° with the same center, J1 occupies i25 through i39 and J3 occupies b25 through b39. Shift the device by 16 units per column and adjust wiring and test posts accordingly. Keep all columns within 1-63. The drag editor seats the ESP across b and i, leaving a and j exposed. USB is never inserted as a header pin.
-- **Other controller boards**. `rp2350w`, `esp32c6firebeetle`, `esp32c6xiao` and `esp32c6devkitlipo` are drawn at scale 1. At 90° the first contact lies in the upper half and at 270° in the lower half. For a BB830 at (X, Y) with the first contact in column 30, use x = X + dx and y = Y + dy from the table. Shift x by 16 units per column. Choose the seat with a free hole beside every pin, as the editor does.
+- **Other controller boards**. `rp2350w` (`rp2350wBare` has the same places), `esp32c6firebeetle`, `esp32c6xiao` and `esp32c6devkitlipo` are drawn at scale 1. At 90° the first contact lies in the upper half and at 270° in the lower half. For a BB830 at (X, Y) with the first contact in column 30, use x = X + dx and y = Y + dy from the table. Shift x by 16 units per column. Choose the seat with a free hole beside every pin, as the editor does.
 
 | Type | First contact | Upper row at 90° | dx, dy | Lower row at 270° | dx, dy |
 |---|---|---|---|---|---|
@@ -1431,7 +1477,7 @@ Let the board origin be (X,Y). The breadboard examples use (0,360).
 | `esp32c6xiao` | `1` | b, c, d or e30 | 392, 76 for b | f, g, h or i30 | 488, 76 for f |
 | `esp32c6devkitlipo` | `EXT1.1` | b30 | 444, 26 | i30 | 388, 26 |
 
-  Each next row letter adds 16 to dy. Battery, UEXT, GDI, debug and underside contacts are not inserted. They have their own connector, named after the signal in the table above. A wire without a stated end on a JST, FPC or bare contact raises `connector-fit`, a Dupont end that does not fit `connector-gender`. Solder the wires of the XIAO underside pads before the board is seated. `rp2350w` takes the Micro-B cable `usb`, the three ESP32-C6 boards `usbCCable` or `usbCToC`. Any other USB plug on their port raises `usb-plug`.
+  Each next row letter adds 16 to dy. Battery, UEXT, GDI, debug and underside contacts are not inserted. They have their own connector, named after the signal in the table above. A wire without a stated end on a JST, FPC or bare contact raises `connector-fit`, a Dupont end that does not fit `connector-gender`. Solder the wires of the XIAO underside pads before the board is seated. `rp2350w` is the Pico 2 WH with factory headers, `rp2350wBare` the Pico 2 W without them. Both take the Micro-B cable `usb`, the three ESP32-C6 boards `usbCCable` or `usbCToC`. Any other USB plug on their port raises `usb-plug`.
 - **Resistor without explicit holes**. The default shape has tips seven pitches apart (112 units). This is only the legacy geometry when no explicit tips are given. At 270° terminal 1 is left, terminal 2 right. For terminal 1 at world (U,V), use `x = U + 35`, `y = V − 60`. At h44, (U,V) = (720,582), giving (755,522). Terminal 2 lands at h51. At 0° terminal 1 is the upper lead. To place it at (U,V) use `x = U − 21`, `y = V − 4`. Check the center gap before assuming which row the other lead reaches.
 - **Independent axial leads** (SparkFun COM-10969, PROTO-02). For a horizontal resistor above h21 and h25 on a BB830 named `board` at (0,360), use this device object within `devices`: `{"id":"R1","type":"resistor","ohms":10000,"x":363,"y":490,"rotation":270,"mount":"board","leadHoles":["h21","h25"],"leadVia":[[[352,550]],[[416,550]]],"evidence":"unverified"}`. Body center is (x + 21, y + 60). The short axial stubs end at local (21,34) and (21,86), then each lead passes through its bends and ends at its tip. For one floating tip use `"leadHoles":["h21",[427,571]]`. For two floating tips use `"leadHoles":[[352,582],[427,571]]` and omit `mount`. Coordinates alone never seat a lead, even over a hole. Each inserted terminal joins only its own strip under the usual evidence rules. The resistor never shorts the two terminals internally.
 - Select the body in Edit wiring. Drag numbered tips to available holes on one board or release in empty space. Teal midpoints add bends, white nodes move them, double-click removes one. Blank hole fields leave that tip free. Moving or rotating the body preserves explicit tips and bends. Moving the carrier transforms the attached assembly. Changing a seat resets mount evidence to unverified. A path over ten board pitches including bends triggers an advisory. This is a drawing heuristic, not a measured length or a guaranteed fit. No automatic shortening or relocation.

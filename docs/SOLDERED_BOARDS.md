@@ -73,7 +73,7 @@ The right row of the `bq25185` has 0.8 mm holes in that file. A square 0.64 mm p
 
 ## Removable controller boards
 
-`rp2350w`, `esp32c6firebeetle`, `esp32c6xiao` and `esp32c6devkitlipo` fit the perfboard and the Perma-Proto boards where the board is large enough. Select **In female headers, removable** and the part list names the strips to solder. The headers are part of the seat and need no `socketStrip`. The XIAO and the FireBeetle come without male headers. Soldered straight onto the board they need none. For female headers, solder male ones first and select **Headers are soldered**.
+`rp2350w`, `rp2350wBare`, `esp32c6firebeetle`, `esp32c6xiao` and `esp32c6devkitlipo` fit the perfboard and the Perma-Proto boards where the board is large enough. Select **In female headers, removable** and the part list names the strips to solder. The headers are part of the seat and need no `socketStrip`. The Pico 2 W without headers, the XIAO and the FireBeetle come without male headers. Soldered straight onto the board they need none. For female headers, solder male ones first and select **Headers are soldered**.
 
 | Board | Female headers | Between the rows |
 |---|---|---|

@@ -23,7 +23,13 @@ export function DevBoardFace({ d, model: { w, h, pins }, active, plugged = [], f
       <rect width={w} height={h} rx="9" fill={fill} stroke="#ffffff45" strokeWidth="1.5" />
       {drills.map(([x, y, r]) => <circle key={x + "," + y} cx={x} cy={y} r={r} fill="#18222c" stroke={gold} strokeWidth="2.5" />)}
       {children}
-      {pads.map((p) => <circle key={p.id} cx={p.x} cy={p.y} r="5" fill="#141b22" stroke={gold} strokeWidth="3" />)}
+      {/* A soldered pin fills its hole, a missing one leaves it open. */}
+      {pads.map((p) => (
+        <g key={p.id}>
+          <circle cx={p.x} cy={p.y} r="5" fill={p.form === "header" ? "#aeb4b8" : "#141b22"} stroke={gold} strokeWidth="3" />
+          {p.form === "header" && <rect x={p.x - 2} y={p.y - 2} width="4" height="4" fill="#4d5459" />}
+        </g>
+      ))}
       {buttons.map(({ id, x, y, w: bw = 20, h: bh = 20 }) => (
         <g key={id}>
           <rect x={x - bw / 2} y={y - bh / 2} width={bw} height={bh} rx="3" fill="#bec3c4" stroke="#59636b" />

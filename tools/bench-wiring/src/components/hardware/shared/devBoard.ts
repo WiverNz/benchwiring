@@ -77,7 +77,7 @@ export function defineDevBoard({ mm, ref, rows, extra = [], usb, usbForm, usbEdg
     ruled: true,
   });
   if (!loose) return part;
-  const fitted = { ...part.model, pins: part.model.pins.map((p) => (p.form === "hole" ? { ...p, form: "header" as const } : p)) };
+  const fitted = { ...part.model, pins: part.model.pins.map((p) => (p.contact === "pad" ? { ...p, form: "header" as const } : p)) };
   return { ...part, looseHeaders: true, variant: (d) => (d.headers ? fitted : undefined) };
 }
 // Free space that Espressif recommends in every direction around the antenna of
