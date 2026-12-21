@@ -3,6 +3,16 @@ import { partOf } from "./components/hardware/registry.ts";
 import type { languages } from "./language.ts";
 import type { Device } from "./model.ts";
 
+// Bus settings and barrel polarity somebody entered. Factory values stay out.
+export function settingText(x: Device, lang: Language = locale) {
+  const part = partOf(x.type);
+  return [
+    x.address !== undefined && (part?.i2c ? hex(x.address) : "#" + x.address),
+    x.baud !== undefined && x.baud + " Bd",
+    x.polarity && translate(x.polarity, lang),
+  ].filter(Boolean).join(" · ");
+}
+export const hex = (n: number) => "0x" + n.toString(16).toUpperCase().padStart(2, "0");
 type Language = keyof typeof languages;
 const scaled = (n: number, steps: [number, string][], lang: Language) => {
   const [unit, name] = steps.find(([u]) => n >= u) ?? steps.at(-1)!;

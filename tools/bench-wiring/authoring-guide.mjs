@@ -110,12 +110,12 @@ const report =
     "# Rhizo Edge hardware coverage",
     "Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has " +
       inventory.length +
-      " unique rows including TEST-04. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.",
+      " unique rows including TEST-04, the ORDER rows of the Rhizo Edge purchase and the PLAN rows of the lighting. Ordered parts are not confirmed as delivered, and an ORDER row can overlap an older row of the same type. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.",
     "Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to " +
       coverage.representedRows +
       " rows with " +
       Object.keys(devices).length +
-      " catalog types. Cable variants share types. PRT-12615, MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, the pin header, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims. Generic dc5, post and loose are planning aids. The remaining " +
+      " catalog types. Cable variants share types. MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims, like the barrel connectors and the lamp stand parts, whose models are not selected. Generic dc5, post and loose are planning aids. The remaining " +
       coverage.unsupported.length +
       " items have no supported low-voltage wiring role.",
     legend,

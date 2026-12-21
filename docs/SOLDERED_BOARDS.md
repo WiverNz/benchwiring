@@ -48,7 +48,7 @@ Optional fields in diagram version 1. Files without them mean the same as before
 | `joints: [{"hole": "C7", "evidence": "observed"}]` | Soldered board | Solder joints. `evidence` is optional |
 | `cuts: [{"between": ["T+12", "T+13"]}, {"hole": "C7"}]` | Soldered board with strips | Cut copper. `hole` only on `stripboard`. `evidence` is optional |
 | `drills: [[4.4, 4.7, 3.2]]` | `perfboard`, `stripboard` | Mounting holes: x, y from the upper left corner and diameter in mm |
-| `ways: 15` | `pinHeader`, `socketStrip` | Number of contacts, 1 to 40, default 4 |
+| `ways: 15` | `pinHeader`, `socketStrip`, `terminal254` | Number of contacts, 1 to 40, default 4. The terminal has 2 to 4, default 2 |
 | `socketed: true` | Part on a soldered board | Sits in female headers that are soldered instead of the part |
 | `side: "bottom"` | Wire between two holes of one soldered board | Lies on the solder side at the pads. It does not use up the holes |
 | `link: "bare"` or `"bridge"` | The same | Uninsulated wire or a solder bridge. Without it a wire is insulated |

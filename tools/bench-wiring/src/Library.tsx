@@ -20,6 +20,7 @@ const sections: Record<string, string> = {
   actuator: "Pumps and actuators",
   communication: "Communication modules",
   power: "Power supplies",
+  lighting: "Lighting and mounting",
   production: "Custom PCB and production parts",
   measurement: "Oscilloscopes and multimeters",
   probe: "Measurement probes",

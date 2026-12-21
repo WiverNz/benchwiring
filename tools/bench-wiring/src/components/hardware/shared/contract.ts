@@ -22,6 +22,9 @@ export type Pin = {
   dir?: "in" | "out" | "io" | "od" | "supply";
   // Documented limits of a supply input in volts.
   range?: [number, number];
+  // Supply contact of the same part that sets the high level of this signal,
+  // through an output stage or a pull-up on the board.
+  follows?: string;
   // Line of an RS485 pair.
   bus?: "A" | "B";
   // How a conductor or cable physically attaches. Drawing metadata only.
@@ -209,6 +212,8 @@ export type SolderBoard = {
   // Entered size in mm, for boards that are sold in any size.
   size?: { initial: [number, number]; min: number; max: number; holes: number };
 };
+// What somebody measured or read on a barrel connector. Absent means unknown.
+export type Polarity = "center-positive" | "center-negative";
 export type Texts = Record<string, [ru: string, de: string, es: string]>;
 
 export type Part = {
@@ -239,7 +244,7 @@ export type Part = {
   // Settings of a newly placed device.
   pose?: { rotation?: number; reversedMarkings?: boolean; drills?: [number, number, number][] };
   // Another model for some settings, with the same contact IDs.
-  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number]; holes?: [number, number]; ways?: number; headers?: boolean }) => Model | undefined;
+  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number]; holes?: [number, number]; ways?: number; headers?: boolean; polarity?: Polarity }) => Model | undefined;
   board?: Board;
   solder?: SolderBoard;
   mount?: Mount;
@@ -250,8 +255,10 @@ export type Part = {
   outline?: { initial: [number, number]; min: number; max: number };
   // Contacts of a keyed cable socket, by position.
   socket?: string[];
-  // A strip sold in any length. A device can enter its number of contacts.
-  ways?: { initial: number; max: number };
+  // A strip sold in several lengths. A device can enter its number of contacts.
+  ways?: { initial: number; min?: number; max: number };
+  // Barrel connector without a documented polarity. A device can record it.
+  polar?: boolean;
   // A plug for such a socket, with the colors of its crimped conductors.
   cable?: { conductors: Record<string, string> };
   // A fixed cable. Its jacket ends at `tail`, where each contact is the start
@@ -331,10 +338,16 @@ export type Part = {
 
   // Has rules beyond the general net checks.
   ruled?: boolean;
-  // Output stage with a control input that may float.
-  driver?: { input: string; supply: string; ground: string; checkPath?: boolean };
+  // Output stage with a control input that may float. `reference` is the return
+  // of the control input when it is another contact than the load ground.
+  driver?: { input: string; supply: string; ground: string; reference?: string; checkPath?: boolean };
   // RS485 device with its own supply, or a transceiver with an isolated side.
   bus?: { supply?: string; isolated?: boolean };
+  // I²C target on contacts SDA and SCL. The first address is the one from the
+  // factory, the others are selectable on the board.
+  i2c?: { addresses: number[]; source: string };
+  // Modbus RTU device on its RS485 pair with the settings from the factory.
+  modbus?: { address: number; range: [number, number]; baud: number; rates: number[]; source: string };
   // Diode, TVS or fuse. The first contact is the positive side.
   protection?: { ends: [string, string]; band?: boolean; blocks?: boolean; current?: boolean; bidirectional?: boolean };
   // `check` already covers the supply range with its own text.
@@ -419,8 +432,8 @@ export function definePart(input: PartInput): Part {
 export const ret = (domain: string) => ({ volts: 0, domain });
 // The plug is one attachment point for both conductors. The + and - contacts
 // expose its center and sleeve for probes or an individually wired lead.
-export const barrel = (kind: string, gender: "plug" | "jack") => ({
-  connector: { kind, gender, center: "+", sleeve: "-" },
+export const barrel = (kind: string, gender: "plug" | "jack", center = "+", sleeve = "-") => ({
+  connector: { kind, gender, center, sleeve },
 });
 export const dfrobot = (id: string) => "https://wiki.dfrobot.com/" + id + "/";
 // Connector values with the document they were read in.

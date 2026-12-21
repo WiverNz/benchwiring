@@ -21,9 +21,9 @@ export const overview: Overview = {
     "Conmutar lámparas, calefactores, ventiladores y electroválvulas desde una fuente aparte de 5 a 36 V.",
   ],
   care: [
-    "Motors and valves need a freewheeling diode. Add a heat sink above 10 A, the maximum is 20 A. Keep load current off the breadboard and add a pull-down at the control input.",
-    "Для моторов и клапанов нужен обратный диод. При токе выше 10 А ставьте радиатор, предел - 20 А. Не ведите ток нагрузки через макетную плату и подтяните управляющий вход к земле.",
-    "Motoren und Ventile brauchen eine Freilaufdiode. Über 10 A einen Kühlkörper ergänzen, das Maximum sind 20 A. Laststrom nicht über das Steckbrett führen und den Steuereingang mit einem Pull-down versehen.",
-    "Los motores y válvulas necesitan un diodo de rueda libre. Por encima de 10 A añade un disipador, el máximo es 20 A. No pases la corriente de carga por la placa de pruebas y pon un pull-down en la entrada de control.",
+    "Connect the controller ground to the small connector, not to the load terminal. Motors and valves need a freewheeling diode. Add a heat sink above 10 A, the maximum is 20 A. Keep load current off the breadboard.",
+    "Землю контроллера подключайте к маленькому разъёму, а не к клемме нагрузки. Для моторов и клапанов нужен обратный диод. При токе выше 10 А ставьте радиатор, предел - 20 А. Не ведите ток нагрузки через макетную плату.",
+    "Die Controllermasse gehört an den kleinen Stecker, nicht an die Lastklemme. Motoren und Ventile brauchen eine Freilaufdiode. Über 10 A einen Kühlkörper ergänzen, das Maximum sind 20 A. Laststrom nicht über das Steckbrett führen.",
+    "Conecta la masa del controlador al conector pequeño, no al borne de carga. Motores y válvulas necesitan un diodo de rueda libre. Por encima de 10 A añade un disipador, el máximo es 20 A. No pases la corriente de carga por la placa de pruebas.",
   ],
 };

@@ -14,7 +14,7 @@ import {
 } from "./wireMove";
 import { catalog, isHoled } from "./catalog.ts";
 import { isDevBoard, partOf } from "./components/hardware/registry.ts";
-import { valueText } from "./values.ts";
+import { settingText, valueText } from "./values.ts";
 import { local, ui, technical, num, evidenceText } from "./i18n.ts";
 import { Instrument, panelState } from "./Instruments";
 import type { Step } from "./model.ts";
@@ -904,7 +904,7 @@ export default function Canvas({
                     ? x.id
                     : valueText(x)
                       ? x.id + " · " + valueText(x)
-                      : ui(m.name));
+                      : [ui(m.name), settingText(x)].filter(Boolean).join(" · "));
               const spot = post || x.mount ? undefined : nameSpot(x, wiredAt(x));
               return (
                 <g

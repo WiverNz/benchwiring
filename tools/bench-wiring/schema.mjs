@@ -17,8 +17,10 @@ import {
 import { partOf, typesWith } from "./src/components/hardware/registry.ts";
 import { pcbUnitsPerMm } from "./src/components/hardware/shared/pcb.ts";
 import { rules } from "./src/ruleset.ts";
+import { cores } from "./src/conductor.ts";
 import { panels } from "./src/controls.ts";
 import {
+  polarities,
   kinds,
   modes,
   validate,
@@ -103,6 +105,9 @@ export const devices = Object.fromEntries(
       ...(partOf(type).carrier === "pcb" ? { visualCarrier: "pcb", visualCarriers: typesWith("outline"), solderPads: true } : {}),
       ...(partOf(type).solder ? { solderBoard: { ...partOf(type).solder, pitch: 16, pitchMm: 2.54, joints: "Required for every lead and wire end" } } : {}),
       ...(partOf(type).ways ? { ways: partOf(type).ways } : {}),
+      ...(partOf(type).i2c ? { i2c: partOf(type).i2c } : {}),
+      ...(partOf(type).modbus ? { modbus: partOf(type).modbus } : {}),
+      ...(partOf(type).polar ? { polar: polarities } : {}),
       ...(partOf(type).outline ? { outlineMm: partOf(type).outline } : {}),
       ...(partOf(type).needs ? { needs: partOf(type).needs.map(({ id, level, title, source }) => ({ id, level, title: title[0], source })) } : {}),
       ...(partOf(type).carrier === "breadboard"
@@ -169,7 +174,7 @@ const device = object(
     cableEnd: {
       ...pair(number),
       description:
-        "End of the fixed cable jacket of a sen0601 in unrotated local coordinates. Default [300,68]. Its four conductor contacts move along.",
+        "End of the fixed cable jacket in unrotated local coordinates, only for parts with cableEnd in the catalog, for example [300,68] on a sen0601. The conductor contacts move along.",
     },
     carrier: {
       ...id,
@@ -224,7 +229,10 @@ const device = object(
       maxItems: 20,
       description: "Mounting holes of a perfboard or stripboard as [x, y, diameter] in mm from the upper left corner of the component side. Holes they touch are unusable.",
     },
-    ways: { type: "integer", minimum: 1, maximum: 40, description: "Number of contacts of a pinHeader or socketStrip. Default 4. Contact IDs are 1a, 1b to 40a, 40b." },
+    ways: { type: "integer", minimum: 1, maximum: 40, description: "Number of contacts of a strip or terminal block. The catalog lists default and limits under ways. Contact IDs are 1a, 1b to 40a, 40b." },
+    address: { type: "integer", minimum: 1, maximum: 254, description: "Bus address of this unit as a decimal number, for example 65 for I²C 0x41. Only parts with i2c or modbus in the catalog. Omit it while nobody set or read it." },
+    baud: { type: "integer", description: "Modbus RTU baud rate of this unit. Omit it while nobody set or read it." },
+    polarity: { enum: polarities, description: "Measured or documented polarity of a barrel connector, only for parts with polar in the catalog. Omit it while unknown." },
     headers: { ...bool, description: "Only for boards that are sold with loose headers. True means that somebody soldered the male headers." },
     usbData: { enum: ["data", "charge"], description: "What is known about a USB cable: it carries data or only charges. Omit when nobody checked." },
     socketed: { ...bool, description: "The part sits in soldered female headers on a soldered board." },
@@ -261,6 +269,10 @@ device.allOf = [
   { if:{required:["headers"]}, then:{properties:{type:only(typesWith("looseHeaders"))}} },
   { if:{required:["usbData"]}, then:{properties:{type:only(typesWith("usbPower"))}} },
   { if:{required:["ways"]}, then:{properties:{type:only(typesWith("ways"))}} },
+  ...typesWith("ways").map((type) => ({ if:{required:["ways"],properties:{type:{const:type}}}, then:{properties:{ways:{minimum:partOf(type).ways.min ?? 1,maximum:partOf(type).ways.max}}} })),
+  { if:{required:["address"]}, then:{properties:{type:only([...typesWith("i2c"), ...typesWith("modbus")])}} },
+  { if:{required:["baud"]}, then:{properties:{type:only(typesWith("modbus"))}} },
+  { if:{required:["polarity"]}, then:{properties:{type:only(typesWith("polar"))}} },
   { if:{required:["joints"]}, then:{properties:{type:only(typesWith("solder"))}} },
   {
     if:{required:["usbPower"]}, then:{properties:{type:only(typesWith("usbPower"))}},
@@ -337,6 +349,10 @@ const wire = object(
     color: { ...text, pattern: "^#[0-9a-fA-F]{6}$" },
     kind: { enum: ["lead", "circuit"] },
     side: { enum: ["top", "bottom"], description: "Side of a wire between two holes of one soldered board. Default top. A wire on the bottom lies on the pads and leaves the holes free." },
+    gauge: {
+      ...object({ awg: { type: "integer", minimum: 8, maximum: 40 }, core: { enum: cores } }, ["awg", "core"]),
+      description: "Conductor of the wire, for example 22 AWG solid. Information only, no current rating follows from it.",
+    },
     link: { enum: ["insulated", "bare", "bridge"], description: "Default insulated. A bridge is solder between two neighbouring holes and needs no joints." },
     via: {
       ...array(pair(number)),

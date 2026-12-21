@@ -24,7 +24,7 @@ const part: Part = definePart({
     category: "cable",
     level: "physical",
     supply: "Passive",
-    limitations: "Lower ends fit a breadboard, upper ends take female Dupont sockets. No pump current.",
+    limitations: "Set 40 ways for a full strip such as Sullins PRPC040SAAN-RC, less for a cut piece. Lower ends fit a breadboard, upper ends take female Dupont sockets. No pump current.",
   },
   caption: "Male header pins",
   overview,

@@ -542,8 +542,8 @@ test("Bent resistor legs follow exact holes while the OLED rides on the board wi
 import { devices as equipmentCatalog, discovery } from "./schema.mjs";
 test("Every catalog contact is addressable in snapshots and procedures", () => {
   assert.equal(discovery.count, Object.keys(catalog).length);
-  assert.equal(discovery.coverage.inventoryRows, 37);
-  assert.equal(discovery.coverage.representedRows, 33);
+  assert.equal(discovery.coverage.inventoryRows, 58);
+  assert.equal(discovery.coverage.representedRows, 53);
   for (const [type, entry] of Object.entries(equipmentCatalog)) {
     assert.ok(
       entry.model &&
@@ -1871,6 +1871,8 @@ const near = (() => {
     analyze(checked({ ...emptyState(), devices: [b, m, { id: "R", type: "resistor", x: 0, y: 0, mount: "b", leadHoles: ["e" + n, "e" + (n + 5)] }] })).findings.every((f) => f.severity !== "error"));
   return ["e" + n, "e" + (n + 5)];
 })();
+const i2c = (first, ...rest) => rest.flatMap((x) => [[first + ":SDA", x + ":SDA"], [first + ":SCL", x + ":SCL"]]);
+const pair = (a, b) => [[a + ":A", b + ":A"], [a + ":B", b + ":B"]];
 // [code, severity, certainty with untested links, diagram that has it, diagram that must not]
 const ruleCases = [
   ["output-conflict", "error", "drawn", rig({ a: "dfr0845", b: "dfr0845" }, [["a:R", "b:R"]]), rig({ a: "dfr0845", b: "dfr0845" }, [["a:R", "b:T"]])],
@@ -1910,6 +1912,12 @@ const ruleCases = [
   ["required-net-open", "error", "drawn", rig({ ...esp, ...iso }, [], { requiredNets: [["esp:J3.13", "iso:T"]] }), rig({ ...esp, ...iso }, uart, { requiredNets: [["esp:J3.13", "iso:T"]] })],
   ["rail-short", "error", "drawn", rig(esp, [["esp:J1.1", "esp:J1.2"]]), rig(esp, [["esp:J1.1", "esp:J1.6"]])],
   ["gpio-overvoltage", "error", "drawn", rig(esp, [["esp:J1.13", "esp:J3.10"]]), rig(esp, [["esp:J1.2", "esp:J3.10"]])],
+  ["signal-level", "risk", "drawn", rig({ ...esp, s: "sht45" }, [["esp:J1.13", "s:VIN"], ["s:SDA", "esp:J3.10"]]), rig({ ...esp, s: "sht45" }, [["esp:J1.2", "s:VIN"], ["s:SDA", "esp:J3.10"]])],
+  ["address-conflict", "error", "drawn", rig({ a: "ina260", b: { type: "ina260", address: 65 }, c: { type: "ina260", address: 65 } }, i2c("a", "b", "c")), rig({ b: { type: "ina260", address: 65 }, c: { type: "ina260", address: 68 } }, i2c("b", "c"))],
+  ["address-unknown", "unknown", "unknown", rig({ a: "ina260", b: "ina260" }, i2c("a", "b")), rig({ a: "ina260", b: { type: "ina260", address: 65 }, s: "sht45", v: "veml7700" }, i2c("a", "b", "s", "v"))],
+  ["baud-mismatch", "error", "drawn", rig({ a: { type: "sen0601", address: 1, baud: 9600 }, b: { type: "sen0641", address: 2, baud: 4800 } }, pair("a", "b")), rig({ a: { type: "sen0601", address: 1, baud: 4800 }, b: { type: "sen0641", address: 2, baud: 4800 } }, pair("a", "b"))],
+  ["baud-unknown", "unknown", "unknown", rig({ a: "sen0601", b: "sen0641" }, pair("a", "b")), rig({ a: "sen0601", b: "sen0601" }, pair("a", "b"))],
+  ["factory-jumper", "risk", "unknown", rig({ i: "ina260", d: "dc12" }, [["d:+", "i:VBus"]]), rig({ i: "ina260", d: "dc12" }, [["d:+", "i:VIN+"], ["d:+", "i:VBus"]])],
   ["isolation-bypass", "error", "drawn", rig(iso, [["iso:-", "iso:GND"]]), rig({ ...esp, ...iso }, uart)],
   ["multiple-sources", "error", "drawn", rig({ a: "dc5", b: "dc5" }, [["a:+", "b:+"]]), rig({ a: "dc5", b: "dc5" }, [["a:-", "b:-"]])],
   ["logic-supply", "error", "drawn", rig({ ...esp, ...iso }, [...uart.slice(0, 3), ["esp:J1.13", "iso:+"]]), rig({ ...esp, ...iso }, uart)],

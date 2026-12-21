@@ -1,11 +1,9 @@
 import part from "./part.ts";
-import { edge, equipmentFace, LeadMark, Mark } from "../shared/drawing";
+import { CableLeads, edge, equipmentFace, Mark, tailEnd } from "../shared/drawing";
 
 export default equipmentFace(({ pin, pins, wired }) => {
-  // The contacts move with the jacket end, so it follows from one of them.
-  const { tail, conductors } = part.tail!;
-  const home = part.model.pins[0];
-  const [u, v] = [tail[0] + pins[0].x - home.x, tail[1] + pins[0].y - home.y];
+  const { conductors } = part.tail!;
+  const [u, v] = tailEnd(part, pins);
   const jacket = `M-14 68C66 68 206 58 206 130C206 190 106 190 106 130C106 66 ${u - 110} ${v} ${u} ${v}`;
   return (
     <>
@@ -28,28 +26,7 @@ export default equipmentFace(({ pin, pins, wired }) => {
       </g>
       <path d="M-42 42L-20 48L18 56V80L-20 88L-42 94Z" fill="#171b20" stroke={edge} strokeWidth="2" />
       <path d="M-22 50V86M-11 52V84M0 54V82" stroke="#4a545e" strokeWidth="3" />
-      {Object.entries(conductors).map(([id, color], i) => {
-        const p = pin(id),
-          used = wired?.includes(id),
-          end = used ? p.x : p.x - 22;
-        const d = `M${u - 4} ${v - 6 + i * 4}C${u + 44} ${v - 6 + i * 4} ${u + 42} ${p.y} ${end} ${p.y}`;
-        return (
-          <g key={id} data-conductor={id} data-wired={!!used} fill="none">
-            {!used && (
-              <>
-                <path d={`M${end} ${p.y}H${p.x + 5}`} stroke="#8a4b22" strokeWidth="5" />
-                <path d={`M${end} ${p.y}H${p.x + 5}`} stroke="#f0a96e" strokeWidth="3" strokeDasharray="3 1" />
-              </>
-            )}
-            <path d={d} stroke={id === "GND" ? "#a0afc4" : "#0a1422"} strokeWidth="7" />
-            <path d={d} stroke={color} strokeWidth="5" />
-          </g>
-        );
-      })}
-      <path d={`M${u - 16} ${v - 12}H${u + 2}V${v + 12}H${u - 16}Z`} fill="#0c0f12" stroke="#77838e" />
-      {Object.keys(conductors).map((id, i) => (
-        <LeadMark key={id} pin={pin(id)} below={i > 1}>{["VCC", "GND", "485-A", "485-B"][i]}</LeadMark>
-      ))}
+      <CableLeads tail={[u, v]} conductors={conductors} pin={pin} wired={wired} labels={["VCC", "GND", "485-A", "485-B"]} />
     </>
   );
 });

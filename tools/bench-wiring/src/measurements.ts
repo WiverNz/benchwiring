@@ -75,6 +75,7 @@ export function wiringKey(d: Diagram, step?: Step) {
         ...(x.cuts?.length ? [["cuts", ...x.cuts.map(cutName).sort()]] : []),
         ...(x.drills?.length ? [["drills", ...x.drills]] : []),
         ...(x.ways ? [["ways", x.ways]] : []),
+        ...(x.polarity ? [["polarity", x.polarity]] : []),
         ...(x.rating ? [x.rating.volts ?? null, x.rating.amps ?? null, !!x.rating.bidirectional] : []),
       ])
       .sort(),

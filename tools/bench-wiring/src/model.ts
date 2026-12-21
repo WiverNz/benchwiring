@@ -26,6 +26,8 @@ import {
 } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
+import type { Polarity } from "./components/hardware/shared/contract.ts";
+import { validGauge, type Gauge } from "./conductor.ts";
 export const modes = [
   "off",
   "resistance",
@@ -35,6 +37,7 @@ export const modes = [
   "frequency",
 ] as const;
 export type Mode = (typeof modes)[number];
+export const polarities: Polarity[] = ["center-positive", "center-negative"];
 export const evidenceLevels = [
   "unverified",
   "inferred",
@@ -87,6 +90,12 @@ export type Device = {
   drills?: [number, number, number][];
   // Number of contacts of a header or socket strip.
   ways?: number;
+  // Bus settings somebody chose or read. Absent means the factory setting is
+  // likely but nobody checked it.
+  address?: number;
+  baud?: number;
+  // Measured polarity of a barrel connector whose maker does not state it.
+  polarity?: Polarity;
   // The part sits in soldered female headers and can be taken out.
   socketed?: boolean;
   // Male headers are soldered to a board that comes without them.
@@ -113,6 +122,8 @@ export type Wire = {
   // Between two holes of one soldered board. Insulated on top by default.
   side?: "top" | "bottom";
   link?: "insulated" | "bare" | "bridge";
+  // Conductor in the insulation. No current rating follows from it.
+  gauge?: Gauge;
   via?: number[][];
 };
 export type Step = {
@@ -208,7 +219,11 @@ function validJoints(x: Device) {
 }
 const validWays = (x: Device) => {
   const limit = partOf(x.type)?.ways;
-  return !!limit && Number.isInteger(x.ways) && x.ways! >= 1 && x.ways! <= limit.max;
+  return !!limit && Number.isInteger(x.ways) && x.ways! >= (limit.min ?? 1) && x.ways! <= limit.max;
+};
+const validAddress = (x: Device) => {
+  const { i2c, modbus } = partOf(x.type) ?? {};
+  return Number.isInteger(x.address) && (!!i2c?.addresses.includes(x.address!) || (!!modbus && x.address! >= modbus.range[0] && x.address! <= modbus.range[1]));
 };
 const string = (v: unknown) => typeof v === "string" && v.length > 0;
 const id = (v: string) => string(v) && /^[\w.-]+$/.test(v);
@@ -389,6 +404,9 @@ export function validate(d: Diagram) {
         (x.outline === undefined || (validOutline(x) && !tooMany(x))) &&
         (x.holes === undefined || (validHoles(x) && x.holes[0] * x.holes[1] <= partOf(x.type)!.solder!.size!.holes)) &&
         (x.ways === undefined || validWays(x)) &&
+        (x.address === undefined || validAddress(x)) &&
+        (x.baud === undefined || !!partOf(x.type)?.modbus?.rates.includes(x.baud)) &&
+        (x.polarity === undefined || (!!partOf(x.type)?.polar && polarities.includes(x.polarity))) &&
         (x.drills === undefined || validDrills(x)) &&
         (x.joints === undefined || validJoints(x)) &&
         (x.cuts === undefined || (isSolderBoard(x.type) && validCuts(x) && x.cuts.every((c) => c.evidence === undefined || evidenceLevels.includes(c.evidence)))) &&
@@ -468,6 +486,7 @@ export function validate(d: Diagram) {
           isSolderBoard(d.devices.find((x) => x.id === w.from.split(":")[0])?.type)),
       "Side and kind of a link need two holes of one soldered board",
     );
+    check(w.gauge === undefined || validGauge(w.gauge), "Invalid conductor of a wire");
     check(
       w.via === undefined ||
         (Array.isArray(w.via) &&
@@ -891,7 +910,9 @@ export function analyze(base: Diagram, s?: Step) {
           " · " +
           (ends.every(Boolean)
             ? "Barrel connectors do not match."
-            : "A barrel plug needs a matching jack. Use + and - for single conductors."),
+            : ends.some((c) => c?.center === "+")
+              ? "A barrel plug needs a matching jack. Use + and - for single conductors."
+              : "A barrel plug needs a matching jack. Use center and sleeve for single conductors."),
         [w.from, w.to],
       );
       compatible = false;

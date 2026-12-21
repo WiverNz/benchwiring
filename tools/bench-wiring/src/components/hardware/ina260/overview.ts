@@ -21,9 +21,9 @@ export const overview: Overview = {
     "Saber cuánto consume un dispositivo o una batería, vigilar un panel solar y parar una carga con demasiada corriente.",
   ],
   care: [
-    "Only for DC up to 36 V and 15 A. Connect VIN+ and VIN- in series with the load, never across a supply. With an ESP32 use 3.3 V at VCC.",
-    "Только для постоянного тока до 36 В и 15 А. VIN+ и VIN- включают последовательно с нагрузкой, никогда параллельно источнику. С ESP32 подавайте на VCC 3,3 В.",
-    "Nur für Gleichstrom bis 36 V und 15 A. VIN+ und VIN- in Reihe zur Last anschließen, nie parallel zu einer Versorgung. Mit einem ESP32 3,3 V an VCC nutzen.",
-    "Solo para corriente continua hasta 36 V y 15 A. Conecta VIN+ y VIN- en serie con la carga, nunca en paralelo con una fuente. Con un ESP32 usa 3,3 V en VCC.",
+    "Only for DC up to 36 V and 15 A. Connect VIN+ and VIN- in series with the load, never across a supply. With an ESP32 use 3.3 V at VCC. Several boards on one bus need different address jumpers.",
+    "Только для постоянного тока до 36 В и 15 А. VIN+ и VIN- включают последовательно с нагрузкой, никогда параллельно источнику. С ESP32 подавайте на VCC 3,3 В. На одной шине у плат должны быть разные адреса.",
+    "Nur für Gleichstrom bis 36 V und 15 A. VIN+ und VIN- in Reihe zur Last anschließen, nie parallel zu einer Versorgung. Mit einem ESP32 3,3 V an VCC nutzen. Mehrere Platinen an einem Bus brauchen verschiedene Adressen.",
+    "Solo para corriente continua hasta 36 V y 15 A. Conecta VIN+ y VIN- en serie con la carga, nunca en paralelo con una fuente. Con un ESP32 usa 3,3 V en VCC. Varias placas en un bus necesitan direcciones distintas.",
   ],
 };

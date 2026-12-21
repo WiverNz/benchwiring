@@ -6,6 +6,7 @@ import { bodyBox, cornerBox, footprint, isPlug, position } from "./layout.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
 import { analyze, instrument, locate, model, plugEnds, plumbing, visible, type Device, type Diagram, type Step } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
+import { hex } from "./values.ts";
 import { rules, type Exclusion, type Finding } from "./ruleset.ts";
 
 type Entry = { key: string; pin: Pin; device: Device };
@@ -184,7 +185,9 @@ export function electrical(base: Diagram, s?: Step): Check {
     for (const side of ["from", "to"] as const) {
       const key = w[side], { form, contact } = g.pins.get(key) ?? {};
       // The header holes of a seated board are soldered to that board.
-      if (!form || forms[form].dupont || plugEnds(view.devices, w)[side] || (form === "hole" && contact === "pad" && part.get(key.split(":")[0])?.mount)) continue;
+      // Two sockets of one form are joined by a ready-made cable.
+      const far = g.pins.get(w[side === "from" ? "to" : "from"])?.form;
+      if (!form || (form === far && form.startsWith("JST")) || forms[form].dupont || plugEnds(view.devices, w)[side] || (form === "hole" && contact === "pad" && part.get(key.split(":")[0])?.mount)) continue;
       report("connector-fit", key + " · " + forms[form].misfit, [key]);
     }
 
@@ -239,6 +242,47 @@ export function electrical(base: Diagram, s?: Step): Check {
       }
     }
   });
+  // Bus addresses and speeds. A value nobody entered is only the factory one, so
+  // it can raise a question but never prove a conflict.
+  const shares = (x: Device, y: Device, lines: string[], every: boolean) =>
+    lines[every ? "every" : "some"]((l) => same(x.id + ":" + l, y.id + ":" + l));
+  view.devices.forEach((x, i) => {
+    for (const y of view.devices.slice(i + 1)) {
+      const [a, b] = [partOf(x.type), partOf(y.type)];
+      const both = x.id + " ↔ " + y.id;
+      const compare = (one: number, two: number, known: boolean, text: string, lines: string[]) => {
+        if (one === two)
+          report(known ? "address-conflict" : "address-unknown", `${both} (${text}) · ` + (known ? "Both parts have the same bus address." : "Both parts have the same factory address. Record or change one."), [x.id + ":" + lines[0], y.id + ":" + lines[0]]);
+      };
+      const set = (d: Device, options = 0) => d.address !== undefined || options === 1;
+      if (a?.i2c && b?.i2c && shares(x, y, ["SDA", "SCL"], true)) {
+        const at = x.address ?? a.i2c.addresses[0];
+        compare(at, y.address ?? b.i2c.addresses[0], set(x, a.i2c.addresses.length) && set(y, b.i2c.addresses.length), hex(at), ["SDA"]);
+      }
+      if (a?.modbus && b?.modbus && shares(x, y, ["A", "B"], false)) {
+        const at = x.address ?? a.modbus.address;
+        compare(at, y.address ?? b.modbus.address, set(x) && set(y), String(at), ["A"]);
+        const [one, two] = [x.baud ?? a.modbus.baud, y.baud ?? b.modbus.baud];
+        if (one !== two) {
+          const known = x.baud !== undefined && y.baud !== undefined;
+          report(known ? "baud-mismatch" : "baud-unknown", `${both} (${one} / ${two} Bd) · ` + (known ? "The baud rates differ. Set both to the same rate." : "The baud rates differ unless the factory setting was changed. Record both."), [x.id + ":A", y.id + ":A"]);
+        }
+      }
+    }
+  });
+  // The high level of an output or pull-up equals the supply of its part.
+  for (const list of nets.values()) {
+    const io = list.find((e) => gpioOf(e.pin));
+    if (!io) continue;
+    for (const e of list) {
+      if (!e.pin.follows) continue;
+      const feed = e.device.id + ":" + e.pin.follows;
+      const known = volts(feed);
+      const top = known.length ? Math.max(...known) : (g.pins.get(feed)?.range?.[0] ?? 0);
+      if (top > 3.3)
+        report("signal-level", `${e.key} (${top} V) → ${name(io)} · The signal can reach the supply voltage of this part. The GPIO takes 3.3 V.`, [e.key]);
+    }
+  }
   for (const x of view.devices) {
     const key = (pin: string) => x.id + ":" + pin;
     partOf(x.type)?.review?.({
@@ -252,7 +296,7 @@ export function electrical(base: Diagram, s?: Step): Check {
 
   for (const [type, t] of Object.entries(collect("driver")))
     for (const x of all(type)) {
-      const [input, supply, ground] = [t.input, t.supply, t.ground].map((p) => x.id + ":" + p);
+      const [input, supply, ground] = [t.input, t.supply, t.reference ?? t.ground].map((p) => x.id + ":" + p);
       const io = others(input).filter((e) => gpioOf(e.pin));
       const down = pulls(input).filter((p) => p.level === 0);
       const fed = others(supply).length > 0;

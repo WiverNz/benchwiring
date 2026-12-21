@@ -24,5 +24,5 @@ test("Boards named after their chip keep product number, IC and saved type apart
   assert.match(devices.bq25185.limitations, /not a regulated 3\.3 V/);
   assert.match(devices.tps63070.note, /^Regulated 3\.3 V/);
   assert.match(devices.tps63070.limitations, /Regulates VOUT to 3\.3 V/);
-  assert.equal(Object.values(devices).filter((d) => d.ic).length, 2);
+  assert.equal(Object.values(devices).filter((d) => d.ic).length, 4);
 });

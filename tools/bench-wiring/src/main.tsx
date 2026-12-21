@@ -89,6 +89,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { PhysicalPlacement, EvidenceField } from "./Physical";
+import { BusFields, GaugeField } from "./Settings";
 import { type Chain, chain, drawn, pinRole, proof, wireRole } from "./chain.ts";
 import { crossings, tidy, wireLength, type TidyOptions } from "./tidy.ts";
 import { cableEnds, cableKit, conductor, crimped, crimpEnd, fixedEnd, fixedText, ownConductor, seatCable } from "./cable.ts";
@@ -3298,7 +3299,7 @@ function App() {
                       <LiveInput
                         type="number"
                         name="ways"
-                        min="1"
+                        min={partOf(device.type)!.ways!.min ?? 1}
                         max={partOf(device.type)!.ways!.max}
                         step="1"
                         required
@@ -3311,6 +3312,7 @@ function App() {
                       />
                     </label>
                   )}
+                  <BusFields x={device} change={(props) => changeDevice(device, props)} />
                   {partOf(device.type)?.carrier === "pcb" && (
                     <p data-placed={device.carrier || ""}>
                       {device.carrier ? ui("Placed on") + " " + device.carrier : ui("Not on a PCB outline. Drag it onto one.")}
@@ -3442,6 +3444,10 @@ function App() {
                       />
                     </label>
                   </div>
+                  <GaugeField
+                    wire={wire}
+                    change={(props) => edit({ wires: d.wires.map((w) => (w === wire ? { ...w, ...props } : w)) })}
+                  />
                   {!editing && (
                     <label>
                       {ui("Wire kind")}

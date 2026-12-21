@@ -40,6 +40,7 @@ src/components/hardware/
 | Drawing hints | `smallPins`, `unnamed` | Canvas |
 | Connector rules | `maleHeader` | `model.ts` |
 | Meaning | `through`, `roles`, `splice`, `plumbing`, `instrument`, `feed`, `series`, `interchangeable`, `signalOnly` | `chain.ts`, `schematic.ts`, `compare.ts`, `assembly.ts` |
+| Unit settings | `i2c`, `modbus`, `polar`, `ways` | `model.ts`, `Settings.tsx`, `electrical.ts`, schema |
 | Rules | `ruled`, `driver`, `bus`, `protection`, `ownRange`, `check`, `review` | `model.ts`, `electrical.ts` |
 | Production | `mcu`, `needs`, `antenna`, `resistive`, `capacitive`, `idle`, `ratings` | `production.ts`, `electrical.ts`, `chain.ts` |
 | Instruments | `panel`, `lens`, `help` | `controls.ts`, `Instruments.tsx`, `help.ts` |
@@ -50,6 +51,12 @@ src/components/hardware/
 `overview` is required. It explains the whole part to somebody who has never used one: `summary` for the compact help panel, then `works`, `uses` and `care` behind **More**. Write short sentences in English, Russian, German and Spanish, in that order. Take facts from the maker and leave out values that differ between versions. `Hardware overviews` checks length, language, equal numbers in all translations and that no part repeats another.
 
 `check` runs inside `analyze` for each device of this type. `review` adds findings about the drawn wiring in `electrical.ts`. Both receive helpers and the device itself, so they cannot change other parts. Codes, severity and sources stay in `ruleset.ts`, because saved exclusions refer to them.
+
+### Settings of one unit
+
+`i2c` lists the selectable addresses, the factory one first. `modbus` gives factory address, range, factory speed and rates. Both need `source`. A device stores what somebody really set in `address` and `baud`, and an empty field stays unknown. `polar` marks a barrel connector without a documented polarity. Its contacts are `center` and `sleeve`, and `poled` in `shared/barrel.ts` adds the signs once a device records `polarity`.
+
+`follows` on a contact names the supply contact that sets its high level, so `signal-level` can warn about a 3.3 V GPIO. `driver.reference` is the return of an isolated control input when it differs from the load return.
 
 ### Soldered boards
 

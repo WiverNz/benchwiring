@@ -23,6 +23,9 @@ export const deviceKeys = [
   "joints",
   "cuts",
   "drills",
+  "address",
+  "baud",
+  "polarity",
   "socketed",
   "headers",
   "usbData",
@@ -38,6 +41,7 @@ export const wireKeys = [
   "via",
   "side",
   "link",
+  "gauge",
   "evidence",
   "placementConfirmed",
 ] as const;

@@ -69,6 +69,7 @@ export const rules: Record<string, Rule> = {
   "required-net-swapped": { severity: "error", about: "Two required connections are exchanged", limit: "drawn" },
   "rail-short": { severity: "error", about: "Contacts with different supply voltages share a net" },
   "gpio-overvoltage": { severity: "error", about: "More than 3.3 V on a controller GPIO" },
+  "signal-level": { severity: "risk", about: "An output or pull-up of a part can follow a supply above 3.3 V and reaches a controller GPIO", limit: "drawn" },
   "isolation-bypass": { severity: "error", about: "The isolated RS485 side is joined to logic, earth or PC ground" },
   "multiple-sources": { severity: "error", about: "Two sources feed one net" },
   "supply-range": { severity: "error", about: "A supply input gets a voltage outside its documented range" },
@@ -89,6 +90,12 @@ export const rules: Record<string, Rule> = {
   "protection-reversed": { severity: "error", about: "A diode or unidirectional TVS conducts in normal operation, or blocks the supply it feeds", source: "https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf" },
   "rating-exceeded": { severity: "error", about: "The voltage across a diode, TVS or fuse is above its entered rating" },
   "rating-unknown": { severity: "unknown", about: "A connected diode, TVS or fuse has no entered rating", limit: "unknown" },
+  // Bus settings
+  "address-conflict": { severity: "error", about: "Two parts on one I²C or RS485 bus have the same address" },
+  "address-unknown": { severity: "unknown", about: "Two parts on one bus share the address from the factory and nobody recorded another one", limit: "unknown" },
+  "baud-mismatch": { severity: "error", about: "Two RS485 devices on one bus have different recorded baud rates" },
+  "baud-unknown": { severity: "unknown", about: "Two RS485 devices on one bus differ in baud rate unless somebody changed the factory setting", limit: "unknown" },
+  "factory-jumper": { severity: "risk", about: "A contact is wired against a jumper that is closed when the board is delivered", limit: "unknown" },
   // RS485 chain
   "logic-supply": { severity: "error", about: "DFR0845 logic runs above 3.3 V with 3.3 V UART pins", source: rs485 },
   "uart-swapped": { severity: "risk", about: "DFR0845 T is on U0RXD or R is on U0TXD. Firmware can move UART pins", limit: "unknown", source: kit },

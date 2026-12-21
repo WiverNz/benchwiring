@@ -18,7 +18,7 @@ const part: Part = definePart({
     category: "cable",
     level: "physical",
     supply: "Passive",
-    limitations: "Takes male pins and Dupont plugs. Not for pump current.",
+    limitations: "Set 20 ways for one strip of Adafruit 5583, two of them carry a Pico. Takes male pins and Dupont plugs. Not for pump current.",
   },
   caption: "Socket on a soldered board",
   prefix: "J",

@@ -210,6 +210,8 @@ export function seatAt(x: Device, board: Device, hole: string): Device | undefin
 // contact would go, or when a new one finds no free hole.
 export function withWays(d: Diagram, x: Device, n: number): Device | undefined {
   const { ways, ...rest } = x;
+  const { min = 1, max } = partOf(x.type)!.ways!;
+  if (n < min || n > max) return;
   const next: Device = { ...rest, ...(n !== partOf(x.type)!.ways!.initial && { ways: n }) };
   const keep = new Set(model(next).pins.map((p) => p.id));
   const text = JSON.stringify([d.wires, d.requiredNets, d.steps]);

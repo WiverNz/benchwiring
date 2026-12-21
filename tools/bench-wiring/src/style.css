@@ -2559,6 +2559,21 @@ button.hazard {
 .rating input[type="number"] {
   width: 90px;
 }
+.wireColors {
+  display: flex;
+  gap: 4px;
+}
+.wireColors button {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.wireColors button[aria-pressed="true"] {
+  outline: 2px solid var(--accent, currentColor);
+}
 .recovery {
   max-width: 640px;
   margin: auto;

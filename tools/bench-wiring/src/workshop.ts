@@ -6,7 +6,7 @@ import { resolveText, type languages } from "./language.ts";
 import { contacts, coords, footprint } from "./layout.ts";
 import { model, type Device, type Diagram } from "./model.ts";
 import { intended, isSolderBoard, solderBoards, unsoldered } from "./solder.ts";
-import { valueText } from "./values.ts";
+import { settingText, valueText } from "./values.ts";
 
 // Papers for the soldering bench: what is needed and in which order. Both come
 // from the drawing and prove nothing about the real board.
@@ -50,7 +50,7 @@ export function partList(d: Diagram, lang: Language): PartRow[] {
     const { volts, amps } = x.rating || {};
     const rating = [amps && num(amps) + " A", volts && num(volts) + " V"].filter(Boolean).join(" ");
     const off = !isSolderBoard(x.type) && !devices.some((b) => b.id === x.mount && isSolderBoard(b.type));
-    add(x.id, x.type === "unknown" ? m.name : t(m.name), size || valueText(x, lang) || rating, off ? t("Beside the board") : "");
+    add(x.id, x.type === "unknown" ? m.name : t(m.name), size || valueText(x, lang) || rating || settingText(x, lang), off ? t("Beside the board") : "");
     if (x.socketed && !off) for (const n of headerRows(x)) add(x.id, t("Female header, 2.54 mm"), t("{0} contacts", String(n)), t("Solder the header, not the module"));
   }
   for (const [side, title] of [["top", "Component side"], ["bottom", "Solder side"]] as const)

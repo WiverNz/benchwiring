@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Device } from "../../../model.ts";
-import type { Model, Pin } from "./contract.ts";
+import type { Model, Part, Pin } from "./contract.ts";
 
 // Everything a drawing may depend on. Part faces live in <type>/Face.tsx.
 export type FaceProps = {
@@ -72,6 +72,44 @@ export function Cable({ d, color = "#161b21", w = 10 }: { d: string; color?: str
       <path d={d} stroke={color === "#f1f3f5" ? "#9aa5af" : "#6f7d8a"} strokeWidth={w + 2.5} />
       <path d={d} stroke={color} strokeWidth={w} />
     </g>
+  );
+}
+// Where the jacket of a fixed cable ends. The contacts move with it, so it
+// follows from one of them.
+export function tailEnd(part: Part, pins: Pin[]): Point {
+  const [x, y] = part.tail!.tail;
+  const home = part.model.pins[0];
+  return [x + pins[0].x - home.x, y + pins[0].y - home.y];
+}
+// Conductors that come out of a cable jacket. A wired one continues on the canvas.
+export function CableLeads({ tail: [u, v], conductors, pin, wired, labels }: {
+  tail: Point; conductors: Record<string, string>; pin: (id: string) => Pin; wired?: string[]; labels: string[];
+}) {
+  return (
+    <>
+      {Object.entries(conductors).map(([id, color], i) => {
+        const p = pin(id),
+          used = wired?.includes(id),
+          end = used ? p.x : p.x - 22;
+        const d = `M${u - 4} ${v - 6 + i * 4}C${u + 44} ${v - 6 + i * 4} ${u + 42} ${p.y} ${end} ${p.y}`;
+        return (
+          <g key={id} data-conductor={id} data-wired={!!used} fill="none">
+            {!used && (
+              <>
+                <path d={`M${end} ${p.y}H${p.x + 5}`} stroke="#8a4b22" strokeWidth="5" />
+                <path d={`M${end} ${p.y}H${p.x + 5}`} stroke="#f0a96e" strokeWidth="3" strokeDasharray="3 1" />
+              </>
+            )}
+            <path d={d} stroke={id === "GND" ? "#a0afc4" : "#0a1422"} strokeWidth="7" />
+            <path d={d} stroke={color} strokeWidth="5" />
+          </g>
+        );
+      })}
+      <path d={`M${u - 16} ${v - 12}H${u + 2}V${v + 12}H${u - 16}Z`} fill="#0c0f12" stroke="#77838e" />
+      {Object.keys(conductors).map((id, i) => (
+        <LeadMark key={id} pin={pin(id)} below={i > 1}>{labels[i]}</LeadMark>
+      ))}
+    </>
   );
 }
 // One insulated conductor out of a cable jacket, with a stripped copper end.
@@ -194,6 +232,27 @@ export function Poles({ pins, plug, verify }: { pins: Pin[]; plug: Pin; verify?:
     </g>
   );
 }
+// Barrel connector seen from the front: center contact inside, sleeve around it.
+// The sign appears only when somebody recorded the polarity.
+export function BarrelPoles({ center, sleeve, polarity, to }: { center: Pin; sleeve: Pin; polarity?: string; to?: Pin }) {
+  const [l, r] = [center, sleeve].sort((a, b) => a.x - b.x);
+  const sign = (positive: boolean) => (polarity ? ((polarity === "center-positive") === positive ? "+" : "−") : "?");
+  return (
+    <g fill="none">
+      {to && <path d={`M${to.x} ${to.y + 20}L${(l.x + r.x) / 2} ${l.y - 30}`} stroke="#8fa0b0" strokeWidth="1.5" strokeDasharray="4 4" />}
+      <rect x={l.x - 26} y={l.y - 40} width={r.x - l.x + 52} height="66" rx="10" fill="#1a2631" stroke="#8fa0b0" />
+      {[center, sleeve].map((p, i) => (
+        <g key={p.id}>
+          <g transform={`translate(${p.x - 8} ${p.y - 25})`}>
+            <circle r="9" stroke={i ? "#eef3f7" : "#5d6b78"} strokeWidth="3" />
+            <circle r="3" fill={i ? "#5d6b78" : "#eef3f7"} />
+          </g>
+          <Mark x={p.x + 11} y={p.y - 19} size={16} fill={polarity ? "#f3f6f8" : "#ffcf83"}>{sign(!i)}</Mark>
+        </g>
+      ))}
+    </g>
+  );
+}
 // USB-A shell facing left at the origin. A socket shows its open mouth.
 export function UsbA({ x, y, socket, blue, flip, k = 1 }: { x: number; y: number; k?: number; socket?: boolean; blue?: boolean; flip?: boolean }) {
   return (
@@ -235,6 +294,8 @@ type Equipment = {
   some: (...ids: string[]) => Pin[];
   // Seated in its socket.
   plugged: boolean;
+  // Settings somebody recorded for this unit.
+  device: Device;
   // On a PCB outline.
   placed: boolean;
   wired?: string[];
@@ -247,7 +308,7 @@ export function equipmentFace(draw: (e: Equipment) => ReactNode) {
     const own = (d.cableEnd && contacts) || model.pins;
     const pins = art ? own.map((p) => ({ ...p, x: (p.x - art.x) / art.k, y: (p.y - art.y) / art.k })) : own;
     const pin = (id: string) => pins.find((p) => p.id === id)!;
-    const face = draw({ pins, pin, some: (...ids) => ids.map(pin), plugged: !!d.mount, placed: !!d.carrier, wired });
+    const face = draw({ pins, pin, some: (...ids) => ids.map(pin), plugged: !!d.mount, device: d, placed: !!d.carrier, wired });
     return (
       <>
         <rect width={w} height={h} fill="transparent" />

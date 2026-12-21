@@ -328,14 +328,17 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `mount` | No | ID of an existing `bb830`, `prt12615` or `mb102`, or of a soldered board. Supported by `esp`, the controller boards below, `resistor`, `sh1106`, `post` and other parts with a header. For `gravityCable` it is the ID of a `dfr0845`. Omit for a loose device. This is not a map of pin names to holes. |
 | `usbPower` | No | Only `usb`, `usbCCable` and `usbCToC`. Recorded source state `"on"`, `"off"` or `"unknown"` (default). No sensing or control. Independent of diagram and step power instructions. ON during an OFF instruction warns. OFF removes the modeled USB source, unknown retains conservative legacy supply checks. |
 | `clipPosition` | No | Only `probe`. Local absolute contact `[x,y]` before rotation, default `[152,58]`. Drag the clip in Select mode within 100 drawing units of this default. The wire still references `clip`. The control close-up shows the standard position. |
-| `cableEnd` | No | Only `sen0601`. Local `[x,y]` of the cable jacket end before rotation, default `[300,68]`. Its four conductor contacts move along. |
+| `cableEnd` | No | Only `sen0601` and `sen0641`. Local `[x,y]` of the cable jacket end before rotation, default `[300,68]` for `sen0601`. Its four conductor contacts move along. |
 | `carrier` | No | For `sh1106`, a breadboard instance ID. For parts of a custom PCB, the ID of a `pcbOutline`. Moves the drawing with the board without inserting or connecting any pins. Absolute x,y remain required. |
 | `outline` | No | Only `pcbOutline` (10 to 300), `perfboard` and `stripboard` (10 to 200). Width and height `[mm, mm]`. Parts of a custom PCB use 20 units per mm, the two boards with holes use 16 units per 2.54 mm. |
 | `holes` | No | Only `perfboard` and `stripboard`. Columns and rows, at most 2500 holes. Enter the count of the real board, since it can be smaller than the size allows. |
 | `joints` | No | Only [soldered boards](SOLDERED_BOARDS.md). Array of `{hole, evidence}`. A lead or wire end joins the copper only in a listed hole. `evidence` is optional and follows the wire rules. Never list a joint that nobody planned or saw. |
 | `cuts` | No | Only [soldered boards](SOLDERED_BOARDS.md) with copper strips. Array of `{between: [hole, hole]}` for two neighbouring holes of one straight strip, or `{hole}` on `stripboard`. Optional `evidence`. In a current state a cut separates only when `verified`. |
 | `drills` | No | Only `perfboard` and `stripboard`. Up to 20 mounting holes `[x, y, diameter]` in mm from the upper left corner of the component side. Holes they touch are unusable. |
-| `ways` | No | Only `pinHeader` and `socketStrip`. Number of contacts from 1 to 40, default 4. IDs run from `1a`, `1b` on. |
+| `ways` | No | `pinHeader` and `socketStrip` take 1 to 40, default 4. `terminal254` takes 2 to 4, default 2. Number of contacts. IDs run from `1a`, `1b` on. |
+| `address` | No | Bus address of this unit as an integer, for parts with `i2c` or `modbus` in the catalog. I²C parts accept only the listed addresses, for example `65` (0x41) for a second `ina260`. Modbus parts accept their range. Enter it only when somebody set or read it. Omitted means not checked, never the factory value. |
+| `baud` | No | Only parts with `modbus` in the catalog, one of their listed rates. Same rule as `address`. |
+| `polarity` | No | Only parts with `polar` in the catalog, such as `com20` and `cop20fs`. `"center-positive"` or `"center-negative"` as measured on this unit. Without it `center` and `sleeve` carry no sign. |
 | `socketed` | No | Boolean for a part with several contacts on a soldered board. True means that female headers are soldered and the part can be taken out. |
 | `headers` | No | Only `rp2350wBare`, `esp32c6xiao` and `esp32c6firebeetle`, which come without soldered headers. `true` records that somebody soldered male headers. Without it their header contacts are bare holes, and a board plugged into a breadboard or a female header raises `headers-missing`. |
 | `usbData` | No | Only the USB cables that take `usbPower`. `"data"` or `"charge"`. Omit it when nobody checked. A charging cable on a controller raises `usb-charge-only`. |
@@ -379,6 +382,7 @@ The blue 1.3-inch `sh1106` artwork follows the [ETT module drawing](https://www.
 | `from`, `to` | Both | Two distinct existing endpoints. Direction controls route order, not conductivity. |
 | `kind` | Yes | `"circuit"` for permanent wiring, `"lead"` for temporary connections. |
 | `color` | Yes | `#` followed by exactly six hexadecimal digits. Examples include `"#161c27"` for black and `"#ff4e59"` for red. Names and shorthand fail. |
+| `gauge` | No | `{"awg": 22, "core": "solid"}`, `core` is `solid` or `stranded`. The editor offers the six colors of the Adafruit 1311 set as a preset. It changes no check and states no current rating. |
 | `fromConnector`, `toConnector` | No | Independent Dupont end types `"pin"` (male) and `"socket"` (female). Omit for unspecified ends. A circuit jumper held by a probe tip can have two pin ends even when one endpoint is `P1:tip`. These settings describe the jumper. Keep the probe cable and ground clip separate. On a loose end the explicit wire style takes priority over its device drawing. A socket at a breadboard hole or male pin directly on the OLED header triggers a warning and excludes the wire from continuity checks. |
 | `placementConfirmed` | No | Boolean. True only when the user has personally checked both physical ends in the depicted positions. Omit for new wiring. |
 | `evidence` | No | `observed`, `inferred`, `unverified` or `verified` for the whole connection. Use the least certain endpoint. |
@@ -402,6 +406,8 @@ Catalog pins can carry `contact`, which names the drawn attachment.
 These are catalog facts. Do not add them to the diagram JSON. Connect a `lead` to a `screw` with an ordinary circuit wire in the conductor color. Leave `fromConnector` and `toConnector` out, because neither end is a Dupont part.
 
 A barrel plug carries two conductors. Pins with a catalog `connector` (`dc12:plug`, `dc595:plug`, `solar:plug`, `dcJackScrew:jack`) connect as a whole. One wire from a plug to a jack of the same `kind` joins center to center and sleeve to sleeve. Different sizes, two plugs, or a plug wired to a plain contact give a warning and join nothing. The `+` and `-` contacts beside a supply plug are its center and sleeve. Use them for a meter or a separately wired conductor, not together with a mated `plug` wire for the same path.
+
+Parts named by position (`com20`, `cop20fs`, `dcPlug`, `dcJack`, `dcPlugScrew`) have `center` and `sleeve` instead of `+` and `-`. A mated wire joins center to center here too. To make a cable, draw wires from the two solder lugs of `dcPlug` or `dcJack`. A male plug in `dcJackScrew` reaches its `+` screw with the center, whatever the polarity is.
 
 ### SEN0601 and its fixed cable
 
@@ -465,8 +471,8 @@ Each step starts with the shared devices and wires. Apply only that step’s opt
 
 All four arrays inside `layout` are optional.
 
-- `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `usbPower`, `usbData`, `headers`, `clipPosition`, `cableEnd`, `leadHoles`, `leadVia`, `connector`, `carrier`, `evidence`, `splitRails`, `ohms`, `rating`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
-- `wires` contains changes keyed by an existing wire `id`. Each object requires that ID. Override `from`, `to`, `color`, `fromConnector`, `toConnector`, `evidence`, `placementConfirmed` or `via`. Each device or wire ID can occur once per change array. Use `null` to clear an optional inherited property, such as `via` or `mount`. Required fields cannot be cleared.
+- `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `usbPower`, `usbData`, `headers`, `clipPosition`, `cableEnd`, `address`, `baud`, `polarity`, `leadHoles`, `leadVia`, `connector`, `carrier`, `evidence`, `splitRails`, `ohms`, `rating`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
+- `wires` contains changes keyed by an existing wire `id`. Each object requires that ID. Override `from`, `to`, `color`, `fromConnector`, `toConnector`, `evidence`, `placementConfirmed`, `gauge` or `via`. Each device or wire ID can occur once per change array. Use `null` to clear an optional inherited property, such as `via` or `mount`. Required fields cannot be cleared.
 - `added` holds complete wire objects local to this step, with new IDs and no `label`. Include the IDs of local measurement leads in `leads`.
 - `removed` lists unique IDs of shared circuit wires to omit in this step. To omit a test lead, leave it out of `leads`. Keep action references consistent with visible connections.
 
@@ -478,7 +484,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 dd9a3e4fcaca36c77245049ee808153500e6f0be16f346db3628812a7cd65b46 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 3e8e332a30140d79a6518144dcdef7f7f4ea7fe76eff7a6ab66e0e78689ed1af -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -502,12 +508,12 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `prt12615` | SparkFun PRT-12615 | prototyping | physical | Split rails | Passive | Split rails. Opposing printed scales. Use physical hole IDs. |
 | `mb102` | Generic MB-102 | prototyping | physical | Continuous rails | Passive | Representative continuous rails. Check the actual print and rail breaks. |
 | `dfr0845` | DFRobot DFR0845 | communication | physical | None | 3.3-5 V logic, use 3.3 V with ESP | T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug. |
-| `gravityCable` | DFRobot Gravity-4pin UART cable, supplied with DFR0845 | cable | physical | None. Plugs into `dfr0845` | Passive | White PH2.0 plug to four female Dupont ends. Socket position sets the function. Conductor length is illustrative. |
-| `sen0601` | DFRobot SEN0601 | sensor | functional | None | 5-30 V DC | Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU. Assign distinct addresses separately. Verify conductor colors. |
+| `gravityCable` | DFRobot Gravity-4pin UART cable, supplied with DFR0845 | cable | physical | None. Plugs into `dfr0845`, `sen0368` | Passive | White PH2.0 plug to four female Dupont ends. Socket position sets the function. Conductor length is illustrative. |
+| `sen0601` | DFRobot SEN0601 | sensor | functional | None | 5-30 V DC | Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU, 8N1, address 1 and 9600 baud from the factory. Assign distinct addresses separately. Verify conductor colors. |
 | `fit0737` | DFRobot FIT0737 | communication | physical | None | USB host | USB stick with a pluggable 4-way screw block. Check A/B on unit. 5V comes from the host. No assumed isolation. |
 | `dfr0523` | DFRobot DFR0523 | actuator | physical | None | 5-6 V DC, 1.8 A continuous, 2.5 A peak | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
-| `dfr0457` | DFRobot DFR0457 | actuator | partial | None | 5-36 V VIN, 3.3-10 V control | Separate switched load. Gravity control is logical only. Check return and protection. Not the pump driver. |
-| `ina260` | Adafruit INA260 #4226 | sensor | physical | Soldered boards only, Contacts VCC, GND, SDA, SCL, Alert, VBus, VIN+2, VIN-2 | 2.7-5.5 V logic | Use 3.3 V for ESP pull-ups. VIN± is the series path. Verify VBus jumper and current rating. |
+| `dfr0457` | DFRobot DFR0457 | actuator | partial | None | 5-36 V VIN, 3.3-10 V control | High-side P-channel MOSFET: it switches VIN to VOUT, GND of the load runs through. The control input drives an optocoupler, so control GND and load GND are separate on the board. The controller GND goes to the Gravity connector, not to the load terminal. High switches on. PWM up to 1 kHz. Up to 20 A by the maker, heat sink above 10 A. No freewheel diode on the board, inductive loads need one. Not the pump driver. |
+| `ina260` | Adafruit INA260 #4226 | sensor | physical | Soldered boards only, Contacts VCC, GND, SDA, SCL, Alert, VBus, VIN+2, VIN-2 | 2.7-5.5 V logic | Use 3.3 V for ESP pull-ups, 10 kΩ on SDA and SCL. Alert has no pull-up on the board. VIN+ and VIN- are the series path through a 2 mΩ shunt, not a wire and not joined to GND. High side: supply to VIN+, load to VIN-. Low side: cut jumper VB, wire VBus to the load supply, load return to VIN+, supply return to VIN-. Address 0x40, bridge A0 for 0x41, A1 for 0x44, both for 0x45. The chip allows 0-36 V and 15 A. Terminal block, board copper and heat can allow less and no separate limit is published. No STEMMA QT connectors. |
 | `sh1106` | Binghe 1.3″ SH1106 128×64 | display | partial | Contacts VCC, GND, SCL, SDA | Check PCB and pull-ups | Reported VCC-first variant. Optional four-hole breadboard mount or visual carrier. Verify PCB order and pitch. |
 | `loose` | Generic Loose wire end | cable | partial | None | Open | No electrical continuity. Connector illustration only. |
 | `dc12` | Seeed Studio 110061506 | power | partial | None | 12 V DC, 2 A output | DC side only. 5.5 × 2.1 mm plug, fits dcJackScrew. Verify polarity. Never feed ESP or DFR0523. |
@@ -517,7 +523,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `terminalBlock` | Generic 4-way pass-through screw terminal block | cable | physical | None | Passive, rating of the actual part | Each way joins its a and b sides only. Adjacent ways stay separate. |
 | `float` | Standex-Meder LS03-1A66-PA-500W | sensor | functional | None | Passive reed contact | 1/2 denote the two leads. Check float orientation and contact state. No motor current. |
 | `jumper` | SparkFun / generic 12794 / 12795 / 12796 / Dupont | cable | functional | None | Passive | Signal only. Drawn as male to female. Check gender and continuity. |
-| `sen0454` | DFRobot SEN0454 | sensor | functional | None | 7-18 V DC | Verify dry contacts before logic use. No relay switching modeled. |
+| `sen0454` | DFRobot SEN0454 | sensor | functional | None | 7-18 V DC | Relay with COM, NO and NC, drawn after the DFRobot product page: blue COM, green NO, yellow NC. The Mouser overview of 2023-01-11 swaps green and yellow. The DFRobot sheet of 2021-08-12 at DigiKey has yellow COM, blue NC and white NO. Check every wire on the delivered unit. COM is not joined to GND here. Dry and wet states and fail-safe behavior are not modeled. |
 | `tps63070` | SparkFun COM-15208 (IC: TI TPS63070) | power | physical | Soldered boards only, Contacts EN, PG, IN2, GND3, PS, GND4, OUT2 | 3-16 V input | Buck-boost converter board. Regulates VOUT to 3.3 V, 5 V or a custom 2.5-9 V, set by the switch. Check it before connecting a load. EN pulled toward VIN. PG open drain. |
 | `bq25185` | Adafruit #6091 (IC: TI BQ25185) | power | physical | Soldered boards only, Contacts DCIN, GND, GND2, LOAD2, GND3, BATT2, TH, VS, IS, S1, S2, CE | 5 V USB-C or 5-18 V DCIN | Charger and power path board. One compatible cell. Verify polarity and charge setting. LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Battery not inventoried. |
 | `solar` | Voltaic / Adafruit P126 #5366 | power | partial | None | 6 V nominal, 2 W unregulated | Open circuit about 8.51 V. 3.5 × 1.1 mm plug. Verify polarity. No direct GPIO or pump. |
@@ -525,7 +531,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `xvf3800` | Seeed Studio ReSpeaker XMOS XVF3800 with enclosure | audio | partial | None | USB-C power and data | Check enclosure access and firmware. No assumed XIAO, I²S or I²C header. USB-C cable unconfirmed. |
 | `usb3` | SparkFun CAB-14724 | cable | functional | None | Passive cable | Wide USB 3.0 Micro-B. Incompatible with DevKitM-1 Micro-B socket. |
 | `usbExtension` | Delock 83881 / 83883 | cable | functional | None | Passive extension | A male to A female. No separate supply or pin breakout. |
-| `pinHeader` | Generic 2.54 mm male header, 4 pins | cable | physical | Contacts 1a, 2a, 3a, 4a | Passive | Lower ends fit a breadboard, upper ends take female Dupont sockets. No pump current. |
+| `pinHeader` | Generic 2.54 mm male header, 4 pins | cable | physical | Contacts 1a, 2a, 3a, 4a | Passive | Set 40 ways for a full strip such as Sullins PRPC040SAAN-RC, less for a cut piece. Lower ends fit a breadboard, upper ends take female Dupont sockets. No pump current. |
 | `leverSplice` | WAGO 221-413 | cable | physical | None | Passive | Joins three stripped wires. Use conductors from 0.2 to 4 mm². |
 | `hookLead` | Generic / Pomona 3782 style Banana to hook test lead | cable | functional | None | Passive | For a meter socket and a component lead. Sources disagree on the voltage rating, so check the lead. |
 | `cableGland` | Adam Tech CG-P-M16 | cable | mechanical | None | None | Sealed entry for one cable of 4.5 to 8.5 mm. Outline is estimated. |
@@ -562,9 +568,23 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `permaProtoMint` | Adafruit 723 | prototyping | physical | Solder joints | Passive | Strips and rails are joined as on a breadboard. Rails start at column 3. Row letters and the names of the single holes are not printed. No pump current. |
 | `permaProtoSmall` | Adafruit 1214 | prototyping | physical | Solder joints | Passive | Strips are joined as on a breadboard, both rails run through the middle. Row letters and the names of the single holes are not printed. No pump current. |
 | `permaProtoHat` | Adafruit 2310 | prototyping | physical | Solder joints | Passive | Rows, columns and header contacts are named here and not printed. Pads of the optional EEPROM are not drawn. Signals take 3.3 V only. |
-| `socketStrip` | Generic 2.54 mm female header, 4 contacts | cable | physical | Soldered boards only, Contacts 1a, 2a, 3a, 4a | Passive | Takes male pins and Dupont plugs. Not for pump current. |
+| `socketStrip` | Generic 2.54 mm female header, 4 contacts | cable | physical | Soldered boards only, Contacts 1a, 2a, 3a, 4a | Passive | Set 20 ways for one strip of Adafruit 5583, two of them carry a Pico. Takes male pins and Dupont plugs. Not for pump current. |
 | `terminal508` | Generic 2-way screw terminal, 5.08 mm, not selected | cable | functional | Soldered boards only, Contacts P1, P2 | Passive, rating of the actual part | Pins are two holes apart on a 2.54 mm board. Each way joins its solder pin and its wire. |
 | `terminal350` | Generic 2-way screw terminal, 3.50 mm, not selected | cable | functional | Soldered boards only, Contacts P1, P2 | Passive, rating of the actual part | The pitch does not fit a 2.54 mm board. Choose a 5.08 mm terminal or solder wires to it. |
+| `terminal254` | Würth Elektronik WR-TBL 2109, 691210910002 / 003 / 004 | cable | physical | Soldered boards only, Contacts 1a, 2a | Passive, 6 A and 150 V per contact by the maker | 2, 3 or 4 ways at 2.54 mm. 30-18 AWG, M1.6 screw, 0.15 Nm. Each way joins its solder pin and its wire, neighbours stay separate. Pins are 3.5 mm long. The board and its strips limit the current further. |
+| `sen0641` | DFRobot SEN0641 | sensor | functional | None | 5-30 V DC, below 10 mA | PPFD from 0 to 2500 µmol/(m²·s) between 400 and 700 nm. Modbus RTU, 8N1. PPFD in register 0x0000, address in 0x07D0, baud code 0, 1 or 2 in 0x07D1. Factory setting is address 1 at 4800 baud, a SEN0601 starts at 9600. A 20 cm cable with a round 4-pin connector is followed by a 70 cm adapter cable with stripped ends. Take off the white cap to measure. |
+| `sht45` | Adafruit 5665 (IC: Sensirion SHT45) | sensor | physical | Contacts VIN, 3Vo, GND, SCL, SDA | 3-5 V at VIN. The bare SHT45 chip takes 1.08-3.6 V, here it runs from the 3.3 V regulator | I²C address 0x44, fixed. Two of them need separate buses or a multiplexer. 10 kΩ pull-ups go to VIN. Shipped with a loose header. Both STEMMA QT connectors and the header are the same nets. |
+| `veml7700` | Adafruit 4162 (IC: Vishay VEML7700) | sensor | physical | Contacts VIN, 3Vo, GND, SCL, SDA | 3-5 V at VIN | I²C address 0x10, fixed. Two of them need separate buses or a multiplexer. Up to about 120 klux. Lux follows the human eye and does not replace a PPFD sensor. 4.7 kΩ pull-ups go to VIN. Drawn as sold since April 2022. Older units are smaller and have no STEMMA QT connectors. #5378 is the right-angle version. |
+| `sen0368` | DFRobot SEN0368 | sensor | functional | None | 5-12 V DC | One switching point, ±1.5 mm, for non-metallic walls of containers from 11 mm diameter. IO2 is the level signal, IO1 selects normal or inverted output. A slide switch marked 3V3, VOUT and VIN sets the sensor supply, two jumpers pull IO1 and IO2 up or down. The drawing does not store their positions. The level at IO2 for each position is not documented, measure it. Sensor head IP65, the adapter board is not protected. |
+| `cop20fs` | Secret Jardin COP20FS | lighting | partial | None | 24 V DC, 20 W, 0.78 A | EAN 5425030267455. Full spectrum, 2.85 µmol/J, 53 µmol/s, IP65, 0-40 °C. Dimming by switching the 24 V supply at 100 Hz to 3 kHz, never by more voltage or a constant-current driver. The socket size follows from the plug of the maker's supply. Neither the diagram nor a check shows brightness. |
+| `com20` | Secret Jardin COM20 | power | partial | None | 24 V DC, 20 W output, 100-220 V AC input | EAN 5425030266762. Low-voltage side only, the mains side is a closed adapter and has no contacts here. Not dimmable: switch or dim after it, between supply and lamp. Comes with pole clips for 16-25 mm. Its label in a maker picture reads COM20 R1.00, shops also list COM20R1. Compare the label of the delivered unit. |
+| `dcPlug` | Generic 5.5 × 2.1 mm DC plug, not selected | cable | functional | None | Passive, rating of the actual part | Two separate conductors, center and sleeve. No current rating is assumed. Buy it for a 2.1 mm center pin and a 10 mm long plug. Purchased model still open. |
+| `dcJack` | Generic 5.5 × 2.1 mm DC jack, not selected | cable | functional | None | Passive, rating of the actual part | Two separate conductors, center and sleeve. No current rating is assumed. Buy it for a 2.1 mm center pin and check that it takes a 10 mm long plug. Purchased model still open. |
+| `dcPlugScrew` | Generic 5.5 × 2.1 mm DC plug to screw terminal, not selected | cable | physical | None | Passive, rating of the actual part | Two separate conductors, center and sleeve. No current rating is assumed. Buy it for a 2.1 mm center pin and a 10 mm long plug. Purchased model still open. |
+| `lampClamp` | Generic Desk clamp for a 25 mm pole, not selected | lighting | mechanical | None | None | Placeholder for layout. Table thickness, pole diameter and load depend on the part you buy. |
+| `lampPole` | Generic Support pole, 25 mm, not selected | lighting | mechanical | None | None | Rotate it for a vertical pole. The drawing shows a section, not the real length. |
+| `poleElbow` | Generic Pole connector, 90 degrees, not selected | lighting | mechanical | None | None | Placeholder for layout. Fit and load depend on the part you buy. |
+| `lampClip` | Generic Lamp clip for a pole, not selected | lighting | mechanical | None | None | The clips supplied with the COM20 fit poles of 16-25 mm. Only that range is documented. |
 
 ### Types and canvas dimensions
 
@@ -584,7 +604,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `sen0601` | DFRobot SEN0601 | 430 × 136 | 123 × 45 | compact | `VCC`, `GND`, `A`, `B` |
 | `fit0737` | DFRobot FIT0737 | 523 × 172 | 83 × 26 | verified | `A`, `B`, `USB`, `GND`, `5V` |
 | `dfr0523` | DFRobot DFR0523 | 664 × 306 | 67.5 × 40.3 | verified | `D`, `+`, `-`, `M+`, `M-` |
-| `dfr0457` | DFRobot DFR0457 | 277 × 205 | 44 × 32 | verified | `VIN`, `GND`, `VOUT`, `control` |
+| `dfr0457` | DFRobot DFR0457 | 277 × 205 | 44 × 32 | verified | `VIN`, `GND`, `VOUT`, `control`, `signalVCC`, `signalGND` |
 | `ina260` | Adafruit INA260 #4226 | 144 × 149 | 22.9 × 22.8 | verified | `VCC`, `GND`, `SDA`, `SCL`, `VIN+`, `VIN-`, `Alert`, `VBus`, `VIN+2`, `VIN-2` |
 | `sh1106` | SH1106 OLED | 224 × 212 | 35.4 × 33.5 | estimated | `VCC`, `GND`, `SCL`, `SDA` |
 | `loose` | Loose end | 18 × 46 | 2.54 × 14 | compact | `test` |
@@ -643,6 +663,20 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `socketStrip` | 4-pin female header | 64 × 40 | 10.16 × 6 | estimated | `1a`, `1b`, `2a`, `2b`, `3a`, `3b`, `4a`, `4b` |
 | `terminal508` | 2-way terminal 5.08 mm | 64 × 52 | 10.2 × 8 | estimated | `P1`, `P2`, `1`, `2` |
 | `terminal350` | 2-way terminal 3.50 mm | 44 × 52 | 7 × 8 | estimated | `P1`, `P2`, `1`, `2` |
+| `terminal254` | Würth 2109 terminal, 2-way | 32 × 42 | 5.48 × 6.5 | verified | `1a`, `1b`, `2a`, `2b` |
+| `sen0641` | DFRobot SEN0641 | 890 × 504 | 80 × 80 | verified | `VCC`, `GND`, `A`, `B` |
+| `sht45` | Adafruit SHT45 #5665 | 160 × 112 | 25.4 × 17.78 | verified | `VIN`, `3Vo`, `GND`, `SCL`, `SDA`, `QT1.GND`, `QT1.VIN`, `QT1.SDA`, `QT1.SCL`, `QT2.SCL`, `QT2.SDA`, `QT2.VIN`, `QT2.GND` |
+| `veml7700` | Adafruit VEML7700 #4162 | 160 × 112 | 25.4 × 17.78 | verified | `VIN`, `3Vo`, `GND`, `SCL`, `SDA`, `QT1.GND`, `QT1.VIN`, `QT1.SDA`, `QT1.SCL`, `QT2.SCL`, `QT2.SDA`, `QT2.VIN`, `QT2.GND` |
+| `sen0368` | DFRobot SEN0368 | 590 × 340 | 42 × 34.5 | verified | `IO2`, `IO1`, `GND`, `VIN`, `S-IO2`, `S-IO1`, `S-GND`, `S-VCC` |
+| `cop20fs` | Secret Jardin Cosmorrow COP20FS | 2962 × 202 | 470 × 32 | verified | `jack`, `center`, `sleeve` |
+| `com20` | Secret Jardin Cosmorrow COM20 | 960 × 270 | 90 × 42 | estimated | `plug`, `center`, `sleeve` |
+| `dcPlug` | DC male plug 5.5 × 2.1 mm | 176 × 64 | 28 × 10 | estimated | `plug`, `center`, `sleeve` |
+| `dcJack` | DC female socket 5.5 × 2.1 mm | 176 × 64 | 28 × 10 | estimated | `jack`, `center`, `sleeve` |
+| `dcPlugScrew` | DC male to screw terminal | 284 × 88 | 45 × 14 | estimated | `plug`, `center`, `sleeve` |
+| `lampClamp` | Desk clamp for a 25 mm pole | 378 × 504 | 60 × 80 | estimated |  |
+| `lampPole` | Support pole, 25 mm | 1890 × 158 | 300 × 25 | estimated |  |
+| `poleElbow` | Pole connector, 90 degrees | 346 × 346 | 55 × 55 | estimated |  |
+| `lampClip` | Lamp clip for a pole | 202 × 303 | 32 × 48 | estimated |  |
 
 ### Pin coordinates and signals
 
@@ -732,8 +766,10 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dfr0457` | `VIN` | VIN | 13, 52 | 5-36 V | - |
 | `dfr0457` | `GND` | GND | 13, 102 | Return | load |
 | `dfr0457` | `VOUT` | VOUT | 13, 153 | Switched load | - |
-| `dfr0457` | `control` | control | 264, 102 | 3.3-10 V | - |
-| `ina260` | `VCC` | VCC | 16, 138 | 2.7-5.5 V | - |
+| `dfr0457` | `control` | control | 264, 86 | 3.3-10 V | - |
+| `dfr0457` | `signalVCC` | VCC | 264, 102 | Not connected on the board | - |
+| `dfr0457` | `signalGND` | GND | 264, 119 | Control return | logic |
+| `ina260` | `VCC` | VCC | 16, 138 | 2.7-5.5 V | logic |
 | `ina260` | `GND` | GND | 32, 138 | Return | logic |
 | `ina260` | `SDA` | SDA | 64, 138 | I²C data | - |
 | `ina260` | `SCL` | SCL | 48, 138 | I²C clock | - |
@@ -773,9 +809,9 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `jumper` | `2` | 2 | 294, 18 | End B | - |
 | `sen0454` | `V+` | V+ | 480, 60 | Red · 7-18 V | leak |
 | `sen0454` | `GND` | GND | 480, 105 | Black · return | leak |
-| `sen0454` | `COM` | COM | 480, 150 | Blue | relay |
-| `sen0454` | `NO` | NO | 480, 195 | Green | relay |
-| `sen0454` | `NC` | NC | 480, 240 | Yellow | relay |
+| `sen0454` | `COM` | COM | 480, 150 | Blue · unverified | relay |
+| `sen0454` | `NO` | NO | 480, 195 | Green · unverified | relay |
+| `sen0454` | `NC` | NC | 480, 240 | Yellow · unverified | relay |
 | `tps63070` | `IN` | VIN | 17, 88 | 3-16 V | - |
 | `tps63070` | `OUT` | VOUT | 183, 91 | 3.3 V, 5 V or custom · by switch | - |
 | `tps63070` | `GND` | GND | 17, 111 | Return | converter |
@@ -1175,6 +1211,63 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `terminal350` | `P2` | P2 | 33.047, 18 | Solder pin | - |
 | `terminal350` | `1` | 1 | 11, 44 | Wire side | - |
 | `terminal350` | `2` | 2 | 33.047, 44 | Wire side | - |
+| `terminal254` | `1a` | 1a | 8, 11 | Solder pin | - |
+| `terminal254` | `1b` | 1b | 8, 34 | Wire side | - |
+| `terminal254` | `2a` | 2a | 24, 11 | Solder pin | - |
+| `terminal254` | `2b` | 2b | 24, 34 | Wire side | - |
+| `sen0641` | `VCC` | VCC | 880, 207 | Brown · 5-30 V | sensor |
+| `sen0641` | `GND` | GND | 880, 237 | Black · return | sensor |
+| `sen0641` | `A` | A | 880, 267 | Yellow · 485 A | - |
+| `sen0641` | `B` | B | 880, 297 | Blue · 485 B | - |
+| `sht45` | `VIN` | VIN | 48, 96 | 3-5 V supply input · Hole without header | logic |
+| `sht45` | `3Vo` | 3Vo | 64, 96 | 3.3 V regulator output · Hole without header | logic |
+| `sht45` | `GND` | GND | 80, 96 | Return · Hole without header | logic |
+| `sht45` | `SCL` | SCL | 96, 96 | I²C clock · Hole without header | logic |
+| `sht45` | `SDA` | SDA | 112, 96 | I²C data · Hole without header | logic |
+| `sht45` | `QT1.GND` | GND | 10, 32 | Return · JST SH, 1.0 mm | logic |
+| `sht45` | `QT1.VIN` | VIN | 10, 48 | 3-5 V supply input · JST SH, 1.0 mm | logic |
+| `sht45` | `QT1.SDA` | SDA | 10, 64 | I²C data · JST SH, 1.0 mm | logic |
+| `sht45` | `QT1.SCL` | SCL | 10, 80 | I²C clock · JST SH, 1.0 mm | logic |
+| `sht45` | `QT2.SCL` | SCL | 150, 32 | I²C clock · JST SH, 1.0 mm | logic |
+| `sht45` | `QT2.SDA` | SDA | 150, 48 | I²C data · JST SH, 1.0 mm | logic |
+| `sht45` | `QT2.VIN` | VIN | 150, 64 | 3-5 V supply input · JST SH, 1.0 mm | logic |
+| `sht45` | `QT2.GND` | GND | 150, 80 | Return · JST SH, 1.0 mm | logic |
+| `veml7700` | `VIN` | VIN | 48, 96 | 3-5 V supply input · Hole without header | logic |
+| `veml7700` | `3Vo` | 3Vo | 64, 96 | 3.3 V regulator output · Hole without header | logic |
+| `veml7700` | `GND` | GND | 80, 96 | Return · Hole without header | logic |
+| `veml7700` | `SCL` | SCL | 96, 96 | I²C clock · Hole without header | logic |
+| `veml7700` | `SDA` | SDA | 112, 96 | I²C data · Hole without header | logic |
+| `veml7700` | `QT1.GND` | GND | 10, 32 | Return · JST SH, 1.0 mm | logic |
+| `veml7700` | `QT1.VIN` | VIN | 10, 48 | 3-5 V supply input · JST SH, 1.0 mm | logic |
+| `veml7700` | `QT1.SDA` | SDA | 10, 64 | I²C data · JST SH, 1.0 mm | logic |
+| `veml7700` | `QT1.SCL` | SCL | 10, 80 | I²C clock · JST SH, 1.0 mm | logic |
+| `veml7700` | `QT2.SCL` | SCL | 150, 32 | I²C clock · JST SH, 1.0 mm | logic |
+| `veml7700` | `QT2.SDA` | SDA | 150, 48 | I²C data · JST SH, 1.0 mm | logic |
+| `veml7700` | `QT2.VIN` | VIN | 150, 64 | 3-5 V supply input · JST SH, 1.0 mm | logic |
+| `veml7700` | `QT2.GND` | GND | 150, 80 | Return · JST SH, 1.0 mm | logic |
+| `sen0368` | `IO2` | IO2 | 432, 326 | Green · level signal · JST type, 2.0 mm | - |
+| `sen0368` | `IO1` | IO1 | 456, 326 | Blue · output mode · JST type, 2.0 mm | - |
+| `sen0368` | `GND` | GND | 480, 326 | Black · return · JST type, 2.0 mm | logic |
+| `sen0368` | `VIN` | VIN | 504, 326 | Red · 5-12 V · JST type, 2.0 mm | - |
+| `sen0368` | `S-IO2` | IO2 | 408, 112 | Yellow · sensor IO2 | - |
+| `sen0368` | `S-IO1` | IO1 | 448, 112 | Black · sensor IO1 | - |
+| `sen0368` | `S-GND` | GND | 488, 112 | Blue · sensor GND | - |
+| `sen0368` | `S-VCC` | VOUT | 528, 112 | Brown · sensor supply | - |
+| `cop20fs` | `jack` | jack | 14, 101 | DC socket for a 5.5 × 2.1 mm plug | - |
+| `cop20fs` | `center` | center | 62, 52 | Center contact | - |
+| `cop20fs` | `sleeve` | sleeve | 104, 52 | Sleeve contact | - |
+| `com20` | `plug` | plug | 940, 76 | 5.5 × 2.1 mm barrel plug, 10 mm long | - |
+| `com20` | `center` | center | 830, 216 | 24 V pair · polarity open | - |
+| `com20` | `sleeve` | sleeve | 890, 216 | 24 V pair · polarity open | - |
+| `dcPlug` | `plug` | plug | 162, 32 | 5.5 × 2.1 mm barrel plug | - |
+| `dcPlug` | `center` | center | 14, 18 | Solder lug · plug center | - |
+| `dcPlug` | `sleeve` | sleeve | 14, 46 | Solder lug · sleeve | - |
+| `dcJack` | `jack` | jack | 12, 32 | 5.5 × 2.1 mm barrel jack | - |
+| `dcJack` | `center` | center | 162, 18 | Solder lug · socket center | - |
+| `dcJack` | `sleeve` | sleeve | 162, 46 | Solder lug · sleeve | - |
+| `dcPlugScrew` | `plug` | plug | 270, 44 | 5.5 × 2.1 mm barrel plug | - |
+| `dcPlugScrew` | `center` | center | 14, 28 | Screw terminal · plug center | - |
+| `dcPlugScrew` | `sleeve` | sleeve | 14, 60 | Screw terminal · plug sleeve | - |
 
 ### Instrument control IDs
 
@@ -1286,6 +1379,7 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `required-net-swapped` | error | drawn | Two required connections are exchanged | - |
 | `rail-short` | error | certain | Contacts with different supply voltages share a net | - |
 | `gpio-overvoltage` | error | certain | More than 3.3 V on a controller GPIO | - |
+| `signal-level` | risk | drawn | An output or pull-up of a part can follow a supply above 3.3 V and reaches a controller GPIO | - |
 | `isolation-bypass` | error | certain | The isolated RS485 side is joined to logic, earth or PC ground | - |
 | `multiple-sources` | error | certain | Two sources feed one net | - |
 | `supply-range` | error | certain | A supply input gets a voltage outside its documented range | - |
@@ -1304,6 +1398,11 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `protection-reversed` | error | certain | A diode or unidirectional TVS conducts in normal operation, or blocks the supply it feeds | [link](https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf) |
 | `rating-exceeded` | error | certain | The voltage across a diode, TVS or fuse is above its entered rating | - |
 | `rating-unknown` | unknown | unknown | A connected diode, TVS or fuse has no entered rating | - |
+| `address-conflict` | error | certain | Two parts on one I²C or RS485 bus have the same address | - |
+| `address-unknown` | unknown | unknown | Two parts on one bus share the address from the factory and nobody recorded another one | - |
+| `baud-mismatch` | error | certain | Two RS485 devices on one bus have different recorded baud rates | - |
+| `baud-unknown` | unknown | unknown | Two RS485 devices on one bus differ in baud rate unless somebody changed the factory setting | - |
+| `factory-jumper` | risk | unknown | A contact is wired against a jumper that is closed when the board is delivered | - |
 | `logic-supply` | error | certain | DFR0845 logic runs above 3.3 V with 3.3 V UART pins | [link](https://wiki.dfrobot.com/dfr0845/) |
 | `uart-swapped` | risk | unknown | DFR0845 T is on U0RXD or R is on U0TXD. Firmware can move UART pins | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `uart-direction` | unknown | unknown | Firmware must send on the GPIO at T and receive on the GPIO at R | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
@@ -1349,7 +1448,7 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `terminalBlock` - Generic splice. Check wire size, current rating and continuity.
 - `float` - Verify contact state and orientation.
 - `jumper` - Verify continuity. Signal only.
-- `sen0454` - Verify relay isolation before wiring.
+- `sen0454` - Published relay wire colors disagree. Find COM, NO and NC with a meter, dry and wet, before wiring.
 - `tps63070` - Regulated 3.3 V, 5 V or custom output, set by the switch. Check the switch and measure VOUT before connecting a load.
 - `bq25185` - LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Verify cell compatibility and JST polarity with a meter.
 - `solar` - Verify plug and open-circuit voltage. No direct GPIO connection.
@@ -1375,6 +1474,20 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `smdTvs` - Placeholder for a chosen TVS. Check whether the type is bidirectional.
 - `terminal508` - Check pitch, current and wire size of your part. Thick pins may need a wider hole.
 - `terminal350` - Check pitch, current and wire size of your part. Thick pins may need a wider hole.
+- `terminal254` - The maker asks for 1.3 mm holes. Test the fit in a 1.2 mm Perma-Proto hole first.
+- `sen0641` - Loose stripped conductors. A maker picture shows orange instead of brown for VCC. Check the label on the housing.
+- `sht45` - Supply and signals share one level. Use 3.3 V at VIN with a 3.3 V controller.
+- `veml7700` - Measures lux, not plant light in PPFD. Use 3.3 V at VIN with a 3.3 V controller.
+- `sen0368` - Runs on 5-12 V. Measure IO2 before it goes to a 3.3 V controller, use a divider or level shifter if it is higher.
+- `cop20fs` - The maker states no plug polarity. Measure it on the original supply before you connect anything else.
+- `com20` - 24 V output. The maker states no plug polarity. Measure it without a load and record it.
+- `dcPlug` - Generic part. The polarity depends on the supply. Center and sleeve are only names of the contacts.
+- `dcJack` - Generic part. The polarity depends on the supply. Center and sleeve are only names of the contacts.
+- `dcPlugScrew` - Generic part. The print + and - on a real adapter assumes a polarity. Measure which screw goes to the center.
+- `lampClamp` - Mechanical part without contacts.
+- `lampPole` - Mechanical part without contacts.
+- `poleElbow` - Mechanical part without contacts.
+- `lampClip` - Mechanical part without contacts.
 
 <!-- catalog:end -->
 

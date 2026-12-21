@@ -71,6 +71,20 @@ import esp32c6xiao from "./esp32c6xiao/part.ts";
 import usbCCable from "./usbCCable/part.ts";
 import usbCToC from "./usbCToC/part.ts";
 import esp32c6devkitlipo from "./esp32c6devkitlipo/part.ts";
+import sen0641 from "./sen0641/part.ts";
+import sht45 from "./sht45/part.ts";
+import veml7700 from "./veml7700/part.ts";
+import sen0368 from "./sen0368/part.ts";
+import terminal254 from "./terminal254/part.ts";
+import cop20fs from "./cop20fs/part.ts";
+import com20 from "./com20/part.ts";
+import dcPlug from "./dcPlug/part.ts";
+import dcJack from "./dcJack/part.ts";
+import dcPlugScrew from "./dcPlugScrew/part.ts";
+import lampClamp from "./lampClamp/part.ts";
+import lampPole from "./lampPole/part.ts";
+import poleElbow from "./poleElbow/part.ts";
+import lampClip from "./lampClip/part.ts";
 import type { Part } from "./shared/contract.ts";
 
 // Library order. Add a new part here and nowhere else.
@@ -87,7 +101,10 @@ export const registry: Part[] = [
   pcbOutline, esp32c3mini1, esp32c3wroom02, ldo33, smdCapacitor, smdResistor, tactSwitch,
   progPads, usbC, usbEsd, pcbTerminal, smdFuse, smdDiode, smdTvs,
   // Soldered prototyping boards.
-  perfboard, permaProtoHalf, permaProtoFull, stripboard, permaProtoQuarter, permaProtoMint, permaProtoSmall, permaProtoHat, socketStrip, terminal508, terminal350,
+  perfboard, permaProtoHalf, permaProtoFull, stripboard, permaProtoQuarter, permaProtoMint, permaProtoSmall, permaProtoHat, socketStrip, terminal508, terminal350, terminal254,
+  // Sensors, lighting and barrel connectors of the Rhizo Edge purchase.
+  sen0641, sht45, veml7700, sen0368, cop20fs, com20, dcPlug, dcJack, dcPlugScrew,
+  lampClamp, lampPole, poleElbow, lampClip,
 ];
 const byType = new Map(registry.map((p) => [p.type, p]));
 if (byType.size !== registry.length) throw Error("A hardware type is registered twice");
