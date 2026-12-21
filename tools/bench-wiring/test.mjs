@@ -1459,7 +1459,9 @@ test("Saved dates belong to the server and completion needs every step", (t) => 
 
 import { unitsPerMm } from "./src/catalog.ts";
 import { pcbUnitsPerMm } from "./src/components/hardware/shared/pcb.ts";
-import { extent, scale, worldBox } from "./src/layout.ts";
+import { extent, position, scale, worldBox } from "./src/layout.ts";
+import { seatAt } from "./src/solder.ts";
+import { model } from "./src/model.ts";
 test("Parts are drawn at their real size next to the breadboard pitch", () => {
   assert.ok(Math.abs(unitsPerMm * 2.54 - 16) < 1e-9);
   for (const [type, m] of Object.entries(catalog)) {
@@ -1854,6 +1856,21 @@ const uart = [["esp:J3.13", "iso:T"], ["esp:J3.14", "iso:R"], ["esp:J1.1", "iso:
 const sensor = [["iso:12V", "soil:VCC"], ["iso:GND", "soil:GND"], ["iso:A", "soil:A"], ["iso:B", "soil:B"]];
 const pumpOk = [["esp:J3.10", "p:D"], ["esp:J1.1", "p:-"], ["R:1", "p:D"], ["R:2", "esp:J1.1"]];
 const R = { R: { type: "resistor", ohms: 10000 } }, P = { p: "dfr0523" };
+// Turned so that both header rows cross the gap, in the middle of the board.
+const seated = (type, more = {}) => {
+  const board = { id: "b", type: "bb830", x: 0, y: 0 };
+  const seats = model(board).pins.map((p) => seatAt({ id: "m", type, x: 0, y: 0, rotation: 90, ...more }, board, p.id)).filter((s) => s && analyze(checked({ ...emptyState(), devices: [board, s] })).findings.every((f) => f.severity !== "error"));
+  const { id, ...seat } = seats[Math.floor(seats.length / 2)];
+  return seat;
+};
+// A free pair of holes less than 15 mm in front of the antenna.
+const near = (() => {
+  const b = { id: "b", type: "bb830", x: 0, y: 0 }, m = { id: "m", ...seated("esp32c6devkitlipo") };
+  const at = (hole) => position(b, model(b).pins.find((p) => p.id === hole)), [x, y] = position(m, { x: 80, y: -33 });
+  const n = Array.from({ length: 58 }, (_, i) => i + 1).find((n) => Math.hypot(at("e" + n)[0] - x, at("e" + n)[1] - y) < 80 &&
+    analyze(checked({ ...emptyState(), devices: [b, m, { id: "R", type: "resistor", x: 0, y: 0, mount: "b", leadHoles: ["e" + n, "e" + (n + 5)] }] })).findings.every((f) => f.severity !== "error"));
+  return ["e" + n, "e" + (n + 5)];
+})();
 // [code, severity, certainty with untested links, diagram that has it, diagram that must not]
 const ruleCases = [
   ["output-conflict", "error", "drawn", rig({ a: "dfr0845", b: "dfr0845" }, [["a:R", "b:R"]]), rig({ a: "dfr0845", b: "dfr0845" }, [["a:R", "b:T"]])],
@@ -1898,6 +1915,11 @@ const ruleCases = [
   ["logic-supply", "error", "drawn", rig({ ...esp, ...iso }, [...uart.slice(0, 3), ["esp:J1.13", "iso:+"]]), rig({ ...esp, ...iso }, uart)],
   ["esp-inputs", "error", "drawn", rig({ ...esp, ...usbCable("on"), d: "dc5" }, [["usb:USB", "esp:USB"], ["d:+", "esp:J1.13"]], { power: "on" }), rig({ ...esp, ...usbCable("on") }, [["usb:USB", "esp:USB"]], { power: "on" })],
   ["usb-plug", "error", "drawn", rig({ ...esp, c: "usb3" }, [["c:MicroB3", "esp:USB"]]), rig({ ...esp, ...usbCable("off") }, [["usb:USB", "esp:USB"]])],
+  ["connector-fit", "risk", "drawn", rig({ m: "rp2350w", ...R }, [["m:SWCLK", "R:1"]]), rig({ m: "rp2350w", ...R }, [["m:1", "R:1"]])],
+  ["headers-missing", "risk", "drawn", rig({ b: "bb830", m: seated("esp32c6xiao") }, []), rig({ b: "bb830", m: seated("esp32c6xiao", { headers: true }) }, [])],
+  ["antenna-near", "note", "drawn", rig({ b: "bb830", m: seated("esp32c6devkitlipo"), R: { type: "resistor", mount: "b", leadHoles: near } }, []), rig({ b: "bb830", m: seated("esp32c6devkitlipo") }, [])],
+  ["supply-direction", "risk", "drawn", rig({ m: "esp32c6firebeetle", i: "ina260" }, [["m:P1.1", "i:VCC"]]), rig({ m: "esp32c6firebeetle", i: "ina260" }, [["m:P1.2", "i:VCC"]])],
+  ["usb-charge-only", "note", "drawn", rig({ ...esp, usb: { type: "usb", usbData: "charge" } }, [["usb:USB", "esp:USB"]]), rig({ ...esp, usb: { type: "usb", usbData: "data" } }, [["usb:USB", "esp:USB"]])],
   ["usb-power-state", "risk", "drawn", rig({ ...esp, ...usbCable("on") }, []), rig({ ...esp, ...usbCable("on") }, [], { power: "on" })],
   ["barrel-mismatch", "error", "drawn", rig({ d: "dc595", j: "dcJackScrew" }, [["d:plug", "j:jack"]]), rig({ d: "dc12", j: "dcJackScrew" }, [["d:plug", "j:jack"]])],
   ["connector-gender", "error", "drawn", rig({ b: "bb830", ...esp }, [["b:a1", "esp:J3.10", { fromConnector: "socket" }]]), rig({ b: "bb830", ...esp }, [["b:a1", "esp:J3.10", { fromConnector: "pin" }]])],

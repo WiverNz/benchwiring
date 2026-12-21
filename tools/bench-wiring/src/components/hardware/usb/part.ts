@@ -25,7 +25,7 @@ export default definePart({
   feed: true,
   usbPower: true,
   ruled: true,
-  descriptor: { fields: { usbPower: ["unknown", "on", "off"] } },
+  descriptor: { fields: { usbPower: ["unknown", "on", "off"], usbData: ["data", "charge"] } },
   help: {
     topic: () => "USB",
     source: "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html",

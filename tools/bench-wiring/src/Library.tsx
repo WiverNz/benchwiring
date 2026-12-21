@@ -1,3 +1,4 @@
+import { forms } from "./components/hardware/shared/forms.ts";
 import { LiveInput } from "./LiveInput";
 import { useState } from "react";
 import { X } from "lucide-react";
@@ -241,7 +242,7 @@ export function PartProperties({
           {pins.map((p) => (
             <div key={p.id}>
               <b>{p.id}</b> {p.label !== p.id ? p.label : ""} ·{" "}
-              {technical(p.signal)} {mounts.get(device.id + ":" + p.id)}
+              {technical(p.signal)} {p.form && "· " + ui(forms[p.form].name)} {mounts.get(device.id + ":" + p.id)}
             </div>
           ))}
         </div>

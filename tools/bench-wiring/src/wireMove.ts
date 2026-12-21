@@ -1,3 +1,4 @@
+import { forms } from "./components/hardware/shared/forms.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { isHoled } from "./catalog.ts";
 import { inHole, isSolderBoard } from "./solder.ts";
@@ -24,8 +25,9 @@ export function hasDupontEnds(
     const part = devices.find((x) => x.id === id);
     const type = part?.type;
     if (isSolderBoard(type)) return false;
-    // Solder pads take no plug.
-    if (part && model(part).pins.find((p) => p.id === pin)?.contact === "smd") return false;
+    // Solder pads, bare holes, JST and FPC connectors take no Dupont end.
+    const contact = part && model(part).pins.find((p) => p.id === pin);
+    if (contact?.contact === "smd" || (contact?.form && !forms[contact.form].dupont)) return false;
     // Stripped wire, with no Dupont part on either end.
     if (conductor(devices, key)) return false;
     if (type === "probe") {

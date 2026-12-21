@@ -154,6 +154,8 @@ const settings = (x: Device): Record<string, unknown> => ({
   drills: x.drills?.length ? x.drills : undefined,
   ways: x.ways,
   socketed: x.socketed || undefined,
+  headers: x.headers || undefined,
+  usbData: x.usbData,
   rating: x.rating && Object.keys(x.rating).length ? x.rating : undefined,
   ratio: x.type === "probe" ? (x.ratio ?? 10) : undefined,
   splitRails: x.splitRails,

@@ -3107,6 +3107,12 @@ function App() {
                       <TriangleAlert /> {ui(longLead)}
                     </div>
                   )}
+                  {partOf(device.type)?.looseHeaders && (
+                    <label className="physical">
+                      <input type="checkbox" name="headers" checked={!!device.headers} onChange={(e) => changeDevice(device, { headers: e.target.checked || undefined })} />
+                      {ui("Headers are soldered")}
+                    </label>
+                  )}
                   <SolderSeat
                     key={"solder-" + device.id}
                     d={{ ...d, wires }}

@@ -1,14 +1,21 @@
 import { UsbA, type FaceProps } from "./drawing";
 import { ui } from "../../../i18n.ts";
 
-// USB-A plug, shortened cable, manual power switch and the plug for the board.
-export const hostCable = (usbC: boolean) => function Face({ d }: FaceProps) {
+// Host plug, USB-A or USB-C, shortened cable, manual power switch and the plug for the board.
+export const hostCable = (usbC: boolean, hostC = false) => function Face({ d }: FaceProps) {
   return (
     <>
       {/* Only the contact and the switch keep their v1 place. */}
       <path d="M-90 22H60" stroke="#6f7d8a" strokeWidth="26" />
       <path d="M-90 22H60" stroke="#161b21" strokeWidth="23" />
-      <UsbA x={-312} y={22} k={2.5} />
+      {hostC ? (
+        <>
+          <rect x="-322" y="3" width="62" height="38" rx="14" fill="url(#metal)" stroke="#77828c" />
+          <rect x="-262" y="-6" width="172" height="56" rx="10" fill="#161b21" stroke="#6f7d8a" strokeWidth="1.5" />
+        </>
+      ) : (
+        <UsbA x={-312} y={22} k={2.5} />
+      )}
       <path d="M6 -12H92L112 -6V50L92 56H6L-4 44V0Z" fill="#161b21" stroke="#6f7d8a" strokeWidth="1.5" />
       {usbC
         ? <rect x="110" y="6" width="38" height="32" rx="7" fill="url(#metal)" stroke="#77828c" />

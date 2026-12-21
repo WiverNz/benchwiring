@@ -2,7 +2,9 @@ import { actionStep } from "./guide.ts";
 import { isBoard, type Pin } from "./catalog.ts";
 import { isSolderBoard } from "./solder.ts";
 import { collect, partOf, typesWith } from "./components/hardware/registry.ts";
-import { analyze, instrument, locate, model, plumbing, visible, type Device, type Diagram, type Step } from "./model.ts";
+import { bodyBox, cornerBox, footprint, isPlug, position } from "./layout.ts";
+import { forms } from "./components/hardware/shared/forms.ts";
+import { analyze, instrument, locate, model, plugEnds, plumbing, visible, type Device, type Diagram, type Step } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
 import { rules, type Exclusion, type Finding } from "./ruleset.ts";
 
@@ -108,19 +110,19 @@ export function electrical(base: Diagram, s?: Step): Check {
       ),
     );
   for (const x of all(...typesWith("mcu"))) {
-    const { boot = [], usbData: native = [], usb = [], supplies = [] } = partOf(x.type)!.mcu!;
+    const { boot = [], download = [], usbData: native = [], usb = [], supplies = [], battery = [], inputOnly = [], outputOnly = [], usbOnly = [] } = partOf(x.type)!.mcu!;
     for (const pin of model(x).pins)
-      if (pin.label === "NC" && wires.some((w) => [w.from, w.to].includes(x.id + ":" + pin.id)))
+      if ((pin.label === "NC" || pin.signal.startsWith("Not connected")) && wires.some((w) => [w.from, w.to].includes(x.id + ":" + pin.id)))
         report("nc-pad", x.id + ":" + pin.id + " · This pad is not connected inside the module.", [x.id + ":" + pin.id]);
     for (const e of model(x).pins.map((pin) => ({ key: x.id + ":" + pin.id, pin, device: x }))) {
       const io = gpioOf(e.pin);
       const list = others(e.key);
       if (io && list.length) {
-        if (boot.includes(io)) {
+        if (boot.includes(io) || download.includes(io)) {
           const pull = pulls(e.key);
           const loads = list.filter((o) => !partOf(o.device.type)?.resistive && !partOf(o.device.type)?.idle);
           if (volts(e.key).includes(0) || pull.some((p) => p.level === 0))
-            report("strap-low", name(e) + " · Strapping pin is pulled low. The board may not start or flash normally.", [e.key]);
+            report("strap-low", name(e) + (boot.includes(io) ? " · Strapping pin is pulled low. The board may not start or flash normally." : " · Strapping pin is pulled low. The program starts, but the download mode is blocked."), [e.key]);
           else if (loads.length || pull.some((p) => p.level === undefined))
             report("strap-load", name(e) + " · Strapping pin has a load. Check its level at reset.", [e.key]);
         }
@@ -140,7 +142,51 @@ export function electrical(base: Diagram, s?: Step): Check {
           cable.device.usbPower === "on" ? { severity: "error" } : {},
         );
     }
+    if (cable?.device.usbData === "charge")
+      report("usb-charge-only", cable.key + " · This cable only charges. It cannot load a program or show messages.", [cable.key]);
+    // Direction of the supply contacts, as the maker of this board states it.
+    const feeds = (key: string) => others(key).some((e) => e.pin.source || e.pin.dir === "supply");
+    const drawn = (pins: string[]) => pins.map((pin) => x.id + ":" + pin).filter((key) => others(key).length);
+    // Only a part with a documented supply input counts as a load.
+    const loaded = (pins: string[]) => drawn(pins).filter((key) => !feeds(key) && others(key).some((e) => e.pin.range));
+    for (const key of loaded(inputOnly))
+      report("supply-direction", key + " · This contact is only an input. It supplies no other part.", [key]);
+    for (const key of drawn(outputOnly))
+      if (feeds(key)) report("supply-direction", key + " · This contact is only an output. Do not feed it.", [key]);
+    if (!cable && drawn(battery).length)
+      for (const key of loaded(usbOnly))
+        report("supply-direction", key + " · This contact has voltage only while USB is attached.", [key]);
   }
+
+  // Loose headers, connectors and pads. Dupont ends that do not fit are errors
+  // of `analyze`. Here nobody said how the wire ends.
+  for (const x of view.devices) {
+    const board = view.devices.find((b) => b.id === x.mount);
+    if (partOf(x.type)?.looseHeaders && !x.headers && board && (isBoard(board.type) || x.socketed))
+      report("headers-missing", x.id + " · This board comes without soldered headers. Solder them before plugging it in, then record it.", [x.id + ":" + footprint(x)[0].id]);
+    // Parts next to an antenna on the same board.
+    const antenna = partOf(x.type)?.antenna;
+    if (!board || !antenna || !partOf(x.type)?.mcu?.usb) continue;
+    const [u, v, w, h] = antenna.area, c = antenna.clearance;
+    const zone = cornerBox(x, { x: u - c, y: v - c, w: w + 2 * c, h: h + 2 * c });
+    for (const y of view.devices) {
+      if (y === x || y.mount !== x.mount || isPlug(y)) continue;
+      // Bent leads say where such a part is, its stored position does not.
+      const holes = model(y).pins.map((p) => g.mounts.get(y.id + ":" + p.id)?.split(":")[1]);
+      const spots = y.leadHoles
+        ? model(board).pins.filter((p) => holes.includes(p.id)).map((p) => position(board, p)).map(([l, t]) => ({ l, t, r: l, b: t }))
+        : [bodyBox(y)];
+      if (spots.some((s) => s.l < zone.r && s.r > zone.l && s.t < zone.b && s.b > zone.t))
+        report("antenna-near", y.id + " → " + x.id + " · Part inside the free space recommended around the antenna.", model(y).pins.slice(0, 1).map((p) => y.id + ":" + p.id));
+    }
+  }
+  for (const w of wires)
+    for (const side of ["from", "to"] as const) {
+      const key = w[side], form = g.pins.get(key)?.form;
+      // The holes of a seated board are soldered to that board.
+      if (!form || forms[form].dupont || plugEnds(view.devices, w)[side] || (form === "hole" && part.get(key.split(":")[0])?.mount)) continue;
+      report("connector-fit", key + " · " + forms[form].misfit, [key]);
+    }
 
   // Two required pairs that meet crosswise, for example T and R or A and B.
   const pairs = view.requiredNets || [];

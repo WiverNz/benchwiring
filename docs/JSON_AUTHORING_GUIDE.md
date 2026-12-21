@@ -326,7 +326,7 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `x`, `y` | Both | Absolute numbers in canvas units. Negative and fractional values are allowed. Origin of the unrotated catalog box, before scaling. |
 | `rotation` | No | Clockwise degrees `0`, `90`, `180` or `270`, default `0`. Pivot is the box center. |
 | `mount` | No | ID of an existing `bb830`, `prt12615` or `mb102`, or of a soldered board. Supported by `esp`, the controller boards below, `resistor`, `sh1106`, `post` and other parts with a header. For `gravityCable` it is the ID of a `dfr0845`. Omit for a loose device. This is not a map of pin names to holes. |
-| `usbPower` | No | Only `usb` and `usbCCable`. Recorded source state `"on"`, `"off"` or `"unknown"` (default). No sensing or control. Independent of diagram and step power instructions. ON during an OFF instruction warns. OFF removes the modeled USB source, unknown retains conservative legacy supply checks. |
+| `usbPower` | No | Only `usb`, `usbCCable` and `usbCToC`. Recorded source state `"on"`, `"off"` or `"unknown"` (default). No sensing or control. Independent of diagram and step power instructions. ON during an OFF instruction warns. OFF removes the modeled USB source, unknown retains conservative legacy supply checks. |
 | `clipPosition` | No | Only `probe`. Local absolute contact `[x,y]` before rotation, default `[152,58]`. Drag the clip in Select mode within 100 drawing units of this default. The wire still references `clip`. The control close-up shows the standard position. |
 | `cableEnd` | No | Only `sen0601`. Local `[x,y]` of the cable jacket end before rotation, default `[300,68]`. Its four conductor contacts move along. |
 | `carrier` | No | For `sh1106`, a breadboard instance ID. For parts of a custom PCB, the ID of a `pcbOutline`. Moves the drawing with the board without inserting or connecting any pins. Absolute x,y remain required. |
@@ -337,6 +337,8 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `drills` | No | Only `perfboard` and `stripboard`. Up to 20 mounting holes `[x, y, diameter]` in mm from the upper left corner of the component side. Holes they touch are unusable. |
 | `ways` | No | Only `pinHeader` and `socketStrip`. Number of contacts from 1 to 40, default 4. IDs run from `1a`, `1b` on. |
 | `socketed` | No | Boolean for a part with several contacts on a soldered board. True means that female headers are soldered and the part can be taken out. |
+| `headers` | No | Only `esp32c6xiao` and `esp32c6firebeetle`, which come without soldered headers. `true` records that somebody soldered male headers. Without it their header contacts are bare holes, and a board plugged into a breadboard or a female header raises `headers-missing`. |
+| `usbData` | No | Only the USB cables that take `usbPower`. `"data"` or `"charge"`. Omit it when nobody checked. A charging cable on a controller raises `usb-charge-only`. |
 | `leadHoles` | No | Resistor only. Two entries in terminal 1, 2 order. Each is a breadboard hole ID or an absolute floating `[x,y]` pair. Hole IDs must be distinct. Supply `mount` exactly when at least one entry is a hole ID. |
 | `leadVia` | No | Resistor only. Two arrays of absolute finite `[x,y]` bend points, one per lead in order from body to tip. Empty arrays mean no extra bends. |
 | `connector` | No | For `loose` only. One of `unknown` (default), `pin` (Dupont male), `socket` (Dupont female), `bare`, `tip` or `clip`. |
@@ -463,7 +465,7 @@ Each step starts with the shared devices and wires. Apply only that step’s opt
 
 All four arrays inside `layout` are optional.
 
-- `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `usbPower`, `clipPosition`, `cableEnd`, `leadHoles`, `leadVia`, `connector`, `carrier`, `evidence`, `splitRails`, `ohms`, `rating`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
+- `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `usbPower`, `usbData`, `headers`, `clipPosition`, `cableEnd`, `leadHoles`, `leadVia`, `connector`, `carrier`, `evidence`, `splitRails`, `ohms`, `rating`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
 - `wires` contains changes keyed by an existing wire `id`. Each object requires that ID. Override `from`, `to`, `color`, `fromConnector`, `toConnector`, `evidence`, `placementConfirmed` or `via`. Each device or wire ID can occur once per change array. Use `null` to clear an optional inherited property, such as `via` or `mount`. Required fields cannot be cleared.
 - `added` holds complete wire objects local to this step, with new IDs and no `label`. Include the IDs of local measurement leads in `leads`.
 - `removed` lists unique IDs of shared circuit wires to omit in this step. To omit a test lead, leave it out of `leads`. Keep action references consistent with visible connections.
@@ -476,7 +478,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 2a84f40459addc9d1eef479a4793ffa722144de5383ff2c57e24699dbc70cc8c -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 bc55ae1d1f6371c40e752e006cc919ea86faa63989461d545d85aae13b1652a1 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -531,11 +533,12 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `tvs` | Generic Axial TVS diode, DO-15 | passive | functional | Contacts K, A | Passive | Enter the stand-off voltage. Clamping and pulse power are not checked. |
 | `fuse` | Generic Inline holder for 5 × 20 mm fuses | passive | functional | None | Passive | Enter the rating printed on the fuse. Wire size and breaking capacity are not checked. |
 | `post` | Generic Jumper test point | prototyping | functional | Contacts leg | Passive | One inserted leg. Exposed end is on the same conductor. |
-| `rp2350w` | Raspberry Pi Pico 2 W with headers | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21 | 3.3 V logic. USB or 1.8-5.5 V at VSYS. | Not the PicoScope of type pico. Use one supply, or add a diode as in the datasheet. Load 3V3(OUT) with less than 300 mA. Keep metal away from the antenna at the end opposite to USB. The debug connector has another pitch than drawn. |
-| `esp32c6firebeetle` | DFRobot DFR1075 FireBeetle 2 ESP32-C6 | controller | physical | Contacts P2.1, P2.2, P2.3, P2.4, P2.5, P2.6, P2.7, P2.8, P2.9, P2.10, P2.11, P2.12, P2.13, P2.14, P2.15, P2.16, P2.17, P2.18, P1.1, P1.2, P1.3, P1.4, P1.5, P1.6, P1.7, P1.8, P1.9, P1.10, P1.11, P1.12, P1.13, P1.14 | 3.3 V logic. USB-C, 5 V at VIN or one Li-ion cell. | Use one input. GPIO4, GPIO5, GPIO8, GPIO9 and GPIO15 are read at reset. SDA and SCL repeat GPIO19 and GPIO20. The display connector GDI is not drawn. Battery polarity must be measured. |
-| `esp32c6xiao` | Seeed Studio XIAO ESP32C6 | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 14, 13, 12, 11, 10, 9, 8 | 3.3 V logic. USB-C, 5V pin or one 3.7 V cell. | Shipped without headers. They must be soldered before it fits a board. Use one input, 5V is joined to USB. GPIO3 and GPIO14 switch the antenna and are on no pin. BAT pads are on the underside. The other pads there are not drawn. |
-| `esp32c6devkitlipo` | Olimex ESP32-C6-DevKit-Lipo | controller | physical | Contacts EXT1.1, EXT1.2, EXT1.3, EXT1.4, EXT1.5, EXT1.6, EXT1.7, EXT1.8, EXT1.9, EXT1.10, EXT1.11, EXT2.1, EXT2.2, EXT2.3, EXT2.4, EXT2.5, EXT2.6, EXT2.7, EXT2.8, EXT2.9, EXT2.10, EXT2.11 | 3.3 V logic. USB-C, 5 V at EXT1.1 or one LiPo cell. | Never feed EXT1.1 while USB is connected, and never more than 5 V. 3.3 V is an output only. UART0 is only on USB-UART1. GPIO4, GPIO5, GPIO8, GPIO9 and GPIO15 are read at reset. UEXT repeats header pins. |
-| `usbCCable` | Generic USB 2.0 Standard-A to USB Type-C | cable | functional | None | USB 5 V | Whole cable to device. Confirm data support. No individual USB pins. Not a USB-C to USB-C cable. |
+| `rp2350w` | Raspberry Pi Pico 2 W with headers | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21 | 3.3 V logic. USB or 1.8-5.5 V at VSYS. | Not the PicoScope of type pico. Use one supply, or add a diode as in the datasheet. Load 3V3(OUT) with less than 300 mA. Keep metal and copper away from the 14 x 9 mm antenna area opposite to USB. The debug connector is JST SH with 1.0 mm pitch, drawn wider. It takes no Dupont wire and does not supply the board. Its pin order on this version is not printed by the maker, only derived. |
+| `esp32c6firebeetle` | DFRobot DFR1075 FireBeetle 2 ESP32-C6 | controller | physical | Contacts P2.1, P2.2, P2.3, P2.4, P2.5, P2.6, P2.7, P2.8, P2.9, P2.10, P2.11, P2.12, P2.13, P2.14, P2.15, P2.16, P2.17, P2.18, P1.1, P1.2, P1.3, P1.4, P1.5, P1.6, P1.7, P1.8, P1.9, P1.10, P1.11, P1.12, P1.13, P1.14 | 3.3 V logic. USB-C, 5 V at VIN or one Li-ion cell. | VIN is an input, not a 5 V output, and USB switches it off. The charger takes up to 0.5 A. GPIO4, GPIO5, GPIO8, GPIO9 and GPIO15 are read at reset. SDA and SCL repeat GPIO19 and GPIO20. GDI is an 18-pin FPC connector with 0.5 mm pitch, drawn larger, and shares its GPIOs with the headers. Two headers are packed loose, inferred from the packing list. The maker prints no distance between the rows. V1.0 and V1.1 have the same headers, no schematic of V1.2 was found. Battery polarity must be measured. |
+| `esp32c6xiao` | Seeed Studio XIAO ESP32C6 | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 14, 13, 12, 11, 10, 9, 8 | 3.3 V logic. USB-C, 5V pin or one 3.7 V cell. | Shipped without headers. They must be soldered before it fits a board. Use one input, 5V is joined to USB and has no voltage on battery power. An external 5 V source needs a diode. GPIO3 and GPIO14 switch the antenna and are on no pin. BAT, JTAG, EN and BOOT are solder pads on the underside, drawn as seen through the board. Solder their wires before the board is seated. BAT- is the pad near D8. |
+| `esp32c6devkitlipo` | Olimex ESP32-C6-DevKit-Lipo | controller | physical | Contacts EXT1.1, EXT1.2, EXT1.3, EXT1.4, EXT1.5, EXT1.6, EXT1.7, EXT1.8, EXT1.9, EXT1.10, EXT1.11, EXT2.1, EXT2.2, EXT2.3, EXT2.4, EXT2.5, EXT2.6, EXT2.7, EXT2.8, EXT2.9, EXT2.10, EXT2.11 | 3.3 V logic. USB-C, 5 V at EXT1.1 or one LiPo cell. | Never feed EXT1.1 while USB is connected, and never more than 5 V. EXT1.1 has no voltage on battery power. 3.3 V is an output only. UART0 is only on USB-UART1, native USB only on USB-JTAG1. GPIO4, GPIO5, GPIO8, GPIO9 and GPIO15 are read at reset. UEXT is a keyed 2 x 5 boxed header and repeats header pins. GPIO6 and GPIO7 have 2.2 kΩ pull-ups on the board. The charger gives 100 mA. GPIO2 and GPIO3 measure supply and battery only after closing solder jumpers. Revision A has another regulator and calls the second port USB-C1. |
+| `usbCCable` | Generic USB 2.0 Standard-A to USB Type-C | cable | functional | None | USB 5 V | Whole cable to device. USB 2.0 data and 5 V, rated for 3 A by the specification, but a USB-A host may give less. Confirm data support. No individual USB pins. Not a USB-C to USB-C cable. |
+| `usbCToC` | Generic USB 2.0 Type-C to Type-C | cable | functional | None | USB 5 V | Whole cable to device. USB 2.0 data and 5 V. The host gives 5 V only to a board with 5.1 kΩ on its CC contacts. No higher USB Power Delivery voltage is modeled. Confirm data support. No individual USB pins. |
 | `pcbOutline` | Custom PCB outline | production | mechanical | None | None | Rectangle for arranging production parts. No layers, traces, holes or design rules. Make the real board in PCB software. |
 | `esp32c3mini1` | Espressif ESP32-C3-MINI-1-N4X | production | physical | Visual only | 3.0-3.6 V, source of at least 500 mA | SMD module, not a development board. 13.2 × 16.6 × 2.4 mm, 53 pads, 4 MB flash, chip revision v1.1, -40 to 85 °C. Espressif marks this ordering code as recommended. GPIO2, GPIO8 and GPIO9 are strapping pins. Antenna needs 15 mm free space. |
 | `esp32c3wroom02` | Espressif ESP32-C3-WROOM-02-N4 | production | physical | Visual only | 3.0-3.6 V, source of at least 500 mA | SMD module, not a development board. 18 × 20 × 3.2 mm, 19 pads, 4 MB flash, chip revision v0.4, -40 to 85 °C. The datasheet lists no variant with chip revision v1.1 and no mark against new designs. GPIO2, GPIO8 and GPIO9 are strapping pins. Antenna needs 15 mm free space. |
@@ -608,10 +611,11 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `fuse` | Inline fuse holder 5 × 20 mm | 380 × 76 | 40 × 12 | estimated | `1`, `2` |
 | `post` | Jumper test point | 16 × 32 | 2.54 × 14 | compact | `leg`, `test` |
 | `rp2350w` | Raspberry Pi Pico 2 W with headers | 132 × 322 | 21 × 51 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `40`, `39`, `38`, `37`, `36`, `35`, `34`, `33`, `32`, `31`, `30`, `29`, `28`, `27`, `26`, `25`, `24`, `23`, `22`, `21`, `SWCLK`, `SWGND`, `SWDIO`, `USB` |
-| `esp32c6firebeetle` | DFRobot FireBeetle 2 ESP32-C6 | 160 × 378 | 25.4 × 60 | verified | `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13`, `P2.14`, `P2.15`, `P2.16`, `P2.17`, `P2.18`, `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13`, `P1.14`, `P4.1`, `P4.2`, `USB` |
-| `esp32c6xiao` | Seeed Studio XIAO ESP32C6 | 112 × 132 | 17.8 × 21 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `14`, `13`, `12`, `11`, `10`, `9`, `8`, `BAT+`, `BAT-`, `USB` |
+| `esp32c6firebeetle` | DFRobot FireBeetle 2 ESP32-C6 | 160 × 378 | 25.4 × 60 | verified | `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13`, `P2.14`, `P2.15`, `P2.16`, `P2.17`, `P2.18`, `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13`, `P1.14`, `P4.1`, `P4.2`, `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13`, `P3.14`, `P3.15`, `P3.16`, `P3.17`, `P3.18`, `USB` |
+| `esp32c6xiao` | Seeed Studio XIAO ESP32C6 | 112 × 132 | 17.8 × 21 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `14`, `13`, `12`, `11`, `10`, `9`, `8`, `BAT+`, `BAT-`, `B.MTDI`, `B.MTDO`, `B.EN`, `B.GND`, `B.MTMS`, `B.MTCK`, `B.BOOT`, `B.3V3`, `USB` |
 | `esp32c6devkitlipo` | Olimex ESP32-C6-DevKit-Lipo | 160 × 280 | 25.4 × 44.45 | verified | `EXT1.1`, `EXT1.2`, `EXT1.3`, `EXT1.4`, `EXT1.5`, `EXT1.6`, `EXT1.7`, `EXT1.8`, `EXT1.9`, `EXT1.10`, `EXT1.11`, `EXT2.1`, `EXT2.2`, `EXT2.3`, `EXT2.4`, `EXT2.5`, `EXT2.6`, `EXT2.7`, `EXT2.8`, `EXT2.9`, `EXT2.10`, `EXT2.11`, `UEXT1.1`, `UEXT1.2`, `UEXT1.3`, `UEXT1.4`, `UEXT1.5`, `UEXT1.6`, `UEXT1.7`, `UEXT1.8`, `UEXT1.9`, `UEXT1.10`, `BAT1.1`, `BAT1.2`, `USB-UART1`, `USB-JTAG1` |
 | `usbCCable` | USB 2.0 A → USB-C | 148 × 44 | 38 × 17 | estimated | `USB` |
+| `usbCToC` | USB 2.0 C → USB-C | 148 × 44 | 38 × 17 | estimated | `USB` |
 | `pcbOutline` | Custom PCB outline | 1200 × 800 | 60 × 40 | pcb |  |
 | `esp32c3mini1` | ESP32-C3-MINI-1-N4X | 264 × 332 | 13.2 × 16.6 | pcb | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `37`, `38`, `39`, `40`, `41`, `42`, `43`, `44`, `45`, `46`, `47`, `48`, `49`, `50`, `51`, `52`, `53` |
 | `esp32c3wroom02` | ESP32-C3-WROOM-02-N4 | 380 × 400 | 18 × 20 | pcb | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19` |
@@ -834,139 +838,166 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `fuse` | `2` | 2 | 372, 38 | Terminal 2 | - |
 | `post` | `leg` | leg | 8, 28 | Inserted male end | - |
 | `post` | `test` | test | 8, 4 | Exposed jumper end | - |
-| `rp2350w` | `1` | GP0 | 10, 9 | GPIO0 · 3.3 V UART0 TX | logic |
-| `rp2350w` | `2` | GP1 | 10, 25 | GPIO1 · 3.3 V UART0 RX | logic |
-| `rp2350w` | `3` | GND | 10, 41 | Logic GND | logic |
-| `rp2350w` | `4` | GP2 | 10, 57 | GPIO2 · 3.3 V I/O | logic |
-| `rp2350w` | `5` | GP3 | 10, 73 | GPIO3 · 3.3 V I/O | logic |
-| `rp2350w` | `6` | GP4 | 10, 89 | GPIO4 · 3.3 V I2C0 SDA | logic |
-| `rp2350w` | `7` | GP5 | 10, 105 | GPIO5 · 3.3 V I2C0 SCL | logic |
-| `rp2350w` | `8` | GND | 10, 121 | Logic GND | logic |
-| `rp2350w` | `9` | GP6 | 10, 137 | GPIO6 · 3.3 V I/O | logic |
-| `rp2350w` | `10` | GP7 | 10, 153 | GPIO7 · 3.3 V I/O | logic |
-| `rp2350w` | `11` | GP8 | 10, 169 | GPIO8 · 3.3 V I/O | logic |
-| `rp2350w` | `12` | GP9 | 10, 185 | GPIO9 · 3.3 V I/O | logic |
-| `rp2350w` | `13` | GND | 10, 201 | Logic GND | logic |
-| `rp2350w` | `14` | GP10 | 10, 217 | GPIO10 · 3.3 V I/O | logic |
-| `rp2350w` | `15` | GP11 | 10, 233 | GPIO11 · 3.3 V I/O | logic |
-| `rp2350w` | `16` | GP12 | 10, 249 | GPIO12 · 3.3 V I/O | logic |
-| `rp2350w` | `17` | GP13 | 10, 265 | GPIO13 · 3.3 V I/O | logic |
-| `rp2350w` | `18` | GND | 10, 281 | Logic GND | logic |
-| `rp2350w` | `19` | GP14 | 10, 297 | GPIO14 · 3.3 V I/O | logic |
-| `rp2350w` | `20` | GP15 | 10, 313 | GPIO15 · 3.3 V I/O | logic |
-| `rp2350w` | `40` | VBUS | 122, 9 | 5 V rail | logic |
-| `rp2350w` | `39` | VSYS | 122, 25 | 1.8-5.5 V supply input | logic |
-| `rp2350w` | `38` | GND | 122, 41 | Logic GND | logic |
-| `rp2350w` | `37` | 3V3_EN | 122, 57 | 3.3 V regulator on, low switches it off | - |
-| `rp2350w` | `36` | 3V3(OUT) | 122, 73 | 3.3 V rail | logic |
-| `rp2350w` | `35` | ADC_VREF | 122, 89 | ADC reference · filtered 3.3 V | - |
-| `rp2350w` | `34` | GP28 | 122, 105 | GPIO28 · 3.3 V ADC2 | logic |
-| `rp2350w` | `33` | AGND | 122, 121 | Analog GND of the ADC | logic |
-| `rp2350w` | `32` | GP27 | 122, 137 | GPIO27 · 3.3 V ADC1 | logic |
-| `rp2350w` | `31` | GP26 | 122, 153 | GPIO26 · 3.3 V ADC0 | logic |
-| `rp2350w` | `30` | RUN | 122, 169 | Reset input | logic |
-| `rp2350w` | `29` | GP22 | 122, 185 | GPIO22 · 3.3 V I/O | logic |
-| `rp2350w` | `28` | GND | 122, 201 | Logic GND | logic |
-| `rp2350w` | `27` | GP21 | 122, 217 | GPIO21 · 3.3 V I/O | logic |
-| `rp2350w` | `26` | GP20 | 122, 233 | GPIO20 · 3.3 V I/O | logic |
-| `rp2350w` | `25` | GP19 | 122, 249 | GPIO19 · 3.3 V SPI0 TX | logic |
-| `rp2350w` | `24` | GP18 | 122, 265 | GPIO18 · 3.3 V SPI0 SCK | logic |
-| `rp2350w` | `23` | GND | 122, 281 | Logic GND | logic |
-| `rp2350w` | `22` | GP17 | 122, 297 | GPIO17 · 3.3 V SPI0 CSn | logic |
-| `rp2350w` | `21` | GP16 | 122, 313 | GPIO16 · 3.3 V SPI0 RX | logic |
-| `rp2350w` | `SWCLK` | SWCLK | 70, 197 | Debug clock | logic |
-| `rp2350w` | `SWGND` | GND | 86, 197 | Logic GND | logic |
-| `rp2350w` | `SWDIO` | SWDIO | 102, 197 | Debug data | logic |
+| `rp2350w` | `1` | GP0 | 10, 9 | GPIO0 · 3.3 V UART0 TX · Male header | logic |
+| `rp2350w` | `2` | GP1 | 10, 25 | GPIO1 · 3.3 V UART0 RX · Male header | logic |
+| `rp2350w` | `3` | GND | 10, 41 | Logic GND · Male header | logic |
+| `rp2350w` | `4` | GP2 | 10, 57 | GPIO2 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `5` | GP3 | 10, 73 | GPIO3 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `6` | GP4 | 10, 89 | GPIO4 · 3.3 V I2C0 SDA · Male header | logic |
+| `rp2350w` | `7` | GP5 | 10, 105 | GPIO5 · 3.3 V I2C0 SCL · Male header | logic |
+| `rp2350w` | `8` | GND | 10, 121 | Logic GND · Male header | logic |
+| `rp2350w` | `9` | GP6 | 10, 137 | GPIO6 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `10` | GP7 | 10, 153 | GPIO7 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `11` | GP8 | 10, 169 | GPIO8 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `12` | GP9 | 10, 185 | GPIO9 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `13` | GND | 10, 201 | Logic GND · Male header | logic |
+| `rp2350w` | `14` | GP10 | 10, 217 | GPIO10 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `15` | GP11 | 10, 233 | GPIO11 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `16` | GP12 | 10, 249 | GPIO12 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `17` | GP13 | 10, 265 | GPIO13 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `18` | GND | 10, 281 | Logic GND · Male header | logic |
+| `rp2350w` | `19` | GP14 | 10, 297 | GPIO14 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `20` | GP15 | 10, 313 | GPIO15 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `40` | VBUS | 122, 9 | 5 V rail · Male header | logic |
+| `rp2350w` | `39` | VSYS | 122, 25 | 1.8-5.5 V supply input · Male header | logic |
+| `rp2350w` | `38` | GND | 122, 41 | Logic GND · Male header | logic |
+| `rp2350w` | `37` | 3V3_EN | 122, 57 | 3.3 V regulator on, low switches it off · Male header | - |
+| `rp2350w` | `36` | 3V3(OUT) | 122, 73 | 3.3 V rail · Male header | logic |
+| `rp2350w` | `35` | ADC_VREF | 122, 89 | ADC reference · filtered 3.3 V · Male header | - |
+| `rp2350w` | `34` | GP28 | 122, 105 | GPIO28 · 3.3 V ADC2 · Male header | logic |
+| `rp2350w` | `33` | AGND | 122, 121 | Analog GND of the ADC · Male header | logic |
+| `rp2350w` | `32` | GP27 | 122, 137 | GPIO27 · 3.3 V ADC1 · Male header | logic |
+| `rp2350w` | `31` | GP26 | 122, 153 | GPIO26 · 3.3 V ADC0 · Male header | logic |
+| `rp2350w` | `30` | RUN | 122, 169 | Reset input · Male header | logic |
+| `rp2350w` | `29` | GP22 | 122, 185 | GPIO22 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `28` | GND | 122, 201 | Logic GND · Male header | logic |
+| `rp2350w` | `27` | GP21 | 122, 217 | GPIO21 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `26` | GP20 | 122, 233 | GPIO20 · 3.3 V I/O · Male header | logic |
+| `rp2350w` | `25` | GP19 | 122, 249 | GPIO19 · 3.3 V SPI0 TX · Male header | logic |
+| `rp2350w` | `24` | GP18 | 122, 265 | GPIO18 · 3.3 V SPI0 SCK · Male header | logic |
+| `rp2350w` | `23` | GND | 122, 281 | Logic GND · Male header | logic |
+| `rp2350w` | `22` | GP17 | 122, 297 | GPIO17 · 3.3 V SPI0 CSn · Male header | logic |
+| `rp2350w` | `21` | GP16 | 122, 313 | GPIO16 · 3.3 V SPI0 RX · Male header | logic |
+| `rp2350w` | `SWCLK` | SWCLK | 68, 193 | Debug clock · JST SH, 1.0 mm | logic |
+| `rp2350w` | `SWGND` | GND | 84, 193 | Logic GND · JST SH, 1.0 mm | logic |
+| `rp2350w` | `SWDIO` | SWDIO | 100, 193 | Debug data · JST SH, 1.0 mm | logic |
 | `rp2350w` | `USB` | USB | 66, 8 | Micro-B · 5 V USB input | logic |
-| `esp32c6firebeetle` | `P2.1` | RST | 8, 73 | Reset input | logic |
-| `esp32c6firebeetle` | `P2.2` | 3V3 | 8, 89 | 3.3 V rail | logic |
-| `esp32c6firebeetle` | `P2.3` | NC | 8, 105 | Not connected on the board | - |
-| `esp32c6firebeetle` | `P2.4` | GND | 8, 121 | Logic GND | logic |
-| `esp32c6firebeetle` | `P2.5` | NC | 8, 137 | Not connected on the board | - |
-| `esp32c6firebeetle` | `P2.6` | 23/SCK | 8, 153 | GPIO23 · 3.3 V SPI SCK | logic |
-| `esp32c6firebeetle` | `P2.7` | 22/MO | 8, 169 | GPIO22 · 3.3 V SPI MOSI | logic |
-| `esp32c6firebeetle` | `P2.8` | 21/MI | 8, 185 | GPIO21 · 3.3 V SPI MISO | logic |
-| `esp32c6firebeetle` | `P2.9` | 20/SCL | 8, 201 | GPIO20 · 3.3 V I2C SCL | logic |
-| `esp32c6firebeetle` | `P2.10` | 19/SDA | 8, 217 | GPIO19 · 3.3 V I2C SDA | logic |
-| `esp32c6firebeetle` | `P2.11` | 9/D9 | 8, 233 | GPIO9 · 3.3 V strap / BOOT | logic |
-| `esp32c6firebeetle` | `P2.12` | 18/D7 | 8, 249 | GPIO18 · 3.3 V I/O | logic |
-| `esp32c6firebeetle` | `P2.13` | 1/D6 | 8, 265 | GPIO1 · 3.3 V I/O | logic |
-| `esp32c6firebeetle` | `P2.14` | NC | 8, 281 | Not connected on the board | - |
-| `esp32c6firebeetle` | `P2.15` | 14/D3 | 8, 297 | GPIO14 · 3.3 V I/O | logic |
-| `esp32c6firebeetle` | `P2.16` | 8/D2 | 8, 313 | GPIO8 · 3.3 V strap | logic |
-| `esp32c6firebeetle` | `P2.17` | 16/TX | 8, 329 | GPIO16 · 3.3 V UART0 TX | logic |
-| `esp32c6firebeetle` | `P2.18` | 17/RX | 8, 345 | GPIO17 · 3.3 V UART0 RX | logic |
-| `esp32c6firebeetle` | `P1.1` | VIN | 152, 137 | 5 V supply or solar input | logic |
-| `esp32c6firebeetle` | `P1.2` | 3V3 | 152, 153 | 3.3 V rail | logic |
-| `esp32c6firebeetle` | `P1.3` | GND | 152, 169 | Logic GND | logic |
-| `esp32c6firebeetle` | `P1.4` | SCL | 152, 185 | GPIO20 · 3.3 V I2C SCL | logic |
-| `esp32c6firebeetle` | `P1.5` | SDA | 152, 201 | GPIO19 · 3.3 V I2C SDA | logic |
-| `esp32c6firebeetle` | `P1.6` | 5/A4/LP_TX | 152, 217 | GPIO5 · 3.3 V strap / MTDI | logic |
-| `esp32c6firebeetle` | `P1.7` | 4/A3/LP_RX | 152, 233 | GPIO4 · 3.3 V strap / MTMS | logic |
-| `esp32c6firebeetle` | `P1.8` | 3/A2 | 152, 249 | GPIO3 · 3.3 V I/O | logic |
-| `esp32c6firebeetle` | `P1.9` | 2/A1 | 152, 265 | GPIO2 · 3.3 V I/O | logic |
-| `esp32c6firebeetle` | `P1.10` | NC | 152, 281 | Not connected on the board | - |
-| `esp32c6firebeetle` | `P1.11` | 15/D13 | 152, 297 | GPIO15 · 3.3 V strap / LED | logic |
-| `esp32c6firebeetle` | `P1.12` | 6/D12/LP_SDA | 152, 313 | GPIO6 · 3.3 V MTCK | logic |
-| `esp32c6firebeetle` | `P1.13` | 7/D11/LP_SCL | 152, 329 | GPIO7 · 3.3 V MTDO | logic |
-| `esp32c6firebeetle` | `P1.14` | NC | 152, 345 | Not connected on the board | - |
-| `esp32c6firebeetle` | `P4.1` | BAT+ | 122, 112 | Battery + | - |
-| `esp32c6firebeetle` | `P4.2` | BAT- | 122, 96 | Battery - | - |
+| `esp32c6firebeetle` | `P2.1` | RST | 8, 73 | Reset input · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.2` | 3V3 | 8, 89 | 3.3 V rail · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.3` | NC | 8, 105 | Not connected on the board · Hole without header | - |
+| `esp32c6firebeetle` | `P2.4` | GND | 8, 121 | Logic GND · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.5` | NC | 8, 137 | Not connected on the board · Hole without header | - |
+| `esp32c6firebeetle` | `P2.6` | 23/SCK | 8, 153 | GPIO23 · 3.3 V SPI SCK · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.7` | 22/MO | 8, 169 | GPIO22 · 3.3 V SPI MOSI · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.8` | 21/MI | 8, 185 | GPIO21 · 3.3 V SPI MISO · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.9` | 20/SCL | 8, 201 | GPIO20 · 3.3 V I2C SCL · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.10` | 19/SDA | 8, 217 | GPIO19 · 3.3 V I2C SDA · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.11` | 9/D9 | 8, 233 | GPIO9 · 3.3 V strap / BOOT · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.12` | 18/D7 | 8, 249 | GPIO18 · 3.3 V I/O · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.13` | 1/D6 | 8, 265 | GPIO1 · 3.3 V I/O · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.14` | NC | 8, 281 | Not connected on the board · Hole without header | - |
+| `esp32c6firebeetle` | `P2.15` | 14/D3 | 8, 297 | GPIO14 · 3.3 V I/O · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.16` | 8/D2 | 8, 313 | GPIO8 · 3.3 V strap · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.17` | 16/TX | 8, 329 | GPIO16 · 3.3 V UART0 TX · Hole without header | logic |
+| `esp32c6firebeetle` | `P2.18` | 17/RX | 8, 345 | GPIO17 · 3.3 V UART0 RX · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.1` | VIN | 152, 137 | 5 V supply or solar input · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.2` | 3V3 | 152, 153 | 3.3 V rail · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.3` | GND | 152, 169 | Logic GND · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.4` | SCL | 152, 185 | GPIO20 · 3.3 V I2C SCL · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.5` | SDA | 152, 201 | GPIO19 · 3.3 V I2C SDA · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.6` | 5/A4/LP_TX | 152, 217 | GPIO5 · 3.3 V strap / MTDI · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.7` | 4/A3/LP_RX | 152, 233 | GPIO4 · 3.3 V strap / MTMS · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.8` | 3/A2 | 152, 249 | GPIO3 · 3.3 V I/O · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.9` | 2/A1 | 152, 265 | GPIO2 · 3.3 V I/O · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.10` | NC | 152, 281 | Not connected on the board · Hole without header | - |
+| `esp32c6firebeetle` | `P1.11` | 15/D13 | 152, 297 | GPIO15 · 3.3 V strap / LED · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.12` | 6/D12/LP_SDA | 152, 313 | GPIO6 · 3.3 V MTCK · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.13` | 7/D11/LP_SCL | 152, 329 | GPIO7 · 3.3 V MTDO · Hole without header | logic |
+| `esp32c6firebeetle` | `P1.14` | NC | 152, 345 | Not connected on the board · Hole without header | - |
+| `esp32c6firebeetle` | `P4.1` | BAT+ | 122, 100 | Battery + · JST type, 2.0 mm | - |
+| `esp32c6firebeetle` | `P4.2` | BAT- | 122, 84 | Battery - · JST type, 2.0 mm | - |
+| `esp32c6firebeetle` | `P3.1` | X2 | 38, 180 | Not connected on the board · FPC connector, 0.5 mm | - |
+| `esp32c6firebeetle` | `P3.2` | X1 | 54, 180 | Not connected on the board · FPC connector, 0.5 mm | - |
+| `esp32c6firebeetle` | `P3.3` | BUSY | 70, 180 | Not connected on the board · FPC connector, 0.5 mm | - |
+| `esp32c6firebeetle` | `P3.4` | INT | 86, 180 | GPIO7 · 3.3 V MTDO · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.5` | SDA | 102, 180 | GPIO19 · 3.3 V I2C SDA · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.6` | SCL | 118, 180 | GPIO20 · 3.3 V I2C SCL · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.7` | TCS | 38, 196 | GPIO6 · 3.3 V MTCK · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.8` | FCS | 54, 196 | Not connected on the board · FPC connector, 0.5 mm | - |
+| `esp32c6firebeetle` | `P3.9` | SD_CS | 70, 196 | GPIO18 · 3.3 V I/O · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.10` | LCD_CS | 86, 196 | GPIO1 · 3.3 V I/O · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.11` | LCD_RST | 102, 196 | GPIO14 · 3.3 V I/O · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.12` | LCD_DC | 118, 196 | GPIO8 · 3.3 V strap · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.13` | MISO | 38, 212 | GPIO21 · 3.3 V SPI MISO · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.14` | MOSI | 54, 212 | GPIO22 · 3.3 V SPI MOSI · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.15` | SCLK | 70, 212 | GPIO23 · 3.3 V SPI SCK · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.16` | GND | 86, 212 | Logic GND · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.17` | LCD_BL | 102, 212 | GPIO15 · 3.3 V strap / LED · FPC connector, 0.5 mm | logic |
+| `esp32c6firebeetle` | `P3.18` | VCC | 118, 212 | 3.3 V rail · FPC connector, 0.5 mm | logic |
 | `esp32c6firebeetle` | `USB` | USB | 80, 8 | USB-C · 5 V input | logic |
-| `esp32c6xiao` | `1` | D0 | 8, 18 | GPIO0 · 3.3 V I/O | logic |
-| `esp32c6xiao` | `2` | D1 | 8, 34 | GPIO1 · 3.3 V I/O | logic |
-| `esp32c6xiao` | `3` | D2 | 8, 50 | GPIO2 · 3.3 V I/O | logic |
-| `esp32c6xiao` | `4` | D3 | 8, 66 | GPIO21 · 3.3 V I/O | logic |
-| `esp32c6xiao` | `5` | D4 | 8, 82 | GPIO22 · 3.3 V I2C SDA | logic |
-| `esp32c6xiao` | `6` | D5 | 8, 98 | GPIO23 · 3.3 V I2C SCL | logic |
-| `esp32c6xiao` | `7` | D6 | 8, 114 | GPIO16 · 3.3 V UART0 TX | logic |
-| `esp32c6xiao` | `14` | 5V | 104, 18 | 5 V rail | logic |
-| `esp32c6xiao` | `13` | GND | 104, 34 | Logic GND | logic |
-| `esp32c6xiao` | `12` | 3V3 | 104, 50 | 3.3 V rail | logic |
-| `esp32c6xiao` | `11` | D10 | 104, 66 | GPIO18 · 3.3 V SPI MOSI | logic |
-| `esp32c6xiao` | `10` | D9 | 104, 82 | GPIO20 · 3.3 V SPI MISO | logic |
-| `esp32c6xiao` | `9` | D8 | 104, 98 | GPIO19 · 3.3 V SPI SCK | logic |
-| `esp32c6xiao` | `8` | D7 | 104, 114 | GPIO17 · 3.3 V UART0 RX | logic |
-| `esp32c6xiao` | `BAT+` | BAT+ | 45, 101 | Battery + | - |
-| `esp32c6xiao` | `BAT-` | BAT- | 61, 101 | Battery - | - |
-| `esp32c6xiao` | `USB` | USB | 56, 8 | USB-C · 5 V input | logic |
-| `esp32c6devkitlipo` | `EXT1.1` | +5V | 8, 168 | 5 V rail | logic |
-| `esp32c6devkitlipo` | `EXT1.2` | ESP_EN | 8, 152 | Reset input | logic |
-| `esp32c6devkitlipo` | `EXT1.3` | IO0 | 8, 136 | GPIO0 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `EXT1.4` | IO1 | 8, 120 | GPIO1 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `EXT1.5` | IO2 | 8, 104 | GPIO2 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `EXT1.6` | IO3 | 8, 88 | GPIO3 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `EXT1.7` | IO4 | 8, 72 | GPIO4 · 3.3 V strap / MTMS | logic |
-| `esp32c6devkitlipo` | `EXT1.8` | IO5 | 8, 56 | GPIO5 · 3.3 V strap / MTDI | logic |
-| `esp32c6devkitlipo` | `EXT1.9` | IO6 | 8, 40 | GPIO6 · 3.3 V MTCK | logic |
-| `esp32c6devkitlipo` | `EXT1.10` | IO7 | 8, 24 | GPIO7 · 3.3 V MTDO | logic |
-| `esp32c6devkitlipo` | `EXT1.11` | IO8 | 8, 8 | GPIO8 · 3.3 V strap | logic |
-| `esp32c6devkitlipo` | `EXT2.1` | +3.3V | 152, 168 | 3.3 V rail | logic |
-| `esp32c6devkitlipo` | `EXT2.2` | GND | 152, 152 | Logic GND | logic |
-| `esp32c6devkitlipo` | `EXT2.3` | IO9 | 152, 136 | GPIO9 · 3.3 V strap / BOOT | logic |
-| `esp32c6devkitlipo` | `EXT2.4` | IO14 | 152, 120 | GPIO14 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `EXT2.5` | IO15 | 152, 104 | GPIO15 · 3.3 V strap / LED | logic |
-| `esp32c6devkitlipo` | `EXT2.6` | IO18 | 152, 88 | GPIO18 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `EXT2.7` | IO19 | 152, 72 | GPIO19 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `EXT2.8` | IO20 | 152, 56 | GPIO20 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `EXT2.9` | IO21 | 152, 40 | GPIO21 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `EXT2.10` | IO22 | 152, 24 | GPIO22 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `EXT2.11` | IO23 | 152, 8 | GPIO23 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `UEXT1.1` | 3.3V | 48, 136 | 3.3 V rail | logic |
-| `esp32c6devkitlipo` | `UEXT1.2` | GND | 48, 120 | Logic GND | logic |
-| `esp32c6devkitlipo` | `UEXT1.3` | TXD | 64, 136 | GPIO5 · 3.3 V strap / MTDI | logic |
-| `esp32c6devkitlipo` | `UEXT1.4` | RXD | 64, 120 | GPIO4 · 3.3 V strap / MTMS | logic |
-| `esp32c6devkitlipo` | `UEXT1.5` | SCL | 80, 136 | GPIO7 · 3.3 V MTDO | logic |
-| `esp32c6devkitlipo` | `UEXT1.6` | SDA | 80, 120 | GPIO6 · 3.3 V MTCK | logic |
-| `esp32c6devkitlipo` | `UEXT1.7` | MISO | 96, 136 | GPIO14 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `UEXT1.8` | MOSI | 96, 120 | GPIO1 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `UEXT1.9` | SCK | 112, 136 | GPIO0 · 3.3 V I/O | logic |
-| `esp32c6devkitlipo` | `UEXT1.10` | CS | 112, 120 | GPIO8 · 3.3 V strap | logic |
-| `esp32c6devkitlipo` | `BAT1.1` | BAT+ | 11, 206 | Battery + | - |
-| `esp32c6devkitlipo` | `BAT1.2` | BAT- | 11, 190 | Battery - | - |
-| `esp32c6devkitlipo` | `USB-UART1` | USB-UART1 | 120, 272 | USB-C · 5 V input | logic |
-| `esp32c6devkitlipo` | `USB-JTAG1` | USB-JTAG1 | 40, 272 | USB-C · 5 V input | logic |
+| `esp32c6xiao` | `1` | D0 | 8, 18 | GPIO0 · 3.3 V I/O · Hole without header | logic |
+| `esp32c6xiao` | `2` | D1 | 8, 34 | GPIO1 · 3.3 V I/O · Hole without header | logic |
+| `esp32c6xiao` | `3` | D2 | 8, 50 | GPIO2 · 3.3 V I/O · Hole without header | logic |
+| `esp32c6xiao` | `4` | D3 | 8, 66 | GPIO21 · 3.3 V I/O · Hole without header | logic |
+| `esp32c6xiao` | `5` | D4 | 8, 82 | GPIO22 · 3.3 V I2C SDA · Hole without header | logic |
+| `esp32c6xiao` | `6` | D5 | 8, 98 | GPIO23 · 3.3 V I2C SCL · Hole without header | logic |
+| `esp32c6xiao` | `7` | D6 | 8, 114 | GPIO16 · 3.3 V UART0 TX · Hole without header | logic |
+| `esp32c6xiao` | `14` | 5V | 104, 18 | 5 V rail · Hole without header | logic |
+| `esp32c6xiao` | `13` | GND | 104, 34 | Logic GND · Hole without header | logic |
+| `esp32c6xiao` | `12` | 3V3 | 104, 50 | 3.3 V rail · Hole without header | logic |
+| `esp32c6xiao` | `11` | D10 | 104, 66 | GPIO18 · 3.3 V SPI MOSI · Hole without header | logic |
+| `esp32c6xiao` | `10` | D9 | 104, 82 | GPIO20 · 3.3 V SPI MISO · Hole without header | logic |
+| `esp32c6xiao` | `9` | D8 | 104, 98 | GPIO19 · 3.3 V SPI SCK · Hole without header | logic |
+| `esp32c6xiao` | `8` | D7 | 104, 114 | GPIO17 · 3.3 V UART0 RX · Hole without header | logic |
+| `esp32c6xiao` | `BAT+` | BAT+ | 45, 101 | Battery + · Solder pad | - |
+| `esp32c6xiao` | `BAT-` | BAT- | 61, 101 | Battery - · Solder pad | - |
+| `esp32c6xiao` | `B.MTDI` | MTDI | 48, 11 | GPIO5 · 3.3 V strap / MTDI · Solder pad | logic |
+| `esp32c6xiao` | `B.MTDO` | MTDO | 64, 11 | GPIO7 · 3.3 V MTDO · Solder pad | logic |
+| `esp32c6xiao` | `B.EN` | EN | 48, 27 | Reset input · Solder pad | logic |
+| `esp32c6xiao` | `B.GND` | GND | 64, 27 | Logic GND · Solder pad | logic |
+| `esp32c6xiao` | `B.MTMS` | MTMS | 48, 43 | GPIO4 · 3.3 V strap / MTMS · Solder pad | logic |
+| `esp32c6xiao` | `B.MTCK` | MTCK | 64, 43 | GPIO6 · 3.3 V MTCK · Solder pad | logic |
+| `esp32c6xiao` | `B.BOOT` | BOOT | 48, 59 | GPIO9 · 3.3 V strap / BOOT · Solder pad | logic |
+| `esp32c6xiao` | `B.3V3` | 3V3 | 64, 59 | 3.3 V rail · Solder pad | logic |
+| `esp32c6xiao` | `USB` | USB | 80, 8 | USB-C · 5 V input | logic |
+| `esp32c6devkitlipo` | `EXT1.1` | +5V | 8, 168 | 5 V rail · Male header | logic |
+| `esp32c6devkitlipo` | `EXT1.2` | ESP_EN | 8, 152 | Reset input · Male header | logic |
+| `esp32c6devkitlipo` | `EXT1.3` | IO0 | 8, 136 | GPIO0 · 3.3 V I/O · Male header | logic |
+| `esp32c6devkitlipo` | `EXT1.4` | IO1 | 8, 120 | GPIO1 · 3.3 V I/O · Male header | logic |
+| `esp32c6devkitlipo` | `EXT1.5` | IO2 | 8, 104 | GPIO2 · 3.3 V I/O · Male header | logic |
+| `esp32c6devkitlipo` | `EXT1.6` | IO3 | 8, 88 | GPIO3 · 3.3 V I/O · Male header | logic |
+| `esp32c6devkitlipo` | `EXT1.7` | IO4 | 8, 72 | GPIO4 · 3.3 V strap / MTMS · Male header | logic |
+| `esp32c6devkitlipo` | `EXT1.8` | IO5 | 8, 56 | GPIO5 · 3.3 V strap / MTDI · Male header | logic |
+| `esp32c6devkitlipo` | `EXT1.9` | IO6 | 8, 40 | GPIO6 · 3.3 V MTCK · Male header | logic |
+| `esp32c6devkitlipo` | `EXT1.10` | IO7 | 8, 24 | GPIO7 · 3.3 V MTDO · Male header | logic |
+| `esp32c6devkitlipo` | `EXT1.11` | IO8 | 8, 8 | GPIO8 · 3.3 V strap · Male header | logic |
+| `esp32c6devkitlipo` | `EXT2.1` | +3.3V | 152, 168 | 3.3 V rail · Male header | logic |
+| `esp32c6devkitlipo` | `EXT2.2` | GND | 152, 152 | Logic GND · Male header | logic |
+| `esp32c6devkitlipo` | `EXT2.3` | IO9 | 152, 136 | GPIO9 · 3.3 V strap / BOOT · Male header | logic |
+| `esp32c6devkitlipo` | `EXT2.4` | IO14 | 152, 120 | GPIO14 · 3.3 V I/O · Male header | logic |
+| `esp32c6devkitlipo` | `EXT2.5` | IO15 | 152, 104 | GPIO15 · 3.3 V strap / LED · Male header | logic |
+| `esp32c6devkitlipo` | `EXT2.6` | IO18 | 152, 88 | GPIO18 · 3.3 V I/O · Male header | logic |
+| `esp32c6devkitlipo` | `EXT2.7` | IO19 | 152, 72 | GPIO19 · 3.3 V I/O · Male header | logic |
+| `esp32c6devkitlipo` | `EXT2.8` | IO20 | 152, 56 | GPIO20 · 3.3 V I/O · Male header | logic |
+| `esp32c6devkitlipo` | `EXT2.9` | IO21 | 152, 40 | GPIO21 · 3.3 V I/O · Male header | logic |
+| `esp32c6devkitlipo` | `EXT2.10` | IO22 | 152, 24 | GPIO22 · 3.3 V I/O · Male header | logic |
+| `esp32c6devkitlipo` | `EXT2.11` | IO23 | 152, 8 | GPIO23 · 3.3 V I/O · Male header | logic |
+| `esp32c6devkitlipo` | `UEXT1.1` | 3.3V | 48, 136 | 3.3 V rail · Boxed header, 2.54 mm | logic |
+| `esp32c6devkitlipo` | `UEXT1.2` | GND | 48, 120 | Logic GND · Boxed header, 2.54 mm | logic |
+| `esp32c6devkitlipo` | `UEXT1.3` | TXD | 64, 136 | GPIO5 · 3.3 V strap / MTDI · Boxed header, 2.54 mm | logic |
+| `esp32c6devkitlipo` | `UEXT1.4` | RXD | 64, 120 | GPIO4 · 3.3 V strap / MTMS · Boxed header, 2.54 mm | logic |
+| `esp32c6devkitlipo` | `UEXT1.5` | SCL | 80, 136 | GPIO7 · 3.3 V MTDO · Boxed header, 2.54 mm | logic |
+| `esp32c6devkitlipo` | `UEXT1.6` | SDA | 80, 120 | GPIO6 · 3.3 V MTCK · Boxed header, 2.54 mm | logic |
+| `esp32c6devkitlipo` | `UEXT1.7` | MISO | 96, 136 | GPIO14 · 3.3 V I/O · Boxed header, 2.54 mm | logic |
+| `esp32c6devkitlipo` | `UEXT1.8` | MOSI | 96, 120 | GPIO1 · 3.3 V I/O · Boxed header, 2.54 mm | logic |
+| `esp32c6devkitlipo` | `UEXT1.9` | SCK | 112, 136 | GPIO0 · 3.3 V I/O · Boxed header, 2.54 mm | logic |
+| `esp32c6devkitlipo` | `UEXT1.10` | CS | 112, 120 | GPIO8 · 3.3 V strap · Boxed header, 2.54 mm | logic |
+| `esp32c6devkitlipo` | `BAT1.1` | BAT+ | 11, 206 | Battery + · JST type, 2.0 mm | - |
+| `esp32c6devkitlipo` | `BAT1.2` | BAT- | 11, 190 | Battery - · JST type, 2.0 mm | - |
+| `esp32c6devkitlipo` | `USB-UART1` | USB-UART1 | 120, 272 | USB-C · 5 V input · UART0 through CH340X | logic |
+| `esp32c6devkitlipo` | `USB-JTAG1` | USB-JTAG1 | 40, 272 | USB-C · 5 V input · USB of the chip | logic |
 | `usbCCable` | `USB` | USB | 144, 22 | USB power + return (source) | - |
+| `usbCToC` | `USB` | USB | 144, 22 | USB power + return (source) | - |
 | `esp32c3mini1` | `1` | GND | 14, 140 | Logic GND | logic |
 | `esp32c3mini1` | `2` | GND | 14, 156 | Logic GND | logic |
 | `esp32c3mini1` | `3` | 3V3 | 14, 172 | 3.3 V supply input | logic |
@@ -1190,6 +1221,9 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `blocked-hole` | error | certain | A lead uses a hole covered by the controller board or its plug | - |
 | `not-on-board` | error | drawn | A required part is not on the breadboard | - |
 | `inserted-pin` | error | certain | A wire ends on a pin that is already inserted | - |
+| `connector-fit` | risk | drawn | A wire goes to a hole, pad, JST or FPC connector and its end is not stated | - |
+| `headers-missing` | risk | drawn | A board that comes without soldered headers is plugged in and nobody recorded that they were soldered | - |
+| `antenna-near` | note | drawn | A part stands in the free space recommended around a controller antenna | [link](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/pcb-layout-design.html) |
 | `connector-gender` | error | certain | A Dupont end does not fit its contact | - |
 | `barrel-mismatch` | error | certain | Barrel plug and jack differ or a single wire uses a barrel contact | - |
 | `usb-plug` | error | certain | A USB plug does not fit the port of a controller board | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
@@ -1214,8 +1248,10 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `usb-power-state` | risk | drawn | USB is marked on while the diagram requires power off | - |
 | `esp-inputs` | error | certain | The board has more than one active power input | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `esp-second-supply` | risk | certain | Another supply is wired to a supply pin while the USB cable is attached. Error when USB is on | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `supply-direction` | risk | certain | A supply contact is used against the direction its maker states, or while it has no voltage | - |
+| `usb-charge-only` | note | drawn | A USB cable without data lines is attached to a controller | - |
 | `gpio-joined` | risk | unknown | Two GPIOs are joined. Firmware decides whether both drive | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
-| `strap-low` | risk | certain | A pin that selects the boot mode is pulled low at reset | [link](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/boot-mode-selection.html) |
+| `strap-low` | risk | certain | A pin that selects the boot mode is pulled low at reset. Which one matters depends on the chip | [link](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/boot-mode-selection.html) |
 | `strap-load` | risk | unknown | A pin that selects the boot mode is wired to another part | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `native-usb` | risk | unknown | A native USB pin is used. It belongs to USB-JTAG until firmware changes them | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
 | `nc-pad` | risk | drawn | A pad that the module maker marks as not connected is wired | [link](https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf) |
@@ -1395,7 +1431,7 @@ Let the board origin be (X,Y). The breadboard examples use (0,360).
 | `esp32c6xiao` | `1` | b, c, d or e30 | 392, 76 for b | f, g, h or i30 | 488, 76 for f |
 | `esp32c6devkitlipo` | `EXT1.1` | b30 | 444, 26 | i30 | 388, 26 |
 
-  Each next row letter adds 16 to dy. Battery, UEXT and debug contacts are not inserted. `rp2350w` takes the Micro-B cable `usb`, the three ESP32-C6 boards the USB-C cable `usbCCable`. Any other USB plug on their port raises `usb-plug`.
+  Each next row letter adds 16 to dy. Battery, UEXT, GDI, debug and underside contacts are not inserted. They have their own connector, named after the signal in the table above. A wire without a stated end on a JST, FPC or bare contact raises `connector-fit`, a Dupont end that does not fit `connector-gender`. Solder the wires of the XIAO underside pads before the board is seated. `rp2350w` takes the Micro-B cable `usb`, the three ESP32-C6 boards `usbCCable` or `usbCToC`. Any other USB plug on their port raises `usb-plug`.
 - **Resistor without explicit holes**. The default shape has tips seven pitches apart (112 units). This is only the legacy geometry when no explicit tips are given. At 270° terminal 1 is left, terminal 2 right. For terminal 1 at world (U,V), use `x = U + 35`, `y = V − 60`. At h44, (U,V) = (720,582), giving (755,522). Terminal 2 lands at h51. At 0° terminal 1 is the upper lead. To place it at (U,V) use `x = U − 21`, `y = V − 4`. Check the center gap before assuming which row the other lead reaches.
 - **Independent axial leads** (SparkFun COM-10969, PROTO-02). For a horizontal resistor above h21 and h25 on a BB830 named `board` at (0,360), use this device object within `devices`: `{"id":"R1","type":"resistor","ohms":10000,"x":363,"y":490,"rotation":270,"mount":"board","leadHoles":["h21","h25"],"leadVia":[[[352,550]],[[416,550]]],"evidence":"unverified"}`. Body center is (x + 21, y + 60). The short axial stubs end at local (21,34) and (21,86), then each lead passes through its bends and ends at its tip. For one floating tip use `"leadHoles":["h21",[427,571]]`. For two floating tips use `"leadHoles":[[352,582],[427,571]]` and omit `mount`. Coordinates alone never seat a lead, even over a hole. Each inserted terminal joins only its own strip under the usual evidence rules. The resistor never shorts the two terminals internally.
 - Select the body in Edit wiring. Drag numbered tips to available holes on one board or release in empty space. Teal midpoints add bends, white nodes move them, double-click removes one. Blank hole fields leave that tip free. Moving or rotating the body preserves explicit tips and bends. Moving the carrier transforms the attached assembly. Changing a seat resets mount evidence to unverified. A path over ten board pitches including bends triggers an advisory. This is a drawing heuristic, not a measured length or a guaranteed fit. No automatic shortening or relocation.

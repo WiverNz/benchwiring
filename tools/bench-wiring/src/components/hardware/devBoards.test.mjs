@@ -133,6 +133,10 @@ test("Rules of the first controller board hold for the others", () => {
   // GPIO2 and GPIO8 select the boot mode on some ESP chips, not here.
   assert.ok(!low("esp32c6devkitlipo", "EXT1.5", "EXT2.2").includes("strap-low"));
   assert.ok(!low("rp2350w", "11", "3").includes("strap-low"));
+  // GPIO8 low blocks only the download mode of the ESP32-C6, GPIO9 the start.
+  const text = (pin, ground) => electrical(rig({ u: "esp32c6devkitlipo", R: { type: "resistor", ohms: 10000 } }, [["u:" + pin, "R:1"], ["R:2", "u:" + ground]])).findings.find((f) => f.code === "strap-low").message;
+  assert.match(text("EXT1.11", "EXT2.2"), /download mode is blocked/);
+  assert.match(text("EXT2.3", "EXT2.2"), /may not start/);
 });
 
 test("A GPIO on two header pins is not a conflict with itself", () => {
@@ -143,7 +147,7 @@ test("A GPIO on two header pins is not a conflict with itself", () => {
 
 test("A USB cable fits only a port of its own form", () => {
   const ports = [["esp", "USB", "Micro-B"], ["rp2350w", "USB", "Micro-B"], ["esp32c6firebeetle", "USB", "USB-C"], ["esp32c6xiao", "USB", "USB-C"], ["esp32c6devkitlipo", "USB-UART1", "USB-C"], ["esp32c6devkitlipo", "USB-JTAG1", "USB-C"]];
-  const plugs = [["usb", "USB", "Micro-B"], ["usbCCable", "USB", "USB-C"], ["usb3", "MicroB3", "wide"], ["usb3", "A", "USB-A"], ["usbExtension", "A", "USB-A"]];
+  const plugs = [["usb", "USB", "Micro-B"], ["usbCCable", "USB", "USB-C"], ["usbCToC", "USB", "USB-C"], ["usb3", "MicroB3", "wide"], ["usb3", "A", "USB-A"], ["usbExtension", "A", "USB-A"]];
   for (const [type, port, takes] of ports)
     for (const [cable, end, form] of plugs)
       for (const flip of [false, true]) {
@@ -156,4 +160,72 @@ test("A USB cable fits only a port of its own form", () => {
   assert.equal(rig({ c: { type: "usbCCable", usbPower: "off" } }).devices[0].usbPower, "off");
   assert.throws(() => rig({ c: { type: "usb3", usbPower: "off" } }));
   assert.ok(codes(rig({ c: { type: "usbCCable", usbPower: "on" } })).includes("usb-power-state"));
+});
+
+const formOf = (type, id, more) => model({ id: "u", type, ...more }).pins.find((p) => p.id === id).form;
+test("Connectors carry the contacts of the maker and their mechanical form", () => {
+  const signals = (type, prefix, n) => Array.from({ length: n }, (_, i) => {
+    const p = model({ id: "u", type }).pins.find((p) => p.id === prefix + (i + 1));
+    return p.signal.match(/^GPIO(\d+)/)?.[1] ?? p.label;
+  });
+  // GDI of the FireBeetle, schematic P3 from contact 1. UEXT of the Olimex board.
+  assert.deepEqual(signals("esp32c6firebeetle", "P3.", 18), ["X2", "X1", "BUSY", "7", "19", "20", "6", "FCS", "18", "1", "14", "8", "21", "22", "23", "GND", "15", "VCC"]);
+  assert.deepEqual(signals("esp32c6devkitlipo", "UEXT1.", 10), ["3.3V", "GND", "5", "4", "7", "6", "14", "1", "0", "8"]);
+  for (const [type, id, form] of [
+    ["rp2350w", "1", "header"], ["rp2350w", "SWDIO", "JST-SH"], ["esp32c6firebeetle", "P3.4", "FPC"], ["esp32c6firebeetle", "P4.1", "JST-2.0"], ["esp32c6firebeetle", "P1.1", "hole"],
+    ["esp32c6xiao", "1", "hole"], ["esp32c6xiao", "BAT+", "pad"], ["esp32c6xiao", "B.MTMS", "pad"], ["esp32c6devkitlipo", "UEXT1.3", "boxed"], ["esp32c6devkitlipo", "BAT1.1", "JST-2.0"], ["esp32c6devkitlipo", "EXT1.3", "header"],
+  ]) assert.equal(formOf(type, id), form, type + " " + id);
+  assert.equal(formOf("esp32c6xiao", "1", { headers: true }), "header");
+  assert.equal(formOf("esp32c6xiao", "BAT+", { headers: true }), "pad");
+  // Pads of the XIAO that are on no header.
+  const pads = Object.fromEntries(model({ id: "u", type: "esp32c6xiao" }).pins.filter((p) => p.id.startsWith("B.")).map((p) => [p.label, p.signal.match(/^GPIO\d+/)?.[0]]));
+  assert.deepEqual(pads, { MTDI: "GPIO5", MTDO: "GPIO7", EN: undefined, GND: undefined, MTMS: "GPIO4", MTCK: "GPIO6", BOOT: "GPIO9", "3V3": undefined });
+  // Headers are recorded only where the maker leaves them out.
+  assert.throws(() => rig({ u: { type: "rp2350w", headers: true } }));
+  assert.throws(() => rig({ u: { type: "esp32c6xiao", usbData: "data" } }));
+});
+
+test("A wire end has to fit the form of the contact", () => {
+  const wire = (type, pin, toConnector, more = {}) => {
+    const d = rig({ u: { type, ...more }, R: "resistor" }, [["R:1", "u:" + pin]]);
+    if (toConnector) d.wires[0].toConnector = toConnector;
+    return codes(checked(d)).filter((c) => ["connector-gender", "connector-fit"].includes(c)).join();
+  };
+  for (const [type, pin] of [["rp2350w", "SWCLK"], ["esp32c6firebeetle", "P3.5"], ["esp32c6firebeetle", "P4.1"], ["esp32c6xiao", "BAT+"], ["esp32c6xiao", "1"], ["esp32c6devkitlipo", "BAT1.1"]]) {
+    assert.equal(wire(type, pin), "connector-fit", type + " " + pin);
+    for (const plug of ["pin", "socket"]) assert.equal(wire(type, pin, plug), "connector-gender", [type, pin, plug].join(" "));
+  }
+  for (const [type, pin, more] of [["rp2350w", "1"], ["esp32c6xiao", "1", { headers: true }], ["esp32c6devkitlipo", "UEXT1.3"], ["esp32c6devkitlipo", "EXT1.3"]]) {
+    assert.equal(wire(type, pin, undefined, more), "");
+    assert.equal(wire(type, pin, "socket", more), "");
+    assert.equal(wire(type, pin, "pin", more), "connector-gender");
+  }
+});
+
+test("Supply contacts keep the direction their maker states", () => {
+  const load = { i: "ina260" }, odd = (parts, links) => codes(rig({ ...load, ...parts }, links)).filter((c) => c === "supply-direction").length;
+  assert.equal(odd({ u: "esp32c6firebeetle" }, [["u:P1.1", "i:VCC"]]), 1);
+  assert.equal(odd({ u: "esp32c6firebeetle", d: "dc5" }, [["u:P1.1", "i:VCC"], ["d:+", "u:P1.1"]]), 0);
+  assert.equal(odd({ u: "esp32c6firebeetle", s: "solar" }, [["s:+", "u:P1.1"]]), 0);
+  assert.equal(odd({ u: "esp32c6devkitlipo", d: "dc5" }, [["d:+", "u:EXT2.1"]]), 1);
+  // On battery power 5 V is missing. With a USB cable it is there.
+  for (const [type, five, battery, usb] of [["esp32c6xiao", "14", "BAT+", "USB"], ["esp32c6devkitlipo", "EXT1.1", "BAT1.1", "USB-JTAG1"]]) {
+    const cell = { b: "terminalBlock" }, links = [["u:" + five, "i:VCC"], ["b:1a", "u:" + battery]];
+    // A bare terminal is no part of the circuit, so a second meter board stands for the cell.
+    assert.equal(odd({ u: type, ...cell, c: "ina260" }, [...links, ["c:VIN+", "b:1b"]]), 1, type);
+    assert.equal(odd({ u: type, ...cell, c: "ina260", k: "usbCCable" }, [...links, ["c:VIN+", "b:1b"], ["k:USB", "u:" + usb]]), 0, type);
+  }
+});
+
+test("Loose headers and antenna space are checked on every board they are seated on", () => {
+  const plate = { id: "b", type: "perfboard", x: 0, y: 0, outline: [100, 80], holes: [36, 28] };
+  const seat = (type, more = {}) => ({ ...seats({ id: "u", type, x: 0, y: 0, rotation: 0 }, plate)[0][1], ...more });
+  const has = (devices, code) => codes(checked({ ...emptyState(), devices })).includes(code);
+  for (const type of ["esp32c6xiao", "esp32c6firebeetle"]) {
+    // Soldered straight in, the board needs no female header, and no headers either.
+    assert.ok(!has([plate, seat(type)], "headers-missing"), type);
+    assert.ok(has([plate, seat(type, { socketed: true })], "headers-missing"), type);
+    assert.ok(!has([plate, seat(type, { socketed: true, headers: true })], "headers-missing"), type);
+  }
+  assert.ok(!has([plate, seat("rp2350w", { socketed: true })], "headers-missing"));
 });

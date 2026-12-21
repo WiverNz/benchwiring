@@ -95,7 +95,7 @@ export function PhysicalPlacement({
     </option>
   ));
   if (partOf(x.type)?.usbPower)
-    return (
+    return (<>
       <label className="physical">
         {ui("USB power · manual")}
         <select
@@ -111,7 +111,19 @@ export function PhysicalPlacement({
         </select>
         <small>{ui("ILLUSTRATION · NOT LIVE")}</small>
       </label>
-    );
+      <label className="physical">
+        {ui("Cable data lines")}
+        <select
+          name="usbData"
+          value={x.usbData || ""}
+          onChange={(e) => change({ usbData: (e.target.value || undefined) as Device["usbData"] })}
+        >
+          <option value="">{ui("Unknown")}</option>
+          <option value="data">{ui("Data and power")}</option>
+          <option value="charge">{ui("Charging only")}</option>
+        </select>
+      </label>
+    </>);
   if (x.type === "probe")
     return (
       <div className="physical">

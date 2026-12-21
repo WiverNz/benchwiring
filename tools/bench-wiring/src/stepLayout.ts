@@ -24,6 +24,8 @@ export const deviceKeys = [
   "cuts",
   "drills",
   "socketed",
+  "headers",
+  "usbData",
   "rating",
   "settings",
 ] as const;

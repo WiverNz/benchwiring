@@ -4,7 +4,10 @@ import { entry } from "../shared/help.ts";
 import { overview } from "./overview.ts";
 
 // Raspberry Pi Pico 2 W datasheet: figure 2 for the pinout, figure 3 for the
-// dimensions, section 2.1 for the supply and control pins.
+// dimensions, section 2.1 for the supply and control pins, section 2.2.1 for
+// the antenna. The headered board has a keyed JST SH debug connector where the
+// bare one has three holes. Its order follows the debug connector
+// specification and the pads of the bare board, its place an official photo.
 const datasheet = "https://datasheets.raspberrypi.com/picow/pico-2-w-datasheet.pdf";
 const sheet = from(datasheet);
 const functions: Record<number, string> = { 0: "UART0 TX", 1: "UART0 RX", 4: "I2C0 SDA", 5: "I2C0 SCL", 16: "SPI0 RX", 17: "SPI0 CSn", 18: "SPI0 SCK", 19: "SPI0 TX", 26: "ADC0", 27: "ADC1", 28: "ADC2" };
@@ -34,17 +37,20 @@ export default defineDevBoard({
       gpio(29, 22), ground(28), gpio(27, 21), gpio(26, 20), gpio(25, 19), gpio(24, 18), ground(23), gpio(22, 17), gpio(21, 16),
     ] },
   ],
+  headers: "soldered",
   extra: [
-    ["SWCLK", "SWCLK", ["Debug clock", { domain: "logic" }], 70, 197],
-    ["SWGND", "GND", "GND", 86, 197],
-    ["SWDIO", "SWDIO", ["Debug data", { domain: "logic" }], 102, 197],
+    ["SWCLK", "SWCLK", ["Debug clock", { domain: "logic" }], 68, 193, "JST-SH"],
+    ["SWGND", "GND", "GND", 84, 193, "JST-SH"],
+    ["SWDIO", "SWDIO", ["Debug data", { domain: "logic" }], 100, 193, "JST-SH"],
   ],
   usb: [{ id: "USB", x: 66, signal: "Micro-B · 5 V USB input" }],
   usbForm: "Micro-B",
   usbEdge: "top",
   functions,
   seats: /^[b-i]/,
-  mcu: { supplies: ["40", "39", "36"], buttons: ["BOOTSEL"] },
+  // 14 x 9 mm at the edge, where the datasheet allows no metal.
+  antenna: { area: [22, 264, 88, 57], clearance: 0 },
+  mcu: { supplies: ["40", "39", "36"], battery: ["39"], usbOnly: ["40"], buttons: ["BOOTSEL"] },
   ports: [
     { name: "Pins 1-20", pins: ["1", "20"], contacts: sheet(20), pitchMm: sheet(2.54) },
     { name: "Pins 21-40", pins: ["40", "21"], contacts: sheet(20), pitchMm: sheet(2.54) },
@@ -55,7 +61,7 @@ export default defineDevBoard({
     category: "controller",
     level: "physical",
     supply: "3.3 V logic. USB or 1.8-5.5 V at VSYS.",
-    limitations: "Not the PicoScope of type pico. Use one supply, or add a diode as in the datasheet. Load 3V3(OUT) with less than 300 mA. Keep metal away from the antenna at the end opposite to USB. The debug connector has another pitch than drawn.",
+    limitations: "Not the PicoScope of type pico. Use one supply, or add a diode as in the datasheet. Load 3V3(OUT) with less than 300 mA. Keep metal and copper away from the 14 x 9 mm antenna area opposite to USB. The debug connector is JST SH with 1.0 mm pitch, drawn wider. It takes no Dupont wire and does not supply the board. Its pin order on this version is not printed by the maker, only derived.",
   },
   caption: "Wi-Fi / Bluetooth controller, 40 pins",
   prefix: "mcu",
@@ -87,14 +93,14 @@ export default defineDevBoard({
       "Massebezug für GPIO26 bis GPIO28 als Analogeingänge. Ohne genaue Messungen darf er mit GND verbunden werden.",
       "Masa de referencia para GPIO26 a GPIO28 como entradas analógicas. Si la precisión no importa, puede unirse a GND."),
     ...Object.fromEntries(["SWCLK", "SWDIO"].map((id) => [id, entry(0,
-      "Line of the debug connector for a debug probe. The connector does not supply the board.",
-      "Линия отладочного разъёма для отладчика. Питания на плату разъём не подаёт.",
-      "Leitung des Debug-Anschlusses für eine Debug Probe. Der Anschluss versorgt die Platine nicht.",
-      "Línea del conector de depuración para una sonda. El conector no alimenta la placa.")])),
+      "Line of the 3-pin JST SH debug connector for a debug probe. The connector does not supply the board.",
+      "Линия трёхконтактного разъёма JST SH для отладчика. Питания на плату разъём не подаёт.",
+      "Leitung des 3-poligen JST-SH-Anschlusses für eine Debug Probe. Der Anschluss versorgt die Platine nicht.",
+      "Línea del conector JST SH de 3 contactos para una sonda de depuración. El conector no alimenta la placa.")])),
   }),
   artwork: {
     source: `[Pico 2 W datasheet](${datasheet}), [variants with headers](https://github.com/raspberrypi/documentation/blob/master/documentation/asciidoc/microcontrollers/pico-series/about_pico.adoc)`,
-    detail: "Outline, 17.78 mm between the rows and pin order from figures 2 and 3. Position of the debug connector follows the pads of the version without headers. Component outlines are illustrative",
+    detail: "Outline, 17.78 mm between the rows and pin order from figures 2 and 3. Debug connector by the [specification](https://pip.raspberrypi.com/documents/RP-008189-DS), its place measured in an official photo. Component outlines are illustrative",
   },
   texts: {
     "Raspberry Pi Pico 2 W with headers": ["Raspberry Pi Pico 2 W с выводами", "Raspberry Pi Pico 2 W mit Stiftleisten", "Raspberry Pi Pico 2 W con pines"],

@@ -1,3 +1,4 @@
+import { forms } from "./components/hardware/shared/forms.ts";
 import { blocked as shortcutBlocked, mod, useViewport } from "./Shortcuts";
 import { conductor, conductorWired, crimpEnd, fixedEnd, ownConductor } from "./cable.ts";
 import { drawn, wireRole, type Chain } from "./chain.ts";
@@ -532,6 +533,7 @@ export default function Canvas({
           " · " +
           technical(p.signal) +
           (p.domain && sides[p.domain] ? " · " + ui(sides[p.domain]) : "") +
+          (p.form ? " · " + ui(forms[p.form].name) : "") +
           (mounts.has(k) ? " → " + mounts.get(k) : "")
       : k;
   }

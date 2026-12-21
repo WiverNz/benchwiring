@@ -19,7 +19,7 @@ export default definePart({
     category: "cable",
     level: "functional",
     supply: "USB 5 V",
-    limitations: "Whole cable to device. Confirm data support. No individual USB pins. Not a USB-C to USB-C cable.",
+    limitations: "Whole cable to device. USB 2.0 data and 5 V, rated for 3 A by the specification, but a USB-A host may give less. Confirm data support. No individual USB pins. Not a USB-C to USB-C cable.",
   },
   caption: "USB 2.0 A → USB-C",
   prefix: "usb",
@@ -28,7 +28,7 @@ export default definePart({
   feed: true,
   usbPower: true,
   ruled: true,
-  descriptor: { fields: { usbPower: ["unknown", "on", "off"] } },
+  descriptor: { fields: { usbPower: ["unknown", "on", "off"], usbData: ["data", "charge"] } },
   help: {
     topic: () => "USB",
     source: specification,

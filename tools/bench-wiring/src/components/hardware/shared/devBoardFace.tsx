@@ -10,9 +10,11 @@ type Props = FaceProps & {
   mark?: (label: string) => string;
   buttons?: { id: string; x: number; y: number; w?: number; h?: number }[];
   drills?: [x: number, y: number, r: number][];
+  // Middle of a port whose contact was moved aside.
+  portX?: number;
   children?: ReactNode;
 };
-export function DevBoardFace({ d, model: { w, h, pins }, active, plugged = [], fill, mark = (s) => s, buttons = [], drills = [], children }: Props) {
+export function DevBoardFace({ d, model: { w, h, pins }, active, plugged = [], fill, mark = (s) => s, buttons = [], drills = [], portX, children }: Props) {
   const pads = pins.filter((p) => p.contact === "pad");
   const ports = pins.filter((p) => /^USB/.test(p.id));
   const top = ports[0].y < h / 2;
@@ -25,7 +27,7 @@ export function DevBoardFace({ d, model: { w, h, pins }, active, plugged = [], f
       {buttons.map(({ id, x, y, w: bw = 20, h: bh = 20 }) => (
         <g key={id}>
           <rect x={x - bw / 2} y={y - bh / 2} width={bw} height={bh} rx="3" fill="#bec3c4" stroke="#59636b" />
-          <circle cx={x} cy={y} r="5" fill="#151a20" />
+          <circle cx={x} cy={y} r={Math.min(5, bw / 4)} fill="#151a20" />
           <rect x={x - bw / 2 - 3} y={y - bh / 2 - 3} width={bw + 6} height={bh + 6} rx="4" fill="transparent"
             data-control={id} data-device={d.id} stroke={active === id ? "#ff962b" : "none"} strokeWidth="3">
             <title>{id}</title>
@@ -33,7 +35,7 @@ export function DevBoardFace({ d, model: { w, h, pins }, active, plugged = [], f
         </g>
       ))}
       {ports.map((p) => (
-        <g key={p.id} transform={`translate(${p.x} ${top ? 0 : h})${top ? "" : " rotate(180)"}`}>
+        <g key={p.id} transform={`translate(${portX ?? p.x} ${top ? 0 : h})${top ? "" : " rotate(180)"}`}>
           <rect x="-25" y="-8" width="50" height="46" rx="5" fill="#c7cdd2" stroke="#6b757e" strokeWidth="1.5" />
           <path d="M-16 6V30M16 6V30" stroke="#8d979f" strokeWidth="3" />
           {plugged.includes(p.id) && (

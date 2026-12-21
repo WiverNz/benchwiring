@@ -1,3 +1,4 @@
+import type { ContactForm } from "./forms.ts";
 import type { Help } from "./help.ts";
 import type { Panel } from "./panel.ts";
 
@@ -29,9 +30,12 @@ export type Pin = {
   // Connector crimped to the far end of the conductor that starts here. A
   // property of the cable, so it wins over what a wire says or leaves out.
   wireEnd?: "pin" | "socket";
-  // Two-pole DC connector. A plug in a jack of the same kind joins both poles.
+  // Mechanical form. Decides which wire end fits, see shared/forms.ts. Without
+  // it nothing is known and nothing is reported.
+  form?: ContactForm;
   // USB connector. A plug fits only a port of the same form.
   usb?: { form: "Micro-B" | "USB-C" | "USB-A"; end: "plug" | "port" };
+  // Two-pole DC connector. A plug in a jack of the same kind joins both poles.
   connector?: {
     kind: string;
     gender: "plug" | "jack";
@@ -235,7 +239,7 @@ export type Part = {
   // Settings of a newly placed device.
   pose?: { rotation?: number; reversedMarkings?: boolean; drills?: [number, number, number][] };
   // Another model for some settings, with the same contact IDs.
-  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number]; holes?: [number, number]; ways?: number }) => Model | undefined;
+  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number]; holes?: [number, number]; ways?: number; headers?: boolean }) => Model | undefined;
   board?: Board;
   solder?: SolderBoard;
   mount?: Mount;
@@ -280,6 +284,9 @@ export type Part = {
   feed?: boolean;
   // Cable from a USB host with a manual, recorded power state.
   usbPower?: boolean;
+  // Comes without soldered headers. `headers` of the device records that
+  // somebody soldered them.
+  looseHeaders?: boolean;
   // Joined, but shown in line in the schematic.
   series?: boolean;
   // Any two of these are alike, so a comparison never pairs them by type.
@@ -293,8 +300,18 @@ export type Part = {
     usb?: string[];
     // Other supply contacts, one per rail. Feeding one while USB is attached warns.
     supplies?: string[];
-    // GPIOs whose level at reset selects the start or the download mode.
+    // GPIOs whose low level at reset keeps the program from starting.
     boot?: string[];
+    // GPIOs that must be high for the download mode only. The program starts
+    // with either level.
+    download?: string[];
+    // Battery contacts.
+    battery?: string[];
+    // Direction of supply contacts where the maker states it: input only,
+    // output only, or alive only while USB is attached.
+    inputOnly?: string[];
+    outputOnly?: string[];
+    usbOnly?: string[];
     // GPIOs that belong to the native USB port until firmware changes them.
     usbData?: string[];
     // Buttons on the board with an entry in `help`.
@@ -305,7 +322,8 @@ export type Part = {
   capacitive?: boolean;
   // Does nothing until somebody uses it, such as a button or a test pad.
   idle?: boolean;
-  // Printed antenna and the free space its maker asks for, in local units.
+  // Antenna or keep-out area and the free space asked for around it, in local
+  // units.
   antenna?: { area: [x: number, y: number, w: number, h: number]; clearance: number };
   needs?: Need[];
   // Limits read from the chosen part, entered per device. Implied by `protection`.

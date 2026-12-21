@@ -34,7 +34,7 @@ export function bodyBox(x: Device) {
   return at ? cornerBox(x, { x: at[0], y: at[1], w: at[2], h: at[3] }) : worldBox(x);
 }
 export const worldBox = (x: Device) => cornerBox(x, extent(x));
-function cornerBox(x: Device, e: { x: number; y: number; w: number; h: number }) {
+export function cornerBox(x: Device, e: { x: number; y: number; w: number; h: number }) {
   const [a, b] = position(x, { x: e.x, y: e.y }),
     [c, d] = position(x, { x: e.x + e.w, y: e.y + e.h });
   return { l: Math.min(a, c), t: Math.min(b, d), r: Math.max(a, c), b: Math.max(b, d) };

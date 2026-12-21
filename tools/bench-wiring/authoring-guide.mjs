@@ -1,3 +1,4 @@
+import { forms } from "./src/components/hardware/shared/forms.ts";
 import { resolveText } from "./src/language.ts";
 import { inventory, equipment, levels, coverage } from "./src/equipment.ts";
 import { schema, checked, devices } from "./schema.mjs";
@@ -42,7 +43,7 @@ for (const [type, m] of Object.entries(catalog)) {
   if (isHoled(type)) continue;
   for (const p of m.pins)
     pins.push(
-      `| ${code(type)} | ${code(p.id)} | ${p.label} | ${p.x}, ${p.y} | ${p.signal.trim()}${p.source ? " (source)" : ""} | ${p.domain || "-"} |`,
+      `| ${code(type)} | ${code(p.id)} | ${p.label} | ${p.x}, ${p.y} | ${p.signal.trim()}${p.source ? " (source)" : ""}${p.form ? " · " + forms[p.form].name : ""} | ${p.domain || "-"} |`,
     );
 }
 // Explicit review gate for changes that cannot be inferred from catalog tables.

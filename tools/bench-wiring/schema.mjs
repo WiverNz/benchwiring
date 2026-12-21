@@ -225,6 +225,8 @@ const device = object(
       description: "Mounting holes of a perfboard or stripboard as [x, y, diameter] in mm from the upper left corner of the component side. Holes they touch are unusable.",
     },
     ways: { type: "integer", minimum: 1, maximum: 40, description: "Number of contacts of a pinHeader or socketStrip. Default 4. Contact IDs are 1a, 1b to 40a, 40b." },
+    headers: { ...bool, description: "Only for boards that are sold with loose headers. True means that somebody soldered the male headers." },
+    usbData: { enum: ["data", "charge"], description: "What is known about a USB cable: it carries data or only charges. Omit when nobody checked." },
     socketed: { ...bool, description: "The part sits in soldered female headers on a soldered board." },
     rating: {
       ...object(
@@ -256,6 +258,8 @@ device.allOf = [
   { if:{required:["holes"]}, then:{properties:{type:only(sized)}} },
   { if:{required:["cuts"]}, then:{properties:{type:only(typesWith("solder"))}} },
   { if:{required:["drills"]}, then:{properties:{type:only(sized)}} },
+  { if:{required:["headers"]}, then:{properties:{type:only(typesWith("looseHeaders"))}} },
+  { if:{required:["usbData"]}, then:{properties:{type:only(typesWith("usbPower"))}} },
   { if:{required:["ways"]}, then:{properties:{type:only(typesWith("ways"))}} },
   { if:{required:["joints"]}, then:{properties:{type:only(typesWith("solder"))}} },
   {

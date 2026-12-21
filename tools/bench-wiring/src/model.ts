@@ -25,6 +25,7 @@ import {
   contactGroup,
 } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
+import { forms } from "./components/hardware/shared/forms.ts";
 export const modes = [
   "off",
   "resistance",
@@ -88,6 +89,10 @@ export type Device = {
   ways?: number;
   // The part sits in soldered female headers and can be taken out.
   socketed?: boolean;
+  // Male headers are soldered to a board that comes without them.
+  headers?: boolean;
+  // What the person knows about a USB cable. Absent means nobody checked.
+  usbData?: "data" | "charge";
   // Printed on the part. Absent means nobody read it yet.
   rating?: { volts?: number; amps?: number; bidirectional?: boolean };
   mode?: Mode;
@@ -388,6 +393,8 @@ export function validate(d: Diagram) {
         (x.joints === undefined || validJoints(x)) &&
         (x.cuts === undefined || (isSolderBoard(x.type) && validCuts(x) && x.cuts.every((c) => c.evidence === undefined || evidenceLevels.includes(c.evidence)))) &&
         (x.socketed === undefined || (typeof x.socketed === "boolean" && footprint(x).length > 1)) &&
+        (x.headers === undefined || (typeof x.headers === "boolean" && !!partOf(x.type)?.looseHeaders)) &&
+        (x.usbData === undefined || (!!partOf(x.type)?.usbPower && ["data", "charge"].includes(x.usbData))) &&
         (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)) &&
         (x.rating === undefined ||
           (rated.includes(x.type) &&
@@ -843,6 +850,12 @@ export function analyze(base: Diagram, s?: Step) {
       const k = w[side],
         plug = fitted[side];
       const type = d.devices.find((x) => x.id === k.split(":")[0])?.type;
+      const form = pins.get(k)?.form && forms[pins.get(k)!.form!];
+      if (plug && form && !(form.dupont && plug === "socket")) {
+        warn("connector-gender", k + " · " + form.misfit, [w.from, w.to]);
+        compatible = false;
+        continue;
+      }
       const smd = !!plug && pins.get(k)?.contact === "smd";
       const hole = !!plug && isSolderBoard(type);
       if (
