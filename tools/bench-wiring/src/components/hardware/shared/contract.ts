@@ -216,8 +216,27 @@ export type SolderBoard = {
 export type Polarity = "center-positive" | "center-negative";
 export type Texts = Record<string, [ru: string, de: string, es: string]>;
 
+// What a part can talk, beyond what its contacts already say.
+export type Interface = { name: string; pins?: string[]; note?: string; source?: string };
+// A suggested circuit around a part. `parts` holds devices by ID without a
+// position, `links` pairs of contacts. The API turns it into a diagram.
+export type Example = {
+  title: { en: string; ru: string };
+  parts: Record<string, { type: string } & Record<string, unknown>>;
+  links: [from: string, to: string][];
+  notes: { en: string; ru: string }[];
+};
+
 export type Part = {
   type: string;
+  // Order numbers of the maker. Absent for generic parts.
+  mpn?: string[];
+  interfaces?: Interface[];
+  // Ways to operate the part that the maker describes.
+  modes?: { name: string; how: string; source: string }[];
+  // What no document answers or where documents disagree.
+  open?: string[];
+  examples?: Example[];
   model: Model;
   about: About;
   // Short English line on the library card.

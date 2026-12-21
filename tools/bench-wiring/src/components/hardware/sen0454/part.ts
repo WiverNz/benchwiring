@@ -3,6 +3,14 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "sen0454",
+  mpn: ["SEN0454"],
+  interfaces: [
+    { name: "Relay contact", pins: ["COM", "NO", "NC"], source: "https://www.dfrobot.com/product-2316.html" },
+  ],
+  open: [
+    "Three documents give three different color lists for COM, NO and NC. Find them with a meter, dry and wet.",
+    "State of the relay without supply. No fail-safe behavior is documented.",
+  ],
   name: "DFRobot SEN0454",
   url: "https://www.dfrobot.com/product-2316.html",
   note: "Published relay wire colors disagree. Find COM, NO and NC with a meter, dry and wet, before wiring.",

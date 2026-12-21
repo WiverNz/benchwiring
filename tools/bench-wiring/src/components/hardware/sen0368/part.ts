@@ -5,6 +5,31 @@ const wiki = from(dfrobot("sen0368"));
 
 export default definePart({
   type: "sen0368",
+  mpn: ["SEN0368"],
+  interfaces: [
+    { name: "Digital output", pins: ["IO2"], note: "Two levels, liquid or no liquid.", source: "https://wiki.dfrobot.com/sen0368/docs/19133" },
+  ],
+  modes: [
+    { name: "Normal output", how: "Selected at IO1. The position of the jumper is not stored.", source: "https://wiki.dfrobot.com/sen0368/docs/19133" },
+    { name: "Inverted output", how: "Selected at IO1. The position of the jumper is not stored.", source: "https://wiki.dfrobot.com/sen0368/docs/19133" },
+  ],
+  open: [
+    "Voltage at IO2 for each position of the supply switch and the pull jumpers. Treat it as up to VIN.",
+    "Size of the adapter board.",
+  ],
+  examples: [
+    {
+      title: { en: "Level sensor with a voltage divider", ru: "Датчик уровня с делителем напряжения" },
+      parts: { mcu: { type: "esp" }, psu: { type: "dc12" }, jack: { type: "dcJackScrew" }, level: { type: "sen0368" }, cable: { type: "gravityCable", mount: "level" }, R1: { type: "resistor", ohms: 30000 }, R2: { type: "resistor", ohms: 10000 } },
+      links: [
+        ["psu:plug", "jack:jack"], ["jack:+", "cable:red"], ["jack:-", "cable:black"], ["cable:green", "R1:1"],
+        ["R1:2", "R2:1"], ["R2:2", "jack:-"], ["R1:2", "mcu:J3.11"], ["jack:-", "mcu:J3.12"],
+      ],
+      notes: [
+        { en: "30 kΩ and 10 kΩ bring 12 V down to 3 V. Measure the level at IO2 first.", ru: "30 кОм и 10 кОм понижают 12 В до 3 В. Сначала измерьте уровень на IO2." },
+      ],
+    },
+  ],
   name: "DFRobot SEN0368",
   url: dfrobot("sen0368"),
   note: "Runs on 5-12 V. Measure IO2 before it goes to a 3.3 V controller, use a divider or level shifter if it is higher.",

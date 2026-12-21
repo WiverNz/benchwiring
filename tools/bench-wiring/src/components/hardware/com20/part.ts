@@ -7,6 +7,12 @@ const sheet = from(data);
 
 const part: Part = definePart({
   type: "com20",
+  mpn: ["COM20"],
+  open: [
+    "Polarity of the plug is stated nowhere.",
+    "Difference between COM20 R1.00 and COM20R1.",
+    "Size of the housing.",
+  ],
   name: "Secret Jardin Cosmorrow COM20",
   url: "https://www.secretjardin.com/bulbs-power-supplies/",
   note: "24 V output. The maker states no plug polarity. Measure it without a load and record it.",

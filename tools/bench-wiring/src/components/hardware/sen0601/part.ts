@@ -3,6 +3,7 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "sen0601",
+  mpn: ["SEN0601"],
   name: "DFRobot SEN0601",
   url: dfrobot("sen0601"),
   note: "Loose stripped conductors. Verify each color before wiring.",

@@ -6,6 +6,20 @@ const dfrCable = from("https://www.dfrobot.com/product-2392.html");
 
 export default definePart({
   type: "dfr0845",
+  mpn: ["DFR0845"],
+  examples: [
+    {
+      title: { en: "Isolated soil sensor on UART", ru: "Изолированный датчик почвы через UART" },
+      parts: { mcu: { type: "esp" }, iso: { type: "dfr0845" }, soil: { type: "sen0601" } },
+      links: [
+        ["mcu:J1.2", "iso:+"], ["mcu:J1.1", "iso:-"], ["mcu:J3.2", "iso:T"], ["mcu:J3.3", "iso:R"],
+        ["iso:12V", "soil:VCC"], ["iso:GND", "soil:GND"], ["iso:A", "soil:A"], ["iso:B", "soil:B"],
+      ],
+      notes: [
+        { en: "Do not join the isolated GND to the controller GND.", ru: "Не соединяйте изолированный GND с GND контроллера." },
+      ],
+    },
+  ],
   name: "DFRobot DFR0845",
   url: dfrobot("dfr0845"),
   grid: [320, 256],

@@ -9,6 +9,7 @@ export const railGroup = (id: string, split: boolean) =>
   id.slice(0, 2) + (split && Number(id.slice(2)) > 25 ? "-right" : "");
 
 type Input = {
+  mpn?: string[];
   type: BoardType;
   name: string;
   url: string;

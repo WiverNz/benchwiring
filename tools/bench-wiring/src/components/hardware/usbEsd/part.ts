@@ -3,6 +3,7 @@ import { overview } from "./overview.ts";
 
 export default definePcbPart({
   type: "usbEsd",
+  mpn: ["USBLC6-2SC6"],
   name: "ST USBLC6-2SC6",
   url: "https://www.st.com/resource/en/datasheet/usblc6-2.pdf",
   area: [4, 4.2],

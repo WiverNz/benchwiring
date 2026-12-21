@@ -5,6 +5,7 @@ const globtek = from("https://cdn.eicom.ru/media/PDF/8145345.pdf");
 
 export default definePart({
   type: "dc595",
+  mpn: ["TR9CB3000LCP-N(R6B)"],
   name: "GlobTek TR9CB3000LCP-N(R6B)",
   url: "https://www.digikey.ro/ro/products/detail/globtek-inc/TR9CB3000LCP-N-R6B/8598020",
   note: "Unverified plug. Measure voltage and polarity before use.",

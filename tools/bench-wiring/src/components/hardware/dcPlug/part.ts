@@ -6,6 +6,9 @@ const target = from("https://www.secretjardin.com/technical-data/");
 
 export default definePart({
   type: "dcPlug",
+  open: [
+    "No product is selected. Size and ratings depend on the part you buy.",
+  ],
   name: "DC male plug 5.5 × 2.1 mm",
   note: "Generic part. The polarity depends on the supply. Center and sleeve are only names of the contacts.",
   grid: [176, 64],

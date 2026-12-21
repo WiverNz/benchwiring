@@ -8,6 +8,11 @@ const sheet = from("https://www.we-online.com/components/products/datasheet/6912
 // 691210910002, 003 and 004 are the same part with 2, 3 or 4 ways.
 const part: Part = definePart({
   type: "terminal254",
+  mpn: ["691210910002", "691210910003", "691210910004"],
+  open: [
+    "The maker asks for 1.3 mm holes, Perma-Proto boards have 1.2 mm.",
+    "Values come from distributor excerpts of the data sheet.",
+  ],
   name: "Würth 2109 terminal, 2-way",
   url: series,
   note: "The maker asks for 1.3 mm holes. Test the fit in a 1.2 mm Perma-Proto hole first.",

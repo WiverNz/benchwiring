@@ -1,5 +1,5 @@
 import { definePart, from, pin } from "../shared/contract.ts";
-import { esp32c3Pins } from "../shared/esp32c3.ts";
+import { esp32c3Interfaces, esp32c3Pins } from "../shared/esp32c3.ts";
 import { help } from "./help.ts";
 import { overview } from "./overview.ts";
 
@@ -67,6 +67,8 @@ const kitGuide = from("https://docs.espressif.com/projects/esp-dev-kits/en/lates
 
 export default definePart({
   type: "esp",
+  mpn: ["ESP32-C3-DevKitM-1-N4X"],
+  interfaces: esp32c3Interfaces,
   name: "ESP32-C3-DevKitM-1-N4X",
   url: "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html",
   box: [246, 420],

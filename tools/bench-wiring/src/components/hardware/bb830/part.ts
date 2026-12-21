@@ -4,6 +4,7 @@ import { overview } from "./overview.ts";
 
 const part = defineBoard({
   type: "bb830",
+  mpn: ["BB830"],
   name: "BusBoard BB830",
   url: "https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf",
   box: [1056, 332],

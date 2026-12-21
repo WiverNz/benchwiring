@@ -3,6 +3,22 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "float",
+  mpn: ["LS03-1A66-PA-500W"],
+  interfaces: [
+    { name: "Switch contact", pins: ["1", "2"], note: "Passive reed contact. It needs a pull-up or pull-down." },
+  ],
+  examples: [
+    {
+      title: { en: "Float switch with a pull-up", ru: "Поплавковый выключатель с подтяжкой" },
+      parts: { mcu: { type: "esp" }, level: { type: "float" }, R1: { type: "resistor", ohms: 10000 } },
+      links: [
+        ["mcu:J1.2", "R1:1"], ["R1:2", "mcu:J3.11"], ["mcu:J3.11", "level:1"], ["level:2", "mcu:J3.12"],
+      ],
+      notes: [
+        { en: "The contact closes to ground. Check its state at both float positions.", ru: "Контакт замыкает на землю. Проверьте его в обоих положениях поплавка." },
+      ],
+    },
+  ],
   name: "LS03-1A66-PA-500W",
   url: "https://www.digikey.com/en/products/detail/standex-meder-electronics/LS03-1A66-PA-500W/385416",
   note: "Verify contact state and orientation.",

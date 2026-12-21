@@ -5,6 +5,13 @@ const wiki = from(dfrobot("dfr0457"));
 
 export default definePart({
   type: "dfr0457",
+  mpn: ["DFR0457"],
+  interfaces: [
+    { name: "PWM", pins: ["control"], note: "Switches the load up to 1 kHz.", source: "https://wiki.dfrobot.com/dfr0457/docs/18202" },
+  ],
+  open: [
+    "Order of the three Gravity contacts against the D mark and the cable colors.",
+  ],
   name: "DFRobot DFR0457",
   url: dfrobot("dfr0457"),
   grid: [300, 222],

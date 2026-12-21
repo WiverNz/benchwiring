@@ -6,6 +6,9 @@ const jackSize = from("https://thepihut.com/collections/adafruit-breakout-boards
 
 export default definePart({
   type: "dcJackScrew",
+  open: [
+    "The printed + and - are right only for a center-positive supply.",
+  ],
   name: "DC female to screw terminal",
   url: "https://www.adafruit.com/product/368",
   note: "Markings assume a center-positive plug. Measure polarity at the screws before connecting a load.",

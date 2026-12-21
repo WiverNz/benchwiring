@@ -8,6 +8,10 @@ import { overview } from "./overview.ts";
 // official photo.
 export default definePico2W({
   type: "rp2350w",
+  mpn: ["SC1634"],
+  open: [
+    "Order of the debug contacts, derived and not printed by the maker.",
+  ],
   name: "Raspberry Pi Pico 2 WH (SC1634)",
   model: "Pico 2 W with headers, SC1634",
   headers: "soldered",

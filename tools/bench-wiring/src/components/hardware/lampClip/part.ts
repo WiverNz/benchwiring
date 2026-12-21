@@ -3,6 +3,9 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "lampClip",
+  open: [
+    "No product is selected. Size and ratings depend on the part you buy.",
+  ],
   name: "Lamp clip for a pole",
   note: "Mechanical part without contacts.",
   grid: [202, 303],

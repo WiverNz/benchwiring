@@ -3,6 +3,7 @@ import { overview } from "./overview.ts";
 
 export default defineBoard({
   type: "prt12615",
+  mpn: ["PRT-12615"],
   name: "SparkFun PRT-12615",
   url: "https://www.sparkfun.com/breadboard-full-size-bare.html",
   box: [1040, 342],

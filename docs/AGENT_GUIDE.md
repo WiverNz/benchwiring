@@ -12,11 +12,67 @@ One path from the recorded bench to a result a person can rely on. It needs only
 - Never invent a pin, rating or connector. Leave it open and ask.
 - Never exclude a finding without the reason the user gave.
 
+## Find hardware
+
+`GET /api/catalog/components` and `GET /api/catalog/components/{type}` describe every part the application knows. Both are read-only and computed from the hardware modules, so they always match the running version. You need no source code. `/api/catalog` stays available, but it holds all drawings and contacts in one very large answer. The commands use `curl` and `jq`.
+
+```sh
+# All sensors on I²C. Filters: category, manufacturer, interface, q, lang.
+curl -fsS 'http://127.0.0.1:8765/api/catalog/components?category=sensor&interface=I2C'
+# Search in names, order numbers and descriptions.
+curl -fsS 'http://127.0.0.1:8765/api/catalog/components?q=SC1634' | jq -r '.components[].type'
+# Contacts of one part.
+curl -fsS http://127.0.0.1:8765/api/catalog/components/ina260 | jq '.pins.list[] | {id, name, role, signal, supplyRange}'
+# What to respect and what nobody has confirmed.
+curl -fsS http://127.0.0.1:8765/api/catalog/components/dfr0457 | jq '{limits: .electrical.limits, rules: .wiring.requirements, unverified}'
+# Every hole of a board. Without pins=all boards return ranges.
+curl -fsS 'http://127.0.0.1:8765/api/catalog/components/permaProtoFull?pins=all' | jq '.pins.list | length'
+# JSON Schema of both answers.
+curl -fsS http://127.0.0.1:8765/api/catalog/response-schema
+```
+
+Every part with a suggested circuit carries it as a complete diagram. Send it, or your own, for checking:
+
+```sh
+curl -fsS http://127.0.0.1:8765/api/catalog/components/sht45 |
+  jq '{diagram: .wiring.examples[0].diagram}' |
+  curl -fsS -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:8765/api/proposals |
+  jq '{url: .preview.browserUrl, summary}'
+```
+
+| Question | Field |
+|---|---|
+| Which contact do I wire? | `pins.list[].id`, used as `deviceId:pinId`. `name` is the print on the part and can differ or repeat |
+| What is a contact for? | `role`, explained in `pins.roles`, with `signal`, `gpio`, `domain` |
+| Do voltages fit? | `supplyRange`, `logicVolts`, `highLevelFollows`, `electrical.limits` |
+| What is joined inside? | `electrical.connectivity`. `passesThrough` is a path for current, not a joint |
+| How does it talk? | `protocols` with default address and speed, `interfaceDetails` |
+| Where does it fit? | `mounting.mountsOn`, `insertableContacts` |
+| What do I write in the diagram? | `instantiation.device` and the settings in `instantiation.options` |
+| How sure is it? | `status` beside a value, explained in `evidenceLevels`, and the list in `unverified` |
+
+A missing field means not recorded. A missing limit is not an unlimited one. Report what `unverified` lists for the parts you used, and ask instead of filling a gap. For hardware that is not listed use the type `unknown` with `part` and `ports`.
+
+### Use it from another repository
+
+Copy this into the agent instructions of a project that uses the same hardware:
+
+```md
+Wiring diagrams come from Bench Wiring at http://127.0.0.1:8765. Do not read its source code.
+1. Find parts with GET /api/catalog/components (filters: category, manufacturer, interface, q).
+2. Read GET /api/catalog/components/{type} for each part. Use only pin IDs from pins.list.
+3. Respect electrical.limits and wiring.requirements. Report everything in unverified.
+4. Build the diagram as described in GET /api/docs/json-authoring-guide, with English and Russian texts.
+5. POST {"diagram": ...} to /api/proposals, fix every error and give the user preview.browserUrl.
+Follow GET /api/docs/agent-guide. Never PUT /api/state/current without explicit approval.
+If the service does not answer, say so. Do not guess pins.
+```
+
 ## Six steps
 
 | Step | Request | Result |
 |---|---|---|
-| 1. Inspect | `GET /api/info`, `/api/state/current`, `/api/schema`, `/api/catalog` | Recorded wiring with its ETag, valid types and pins |
+| 1. Inspect | `GET /api/info`, `/api/state/current`, `/api/catalog/components`, `/api/catalog/components/{type}`, `/api/schema` | Recorded wiring with its ETag, valid types and pins |
 | 2. Propose | `POST /api/proposals` with `{"diagram": ..., "step": n, "assembly": true}` | A preview link, the changes from the bench and the findings in one response |
 | 3. Check | Read `electrical`, `layout` and `coverage` in that response | Errors to fix, questions to ask, gaps to report |
 | 4. Guide | Open or edit the preview in `assembly`, or write your own steps | Ordered steps with power off |
@@ -25,7 +81,7 @@ One path from the recorded bench to a result a person can rely on. It needs only
 
 ### 1. Inspect
 
-Start from `/api/state/current`. It is the last record, not the real bench, so ask whether it is still right. An empty state means the wiring is unknown. Take types, pin IDs and documented connector facts from the catalog.
+Start from `/api/state/current`. It is the last record, not the real bench, so ask whether it is still right. An empty state means the wiring is unknown. Take types, pin IDs and documented facts from the [component API](#find-hardware).
 
 Copy the parts and wires you keep, then change `kind` to `temporary`. Give every kept wire and every mounted part without `evidence` the value `unverified` first. Without it a recorded link would turn into a planned one and count as continuity. Leave `evidence` out on new links.
 
@@ -88,8 +144,9 @@ async function call(path, method = "GET", data, headers = {}) {
 // 1. Inspect
 const info = await call("/api/info");
 const state = await call(info.currentState.apiUrl);
-const { devices: catalog } = await call(info.catalogUrl);
-for (const type of ["dfr0845", "sen0601"]) if (!catalog[type]) throw Error("Missing " + type);
+// An unknown type answers 404 and stops here.
+const parts = {};
+for (const type of ["dfr0845", "sen0601"]) parts[type] = await call(info.componentUrlTemplate.replace("{type}", type));
 const known = state.devices.length > 0;
 
 // 2. Propose. Recorded links keep their doubt, new links stay without evidence.

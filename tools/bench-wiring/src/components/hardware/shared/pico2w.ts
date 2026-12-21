@@ -1,4 +1,4 @@
-import { from } from "./contract.ts";
+import { from, type Interface } from "./contract.ts";
 import type { ContactForm } from "./forms.ts";
 import { defineDevBoard, devBoardHelp, type HeaderPin } from "./devBoard.ts";
 import { entry, type Entry } from "./help.ts";
@@ -15,8 +15,18 @@ const gpio = (pin: number, n: number): HeaderPin => [String(pin), "GP" + n, n];
 const ground = (pin: number): HeaderPin => [String(pin), "GND", "GND"];
 const four = (pin: number, n: number) => [0, 1, 2, 3].map((i) => gpio(pin + i, n + i));
 
+// Peripherals of the RP2350. Firmware assigns them to GPIOs within fixed choices.
+const chipSheet = "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf";
+const chipInterfaces: Interface[] = [
+  { name: "UART", note: "Two controllers.", source: chipSheet },
+  { name: "I2C", note: "Two controllers.", source: chipSheet },
+  { name: "SPI", note: "Two controllers.", source: chipSheet },
+  { name: "PWM", note: "24 channels.", source: chipSheet },
+  { name: "PIO", note: "12 programmable state machines.", source: chipSheet },
+];
+
 type Board = Parameters<typeof defineDevBoard>[0];
-type Version = Pick<Board, "type" | "name" | "headers" | "overview" | "artwork" | "texts"> & {
+type Version = Pick<Board, "type" | "name" | "mpn" | "open" | "headers" | "overview" | "artwork" | "texts"> & {
   model: string;
   limitations: string;
   // Middle contact and form of the three debug contacts, 16 units apart.
@@ -24,6 +34,7 @@ type Version = Pick<Board, "type" | "name" | "headers" | "overview" | "artwork" 
 };
 export const definePico2W = ({ model, limitations, debug, ...version }: Version) => defineDevBoard({
   ...version,
+  interfaces: chipInterfaces,
   url: datasheet,
   mm: [21, 51],
   ref: "Datasheet, figure 3. Without the USB port, which stands 1.3 mm out",

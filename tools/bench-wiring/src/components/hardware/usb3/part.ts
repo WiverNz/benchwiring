@@ -3,6 +3,7 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "usb3",
+  mpn: ["CAB-14724"],
   name: "USB 3.0 A → Micro-B",
   url: "https://www.sparkfun.com/usb-3-0-micro-b-cable-1m.html",
   note: "Wide USB 3.0 Micro-B only.",

@@ -5,6 +5,7 @@ const wago = from("https://cdn.yesss.co.uk/documents/59435.pdf");
 
 export default definePart({
   type: "leverSplice",
+  mpn: ["221-413"],
   name: "WAGO 221-413",
   url: "https://www.wago.com/global/p/221-413_995-012",
   note: "All three clamps are joined. Strip 11 mm and pull each wire gently.",

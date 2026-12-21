@@ -4,6 +4,7 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "resistor",
+  mpn: ["COM-10969"],
   name: "Resistor",
   box: [42, 120],
   pins: [pin("1", 21, 4, "Terminal 1"), pin("2", 21, 116, "Terminal 2")],

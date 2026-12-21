@@ -3,6 +3,7 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "usbExtension",
+  mpn: ["83881", "83883"],
   name: "USB-A extension",
   note: "Verify cable type and rating.",
   grid: [590, 112],

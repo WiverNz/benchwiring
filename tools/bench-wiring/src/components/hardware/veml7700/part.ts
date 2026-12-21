@@ -8,6 +8,22 @@ const file = from(board);
 
 export default looseHeader(definePart({
   type: "veml7700",
+  mpn: ["4162"],
+  open: [
+    "Boards made before April 2022 have no STEMMA QT connectors.",
+  ],
+  examples: [
+    {
+      title: { en: "VEML7700 on I²C", ru: "VEML7700 на шине I²C" },
+      parts: { mcu: { type: "esp" }, sensor: { type: "veml7700", headers: true } },
+      links: [
+        ["mcu:J1.2", "sensor:VIN"], ["mcu:J1.1", "sensor:GND"], ["mcu:J3.9", "sensor:SDA"], ["mcu:J3.8", "sensor:SCL"],
+      ],
+      notes: [
+        { en: "GPIO6 is SDA and GPIO7 is SCL. Firmware may use other free GPIOs.", ru: "GPIO6 - SDA, GPIO7 - SCL. В прошивке можно выбрать другие свободные GPIO." },
+      ],
+    },
+  ],
   name: "Adafruit VEML7700 #4162",
   url: guide + "/pinouts",
   note: "Measures lux, not plant light in PPFD. Use 3.3 V at VIN with a 3.3 V controller.",

@@ -11,6 +11,7 @@ export const even = (mm: number) => 2 * Math.round((mm * unitsPerMm) / 2);
 type Rail = { id: string; y: number; from?: number; to?: number; group?: string };
 type Extra = { id: string; x: number; y: number; label?: string; signal?: string } & Partial<Pick<Pin, "group" | "volts" | "domain">>;
 type Input = {
+  mpn?: string[];
   type: string; name: string; url: string; columns: number; widthMm: number; heightMm?: number;
   // Mounting holes in mm from the middle: x alone on the center line, or x, y
   // and the diameter.

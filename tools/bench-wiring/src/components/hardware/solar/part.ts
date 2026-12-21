@@ -5,6 +5,7 @@ const ada5366 = from("https://www.adafruit.com/product/5366");
 
 export default definePart({
   type: "solar",
+  mpn: ["P126", "5366"],
   name: "Voltaic P126",
   url: "https://www.adafruit.com/product/5366",
   note: "Verify plug and open-circuit voltage. No direct GPIO connection.",

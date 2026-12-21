@@ -89,6 +89,12 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 **Tests** - `Electrical`.
 
+### Component API
+
+`src/componentApi.ts` computes the list and the details from the registry, `analyze`, `hosts` and the conditions of the diagram schema. It stores nothing of its own, so a new module appears by itself. Values without a record are left out. `status` separates sourced, recorded, estimated and unverified values. The server adds the guide examples and saved diagrams that use a part. Published fields keep name and meaning, new ones may be added. Describe each in `responseSchema`, a test compares both.
+
+**Tests** - `src/componentApi.test.mjs`, `Component routes`, `Agent guide commands`.
+
 ### Connector facts and protection parts
 
 `ports` of a part holds documented connector data. Each value is a `Fact` with its source, and a value nobody documents is absent. `src/Ports.tsx` shows them and `/api/catalog` returns them. Barrel `connector` pins still decide mating, and a test keeps both in agreement.
@@ -156,6 +162,9 @@ Vite copies `public/icon.png` into the build. The tab, home screen shortcut and 
 | `/api/info` | GET | Discovery, limits, capabilities and links |
 | `/api/schema` | GET | Native schema |
 | `/api/catalog` | GET | Devices, equipment and connector conventions |
+| `/api/catalog/components` | GET | Short list of all parts with filters |
+| `/api/catalog/components/{type}` | GET | Everything recorded about one part |
+| `/api/catalog/response-schema` | GET | JSON Schema of both answers |
 | `/api/docs/json-authoring-guide` | GET | Standalone Markdown |
 | `/api/docs/agent-guide` | GET | Agent workflow and limits |
 | `/api/diagnostics/layout` | POST | Validate and review without saving |

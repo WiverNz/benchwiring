@@ -5,6 +5,7 @@ const gland = from("https://www.digikey.com/en/products/detail/adam-tech/CG-P-M1
 
 export default definePart({
   type: "cableGland",
+  mpn: ["CG-P-M16"],
   name: "Adam Tech CG-P-M16",
   url: "https://www.digikey.com/en/products/detail/adam-tech/CG-P-M16/17736937",
   note: "Mechanical part without contacts.",

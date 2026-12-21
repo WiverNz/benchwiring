@@ -10,6 +10,27 @@ const ti = from("https://www.ti.com/lit/ds/symlink/ina260.pdf");
 
 export default definePart({
   type: "ina260",
+  mpn: ["4226"],
+  modes: [
+    { name: "High side", how: "Supply to VIN+, load to VIN-. Jumper VB stays closed.", source: "https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts" },
+    { name: "Low side", how: "Cut jumper VB and wire VBus to the load supply. Load return to VIN+, supply return to VIN-.", source: "https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts" },
+  ],
+  open: [
+    "Limits of the screw terminal, the board copper and the temperature are not published. Only the limits of the chip are known.",
+  ],
+  examples: [
+    {
+      title: { en: "INA260 on I²C", ru: "INA260 на шине I²C" },
+      parts: { mcu: { type: "esp" }, sensor: { type: "ina260" } },
+      links: [
+        ["mcu:J1.2", "sensor:VCC"], ["mcu:J1.1", "sensor:GND"], ["mcu:J3.9", "sensor:SDA"], ["mcu:J3.8", "sensor:SCL"],
+      ],
+      notes: [
+        { en: "GPIO6 is SDA and GPIO7 is SCL. Firmware may use other free GPIOs.", ru: "GPIO6 - SDA, GPIO7 - SCL. В прошивке можно выбрать другие свободные GPIO." },
+        { en: "Logic side only. The measured load goes through VIN+ and VIN-.", ru: "Только логическая часть. Измеряемая нагрузка идёт через VIN+ и VIN-." },
+      ],
+    },
+  ],
   name: "Adafruit INA260 #4226",
   url: "https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts",
   grid: [236, 244],

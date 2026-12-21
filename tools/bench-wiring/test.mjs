@@ -2359,7 +2359,7 @@ test("Protection parts report reversed polarity and never assume a rating", () =
   assert.deepEqual(compare(fused({ amps: 1 }), fused({ amps: 2 })).changes.map((c) => c.change), ["settings"]);
 });
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import { mkdirSync, copyFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
@@ -2432,6 +2432,49 @@ test("Server names a broken file in its log once and stops cleanly", { skip: pro
   assert.equal(log().split("GET /api/files/broken").length, 2, log());
   assert.match(log(), /SyntaxError/);
   assert.doesNotMatch(log(), /missing/);
+});
+test("Component routes are read-only, local and strict about parameters", async (t) => {
+  const { url, call, dir } = await isolated(t);
+  const list = await call("/api/catalog/components");
+  assert.equal(list.status, 200);
+  assert.ok(list.body.components[0].url.startsWith(url));
+  const info = (await call("/api/info")).body;
+  assert.equal(info.componentsUrl, url + "/api/catalog/components");
+  for (const { type } of list.body.components) {
+    const { status, body } = await call(new URL(info.componentUrlTemplate.replace("{type}", type)).pathname);
+    assert.deepEqual([status, body.type], [200, type]);
+  }
+  assert.ok((await call("/api/catalog/response-schema")).body.definitions.component);
+  const missing = await call("/api/catalog/components/nothing");
+  assert.equal(missing.status, 404);
+  assert.match(missing.body.error.message, /\/api\/catalog\/components/);
+  for (const type of ["__proto__", "constructor", "..%2f..%2fpackage"]) assert.equal((await call("/api/catalog/components/" + type)).status, 404, type);
+  for (const q of ["?kategory=sensor", "?lang=xx", "/sht45?pins=some", "/sht45?q=x"]) assert.equal((await call("/api/catalog/components" + q)).status, 422, q);
+  for (const path of ["", "/sht45"]) for (const method of ["POST", "PUT", "PATCH", "DELETE"]) assert.equal((await call("/api/catalog/components" + path, method, {})).status, 405, method + path);
+  // Diagrams that use the part. A broken file must not hide the hardware.
+  writeFileSync(join(dir, "diagrams", "oops.json"), "{");
+  writeFileSync(join(dir, "diagrams", "mine.json"), JSON.stringify({ version: 1, title: "Mine", verification: "-", power: "off", warnings: [], devices: [{ id: "s", type: "sht45", x: 0, y: 0 }], wires: [], steps: [] }));
+  const { wiring } = (await call("/api/catalog/components/sht45")).body;
+  assert.deepEqual(wiring.savedDiagrams, [{ slug: "mine", title: "Mine", apiUrl: url + "/api/files/mine" }]);
+  assert.equal((await call(new URL(wiring.savedDiagrams[0].apiUrl).pathname)).body.diagram.title, "Mine");
+  assert.ok((await call("/api/catalog/components/sen0601")).body.wiring.guideExamples.length);
+  // The older answer keeps its shape.
+  assert.deepEqual(Object.keys((await call("/api/catalog")).body), ["devices", "equipment", "endpoint", "connectors", "placeholder"]);
+});
+const hasTools = ["bash", "curl", "jq"].every((name) => spawnSync(name, ["--version"]).status === 0);
+test("Agent guide commands run as printed", { skip: !hasTools && "needs bash, curl and jq" }, async (t) => {
+  const { url } = await isolated(t);
+  const commands = [...agentGuide.matchAll(/^```sh\n([\s\S]*?)\n```$/gm)].map((m) => m[1]);
+  assert.ok(commands.length);
+  for (const text of commands) {
+    const run = spawn("bash", ["-euo", "pipefail", "-c", text.replaceAll("http://127.0.0.1:8765", url)], { stdio: ["ignore", "pipe", "pipe"] });
+    let out = "", err = "";
+    run.stdout.on("data", (b) => (out += b));
+    run.stderr.on("data", (b) => (err += b));
+    const [code] = await once(run, "close");
+    assert.equal(code, 0, text + err);
+    assert.ok(out.trim(), text);
+  }
 });
 test("Runtime packages are exactly what the server imports", () => {
   const seen = new Set(), packages = new Set();

@@ -16,6 +16,7 @@ const header = nets.map((net, i) => ({
 }));
 export default definePermaProto({
   type: "permaProtoHat",
+  mpn: ["2310"],
   name: "Adafruit Perma-Proto HAT",
   url: "https://www.adafruit.com/product/2310",
   columns: 23,

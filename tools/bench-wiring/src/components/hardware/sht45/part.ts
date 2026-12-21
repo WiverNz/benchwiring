@@ -8,6 +8,19 @@ const file = from(board);
 
 export default looseHeader(definePart({
   type: "sht45",
+  mpn: ["5665"],
+  examples: [
+    {
+      title: { en: "SHT45 on I²C", ru: "SHT45 на шине I²C" },
+      parts: { mcu: { type: "esp" }, sensor: { type: "sht45", headers: true } },
+      links: [
+        ["mcu:J1.2", "sensor:VIN"], ["mcu:J1.1", "sensor:GND"], ["mcu:J3.9", "sensor:SDA"], ["mcu:J3.8", "sensor:SCL"],
+      ],
+      notes: [
+        { en: "GPIO6 is SDA and GPIO7 is SCL. Firmware may use other free GPIOs.", ru: "GPIO6 - SDA, GPIO7 - SCL. В прошивке можно выбрать другие свободные GPIO." },
+      ],
+    },
+  ],
   name: "Adafruit SHT45 #5665",
   url: guide + "/pinouts",
   note: "Supply and signals share one level. Use 3.3 V at VIN with a 3.3 V controller.",

@@ -3,6 +3,9 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "poleElbow",
+  open: [
+    "No product is selected. Size and ratings depend on the part you buy.",
+  ],
   name: "Pole connector, 90 degrees",
   note: "Mechanical part without contacts.",
   grid: [346, 346],

@@ -6,6 +6,9 @@ const target = from("https://www.secretjardin.com/technical-data/");
 
 export default definePart({
   type: "dcPlugScrew",
+  open: [
+    "No product is selected. Size and ratings depend on the part you buy.",
+  ],
   name: "DC male to screw terminal",
   note: "Generic part. The print + and - on a real adapter assumes a polarity. Measure which screw goes to the center.",
   grid: [284, 88],

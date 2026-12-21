@@ -1,4 +1,4 @@
-import type { FourLanguages, Need, NeedResult, Neighbor, Pin } from "./contract.ts";
+import type { FourLanguages, Interface, Need, NeedResult, Neighbor, Pin } from "./contract.ts";
 
 // Facts that both ESP32-C3 modules share. Read on 2026-12-19 in the module
 // datasheets and the ESP Hardware Design Guidelines for ESP32-C3.
@@ -118,4 +118,15 @@ export const esp32c3Needs = (datasheet: string, ordering: Need): Need[] => [
   need("thermal", "optional", datasheet,
     ["Center pad soldered to ground", "Центральная площадка припаяна к земле", "Mittleres Pad an Masse gelötet", "Pad central soldado a masa"],
     ["Not a must, but it carries heat away. Too much solder paste lifts the module.", "Необязательно, но отводит тепло. Лишняя паста приподнимает модуль.", "Kein Muss, führt aber Wärme ab. Zu viel Lotpaste hebt das Modul an.", "No es obligatorio, pero disipa el calor. Demasiada pasta levanta el módulo."]),
+];
+
+// Peripherals of the chip. Firmware assigns most of them to free GPIOs.
+const chipSheet = "https://documentation.espressif.com/esp32-c3_datasheet_en.pdf";
+export const esp32c3Interfaces: Interface[] = [
+  { name: "UART", note: "Two controllers.", source: chipSheet },
+  { name: "I2C", note: "One controller.", source: chipSheet },
+  { name: "SPI", note: "One general purpose controller, SPI2.", source: chipSheet },
+  { name: "PWM", note: "LED PWM controller with up to 6 channels.", source: chipSheet },
+  { name: "ADC", note: "Two 12-bit converters with up to 6 channels.", source: chipSheet },
+  { name: "USB", note: "Built-in USB Serial/JTAG on GPIO18 and GPIO19.", source: chipSheet },
 ];

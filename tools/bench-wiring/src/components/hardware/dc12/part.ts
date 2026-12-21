@@ -6,6 +6,7 @@ const seeedPlug = from("https://www.digikey.com.mx/en/products/detail/seeed-tech
 
 export default definePart({
   type: "dc12",
+  mpn: ["110061506"],
   name: "Seeed 110061506",
   url: "https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html",
   note: "Unverified plug. Measure voltage and polarity before use.",

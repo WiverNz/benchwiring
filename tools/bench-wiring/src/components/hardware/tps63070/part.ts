@@ -3,6 +3,12 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "tps63070",
+  mpn: ["COM-15208"],
+  modes: [
+    { name: "3.3 V output", how: "Set by the switch on the board. Measure VOUT before connecting a load.", source: "https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all" },
+    { name: "5 V output", how: "Set by the switch on the board. Measure VOUT before connecting a load.", source: "https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all" },
+    { name: "Custom output, 2.5-9 V", how: "Set by the switch on the board. Measure VOUT before connecting a load.", source: "https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all" },
+  ],
   name: "SparkFun COM-15208 · TPS63070",
   url: "https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all",
   note: "Regulated 3.3 V, 5 V or custom output, set by the switch. Check the switch and measure VOUT before connecting a load.",

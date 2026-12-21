@@ -1,5 +1,5 @@
 import { from } from "../shared/contract.ts";
-import { defineDevBoard, devBoardHelp, esp32c6Functions, esp32c6Pins, espressifClearance, type HeaderPin } from "../shared/devBoard.ts";
+import { defineDevBoard, devBoardHelp, esp32c6Functions, esp32c6Interfaces, esp32c6Pins, espressifClearance, type HeaderPin } from "../shared/devBoard.ts";
 import { overview } from "./overview.ts";
 
 // Pin order and header names from the DFR1075 schematics V1.0 and V1.1, which
@@ -19,6 +19,8 @@ const gdi: [label: string, kind: HeaderPin[2]][] = [
 
 export default defineDevBoard({
   type: "esp32c6firebeetle",
+  mpn: ["DFR1075"],
+  interfaces: esp32c6Interfaces,
   name: "DFRobot FireBeetle 2 ESP32-C6",
   url: wiki,
   mm: [25.4, 60],

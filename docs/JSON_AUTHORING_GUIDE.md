@@ -171,6 +171,19 @@ If you can reach [Bench Wiring on this computer](http://localhost:8765/api/info)
 
 See `GET /api/info` → `localization` and `GET /api/schema` → `definitions.localized`. `GET /api/catalog?lang=de` returns German descriptions with unchanged IDs. The default is English. GET returns all diagram translations. POST and PUT take complete files. PATCH merges language keys, treating a string over an existing map as an English update. Arrays replace whole collections. Send complete arrays and preserve order for partial translation updates. Devices and wires match by ID, steps and warnings by index, actions by index and device/control, and preview channels by number. For reordering or removing translations, GET the latest document and PUT the full edited result with its revision.
 
+### From hardware to a checked diagram
+
+The component API describes the parts of the running version. Prefer it to the tables in this document when you can reach it.
+
+1. **Discover.** `GET /api/catalog/components` lists type, maker, order number and interfaces. Narrow it with `category`, `manufacturer`, `interface` and `q`, for example `?interface=RS485`.
+2. **Read the part.** `GET /api/catalog/components/{type}` returns size, mounting, contacts, limits, protocols, documents and open questions.
+3. **Take the contacts.** Write `deviceId:pinId` with `pins.list[].id`, never with `name`. Boards return ranges such as `a1..a63`, and `?pins=all` returns each hole.
+4. **Check compatibility.** Compare `supplyRange`, `logicVolts` and `highLevelFollows` of both ends. Keep different `domain` grounds apart. Follow `wiring.requirements`, and give units on one bus separate addresses.
+5. **Write the diagram.** Start from `instantiation.device`, add settings from `instantiation.options` and wires. `wiring.examples[].diagram` holds complete diagrams to adapt.
+6. **Submit.** `POST /api/proposals` checks the diagram and returns the preview link. Fix every error and report what `unverified` lists.
+
+`status` tells how far a value can be trusted: `sourced` names its document, `recorded` comes from the module without a direct link, `estimated` and `unverified` need a check on the real part. A missing field is not recorded. `GET /api/catalog/response-schema` holds the JSON Schema of both answers. Commands to copy are in the [agent guide](http://localhost:8765/api/docs/agent-guide).
+
 The following complete Python 3 example uses the standard library. Run it on the machine hosting Bench Wiring. It discovers the API, builds an unpowered inspection diagram, creates and lists a preview, updates it twice, exports the JSON to a new file and opens the returned URL. Replace the diagram with any complete example below for a guided measurement.
 
 ```python
@@ -220,7 +233,7 @@ webbrowser.open(item["browserUrl"])
 
 To remove this example later in the same Python session, run `call(url, "DELETE", revision=item["revision"])`. A successful deletion returns HTTP 204. If the revision changed, inspect the latest contents and list before deciding to delete. Alternatively open **Diagrams**, choose **Delete** and confirm. To keep a permanent copy, open the preview, choose **Save permanently**, name the file and confirm. Existing names are protected. The original preview retains its own expiration. **Save** updates the open preview. **Export → JSON** downloads the current editor contents, including unsaved edits.
 
-- Discovery uses GET on `/api/info`, `/api/schema` (JSON Schema draft 7), `/api/catalog` and `/api/docs/json-authoring-guide` (this Markdown document). Catalog types are keys of `devices`, connector IDs are in `pins[].id`, physical controls in `panel.controls`. Use the live definitions if the application has changed.
+- Discovery uses GET on `/api/info`, `/api/schema` (JSON Schema draft 7), `/api/catalog/components`, `/api/catalog/components/{type}`, `/api/catalog` and `/api/docs/json-authoring-guide` (this Markdown document). Catalog types are keys of `devices`, connector IDs are in `pins[].id`, physical controls in `panel.controls`. Use the live definitions if the application has changed.
 - POST accepts the native object directly, without a wrapper. POST (201), PUT and PATCH (200) return metadata with `id`, `title`, `revision`, `browserUrl`, `apiUrl`, `createdAt`, `updatedAt`, `expiresAt` (UTC) and `completed`. `completed` is true when every step is marked. `GET /api/files` lists the same dates, title and mark for permanent files by `slug`. GET on the collection returns an array of these records. GET on the resource returns native JSON with the quoted revision in ETag. Use the revision corresponding to the copy you actually edited.
 - PUT and PATCH require If-Match (quoted ETag or raw revision). PATCH replaces complete top-level fields, including entire arrays. Use PUT to remove optional keys. DELETE accepts an optional revision. Stale and missing preconditions return 412 and 428. Fetch again and reconcile edits before retrying.
 - Use application/json with a maximum of 2,000,000 bytes. Unknown properties are rejected except inside opaque `original`. Malformed JSON returns 400. Schema or reference failures return 422 with `error.message` and, for schema errors, `error.issue`. Successful validation cannot establish physical wiring or safety.
@@ -1766,7 +1779,7 @@ No external reference is needed to construct the JSON. For real assembly, compar
 
 ## Composing equipment diagrams
 
-Discover `equipment` on `GET /api/info` for the count, categories, support levels, inventory summary and type IDs. Look up `devices[type]` on `GET /api/catalog`. Use the exact `pins[].id` for a terminal, including a whole connector like USB. The label may differ. Only `mountPins` have electrical breadboard geometry. `capabilities.geometry` describes artwork and `panel.controls` names interactive controls. Never put these catalog properties on a diagram device.
+Discover `equipment` on `GET /api/info` for the count, categories, support levels, inventory summary and type IDs. Read one type on `GET /api/catalog/components/{type}`, or all in `devices` on `GET /api/catalog`. Use the exact `pins[].id` for a terminal, including a whole connector like USB. The label may differ. Only `mountPins` have electrical breadboard geometry. `capabilities.geometry` describes artwork and `panel.controls` names interactive controls. Never put these catalog properties on a diagram device.
 
 Start with separate device IDs, even for identical units. For three SEN0601 instances use IDs like `soil1`, `soil2`, `soil3`. Resolve Modbus addresses individually before sharing a bus. Distinct instance IDs do not change a sensor address. Add a single power source per intended rail, trace the return explicitly and keep isolation barriers intact. DC adapter + and − represent logical outputs, never a guess at center polarity. Never assume a cable or battery is available just because the port exists.
 

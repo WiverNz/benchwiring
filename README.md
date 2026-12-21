@@ -127,7 +127,7 @@ Follow the [photo checklist and routing examples](docs/JSON_AUTHORING_GUIDE.md#p
 
 ## Local API for agents
 
-See [hardware coverage](docs/HARDWARE_COVERAGE.md) for inventoried models, support levels and exclusions. The [hardware reference](docs/HARDWARE_REFERENCE.md) lists manuals, drawings and open questions of the Rhizo Edge parts. Discover types and limitations through `GET /api/info` → `equipment` and `GET /api/catalog` → `devices`. Run `node authoring-guide.mjs --write` in `tools/bench-wiring` after reviewing catalog or inventory changes.
+See [hardware coverage](docs/HARDWARE_COVERAGE.md) for inventoried models, support levels and exclusions. The [hardware reference](docs/HARDWARE_REFERENCE.md) lists manuals, drawings and open questions of the Rhizo Edge parts. Discover types and limitations through `GET /api/info` → `equipment` and `GET /api/catalog` → `devices`. `GET /api/catalog/components` is the short list for agents, `/api/catalog/components/{type}` describes one part, see [find hardware](docs/AGENT_GUIDE.md#find-hardware). Run `node authoring-guide.mjs --write` in `tools/bench-wiring` after reviewing catalog or inventory changes.
 
 Choose English, Русский, Deutsch or Español in the header. The choice stays in this browser. In **Edit wiring → Translations**, select a field to edit or add a language. A missing translation falls back to English, then the original text. Legacy strings remain readable. Use `GET /api/catalog?lang=ru` for translated descriptions. PATCH merges supplied language entries. Use GET and the latest revision before replacing arrays or submitting a full PUT.
 
@@ -139,6 +139,8 @@ From the repository root, try the following commands.
 curl -fsS http://localhost:8765/api/info
 curl -fsS http://localhost:8765/api/schema
 curl -fsS http://localhost:8765/api/catalog
+curl -fsS 'http://localhost:8765/api/catalog/components?interface=I2C'
+curl -fsS http://localhost:8765/api/catalog/components/ina260
 curl -fsS -H 'Content-Type: application/json' --data-binary @tools/bench-wiring/fixtures/peaktech-gpio5.json http://localhost:8765/api/diagrams
 ```
 

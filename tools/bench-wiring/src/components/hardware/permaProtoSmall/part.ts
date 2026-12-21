@@ -2,6 +2,7 @@ import { definePermaProto, sidePads } from "../shared/solderBoard.ts";
 import { overview } from "./overview.ts";
 export default definePermaProto({
   type: "permaProtoSmall",
+  mpn: ["1214"],
   name: "Adafruit Perma-Proto for a small tin",
   url: "https://www.adafruit.com/product/1214",
   columns: 15,

@@ -44,6 +44,7 @@ src/components/hardware/
 | Rules | `ruled`, `driver`, `bus`, `protection`, `ownRange`, `check`, `review` | `model.ts`, `electrical.ts` |
 | Production | `mcu`, `needs`, `antenna`, `resistive`, `capacitive`, `idle`, `ratings` | `production.ts`, `electrical.ts`, `chain.ts` |
 | Instruments | `panel`, `lens`, `help` | `controls.ts`, `Instruments.tsx`, `help.ts` |
+| Component API | `mpn`, `interfaces`, `modes`, `open`, `examples` | `componentApi.ts` |
 | Text and sources | `texts`, `artwork`, `breakout`, `descriptor` | `messages.ts`, documentation, API |
 
 `texts` holds the Russian, German and Spanish text of strings that only this part uses. Strings used by several parts or by the interface stay in `messages.ts`. Declaring the same key twice is an error.
@@ -57,6 +58,10 @@ src/components/hardware/
 `i2c` lists the selectable addresses, the factory one first. `modbus` gives factory address, range, factory speed and rates. Both need `source`. A device stores what somebody really set in `address` and `baud`, and an empty field stays unknown. `polar` marks a barrel connector without a documented polarity. Its contacts are `center` and `sleeve`, and `poled` in `shared/barrel.ts` adds the signs once a device records `polarity`.
 
 `follows` on a contact names the supply contact that sets its high level, so `signal-level` can warn about a 3.3 V GPIO. `driver.reference` is the return of an isolated control input when it differs from the load return.
+
+### Facts for the component API
+
+All five are optional and only state what a document says. `mpn` lists order numbers and stays absent for generic parts. `interfaces` adds what the contacts cannot show, such as PWM on a control input or the peripherals of a chip. `modes` names ways of operation with their source. `open` lists what no document answers or where documents disagree. `examples` holds suggested circuits as parts and pairs of contacts. They appear under every part that takes part in them, must import and must hold no electrical error.
 
 ### Soldered boards
 

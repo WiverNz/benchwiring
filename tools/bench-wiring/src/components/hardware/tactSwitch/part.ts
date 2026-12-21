@@ -3,6 +3,9 @@ import { overview } from "./overview.ts";
 
 export default definePcbPart({
   type: "tactSwitch",
+  interfaces: [
+    { name: "Switch contact", pins: ["1", "2"] },
+  ],
   name: "Push button",
   area: [6.4, 4],
   body: [1.1, 0.4, 4.2, 3.2],

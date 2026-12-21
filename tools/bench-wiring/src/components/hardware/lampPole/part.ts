@@ -3,6 +3,9 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "lampPole",
+  open: [
+    "No product is selected. Size and ratings depend on the part you buy.",
+  ],
   name: "Support pole, 25 mm",
   note: "Mechanical part without contacts.",
   grid: [1890, 158],

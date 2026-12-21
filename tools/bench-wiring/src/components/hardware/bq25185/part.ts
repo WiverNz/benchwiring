@@ -8,6 +8,7 @@ const at = (n: number) => (24 + 16 * n) / 0.696;
 
 export default definePart({
   type: "bq25185",
+  mpn: ["6091"],
   name: "Adafruit #6091 · bq25185",
   url: "https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-lithium-ion-polymer-charger/pinouts",
   note: "LOAD is not a regulated 3.3 V output. It is limited to 4.5 V and falls to about 3.0 V with a nearly empty cell. Verify cell compatibility and JST polarity with a meter.",

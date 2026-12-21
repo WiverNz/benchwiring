@@ -7,6 +7,29 @@ const sheet = from(data);
 
 const part: Part = definePart({
   type: "cop20fs",
+  mpn: ["COP20FS"],
+  interfaces: [
+    { name: "PWM", note: "Dimmed by switching the 24 V supply at 100 Hz to 3 kHz, not through a control contact.", source: "https://www.secretjardin.com/technical-data/" },
+  ],
+  open: [
+    "Polarity of the power socket is stated nowhere.",
+  ],
+  examples: [
+    {
+      title: { en: "Dimmed lamp with current sensor", ru: "Лампа с диммером и датчиком тока" },
+      parts: { mcu: { type: "esp" }, psu: { type: "com20" }, jack: { type: "dcJackScrew" }, power: { type: "ina260" }, switch: { type: "dfr0457" }, plug: { type: "dcPlugScrew" }, lamp: { type: "cop20fs" }, R1: { type: "resistor", ohms: 10000 } },
+      links: [
+        ["psu:plug", "jack:jack"], ["jack:+", "power:VIN+"], ["power:VIN-", "switch:VIN"], ["jack:-", "switch:GND"],
+        ["switch:VOUT", "plug:center"], ["switch:GND", "plug:sleeve"], ["plug:plug", "lamp:jack"], ["mcu:J1.2", "power:VCC"],
+        ["mcu:J1.1", "power:GND"], ["mcu:J3.9", "power:SDA"], ["mcu:J3.8", "power:SCL"], ["mcu:J3.11", "switch:control"],
+        ["mcu:J3.12", "switch:signalGND"], ["switch:control", "R1:1"], ["R1:2", "switch:signalGND"],
+      ],
+      notes: [
+        { en: "Plug polarity is not documented. This drawing fits only a center-positive supply. Measure first.", ru: "Полярность штекера не указана. Схема верна только при плюсе в центре. Сначала измерьте." },
+        { en: "PWM from 100 Hz to 1 kHz suits both the lamp and the switch.", ru: "ШИМ от 100 Гц до 1 кГц подходит и лампе, и ключу." },
+      ],
+    },
+  ],
   name: "Secret Jardin Cosmorrow COP20FS",
   url: "https://www.secretjardin.com/bulbs-power-supplies/",
   note: "The maker states no plug polarity. Measure it on the original supply before you connect anything else.",

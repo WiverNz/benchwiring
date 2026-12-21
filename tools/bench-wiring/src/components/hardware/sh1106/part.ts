@@ -3,6 +3,22 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "sh1106",
+  open: [
+    "Maker of the board, contact order, supply range and pull-ups.",
+  ],
+  examples: [
+    {
+      title: { en: "SH1106 on I²C", ru: "SH1106 на шине I²C" },
+      parts: { mcu: { type: "esp" }, sensor: { type: "sh1106" } },
+      links: [
+        ["mcu:J1.2", "sensor:VCC"], ["mcu:J1.1", "sensor:GND"], ["mcu:J3.9", "sensor:SDA"], ["mcu:J3.8", "sensor:SCL"],
+      ],
+      notes: [
+        { en: "GPIO6 is SDA and GPIO7 is SCL. Firmware may use other free GPIOs.", ru: "GPIO6 - SDA, GPIO7 - SCL. В прошивке можно выбрать другие свободные GPIO." },
+        { en: "Read the labels on the board first. Contact order and supply range of this board are not confirmed.", ru: "Сначала сверьте надписи на плате. Порядок контактов и питание этой платы не подтверждены." },
+      ],
+    },
+  ],
   name: "SH1106 OLED",
   url: "https://www.ktron.in/wp-content/uploads/2024/08/1.3-Inch-I2C-IIC-Blue-1.pdf",
   note: "Unverified PCB. Read labels and check supply and pull-ups.",

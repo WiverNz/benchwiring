@@ -1,5 +1,5 @@
 import { from } from "../shared/contract.ts";
-import { defineDevBoard, devBoardHelp, esp32c6Functions, esp32c6Pins, espressifClearance, type HeaderPin } from "../shared/devBoard.ts";
+import { defineDevBoard, devBoardHelp, esp32c6Functions, esp32c6Interfaces, esp32c6Pins, espressifClearance, type HeaderPin } from "../shared/devBoard.ts";
 import { overview } from "./overview.ts";
 
 // Holes, nets and outline from the KiCad board of revision B. The headers of
@@ -12,6 +12,8 @@ const uext: [HeaderPin[2], string][] = [["3V3", "3.3V"], ["GND", "GND"], [5, "TX
 
 export default defineDevBoard({
   type: "esp32c6devkitlipo",
+  mpn: ["ESP32-C6-DevKit-Lipo"],
+  interfaces: esp32c6Interfaces,
   name: "Olimex ESP32-C6-DevKit-Lipo",
   url: repo,
   mm: [25.4, 44.45],

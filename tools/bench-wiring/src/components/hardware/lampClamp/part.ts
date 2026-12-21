@@ -3,6 +3,9 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "lampClamp",
+  open: [
+    "No product is selected. Size and ratings depend on the part you buy.",
+  ],
   name: "Desk clamp for a 25 mm pole",
   note: "Mechanical part without contacts.",
   grid: [378, 504],

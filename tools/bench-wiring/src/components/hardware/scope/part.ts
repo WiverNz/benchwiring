@@ -5,6 +5,7 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "scope",
+  mpn: ["DHO814"],
   name: "RIGOL DHO814",
   url: "https://rigoltechnologies.com/wp-content/uploads/2026/07/DHO800_UserGuide_EN.pdf",
   box: [328, 206],

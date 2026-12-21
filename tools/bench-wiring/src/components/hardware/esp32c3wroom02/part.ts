@@ -1,4 +1,4 @@
-import { antennaClearance, esp32c3Needs, esp32c3Pins, modulePad } from "../shared/esp32c3.ts";
+import { antennaClearance, esp32c3Needs, esp32c3Interfaces, esp32c3Pins, modulePad } from "../shared/esp32c3.ts";
 import { definePcbPart, mm } from "../shared/pcb.ts";
 import { overview } from "./overview.ts";
 
@@ -12,6 +12,8 @@ const place = (n: number): [number, number] =>
 
 export default definePcbPart({
   type: "esp32c3wroom02",
+  mpn: ["ESP32-C3-WROOM-02-N4"],
+  interfaces: esp32c3Interfaces,
   name: "ESP32-C3-WROOM-02-N4",
   url: datasheet,
   note: "Bare SMD module. It needs a custom PCB with supply, reset and programming access.",

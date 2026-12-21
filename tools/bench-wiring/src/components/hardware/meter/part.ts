@@ -5,6 +5,7 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "meter",
+  mpn: ["P 4390"],
   name: "PeakTech P4390",
   url: "https://media.pt-cdn.de/production/public/media/2d/35/cc/1631104109/PeakTech_4390_09-2021_DE-EN.pdf",
   box: [216, 344],

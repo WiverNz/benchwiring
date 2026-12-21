@@ -27,6 +27,7 @@ import {
   modified,
 } from "./previews.mjs";
 import { measurements, imageLimit } from "./measurements.mjs";
+import { componentDetail, componentList, filters, responseSchema } from "./src/componentApi.ts";
 function localizedCatalog(url) {
   const lang = new URLSearchParams(url.split("?")[1]).get("lang");
   if (!lang || lang === "en" || !Object.hasOwn(languages, lang)) return devices;
@@ -80,6 +81,9 @@ const routes = {
   "/api/proposals": ["POST"],
   "/api/schema": ["GET"],
   "/api/catalog": ["GET"],
+  "/api/catalog/components": ["GET"],
+  "/api/catalog/components/{type}": ["GET"],
+  "/api/catalog/response-schema": ["GET"],
   "/api/docs/json-authoring-guide": ["GET"],
   "/api/docs/agent-guide": ["GET"],
   "/api/diagrams": ["GET", "POST"],
@@ -106,13 +110,54 @@ const never = [
   "Never exclude a finding without the reason the user gave.",
 ];
 const workflow = [
-  { step: "inspect", requests: ["GET /api/state/current", "GET /api/schema", "GET /api/catalog"], result: "Recorded wiring, its ETag and valid pins. An empty state means the wiring is unknown." },
+  { step: "inspect", requests: ["GET /api/state/current", "GET /api/catalog/components", "GET /api/catalog/components/{type}", "GET /api/schema"], result: "Recorded wiring, its ETag, matching parts and their valid pins. An empty state means the wiring is unknown." },
   { step: "propose", requests: ["POST /api/proposals"], result: "Preview link, changes from the bench and findings in one response." },
   { step: "check", requests: ["POST /api/diagnostics/electrical", "POST /api/diagnostics/compare", "POST /api/diagnostics/layout"], result: "The same checks alone, without saving, while a draft changes." },
   { step: "guide", requests: ["POST /api/assembly", "PUT /api/diagrams/{id}"], result: "Ordered steps with power off for the person at the bench." },
   { step: "measure", requests: ["POST /api/measurements", "POST /api/measurements/{id}/attachments"], result: "A value a person or instrument really read, with its source." },
   { step: "report", requests: [], result: "Links, changes, findings, what was not checked and measured results." },
 ];
+// Complete diagrams of the authoring guide, for the parts they use.
+let guideExamples;
+function examplesInGuide(type) {
+  guideExamples ??= readFileSync(guides["json-authoring-guide"], "utf8")
+    .split(/^### (?=Example \d)/m)
+    .slice(1)
+    .flatMap((part) => {
+      const section = part.split(/\r?\n/, 1)[0];
+      const json = part.match(/^```json\r?\n([\s\S]*?)^```/m)?.[1];
+      try {
+        const { devices } = JSON.parse(json);
+        return [{ title: section.replace(/^Example \d+ · /, ""), section, types: devices.map((x) => x.type) }];
+      } catch {
+        return [];
+      }
+    });
+  return guideExamples.filter((e) => e.types.includes(type)).map(({ title, section }) => ({ title, section }));
+}
+// Permanent diagrams that hold the part. An unreadable file is left out.
+function savedWith(type) {
+  return slugs().flatMap((slug) => {
+    try {
+      const { title, devices } = JSON.parse(read("diagrams/" + slug + ".json"));
+      return devices.some((x) => x.type === type) ? [{ slug, title }] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+// Component routes. A misspelled filter must not look like an empty catalog.
+function components(path, url, base) {
+  const query = new URL(url, base).searchParams;
+  const known = path === "/api/catalog/components" ? filters : ["lang", "pins"];
+  for (const key of query.keys()) if (!known.includes(key)) fail(422, "Unknown parameter " + key + ". Use " + known.join(", "));
+  const lang = query.get("lang") || "en";
+  if (!Object.hasOwn(languages, lang)) fail(422, "Unknown language. Use " + Object.keys(languages).join(", "));
+  if (query.has("pins") && query.get("pins") !== "all") fail(422, "Use pins=all or leave it out");
+  if (path === "/api/catalog/components") return componentList(base, query, lang);
+  const found = componentDetail(path.slice("/api/catalog/components/".length), base, query, lang, { schema, guides: examplesInGuide, saved: savedWith });
+  return found ?? fail(404, "Unknown component type. GET /api/catalog/components lists all types");
+}
 function info(base) {
   return {
     name: "Bench Wiring",
@@ -143,6 +188,9 @@ function info(base) {
     },
     schemaUrl: base + "/api/schema",
     catalogUrl: base + "/api/catalog",
+    componentsUrl: base + "/api/catalog/components",
+    componentUrlTemplate: base + "/api/catalog/components/{type}",
+    componentSchemaUrl: base + "/api/catalog/response-schema",
     equipment: discovery,
     authoringGuideUrl: base + "/api/docs/json-authoring-guide",
     agentGuideUrl: base + "/api/docs/agent-guide",
@@ -152,6 +200,8 @@ function info(base) {
     temporaryTtlHours: ttl / 3600000,
     maxBytes: limit,
     operations: {
+      components:
+        "GET /api/catalog/components lists every supported part with maker, order number and interfaces. Filter with category, manufacturer, interface and q. GET /api/catalog/components/{type} returns contacts, limits, protocols, wiring rules, examples, documents and what is unverified. Prefer it to /api/catalog, which holds all drawings and contacts in one large answer.",
       editor:
         "Manual v1 editing with searchable catalog, drop or click placement, duplication, mounting, independent leads, wire routing, endpoint snapping, open ends, evidence, independent physical placement confirmation (placementConfirmed), undo/redo and explicit saves. New manual connections are unverified.",
       layout:
@@ -580,6 +630,11 @@ const server = http
             verified: false,
           },
         });
+      if (path === "/api/catalog/response-schema") return send(200, responseSchema);
+      if (/^\/api\/catalog\/components(\/[^/]+)?$/.test(path)) {
+        if (!get) fail(405, "Read-only endpoint");
+        return send(200, components(path, req.url, base));
+      }
       const page = path.match(/^\/api\/docs\/([a-z-]+)$/)?.[1];
       if (page && Object.hasOwn(guides, page))
         return send(

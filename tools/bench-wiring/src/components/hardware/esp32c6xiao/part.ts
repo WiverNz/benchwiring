@@ -1,5 +1,5 @@
 import { from } from "../shared/contract.ts";
-import { defineDevBoard, devBoardHelp, esp32c6Functions, esp32c6Pins, type HeaderPin } from "../shared/devBoard.ts";
+import { defineDevBoard, devBoardHelp, esp32c6Functions, esp32c6Interfaces, esp32c6Pins, type HeaderPin } from "../shared/devBoard.ts";
 import { overview } from "./overview.ts";
 
 // Pin numbers, nets and hole positions from the Seeed board file V1.0, labels
@@ -16,6 +16,8 @@ const under: [label: string, kind: HeaderPin[2]][] = [
 
 export default defineDevBoard({
   type: "esp32c6xiao",
+  mpn: ["113991254"],
+  interfaces: esp32c6Interfaces,
   name: "Seeed Studio XIAO ESP32C6",
   url: wiki,
   mm: [17.8, 21],

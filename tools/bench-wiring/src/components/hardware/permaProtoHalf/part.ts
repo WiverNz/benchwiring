@@ -3,6 +3,7 @@ import { overview } from "./overview.ts";
 
 export default definePermaProto({
   type: "permaProtoHalf",
+  mpn: ["1609"],
   name: "Adafruit Perma-Proto half-size",
   url: "https://www.adafruit.com/product/1609",
   columns: 30,

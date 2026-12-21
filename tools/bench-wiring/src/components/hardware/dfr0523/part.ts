@@ -3,6 +3,10 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "dfr0523",
+  mpn: ["DFR0523"],
+  interfaces: [
+    { name: "PPM", pins: ["D"], note: "Servo style pulse input for speed and direction.", source: "https://wiki.dfrobot.com/dfr0523/" },
+  ],
   name: "DFRobot DFR0523",
   url: dfrobot("dfr0523"),
   note: "Verify driver labels. Keep pump disconnected until startup safety is proven. Never use breadboard power.",

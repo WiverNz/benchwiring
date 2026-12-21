@@ -6,6 +6,7 @@ import { overview } from "./overview.ts";
 // the lower one, figure 3.
 export default definePico2W({
   type: "rp2350wBare",
+  mpn: ["SC1633"],
   name: "Raspberry Pi Pico 2 W (SC1633)",
   model: "Pico 2 W without headers, SC1633",
   headers: "loose",

@@ -2,6 +2,7 @@ import { definePermaProto } from "../shared/solderBoard.ts";
 import { overview } from "./overview.ts";
 export default definePermaProto({
   type: "permaProtoQuarter",
+  mpn: ["1608"],
   name: "Adafruit Perma-Proto quarter-size",
   url: "https://www.adafruit.com/product/1608",
   columns: 15,

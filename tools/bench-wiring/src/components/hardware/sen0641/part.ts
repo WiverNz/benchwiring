@@ -6,6 +6,23 @@ const drawing = from("https://wiki.dfrobot.com/sen0641/docs/20338");
 
 export default definePart({
   type: "sen0641",
+  mpn: ["SEN0641"],
+  open: [
+    "Color of the VCC conductor: the table says brown, one maker picture shows orange.",
+  ],
+  examples: [
+    {
+      title: { en: "PAR and soil sensor on one RS485 bus", ru: "Датчики PAR и почвы на одной шине RS485" },
+      parts: { iso: { type: "dfr0845" }, par: { type: "sen0641", address: 2, baud: 9600 }, soil: { type: "sen0601", address: 1, baud: 9600 } },
+      links: [
+        ["iso:12V", "par:VCC"], ["iso:GND", "par:GND"], ["iso:A", "par:A"], ["iso:B", "par:B"],
+        ["iso:12V", "soil:VCC"], ["iso:GND", "soil:GND"], ["iso:A", "soil:A"], ["iso:B", "soil:B"],
+      ],
+      notes: [
+        { en: "Write address and baud rate to each sensor alone before both share the bus.", ru: "Запишите адрес и скорость в каждый датчик отдельно, до подключения обоих к шине." },
+      ],
+    },
+  ],
   name: "DFRobot SEN0641",
   url: dfrobot("sen0641"),
   note: "Loose stripped conductors. A maker picture shows orange instead of brown for VCC. Check the label on the housing.",

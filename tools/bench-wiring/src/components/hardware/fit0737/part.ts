@@ -3,6 +3,23 @@ import { overview } from "./overview.ts";
 
 export default definePart({
   type: "fit0737",
+  mpn: ["FIT0737"],
+  open: [
+    "Isolation between the RS485 side and the computer.",
+  ],
+  examples: [
+    {
+      title: { en: "Soil sensor on a USB adapter", ru: "Датчик почвы через USB-адаптер" },
+      parts: { psu: { type: "dc12" }, jack: { type: "dcJackScrew" }, soil: { type: "sen0601" }, dongle: { type: "fit0737" } },
+      links: [
+        ["psu:plug", "jack:jack"], ["jack:+", "soil:VCC"], ["jack:-", "soil:GND"], ["soil:A", "dongle:A"],
+        ["soil:B", "dongle:B"],
+      ],
+      notes: [
+        { en: "The RS485 ground of the adapter is open here. Check reference and isolation first.", ru: "Общий провод RS485 адаптера здесь не подключён. Сначала проверьте опорный провод и развязку." },
+      ],
+    },
+  ],
   name: "DFRobot FIT0737",
   url: "https://www.dfrobot.com/product-2189.html",
   grid: [390, 128],

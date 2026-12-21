@@ -1,5 +1,5 @@
 import type { ContactForm } from "./forms.ts";
-import { definePart, pin, unitsPerMm, type Part, type PartInput, type Pin } from "./contract.ts";
+import { definePart, pin, unitsPerMm, type Interface, type Part, type PartInput, type Pin } from "./contract.ts";
 import { entry, type Entry, type Help } from "./help.ts";
 import { even } from "./solderBoard.ts";
 
@@ -158,3 +158,14 @@ export const devBoardHelp = (source: string, more: Record<string, Entry> = {}): 
     return pin.signal.includes("strap") ? "strap" : pin.signal.startsWith("GPIO") ? "gpio" : "rail";
   },
 });
+
+// Peripherals of the chip. Firmware assigns most of them to free GPIOs.
+const chipSheet = "https://documentation.espressif.com/esp32-c6_datasheet_en.pdf";
+export const esp32c6Interfaces: Interface[] = [
+  { name: "UART", note: "Two controllers and one low-power UART.", source: chipSheet },
+  { name: "I2C", note: "One controller and one low-power I²C.", source: chipSheet },
+  { name: "SPI", note: "One general purpose controller.", source: chipSheet },
+  { name: "PWM", note: "LED PWM controller with up to 6 channels and a motor control PWM.", source: chipSheet },
+  { name: "ADC", note: "One 12-bit converter with up to 7 channels.", source: chipSheet },
+  { name: "USB", note: "Built-in USB Serial/JTAG on GPIO12 and GPIO13.", source: chipSheet },
+];
