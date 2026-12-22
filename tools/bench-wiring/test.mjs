@@ -2451,6 +2451,19 @@ test("Component routes are read-only, local and strict about parameters", async 
   for (const type of ["__proto__", "constructor", "..%2f..%2fpackage"]) assert.equal((await call("/api/catalog/components/" + type)).status, 404, type);
   for (const q of ["?kategory=sensor", "?lang=xx", "/sht45?pins=some", "/sht45?q=x"]) assert.equal((await call("/api/catalog/components" + q)).status, 422, q);
   for (const path of ["", "/sht45"]) for (const method of ["POST", "PUT", "PATCH", "DELETE"]) assert.equal((await call("/api/catalog/components" + path, method, {})).status, 405, method + path);
+  // Drawings come from the build.
+  const picture = (type, headers) => fetch(url + "/api/catalog/components/" + type, { headers });
+  assert.equal(info.pictureUrlTemplate.replace("{type}", "sht45"), (await call("/api/catalog/components/sht45")).body.pictureUrl);
+  assert.equal((await picture("sht45/picture")).status, 503);
+  mkdirSync(join(dir, "dist", "pictures"), { recursive: true });
+  writeFileSync(join(dir, "dist", "pictures", "sht45.svg"), "<svg/>");
+  const drawn = await picture("sht45/picture");
+  assert.deepEqual([drawn.status, drawn.headers.get("content-type"), await drawn.text()], [200, "image/svg+xml", "<svg/>"]);
+  assert.equal((await picture("sht45/picture", { "If-None-Match": drawn.headers.get("etag") })).status, 304);
+  assert.equal((await picture("sht45/picture", { "If-None-Match": '"old"' })).status, 200);
+  for (const type of ["nothing", "__proto__", "..%2f..%2fpackage"]) assert.equal((await picture(type + "/picture")).status, 404, type);
+  assert.equal((await picture("sht45/picture?size=2")).status, 422);
+  for (const method of ["POST", "PUT", "PATCH", "DELETE"]) assert.equal((await call("/api/catalog/components/sht45/picture", method, {})).status, 405, method);
   // Diagrams that use the part. A broken file must not hide the hardware.
   writeFileSync(join(dir, "diagrams", "oops.json"), "{");
   writeFileSync(join(dir, "diagrams", "mine.json"), JSON.stringify({ version: 1, title: "Mine", verification: "-", power: "off", warnings: [], devices: [{ id: "s", type: "sht45", x: 0, y: 0 }], wires: [], steps: [] }));

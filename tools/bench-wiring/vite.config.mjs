@@ -1,6 +1,23 @@
-import { defineConfig } from "vite";
+import { createServer, defineConfig } from "vite";
+
+// Standalone drawings of all parts, see src/pictures.tsx.
+export async function renderPictures() {
+  const vite = await createServer({ configFile: false, appType: "custom", logLevel: "error", server: { middlewareMode: true, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+  try {
+    return (await vite.ssrLoadModule("/src/pictures.tsx")).pictures();
+  } finally {
+    await vite.close();
+  }
+}
 
 export default defineConfig({
+  plugins: [{
+    name: "part-pictures",
+    apply: "build",
+    async generateBundle() {
+      for (const { type, svg } of await renderPictures()) this.emitFile({ type: "asset", fileName: `pictures/${type}.svg`, source: svg });
+    },
+  }],
   build: {
     rolldownOptions: {
       output: {

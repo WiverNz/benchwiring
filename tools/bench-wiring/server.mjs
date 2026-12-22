@@ -27,6 +27,7 @@ import {
   modified,
 } from "./previews.mjs";
 import { measurements, imageLimit } from "./measurements.mjs";
+import { partOf } from "./src/components/hardware/registry.ts";
 import { componentDetail, componentList, filters, responseSchema } from "./src/componentApi.ts";
 function localizedCatalog(url) {
   const lang = new URLSearchParams(url.split("?")[1]).get("lang");
@@ -83,6 +84,7 @@ const routes = {
   "/api/catalog": ["GET"],
   "/api/catalog/components": ["GET"],
   "/api/catalog/components/{type}": ["GET"],
+  "/api/catalog/components/{type}/picture": ["GET"],
   "/api/catalog/response-schema": ["GET"],
   "/api/docs/json-authoring-guide": ["GET"],
   "/api/docs/agent-guide": ["GET"],
@@ -146,6 +148,18 @@ function savedWith(type) {
     }
   });
 }
+// Written by the build. The type comes from the catalog, never from the URL.
+function partPicture(type, url, base) {
+  const part = partOf(type) ?? fail(404, noType);
+  if (new URL(url, base).search) fail(422, "The picture takes no parameters");
+  try {
+    return readFileSync("dist/pictures/" + part.type + ".svg");
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+    fail(503, "Pictures are not built. Run npm run build");
+  }
+}
+const noType = "Unknown component type. GET /api/catalog/components lists all types";
 // Component routes. A misspelled filter must not look like an empty catalog.
 function components(path, url, base) {
   const query = new URL(url, base).searchParams;
@@ -156,7 +170,7 @@ function components(path, url, base) {
   if (query.has("pins") && query.get("pins") !== "all") fail(422, "Use pins=all or leave it out");
   if (path === "/api/catalog/components") return componentList(base, query, lang);
   const found = componentDetail(path.slice("/api/catalog/components/".length), base, query, lang, { schema, guides: examplesInGuide, saved: savedWith });
-  return found ?? fail(404, "Unknown component type. GET /api/catalog/components lists all types");
+  return found ?? fail(404, noType);
 }
 function info(base) {
   return {
@@ -190,6 +204,7 @@ function info(base) {
     catalogUrl: base + "/api/catalog",
     componentsUrl: base + "/api/catalog/components",
     componentUrlTemplate: base + "/api/catalog/components/{type}",
+    pictureUrlTemplate: base + "/api/catalog/components/{type}/picture",
     componentSchemaUrl: base + "/api/catalog/response-schema",
     equipment: discovery,
     authoringGuideUrl: base + "/api/docs/json-authoring-guide",
@@ -201,7 +216,7 @@ function info(base) {
     maxBytes: limit,
     operations: {
       components:
-        "GET /api/catalog/components lists every supported part with maker, order number and interfaces. Filter with category, manufacturer, interface and q. GET /api/catalog/components/{type} returns contacts, limits, protocols, wiring rules, examples, documents and what is unverified. Prefer it to /api/catalog, which holds all drawings and contacts in one large answer.",
+        "GET /api/catalog/components lists every supported part with maker, order number and interfaces. Filter with category, manufacturer, interface and q. GET /api/catalog/components/{type} returns contacts, limits, protocols, wiring rules, examples, documents and what is unverified. GET /api/catalog/components/{type}/picture returns its drawing as a standalone SVG in the coordinates of pins.list[].position, with an ETag. Prefer it to /api/catalog, which holds all drawings and contacts in one large answer.",
       editor:
         "Manual v1 editing with searchable catalog, drop or click placement, duplication, mounting, independent leads, wire routing, endpoint snapping, open ends, evidence, independent physical placement confirmation (placementConfirmed), undo/redo and explicit saves. New manual connections are unverified.",
       layout:
@@ -634,6 +649,13 @@ const server = http
       if (/^\/api\/catalog\/components(\/[^/]+)?$/.test(path)) {
         if (!get) fail(405, "Read-only endpoint");
         return send(200, components(path, req.url, base));
+      }
+      const drawn = path.match(/^\/api\/catalog\/components\/([^/]+)\/picture$/)?.[1];
+      if (drawn) {
+        if (!get) fail(405, "Read-only endpoint");
+        const svg = partPicture(drawn, req.url, base);
+        res.setHeader("ETag", '"' + revision(svg) + '"');
+        return req.headers["if-none-match"] === res.getHeader("ETag") ? send(304) : send(200, svg, "image/svg+xml");
       }
       const page = path.match(/^\/api\/docs\/([a-z-]+)$/)?.[1];
       if (page && Object.hasOwn(guides, page))

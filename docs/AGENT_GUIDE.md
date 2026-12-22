@@ -27,6 +27,8 @@ curl -fsS http://127.0.0.1:8765/api/catalog/components/ina260 | jq '.pins.list[]
 curl -fsS http://127.0.0.1:8765/api/catalog/components/dfr0457 | jq '{limits: .electrical.limits, rules: .wiring.requirements, unverified}'
 # Every hole of a board. Without pins=all boards return ranges.
 curl -fsS 'http://127.0.0.1:8765/api/catalog/components/permaProtoFull?pins=all' | jq '.pins.list | length'
+# Where the drawing of a part is. It is a standalone SVG in the coordinates of pins.list[].position.
+curl -fsS http://127.0.0.1:8765/api/catalog/components/sen0601 | jq -r .pictureUrl
 # JSON Schema of both answers.
 curl -fsS http://127.0.0.1:8765/api/catalog/response-schema
 ```

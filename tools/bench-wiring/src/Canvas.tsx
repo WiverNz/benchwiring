@@ -55,7 +55,7 @@ import {
   scale,
   center,
 } from "./layout.ts";
-import { Face } from "./Faces";
+import { Face, Hole, isPost, Post } from "./Faces";
 import { boardAndChip } from "./Library";
 type Props = {
   moveEndpoint: (wire: Wire, side: Side, drop: Drop) => void;
@@ -1053,21 +1053,9 @@ export default function Canvas({
                             // The drawn pad and joint stay visible.
                             c && <circle r="3.4" fill={c} stroke="white" strokeWidth="1.2" />
                           ) : bb ? (
-                            <rect
-                              x="-3.6"
-                              y="-3.6"
-                              width="7.2"
-                              height="7.2"
-                              rx="0.8"
-                              fill={c || "#343737"}
-                              stroke={c ? "white" : "#c2c3bf"}
-                              strokeWidth="2"
-                            />
-                          ) : x.type === "esp" && p.id !== "USB" && !c && !light ? (
-                            <g>
-                              <circle r="8" fill="url(#metal)" stroke="#858a91" />
-                              <rect x="-3" y="-3" width="6" height="6" fill="#74777a" stroke="#f1f1ef" />
-                            </g>
+                            <Hole color={c} />
+                          ) : isPost(x.type, p) && !c && !light ? (
+                            <Post />
                           ) : p.contact ? (
                             // Keep the drawn screw, pad or conductor visible.
                             <circle

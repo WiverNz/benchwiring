@@ -419,7 +419,7 @@ export function componentList(base: string, query: URLSearchParams, lang: Langua
         words.every((w) => text.includes(w))
       );
     })
-    .map(({ row }) => ({ ...row, url: `${base}/api/catalog/components/${row.type}` }));
+    .map(({ row }) => ({ ...row, url: `${base}/api/catalog/components/${row.type}`, pictureUrl: `${base}/api/catalog/components/${row.type}/picture` }));
   return {
     count: components.length,
     total: registry.length,
@@ -458,6 +458,7 @@ export function componentDetail(type: string, base: string, query: URLSearchPara
   const guide = part.model.pins.length ? `${placed.id}:${m.pins[0].id}` : null;
   return {
     ...about(part, lang),
+    pictureUrl: `${base}/api/catalog/components/${type}/picture`,
     summary: part.overview.summary[at],
     uses: part.overview.uses[at],
     evidenceLevels: evidence,
@@ -543,10 +544,10 @@ export const responseSchema = {
   definitions: {
     componentList: obj({
       count: num, total: num, categories: strings, interfaces: strings, filters: strings, supportLevels: free,
-      components: list(obj({ ...row, url: text })), responseSchemaUrl: text, placeholder: text,
+      components: list(obj({ ...row, url: text, pictureUrl: text })), responseSchemaUrl: text, placeholder: text,
     }),
     component: obj({
-      ...row, summary: text, uses: text, evidenceLevels: free,
+      ...row, pictureUrl: { ...text, description: "Standalone SVG in the coordinates of pins.list[].position. Its viewBox can start below 0." }, summary: text, uses: text, evidenceLevels: free,
       dimensions: obj({ widthMm: num, heightMm: num, status, basis: { enum: ["verified", "estimated", "compact", "pcb"] }, reference: text, canvas: obj({ width: num, height: num, unitsPer: text }) }),
       mounting: obj({ rotations: list(num), insertableContacts: strings, mountsOn: strings, breadboard: bool, solderedBoard: bool, visualCarriers: strings, carriesParts: bool, note: text }),
       pins: obj({

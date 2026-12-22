@@ -155,6 +155,8 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 Vite copies `public/icon.png` into the build. The tab, home screen shortcut and toolbar use the same absolute URL `/icon.png` on all diagram routes.
 
+While building, `vite.config.mjs` renders every face through `src/pictures.tsx` to `dist/pictures/<type>.svg`, because the server cannot load TSX. `src/picture.ts` removes click areas and calculates the drawn area without a browser. An unknown SVG element, path command or transform stops the build.
+
 `server.mjs` serves the Vite build and handles routing, headers, request limits, status codes and the permanent store. `previews.mjs` owns the preview store and shared SHA-256, file read and atomic replacement helpers. `App` polls about every 1.6 seconds using the file index and conditional preview reads. A clean view can refresh. A dirty view warns on conflicting revisions. Changes made while a save is running stay in the document and remain unsaved. Unexpected server errors go to the log, at most once a minute each. SIGTERM and SIGINT stop the server after open requests.
 
 | Advertised path | Methods | Contract |
@@ -164,6 +166,7 @@ Vite copies `public/icon.png` into the build. The tab, home screen shortcut and 
 | `/api/catalog` | GET | Devices, equipment and connector conventions |
 | `/api/catalog/components` | GET | Short list of all parts with filters |
 | `/api/catalog/components/{type}` | GET | Everything recorded about one part |
+| `/api/catalog/components/{type}/picture` | GET | Drawing of one part as a standalone SVG with an ETag |
 | `/api/catalog/response-schema` | GET | JSON Schema of both answers |
 | `/api/docs/json-authoring-guide` | GET | Standalone Markdown |
 | `/api/docs/agent-guide` | GET | Agent workflow and limits |

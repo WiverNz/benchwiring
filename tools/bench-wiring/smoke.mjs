@@ -2168,5 +2168,39 @@ try {
 } finally {
   rmSync(results, { recursive: true, force: true });
 }
+// The build calculates the area of each part picture without a browser. Nothing
+// drawn may lie outside of it.
+{
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const dir = fileURLToPath(new URL("./dist/pictures/", import.meta.url));
+  const pictures = Object.keys(catalog).map((type) => [type, readFileSync(dir + type + ".svg", "utf8")]);
+  const cut = await page.evaluate((list) => list.flatMap(([type, text]) => {
+    const parsed = new DOMParser().parseFromString(text, "image/svg+xml");
+    if (parsed.querySelector("parsererror")) return [type + " is not valid XML"];
+    const svg = document.importNode(parsed.documentElement, true);
+    document.body.append(svg);
+    const view = svg.viewBox.baseVal, back = svg.getScreenCTM().inverse();
+    const area = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const el of svg.querySelectorAll("rect,circle,ellipse,path,text")) {
+      if (el.closest("defs")) continue;
+      const b = el.getBBox(), m = back.multiply(el.getScreenCTM()), style = getComputedStyle(el);
+      const wide = style.stroke === "none" ? 0 : (parseFloat(style.strokeWidth) / 2) * Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
+      for (const x of [b.x, b.x + b.width]) for (const y of [b.y, b.y + b.height]) {
+        const u = m.a * x + m.c * y + m.e, v = m.b * x + m.d * y + m.f;
+        area[0] = Math.min(area[0], u - wide);
+        area[1] = Math.min(area[1], v - wide);
+        area[2] = Math.max(area[2], u + wide);
+        area[3] = Math.max(area[3], v + wide);
+      }
+    }
+    svg.remove();
+    const room = [area[0] - view.x, area[1] - view.y, view.x + view.width - area[2], view.y + view.height - area[3]];
+    return Math.min(...room) < -0.5 ? [type + " " + room.map(Math.round)] : [];
+  }), pictures);
+  assert.deepEqual(cut, []);
+  await browser.close();
+  console.log(pictures.length + " part pictures lie inside their view boxes");
+}
 assert.deepEqual(unexpected, []);
 console.log("JSON export, reimport and second export match");
