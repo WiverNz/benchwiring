@@ -283,3 +283,7 @@ Checks follow wires, common ESP rails, jumper links, breadboard strips and attac
 Pushes and pull requests run the [checks](.github/workflows/checks.yml): tests, documentation and the build. No image is made for them. A `vX.Y.Z` tag starts the [release workflow](.github/workflows/docker.yml), which repeats the checks, tests the standalone container and publishes the image as `X.Y.Z` and `latest` to GitHub Container Registry. See [how to make a release](docs/DEVELOPMENT_GUIDE.md#releases).
 
 Start with the [architecture map](docs/ARCHITECTURE.md), [invariants](docs/INVARIANTS.md) and [development guide](docs/DEVELOPMENT_GUIDE.md). Use the [decision record](docs/DECISIONS.md) for trade-offs and the [regression checklist](docs/REGRESSION_CHECKLIST.md) for targeted checks. The [JSON authoring guide](docs/JSON_AUTHORING_GUIDE.md) and [hardware coverage](docs/HARDWARE_COVERAGE.md) document supported data and equipment.
+
+## Third-party assets
+
+Drawings that follow open board files of others are listed in [Third-party assets](docs/THIRD_PARTY_ASSETS.md).
