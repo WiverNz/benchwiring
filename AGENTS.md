@@ -13,6 +13,14 @@
 - From `tools/bench-wiring`, review and regenerate affected references with `node authoring-guide.mjs --write` after contract changes. Run `node check-docs.mjs` to verify documentation.
 - For canvas, import or export changes, follow the [Node 24 and Chromium setup](README.md#verification-and-limits) and run `npm run test:browser` from `tools/bench-wiring`. Keep `npm test` browser-free. Reuse `clearance-fixture.mjs` and `browser-review.mjs` for isolated checks.
 
+## Disk space
+
+- Watch disk usage. Check `df -h` before a step that writes more than about 500 MB, and `docker system df` before and after image builds.
+- When a task ends, delete what it created and no longer needs: working copies, test images and containers, test stores, logs and screenshots. Stop servers it started. Say what was deleted and how much space it freed.
+- Regularly remove outdated build output, untagged images of this project and old build cache. Look at the content before deleting anything the task did not create.
+- Never delete working data: `diagrams/` and the folder in `DIAGRAMS_DIR`, measurements, the `bench-wiring_previews` volume, `~/.local/share/bench-wiring/state-backups`, `.env` and uncommitted files. Keep `node_modules`, the current `dist`, the image in use, caches needed for the next build and test results that an issue or document refers to.
+- Docker and the caches in the home folder are shared with other projects. Remove only what belongs to Bench Wiring, by name or ID. Never run `docker system prune`, `docker volume prune` or an unfiltered `docker builder prune` without the user's approval.
+
 ## Roadmap
 
 Planned work is in the [improvement roadmap](docs/ROADMAP_IMPROVEMENTS.md) with one file per task in `docs/issues/`. When asked to continue or pick the next task, run `node check-docs.mjs` in `tools/bench-wiring`. It prints the next open task whose dependencies are done. Read its issue file and the code it names before starting. Keep the status in the issue and in the roadmap table equal, tick a criterion only after verifying it, and set `done` only when all are ticked. A finished change that affects a planned task updates that issue in the same session.

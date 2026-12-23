@@ -4,6 +4,9 @@ The drawings of parts are our own vector work, made from published dimensions. N
 drawing of a maker was copied. These parts follow open board files, so their authors are named
 here. Checked on 2026-12-22.
 
+The icon (`icon.png`, `tools/bench-wiring/public/icon.png`), `preview.png` and
+`docs/images/bench.jpg` are our own. The owner confirmed this on 2026-12-22.
+
 | Part | Board file | Author | Licence | What was used |
 | --- | --- | --- | --- | --- |
 | `permaProtoFull`, `permaProtoHalf`, `permaProtoQuarter`, `permaProtoMint`, `permaProtoSmall` | [Adafruit-Perma-Proto-PCB](https://github.com/adafruit/Adafruit-Perma-Proto-PCB) | Limor Fried/Ladyada for Adafruit Industries | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | Outline, holes, copper and print, redrawn |
