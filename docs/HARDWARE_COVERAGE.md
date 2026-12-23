@@ -2,7 +2,7 @@
 
 Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 58 unique rows including TEST-04, the ORDER rows of the Rhizo Edge purchase and the PLAN rows of the lighting. Ordered parts are not confirmed as delivered, and an ORDER row can overlap an older row of the same type. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 53 rows with 87 catalog types. Cable variants share types. MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims, like the barrel connectors and the lamp stand parts, whose models are not selected. Generic dc5, post and loose are planning aids. The remaining 5 items have no supported low-voltage wiring role.
+Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 53 rows with 88 catalog types. Cable variants share types. MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims, like the barrel connectors and the lamp stand parts, whose models are not selected. Generic dc5, post and loose are planning aids. The remaining 5 items have no supported low-voltage wiring role.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -183,6 +183,7 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `lampPole` | 300 × 25 | estimated | 25 mm diameter, drawn as a 300 mm section. The real length is open |
 | `poleElbow` | 55 × 55 | estimated | Typical elbow for 25 mm poles, not a selected part |
 | `lampClip` | 32 × 48 | estimated | Shape after the picture in the Cosmorrow COM20 datasheet, size estimated |
+| `sen0575` | 100 × 66 | estimated | Gauge and adapter seen from above. Dimensions are not taken from a drawing |
 
 ## Connector facts
 
@@ -234,6 +235,7 @@ Every value names the document it was read in. A missing value is not documented
 | `dcPlug` | Barrel plug | `plug` | kind [5.5x2.1](https://www.secretjardin.com/technical-data/), gender [plug](https://www.secretjardin.com/technical-data/) |
 | `dcJack` | Barrel jack | `jack` | kind [5.5x2.1](https://www.secretjardin.com/technical-data/), gender [jack](https://www.secretjardin.com/technical-data/) |
 | `dcPlugScrew` | Barrel plug | `plug` | kind [5.5x2.1](https://www.secretjardin.com/technical-data/), gender [plug](https://www.secretjardin.com/technical-data/) |
+| `sen0575` | Gravity connector | `SDA`, `SCL`, `GND`, `VCC` |  |
 
 ## Artwork sources
 
@@ -291,5 +293,6 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `sen0368` | [DFRobot wiki](https://wiki.dfrobot.com/sen0368/), [pinout](https://wiki.dfrobot.com/sen0368/docs/19133), [dimensions](https://wiki.dfrobot.com/sen0368/docs/19134) | White head on its adhesive plate with sensitivity knob and light, cable, lever terminals, supply switch, two jumpers and Gravity connector. The adapter is turned so that the connector points down |
 | `cop20fs` | [Technical data](https://www.secretjardin.com/technical-data/), datasheet COP of 2024-01-08, [product page](https://www.secretjardin.com/bulbs-power-supplies/) | Amber end caps with one mounting hole each, power socket at one end, rows of white LEDs with single red ones. The number of LEDs is illustrative |
 | `com20` | [Technical data](https://www.secretjardin.com/technical-data/), datasheet COM of 2024-01-09 | Black inline adapter, mains cable with a generic plug, DC cable with a barrel plug |
+| `sen0575` | [DFRobot SEN0575](https://www.dfrobot.com/product-2689.html), [wiki](https://wiki.dfrobot.com/sen0575/), [library](https://github.com/DFRobot/DFRobot_RainfallSensor) | Drawn from the maker's description, not traced from a picture: round funnel over the bucket housing, cable to a small adapter with the mode switch and the Gravity connector |
 
 Generated with the catalog tables by `node authoring-guide.mjs --write` in tools/bench-wiring. Update the inventory mapping when equipment changes.

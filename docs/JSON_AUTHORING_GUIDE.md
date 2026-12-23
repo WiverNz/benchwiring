@@ -497,7 +497,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 3e8e332a30140d79a6518144dcdef7f7f4ea7fe76eff7a6ab66e0e78689ed1af -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 8170b44084cbf884006decb7617a41c8721b64d96147b2c83dac19435b7f9d03 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -521,7 +521,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `prt12615` | SparkFun PRT-12615 | prototyping | physical | Split rails | Passive | Split rails. Opposing printed scales. Use physical hole IDs. |
 | `mb102` | Generic MB-102 | prototyping | physical | Continuous rails | Passive | Representative continuous rails. Check the actual print and rail breaks. |
 | `dfr0845` | DFRobot DFR0845 | communication | physical | None | 3.3-5 V logic, use 3.3 V with ESP | T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug. |
-| `gravityCable` | DFRobot Gravity-4pin UART cable, supplied with DFR0845 | cable | physical | None. Plugs into `dfr0845`, `sen0368` | Passive | White PH2.0 plug to four female Dupont ends. Socket position sets the function. Conductor length is illustrative. |
+| `gravityCable` | DFRobot Gravity-4pin UART cable, supplied with DFR0845 | cable | physical | None. Plugs into `dfr0845`, `sen0368`, `sen0575` | Passive | White PH2.0 plug to four female Dupont ends. Socket position sets the function. Conductor length is illustrative. |
 | `sen0601` | DFRobot SEN0601 | sensor | functional | None | 5-30 V DC | Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU, 8N1, address 1 and 9600 baud from the factory. Assign distinct addresses separately. Verify conductor colors. |
 | `fit0737` | DFRobot FIT0737 | communication | physical | None | USB host | USB stick with a pluggable 4-way screw block. Check A/B on unit. 5V comes from the host. No assumed isolation. |
 | `dfr0523` | DFRobot DFR0523 | actuator | physical | None | 5-6 V DC, 1.8 A continuous, 2.5 A peak | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
@@ -598,6 +598,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `lampPole` | Generic Support pole, 25 mm, not selected | lighting | mechanical | None | None | Rotate it for a vertical pole. The drawing shows a section, not the real length. |
 | `poleElbow` | Generic Pole connector, 90 degrees, not selected | lighting | mechanical | None | None | Placeholder for layout. Fit and load depend on the part you buy. |
 | `lampClip` | Generic Lamp clip for a pole, not selected | lighting | mechanical | None | None | The clips supplied with the COM20 fit poles of 16-25 mm. Only that range is documented. |
+| `sen0575` | DFRobot SEN0575 | sensor | functional | None | 3.3-5.5 V DC, below 3 mA | Counts bucket tips, it does not see drops: light rain shows only once the bucket fills. I²C at the fixed address 0x1D, one gauge per bus. Cumulative rainfall in 1/10000 mm, tips and working minutes as counters, rainfall of the last 1-24 hours. The bucket size in mm per tip is writable: the library default is 0.2794, never write 0. The adapter board is not waterproof. -40 to 85 °C. |
 
 ### Types and canvas dimensions
 
@@ -690,6 +691,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `lampPole` | Support pole, 25 mm | 1890 × 158 | 300 × 25 | estimated |  |
 | `poleElbow` | Pole connector, 90 degrees | 346 × 346 | 55 × 55 | estimated |  |
 | `lampClip` | Lamp clip for a pole | 202 × 303 | 32 × 48 | estimated |  |
+| `sen0575` | DFRobot Gravity SEN0575 | 640 × 420 | 100 × 66 | estimated | `SDA`, `SCL`, `GND`, `VCC` |
 
 ### Pin coordinates and signals
 
@@ -1281,6 +1283,10 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dcPlugScrew` | `plug` | plug | 270, 44 | 5.5 × 2.1 mm barrel plug | - |
 | `dcPlugScrew` | `center` | center | 14, 28 | Screw terminal · plug center | - |
 | `dcPlugScrew` | `sleeve` | sleeve | 14, 60 | Screw terminal · plug sleeve | - |
+| `sen0575` | `SDA` | D/T | 480, 404 | Green · I²C SDA / UART TX · JST type, 2.0 mm | - |
+| `sen0575` | `SCL` | C/R | 504, 404 | Blue · I²C SCL / UART RX · JST type, 2.0 mm | - |
+| `sen0575` | `GND` | - | 528, 404 | Black · return · JST type, 2.0 mm | logic |
+| `sen0575` | `VCC` | + | 552, 404 | Red · 3.3-5.5 V · JST type, 2.0 mm | - |
 
 ### Instrument control IDs
 
@@ -1501,6 +1507,7 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `lampPole` - Mechanical part without contacts.
 - `poleElbow` - Mechanical part without contacts.
 - `lampClip` - Mechanical part without contacts.
+- `sen0575` - Tipping-bucket rain gauge with a Gravity adapter. The adapter is not waterproof: keep it in a closed box. Mount the gauge level with free drainage.
 
 <!-- catalog:end -->
 

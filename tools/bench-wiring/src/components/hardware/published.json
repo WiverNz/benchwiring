@@ -85,5 +85,6 @@
   "lampClamp": [],
   "lampPole": [],
   "poleElbow": [],
-  "lampClip": []
+  "lampClip": [],
+  "sen0575": ["SDA","SCL","GND","VCC"]
 }

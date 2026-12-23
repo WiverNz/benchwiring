@@ -75,6 +75,7 @@ import sen0641 from "./sen0641/part.ts";
 import sht45 from "./sht45/part.ts";
 import veml7700 from "./veml7700/part.ts";
 import sen0368 from "./sen0368/part.ts";
+import sen0575 from "./sen0575/part.ts";
 import terminal254 from "./terminal254/part.ts";
 import cop20fs from "./cop20fs/part.ts";
 import com20 from "./com20/part.ts";
@@ -105,6 +106,8 @@ export const registry: Part[] = [
   // Sensors, lighting and barrel connectors of the Rhizo Edge purchase.
   sen0641, sht45, veml7700, sen0368, cop20fs, com20, dcPlug, dcJack, dcPlugScrew,
   lampClamp, lampPole, poleElbow, lampClip,
+  // Weather sensors planned for Rhizo Edge, not bought yet.
+  sen0575,
 ];
 const byType = new Map(registry.map((p) => [p.type, p]));
 if (byType.size !== registry.length) throw Error("A hardware type is registered twice");
