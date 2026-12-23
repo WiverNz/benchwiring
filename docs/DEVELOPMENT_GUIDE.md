@@ -16,6 +16,14 @@ Run from `tools/bench-wiring` with Node 24. Install locked dependencies with `np
 
 `authoring-guide.mjs` reads the hardware registry, inventory, schema and control data. It generates the catalog section of [the authoring guide](JSON_AUTHORING_GUIDE.md) and [hardware coverage](HARDWARE_COVERAGE.md). Its review hash includes catalog and schema data plus normalized source text of model, layout, controls, outputs, language and step layout. Even formatting can change it. Review affected prose, BB830 formulas, examples and limitations **before** running `node authoring-guide.mjs --write`. Inspect the diff, then run the checks without the write flag. Do not copy generated reference tables into other documents.
 
+Run one `npm run test:browser` at a time. It rebuilds `dist`, and a second run that empties `dist` makes the first fail with `ENOENT ... dist/index.html`.
+
+### Windows
+
+All checks above run natively in Windows with Node 24, from PowerShell or Git Bash. Use a `node_modules` installed by Windows npm. `npm test` skips two tests there: the clean server stop, which is Linux-only, and `Agent guide commands run as printed`, which needs `bash`, `curl` and `jq`. If `bash` on `PATH` is WSL, do not install `jq` in Windows, because the test would then run through WSL. CI on Ubuntu covers both. `npm run browser:install` and `npm run test:browser` work without extra packages.
+
+If `docker` is a wrapper around Docker in WSL, pass relative paths or `/mnt/d/...`, not `D:\...`. Build a test image from the repository root with `docker build -f tools/bench-wiring/Dockerfile -t bench-wiring-test:local .`, then remove it with `docker rmi`.
+
 The checker verifies literal keys and links, not the meaning of prose, dynamic translations or the behavior of HTTP handlers. Use [targeted checks](REGRESSION_CHECKLIST.md) for those. For a browser build, start `npm start` after building, or run `docker compose -f tools/bench-wiring/compose.yml up -d --build` from the repository root. Do not run both on the same port.
 
 ## Change recipes
