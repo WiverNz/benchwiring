@@ -714,6 +714,15 @@ export const visible = (d: Diagram, s?: Step) =>
 export const plumbing = (type?: string) =>
   isHoled(type) || splices.includes(type!) || !!partOf(type)?.plumbing;
 export const instrument = (type?: string) => !!partOf(type)?.instrument;
+// What a mated ribbon joins: contact groups of both parts, line by line. Empty
+// when the ends do not belong together.
+export function ribbonLines(w: Wire, from?: Pin, to?: Pin): [string, string][] {
+  const [a, b] = [from?.ribbon, to?.ribbon];
+  if (!a || !b || a.kind !== b.kind || a.gender === b.gender) return [];
+  const far = new Map(b.lines.map(([line, group]) => [line, group]));
+  const [x, y] = [w.from, w.to].map((k) => k.split(":")[0]);
+  return a.lines.flatMap(([line, group]) => (group && far.get(line) ? [[x + "#" + group, y + "#" + far.get(line)] as [string, string]] : []));
+}
 // Places a message on the drawing. `whole` takes every part on the nets of the
 // given contacts instead of these contacts alone.
 export function locate(
@@ -776,6 +785,7 @@ export function analyze(base: Diagram, s?: Step) {
   };
   function connect(w: Wire) {
     join(w.from, w.to);
+    for (const [a, b] of ribbonLines(w, pins.get(w.from), pins.get(w.to))) join(a, b);
     if (!mated(w)) return;
     for (const pole of ["center", "sleeve"] as const) {
       const [a, b] = [w.from, w.to].map(
@@ -913,6 +923,17 @@ export function analyze(base: Diagram, s?: Step) {
             : ends.some((c) => c?.center === "+")
               ? "A barrel plug needs a matching jack. Use + and - for single conductors."
               : "A barrel plug needs a matching jack. Use center and sleeve for single conductors."),
+        [w.from, w.to],
+      );
+      compatible = false;
+    }
+    // A ribbon carries many conductors, so it only joins its own socket.
+    const flat = [pins.get(w.from)?.ribbon, pins.get(w.to)?.ribbon];
+    if (flat.some(Boolean) && !ribbonLines(w, pins.get(w.from), pins.get(w.to)).length) {
+      warn(
+        "ribbon-mismatch",
+        w.from + " ↔ " + w.to + " · " +
+          (flat.every(Boolean) ? "Ribbon and socket do not match." : "This connector takes only its own ribbon or board, not a single wire."),
         [w.from, w.to],
       );
       compatible = false;

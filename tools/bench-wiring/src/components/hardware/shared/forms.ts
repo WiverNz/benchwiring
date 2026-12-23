@@ -1,6 +1,6 @@
 // Mechanical form of a contact and what goes on it. A net says nothing about
 // that: a debug connector and a header may carry the same signal.
-export type ContactForm = "header" | "hole" | "pad" | "JST-SH" | "JST-2.0" | "FPC" | "boxed";
+export type ContactForm = "header" | "hole" | "pad" | "JST-SH" | "JST-2.0" | "FPC" | "B2B" | "boxed";
 type Form = {
   name: string;
   // Takes a single female Dupont contact.
@@ -14,5 +14,6 @@ export const forms: Record<ContactForm, Form> = {
   "JST-SH": { name: "JST SH, 1.0 mm", misfit: "This connector needs a JST SH plug with 1.0 mm pitch." },
   "JST-2.0": { name: "JST type, 2.0 mm", misfit: "This connector needs a JST type plug with 2.0 mm pitch." },
   FPC: { name: "FPC connector, 0.5 mm", misfit: "This connector needs a flat FPC cable with 0.5 mm pitch." },
+  B2B: { name: "Board-to-board connector", misfit: "This connector takes only the matching board." },
   boxed: { name: "Boxed header, 2.54 mm", dupont: true, misfit: "A boxed header needs female contacts." },
 };

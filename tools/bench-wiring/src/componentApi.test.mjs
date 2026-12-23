@@ -32,6 +32,33 @@ test("Component list holds every registered type once and matches its schema", (
   assert.ok(JSON.stringify(all).length < 60_000);
 });
 
+test("Ownership and the four statuses follow records, not drawings", () => {
+  const own = (t) => detail(t).ownership.status;
+  assert.deepEqual(["esp", "cop20fs", "com20", "esp32s3xiao", "sen0575", "esp32s3firebeetle", "spiCameraGeneric"].map(own), ["owned", "ordered", "ordered", "planned", "planned", "catalog-only", "catalog-only"]);
+  const reached = (t) => Object.entries(detail(t).verification).filter(([, v]) => v.reached).map(([k]) => k);
+  assert.deepEqual(reached("sen0601").includes("hardwareVerified"), true);
+  for (const { type } of registry) {
+    const row = list().components.find((c) => c.type === type);
+    assert.deepEqual(row.verification, reached(type));
+    // Only units that somebody owns can have been tested.
+    if (row.verification.includes("hardwareVerified")) assert.equal(row.ownership, "owned", type);
+  }
+  for (const type of types("category=camera")) assert.ok(!reached(type).some((k) => /firmware|hardware/.test(k)), type);
+});
+
+test("Compatible boards come from connectors, examples and interfaces", () => {
+  const boards = (t) => Object.fromEntries(detail(t).compatibleBoards.list.map((b) => [b.type, b]));
+  assert.deepEqual(Object.keys(boards("dvpOv2640")).sort(), ["esp32s3firebeetle", "esp32s3xiao"]);
+  assert.deepEqual(boards("dvpOv2640").esp32s3xiao.via, ["xiaoSenseCamera"]);
+  assert.deepEqual(Object.keys(boards("xiaoSenseCamera")), ["esp32s3xiao"]);
+  // A parallel camera needs a camera interface and enough header pins.
+  for (const t of ["ov5640Breakout", "olimexOv2640"]) assert.deepEqual(Object.keys(boards(t)), ["esp32s3firebeetle"]);
+  for (const t of ["esp", "esp32c6firebeetle", "esp32s3firebeetle", "rp2350w"]) assert.equal(boards("spiCameraGeneric")[t].basis, "example", t);
+  const cam = detail("esp32s3firebeetle").pins.list.find((p) => p.id === "CAM");
+  assert.equal(cam.role, "ribbon");
+  assert.deepEqual(cam.ribbon.lines.find((l) => l.line === "D9"), { contact: 12, line: "D9", net: "GPIO48", gpio: 48 });
+});
+
 test("Component details of every type match schema, catalog and diagram format", () => {
   const check = validator("component");
   for (const { type } of registry)

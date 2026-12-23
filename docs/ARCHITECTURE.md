@@ -83,6 +83,8 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 ### Findings
 
+Ribbon connectors follow the barrel connectors: `ribbonLines` in `src/model.ts` pairs the equal lines of plug and socket, and `analyze`, `drawn` and the canvas use that one function. So camera signals reach the GPIO nets of the board, and the GPIO, address, supply and pull-up rules need no knowledge of cameras.
+
 `src/ruleset.ts` holds every rule code with severity, highest certainty and source. `analyze` raises its findings together with the unchanged `warnings` text, and `locate` adds contacts, wires and certainty. `electrical` in `src/electrical.ts` runs `analyze` twice, on the diagram and on a copy whose recorded links all count as made. The second run and the rules for ESP32, RS485 and pump drivers use that copy, so a mistake on an untested link is found but never called certain. There is no second connection model. Pin facts (`dir`, `range`, `bus`) live in `src/catalog.ts`. Rules of a single device live in its module as `check`, which runs inside `analyze`, and `review`, which adds findings about the drawn wiring. `driver`, `bus` and `protection` select the shared rules for output stages, RS485 parts and diodes or fuses.
 
 `coverage` counts links without an electrical test, contacts without data and parts without own rules. `reviewElectrical` repeats this for every step and lists expired `exclusions`. `src/Findings.tsx` shows the result, and a picked finding replaces the signal chain highlight.

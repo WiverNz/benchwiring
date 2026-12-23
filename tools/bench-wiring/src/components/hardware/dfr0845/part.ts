@@ -25,8 +25,8 @@ export default definePart({
   grid: [320, 256],
   art: { k: 0.925, x: 12, y: 19.2 },
   terminals: [
-    ["T", 126, 242, "port", "UART T · from controller TX", { domain: "logic", dir: "in" }],
-    ["R", 150, 242, "port", "UART R · to controller RX", { domain: "logic", dir: "out" }],
+    ["T", 126, 242, "port", "UART T · from controller TX", { domain: "logic", dir: "in", line: "UART TX" }],
+    ["R", 150, 242, "port", "UART R · to controller RX", { domain: "logic", dir: "out", line: "UART RX" }],
     ["-", 174, 242, "port", "Logic GND", ret("logic")],
     ["+", 198, 242, "port", "3.3-5 V", { domain: "logic", range: [3.3, 5] }],
     ["12V", 243, 32, "screw", "12 V out · 2 W", { volts: 12, domain: "isolated", source: true, diode: true, group: "12V_1", label: "12V OUT" }],

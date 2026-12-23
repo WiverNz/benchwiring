@@ -86,6 +86,19 @@ import lampClamp from "./lampClamp/part.ts";
 import lampPole from "./lampPole/part.ts";
 import poleElbow from "./poleElbow/part.ts";
 import lampClip from "./lampClip/part.ts";
+import esp32s3firebeetle from "./esp32s3firebeetle/part.ts";
+import esp32s3xiao from "./esp32s3xiao/part.ts";
+import xiaoSenseCamera from "./xiaoSenseCamera/part.ts";
+import arducamMini2mp from "./arducamMini2mp/part.ts";
+import spiCameraGeneric from "./spiCameraGeneric/part.ts";
+import arducamMega3mp from "./arducamMega3mp/part.ts";
+import arducamMega5mp from "./arducamMega5mp/part.ts";
+import ov5640Breakout from "./ov5640Breakout/part.ts";
+import olimexOv2640 from "./olimexOv2640/part.ts";
+import dvpOv2640 from "./dvpOv2640/part.ts";
+import dvpOv3660 from "./dvpOv3660/part.ts";
+import dvpOv5640 from "./dvpOv5640/part.ts";
+import dvpGc2145 from "./dvpGc2145/part.ts";
 import type { Part } from "./shared/contract.ts";
 
 // Library order. Add a new part here and nowhere else.
@@ -108,6 +121,10 @@ export const registry: Part[] = [
   lampClamp, lampPole, poleElbow, lampClip,
   // Weather sensors planned for Rhizo Edge, not bought yet.
   sen0575,
+  // ESP32-S3 boards and cameras. Nothing here is bought.
+  esp32s3firebeetle, esp32s3xiao, xiaoSenseCamera,
+  arducamMini2mp, spiCameraGeneric, arducamMega3mp, arducamMega5mp, ov5640Breakout, olimexOv2640,
+  dvpOv2640, dvpOv3660, dvpOv5640, dvpGc2145,
 ];
 const byType = new Map(registry.map((p) => [p.type, p]));
 if (byType.size !== registry.length) throw Error("A hardware type is registered twice");

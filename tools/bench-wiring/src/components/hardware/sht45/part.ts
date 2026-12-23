@@ -40,7 +40,7 @@ export default looseHeader(definePart({
   caption: "Air temperature and humidity",
   overview,
   roles: { SCL: "I²C SCL", SDA: "I²C SDA", "3Vo": "3.3 V output" },
-  i2c: { addresses: [0x44], source: guide + "/pinouts" },
+  i2c: { addresses: [0x44], source: guide + "/pinouts", pullups: file(10000) },
   mount: { pins: (p) => p.contact === "pad", choose: true },
   artwork: {
     source: `[Adafruit 5665](https://www.adafruit.com/product/5665), [board file](${board})`,

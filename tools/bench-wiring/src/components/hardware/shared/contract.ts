@@ -45,6 +45,23 @@ export type Pin = {
     center: string;
     sleeve: string;
   };
+  // Connector with many lines: a flat FPC cable or a board-to-board pair. A plug
+  // in a socket of the same kind joins the lines of the same name.
+  ribbon?: Ribbon;
+  // Job of a signal line that cannot share its GPIO with another job, such as
+  // "SPI MOSI" or "Camera D2". Lines of a bus have the same name on every part.
+  line?: string;
+};
+export type Ribbon = {
+  kind: string;
+  gender: "plug" | "socket";
+  // From contact 1. Each line leads to a contact group of the same part, or
+  // nowhere when the maker leaves it open.
+  lines: [line: string, group?: string][];
+  // Voltages that a socket puts on its lines.
+  volts?: Record<string, number>;
+  // Pull-ups from SDA and SCL to a supply beside the socket, in ohms.
+  pullups?: number;
 };
 // Breadboard pitch anchors every physical size: 16 units are 2.54 mm.
 export const unitsPerMm = 16 / 2.54;
@@ -344,6 +361,8 @@ export type Part = {
     usbData?: string[];
     // Buttons on the board with an entry in `help`.
     buttons?: string[];
+    // GPIOs on a header that already serve a part of the board, such as an LED.
+    onboard?: string[];
   };
   // Two contacts with an entered value between them.
   resistive?: boolean;
@@ -366,7 +385,13 @@ export type Part = {
   bus?: { supply?: string; isolated?: boolean };
   // I²C target on contacts SDA and SCL. The first address is the one from the
   // factory, the others are selectable on the board.
-  i2c?: { addresses: number[]; source: string };
+  // `pullups` is the resistance from each line to the supply on the board. Absent
+  // means unknown.
+  i2c?: { addresses: number[]; source: string; pullups?: Fact<number> };
+  // Highest documented current in mA that the part takes at a supply contact,
+  // and the highest that it can give there.
+  draws?: { pin: string; ma: number; source: string }[];
+  gives?: { pin: string; ma: number; source: string }[];
   // Modbus RTU device on its RS485 pair with the settings from the factory.
   modbus?: { address: number; range: [number, number]; baud: number; rates: number[]; source: string };
   // Diode, TVS or fuse. The first contact is the positive side.

@@ -43,7 +43,7 @@ export default looseHeader(definePart({
   caption: "Ambient light in lux",
   overview,
   roles: { SCL: "I²C SCL", SDA: "I²C SDA", "3Vo": "3.3 V output" },
-  i2c: { addresses: [0x10], source: guide + "/pinouts" },
+  i2c: { addresses: [0x10], source: guide + "/pinouts", pullups: file(4700) },
   mount: { pins: (p) => p.contact === "pad", choose: true },
   artwork: {
     source: `[Adafruit 4162](https://www.adafruit.com/product/4162), [board file](${board})`,

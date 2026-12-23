@@ -40,6 +40,7 @@ export default definePart({
   },
   caption: "OLED · I²C",
   overview,
+  i2c: { addresses: [0x3c, 0x3d], source: "https://www.displayfuture.com/Display/datasheet/controller/SH1106.pdf" },
   roles: { VCC: "VCC", GND: "GND", SCL: "I²C SCL", SDA: "I²C SDA" },
   texts: {
     "Unverified PCB. Read labels and check supply and pull-ups.": ["Плата не проверена. Сверьте маркировку, питание и подтягивающие резисторы.", "Platine ungeprüft. Beschriftung, Versorgung und Pull-ups prüfen.", "Placa sin verificar. Revisa las etiquetas, la alimentación y las resistencias de polarización."],

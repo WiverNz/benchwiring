@@ -1873,6 +1873,7 @@ const near = (() => {
 })();
 const i2c = (first, ...rest) => rest.flatMap((x) => [[first + ":SDA", x + ":SDA"], [first + ":SCL", x + ":SCL"]]);
 const pair = (a, b) => [[a + ":A", b + ":A"], [a + ":B", b + ":B"]];
+const lamps = { p: { type: "com20", polarity: "center-positive" }, a: { type: "cop20fs", polarity: "center-positive" }, b: { type: "cop20fs", polarity: "center-positive" } };
 // [code, severity, certainty with untested links, diagram that has it, diagram that must not]
 const ruleCases = [
   ["output-conflict", "error", "drawn", rig({ a: "dfr0845", b: "dfr0845" }, [["a:R", "b:R"]]), rig({ a: "dfr0845", b: "dfr0845" }, [["a:R", "b:T"]])],
@@ -1941,6 +1942,20 @@ const ruleCases = [
   ["meter-sockets", "error", "drawn", rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [["m:10A", "esp:J1.2"]]), rig({ m: { type: "meter", mode: "current" }, ...esp }, [["m:10A", "esp:J3.10"], ["m:COM", "esp:J3.11"]])],
   ["meter-short", "error", "drawn", rig({ m: { type: "meter", mode: "current" }, ...esp }, [["m:10A", "esp:J1.2"], ["m:COM", "esp:J1.1"]]), rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [["m:VΩ", "esp:J1.2"], ["m:COM", "esp:J1.1"]])],
   ["meter-current", "risk", "unknown", rig({ m: { type: "meter", mode: "current" }, ...esp }, []), rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [])],
+  ["ribbon-mismatch", "error", "drawn", rig({ m: "esp32s3firebeetle", c: "dvpOv2640" }, [["m:GDI", "c:FPC"]]), rig({ m: "esp32s3firebeetle", c: "dvpOv2640" }, [["m:CAM", "c:FPC"]])],
+  ["ribbon-mismatch", "error", "drawn", rig({ m: "esp32s3firebeetle", ...R }, [["m:CAM", "R:1"]]), rig({ m: "esp32s3xiao", e: "xiaoSenseCamera" }, [["m:B2B", "e:B2B"]])],
+  ["ribbon-supply", "risk", "unknown", rig({ m: "esp32s3firebeetle", c: "dvpOv5640" }, [["m:CAM", "c:FPC"]]), rig({ m: "esp32s3xiao", e: "xiaoSenseCamera", c: "dvpOv5640" }, [["m:B2B", "e:B2B"], ["e:CAM", "c:FPC"]])],
+  ["gpio-shared", "error", "drawn", rig({ m: "esp32s3firebeetle", c: "dvpOv2640", ...P }, [["m:CAM", "c:FPC"], ["m:P3.9", "p:D"]]), rig({ m: "esp32s3firebeetle", c: "dvpOv2640", ...P }, [["m:CAM", "c:FPC"], ["m:P3.5", "p:D"]])],
+  ["gpio-shared", "error", "drawn", rig({ ...esp, a: "arducamMini2mp", b: "arducamMini2mp" }, [["esp:J1.10", "a:CS"], ["esp:J1.10", "b:CS"]]), rig({ ...esp, a: "arducamMini2mp", b: "arducamMini2mp" }, [["esp:J3.11", "a:SCK"], ["esp:J3.11", "b:SCK"]])],
+  ["gpio-onboard", "note", "drawn", rig({ m: "esp32s3firebeetle", ...P }, [["m:P3.11", "p:D"]]), rig({ m: "esp32s3firebeetle", ...P }, [["m:P3.5", "p:D"]])],
+  ["pullup-strong", "risk", "drawn", rig({ ...esp, s: "sht45", R: { type: "resistor", ohms: 820 } }, [["esp:J3.9", "s:SDA"], ["esp:J3.8", "s:SCL"], ["R:1", "s:SDA"], ["R:2", "esp:J1.2"]]), rig({ ...esp, s: "sht45", R: { type: "resistor", ohms: 4700 } }, [["esp:J3.9", "s:SDA"], ["esp:J3.8", "s:SCL"], ["R:1", "s:SDA"], ["R:2", "esp:J1.2"]])],
+  ["pullup-unknown", "unknown", "unknown", rig({ ...esp, o: "sh1106" }, [["esp:J3.9", "o:SDA"], ["esp:J3.8", "o:SCL"]]), rig({ ...esp, o: "sh1106", s: "sht45" }, [["esp:J3.9", "o:SDA"], ["esp:J3.8", "o:SCL"], ...i2c("o", "s")])],
+  ["power-budget", "error", "drawn", rig(lamps, [["p:center", "a:center"], ["p:center", "b:center"]]), rig(lamps, [["p:center", "a:center"]])],
+  ["power-budget", "error", "drawn", rig({ ...lamps, i: "ina260", s: "dfr0457" }, [["p:center", "i:VIN+"], ["i:VIN-", "s:VIN"], ["s:VOUT", "a:center"], ["i:VIN-", "b:center"]]), rig({ ...lamps, i: "ina260", s: "dfr0457" }, [["p:center", "i:VIN+"], ["i:VIN-", "s:VIN"], ["s:VOUT", "a:center"]])],
+  ["power-unknown", "unknown", "unknown", rig({ m: "esp32s3xiao", i: "ina260" }, [["m:12", "i:VCC"]]), rig({ m: "esp32s3xiao", c: "arducamMini2mp" }, [["m:12", "c:VCC"]])],
+  ["pump-path", "error", "drawn", rig({ bb: "bb830", ...lamps }, [["p:center", "bb:a1"], ["bb:b1", "a:center"]]), rig({ ...lamps, t: "terminalBlock" }, [["p:center", "t:1a"], ["t:1b", "a:center"]])],
+  // A ground that branches off to the controller is no load path.
+  ["pump-path", "error", "drawn", rig({ bb: "bb830", ...lamps }, [["p:center", "a:center"], ["p:sleeve", "bb:a1"], ["bb:b1", "a:sleeve"]]), rig({ bb: "bb830", ...esp, ...lamps }, [["p:center", "a:center"], ["p:sleeve", "a:sleeve"], ["p:sleeve", "bb:a1"], ["bb:b1", "esp:J1.1"]])],
   ["author-warning", "note", "unknown", rig(esp, [], { warnings: ["Careful"] }), rig(esp, [])],
   ["part-note", "note", "unknown", rig(iso, []), rig(esp, [])],
 ];

@@ -85,13 +85,29 @@ export function electrical(base: Diagram, s?: Step): Check {
   const name = (e: Entry) => `${e.key} (${gpioOf(e.pin)})`;
 
   for (const list of nets.values()) {
-    const outs = list.filter((e) => e.pin.dir === "out");
+    // One output may leave the board on several contacts.
+    const outs = list.filter((e) => e.pin.dir === "out").filter((e, i, all) => !e.pin.group || all.findIndex((o) => o.device === e.device && o.pin.group === e.pin.group) === i);
     if (outs.length > 1)
       report("output-conflict", outs.map((e) => e.key).join(" ↔ ") + " · Two outputs on one net.", [outs[0].key]);
     // A board may bring one GPIO out twice.
     const io = list.filter((e, i) => gpioOf(e.pin) && list.findIndex((o) => o.device === e.device && gpioOf(o.pin) === gpioOf(e.pin)) === i);
     if (io.length > 1)
       report("gpio-joined", io.map(name).join(" ↔ ") + " · GPIOs are joined. Firmware must not drive both.", [io[0].key]);
+  }
+  // Jobs of one GPIO. Bus lines may meet on every part of the bus, and one signal
+  // may switch several drivers. Chip select and camera lines belong to one part.
+  const job = ({ pin, device }: Entry) => {
+    const part = partOf(device.type);
+    return pin.line ?? (part?.i2c && /^(SDA|SCL)$/.test(pin.id) ? "I²C " + pin.id : part?.driver?.input === pin.id ? "Control" : pin.dir === "out" ? "Signal" : undefined);
+  };
+  for (const list of nets.values()) {
+    const io = list.find((e) => gpioOf(e.pin));
+    if (!io) continue;
+    const users = list.flatMap((e) => (job(e) ? [{ e, does: job(e)! }] : []));
+    const jobs = new Set(users.map((u) => u.does));
+    const alone = [...jobs].find((j) => /^SPI CS$|^Camera /.test(j) && new Set(users.filter((u) => u.does === j).map((u) => u.e.device)).size > 1);
+    if (jobs.size > 1 || alone)
+      report("gpio-shared", `${name(io)} ← ${users.map((u) => `${u.e.key} (${u.does})`).join(", ")} · One GPIO cannot do both jobs. Use separate pins.`, [io.key, ...users.map((u) => u.e.key)]);
   }
   // Level a resistor pulls this net to. Undefined when no resistor reaches a rail.
   const pulls = (key: string) =>
@@ -111,7 +127,7 @@ export function electrical(base: Diagram, s?: Step): Check {
       ),
     );
   for (const x of all(...typesWith("mcu"))) {
-    const { boot = [], download = [], usbData: native = [], usb = [], supplies = [], battery = [], inputOnly = [], outputOnly = [], usbOnly = [] } = partOf(x.type)!.mcu!;
+    const { boot = [], download = [], usbData: native = [], usb = [], supplies = [], battery = [], inputOnly = [], outputOnly = [], usbOnly = [], onboard = [] } = partOf(x.type)!.mcu!;
     for (const pin of model(x).pins)
       if ((pin.label === "NC" || pin.signal.startsWith("Not connected")) && wires.some((w) => [w.from, w.to].includes(x.id + ":" + pin.id)))
         report("nc-pad", x.id + ":" + pin.id + " · This pad is not connected inside the module.", [x.id + ":" + pin.id]);
@@ -127,6 +143,8 @@ export function electrical(base: Diagram, s?: Step): Check {
           else if (loads.length || pull.some((p) => p.level === undefined))
             report("strap-load", name(e) + " · Strapping pin has a load. Check its level at reset.", [e.key]);
         }
+        if (onboard.includes(io) && list.some((o) => !partOf(o.device.type)?.idle))
+          report("gpio-onboard", name(e) + " · An LED or button on the board uses this pin too.", [e.key]);
         if (native.includes(io) && !usbData(e.key))
           report("native-usb", name(e) + " · USB-JTAG uses this pin by default. Firmware must set it up as a normal pin.", [e.key]);
       }
@@ -186,8 +204,9 @@ export function electrical(base: Diagram, s?: Step): Check {
       const key = w[side], { form, contact } = g.pins.get(key) ?? {};
       // The header holes of a seated board are soldered to that board.
       // Two sockets of one form are joined by a ready-made cable.
+      // A ribbon or board in its own socket is right. A wrong one has its own rule.
       const far = g.pins.get(w[side === "from" ? "to" : "from"])?.form;
-      if (!form || (form === far && form.startsWith("JST")) || forms[form].dupont || plugEnds(view.devices, w)[side] || (form === "hole" && contact === "pad" && part.get(key.split(":")[0])?.mount)) continue;
+      if (!form || g.pins.get(key)?.ribbon || (form === far && form.startsWith("JST")) || forms[form].dupont || plugEnds(view.devices, w)[side] || (form === "hole" && contact === "pad" && part.get(key.split(":")[0])?.mount)) continue;
       report("connector-fit", key + " · " + forms[form].misfit, [key]);
     }
 
@@ -270,6 +289,82 @@ export function electrical(base: Diagram, s?: Step): Check {
       }
     }
   });
+  // Pull-ups of every part on an I²C bus lie in parallel. A drawn resistor to a
+  // supply counts too. 0.4 V at 3 mA is the limit of a standard output.
+  const buses = new Map<string, Device[]>();
+  for (const x of view.devices)
+    if (partOf(x.type)?.i2c && at(x.id + ":SDA").some((e) => gpioOf(e.pin)) && at(x.id + ":SCL").some((e) => gpioOf(e.pin))) {
+      const n = g.net(x.id + ":SDA");
+      buses.set(n, [...(buses.get(n) ?? []), x]);
+    }
+  for (const list of buses.values()) {
+    const line = list[0].id + ":SDA";
+    // A camera has none of its own. The board with its socket can have them.
+    const sockets = wires.flatMap((w) => [w.from, w.to]).flatMap((k) => g.pins.get(k)?.ribbon?.pullups ?? []);
+    const flat = (x: Device) => model(x).pins.some((p) => p.ribbon?.gender === "plug" && others(x.id + ":" + p.id).length);
+    const own = list.flatMap((x) => [partOf(x.type)!.i2c!.pullups?.value, ...(flat(x) ? sockets : [])]);
+    const drawn = pulls(line).filter((p) => p.level).map((p) => p.resistor.ohms ?? undefined);
+    const ohms = [...own, ...drawn].filter((r) => !!r) as number[];
+    const total = 1 / ohms.reduce((sum, r) => sum + 1 / r, 0);
+    if (ohms.length && total < (3.3 - 0.4) / 0.003)
+      report("pullup-strong", `${list.map((x) => x.id).join(", ")} (${Math.round(total)} Ω) · The pull-ups on this I²C bus are too strong together. Disconnect some of them.`, [line]);
+    if (!ohms.length && !drawn.length)
+      report("pullup-unknown", list.map((x) => x.id).join(", ") + " · No pull-up is recorded on this I²C bus. It needs one on SDA and one on SCL.", [line]);
+  }
+  // Voltages that a socket puts on the lines of a ribbon.
+  for (const w of wires)
+    for (const [socket, plug] of [[w.from, w.to], [w.to, w.from]]) {
+      const [a, b] = [g.pins.get(socket)?.ribbon, g.pins.get(plug)?.ribbon];
+      if (!a?.volts || !b || a.kind !== b.kind || a.gender === b.gender) continue;
+      const module = part.get(plug.split(":")[0])!;
+      for (const [line, volts] of Object.entries(a.volts)) {
+        const group = b.lines.find(([l]) => l === line)?.[1];
+        const pin = group && model(module).pins.find((p) => p.group === group && p.range);
+        if (pin && (volts < pin.range![0] || volts > pin.range![1]))
+          report("ribbon-supply", `${socket} (${volts} V) → ${module.id}:${pin.id} (${pin.range!.join("-")} V) · The board supplies this line outside the range of the module. Check the revision of both.`, [socket, module.id + ":" + pin.id]);
+      }
+    }
+  // Documented currents against what a supply can give, also behind a shunt or
+  // switch. A converter starts a budget of its own.
+  for (const x of view.devices)
+    for (const { pin, ma } of partOf(x.type)?.gives ?? []) {
+      const start = x.id + ":" + pin;
+      // The return side carries the same current again and may meet other grounds.
+      if (at(start).some((e) => e.pin.volts === 0)) continue;
+      const seen = new Set([g.net(start)]), queue = [start];
+      const loads: Entry[] = [];
+      for (let k = queue.pop(); k; k = queue.pop())
+        for (const e of others(k)) {
+          if (e.device === x) continue;
+          loads.push(e);
+          for (const [a, b] of partOf(e.device.type)?.through ?? []) {
+            const next = e.device.id + ":" + b, far = g.pins.get(next);
+            if (a !== e.pin.id || far?.volts !== undefined || seen.has(g.net(next)) || !(e.pin.range || !e.pin.dir)) continue;
+            seen.add(g.net(next));
+            queue.push(next);
+          }
+        }
+      const known = loads.flatMap((e) => (partOf(e.device.type)?.draws ?? []).filter((d) => d.pin === e.pin.id).map((d) => ({ e, ma: d.ma })));
+      const sum = known.reduce((s, k) => s + k.ma, 0);
+      if (sum > ma)
+        report("power-budget", `${start} (${ma} mA) → ${known.map((k) => `${k.e.device.id} ${k.ma}`).join(" + ")} mA · These parts can take more current than the supply gives.`, [start, ...known.map((k) => k.e.key)]);
+      const open = loads.filter((e) => e.pin.range && !(partOf(e.device.type)?.draws ?? []).some((d) => d.pin === e.pin.id) && !(partOf(e.device.type)?.through ?? []).some(([a]) => a === e.pin.id));
+      if (open.length && sum <= ma)
+        report("power-unknown", `${start} (${ma} mA) → ${[...new Set(open.map((e) => e.device.id))].join(", ")} · The current of these parts is not recorded. Check the budget by hand.`, [start]);
+    }
+  // A load of half an ampere or more belongs on wires and terminals. A sense or
+  // ground wire that only branches off to a breadboard carries none of it.
+  const weak = (type?: string) => !!type && (isBoard(type) || !!partOf(type)?.signalOnly);
+  const heavy = analyze(asDrawn({ ...view, wires: wires.filter((w) => ![w.from, w.to].some((k) => weak(part.get(k.split(":")[0])?.type))) }), step);
+  for (const x of view.devices)
+    for (const { pin, ma } of partOf(x.type)?.draws ?? []) {
+      const key = x.id + ":" + pin;
+      if (ma < 500 || !others(key).length || partOf(x.type)?.driver) continue;
+      const path = carried.get(g.net(key)) ?? new Set();
+      const sources = at(key).filter((e) => e.device !== x && (e.pin.dir === "supply" || !!e.pin.source || !!partOf(e.device.type)?.driver || partOf(e.device.type)?.gives?.some((s) => s.pin === e.pin.id)));
+      if (([...path].some(weak) || at(key).some((e) => weak(e.device.type))) && !sources.some((e) => heavy.net(e.key) === heavy.net(key)))
+        report("pump-path", key + " · Keep load current off breadboards, jumpers and the controller.", [key]);
+    }
   // The high level of an output or pull-up equals the supply of its part.
   for (const list of nets.values()) {
     const io = list.find((e) => gpioOf(e.pin));

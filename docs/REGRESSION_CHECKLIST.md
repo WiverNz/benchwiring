@@ -16,6 +16,7 @@ node --test --test-name-pattern='mount|breadboard|axial|OLED|endpoint|isolation|
 | Soldered boards | `node --test src/components/hardware/solder.test.mjs`, then `npm run test:browser` | Holes against the maker's file, no connection without a joint, cuts, mounting holes, module headers, mirror, checks, plan, comparison, papers |
 | Production hardware | `node --test src/components/hardware/production.test.mjs` | Pad geometry, pinout, no breadboard insertion, outline, planned nets, required parts, antenna and GPIO comparison |
 | Hardware modules | `node --test --test-name-pattern='Hardware\|Generic code\|Published' "src/**/*.test.mjs"` | Contract, registry, drawings, texts, explanations in four languages, independence, published contacts and every stored diagram |
+| Ribbons, budgets, shared GPIOs | `node --test --test-name-pattern='Electrical rules\|Compatible boards\|Ownership' test.mjs src/componentApi.test.mjs` | Camera and board connectors, currents, pull-ups, one job per GPIO, compatible boards and statuses |
 | Electrical findings | `Electrical` | A raising and a clean case for every rule, certainty, coverage, exclusions, translations and the M10 chain |
 | Schematic | `Schematic` | Equal nets, unique names, no shared or hidden lines, stable layout and evidence |
 | Connectors and protection | `Connector facts\|Headers, splices\|Protection parts` | Sources, separate ways, seats, polarity, ratings and unchanged record keys |

@@ -3,7 +3,7 @@ import { pieces } from "./copper.ts";
 import { collect, partOf } from "./components/hardware/registry.ts";
 import { contacts } from "./layout.ts";
 import { held, soldered, type Accept } from "./solder.ts";
-import { endpoint, model, type Device, type Diagram, type Wire } from "./model.ts";
+import { endpoint, model, ribbonLines, type Device, type Diagram, type Wire } from "./model.ts";
 
 // Everything here follows the drawing, including links nobody has verified.
 // It helps the eye. analyze() in model.ts remains the only continuity check.
@@ -50,7 +50,10 @@ export function drawn(d: Diagram, wires: Wire[], apart: string[] = [], accept?: 
   const metered = (w: Wire) =>
     [w.from, w.to].find((k) => !meters.has(k.split(":")[0])) ?? w.from;
   const isLead = (w: Wire) => [w.from, w.to].some((k) => meters.has(k.split(":")[0]));
-  for (const w of wires) if (!isLead(w) && soldered(d.devices, w, accept)) link(w.from, w.to, w.id);
+  for (const w of wires) if (!isLead(w) && soldered(d.devices, w, accept)) {
+    link(w.from, w.to, w.id);
+    for (const [a, b] of ribbonLines(w, pins.get(w.from)?.pin, pins.get(w.to)?.pin)) link(a, b, w.id);
+  }
   const nets = new Map<string, number>();
   const members: string[][] = [];
   for (const key of pins.keys()) {
@@ -76,6 +79,7 @@ export function wireRole(g: Drawn, w: Wire): string[] {
   const ends = [w.from, w.to].map((k) => g.pins.get(k)!);
   const at = (type: string, id?: string) =>
     ends.find((e) => e.device.type === type && (!id || e.pin.id === id));
+  if (ends.every((e) => e.pin.ribbon)) return [ends[0].pin.ribbon!.kind];
   const scope = at("scope") || at("pico");
   if (scope) return [scope.pin.id, "Probe cable"];
   const meter = at("meter");

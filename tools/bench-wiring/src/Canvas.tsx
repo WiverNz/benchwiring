@@ -429,6 +429,12 @@ export default function Canvas({
     return [points.get(w.from)!, ...(w.via || []), points.get(w.to)!];
   }
   // Rendered route. Edit handles keep using pathPoints and the stored bends.
+  // Both ends take a ribbon or a whole board.
+  const flat = (w: Wire) => [w.from, w.to].every((k) => {
+    const [id, pin] = k.split(/:(.*)/s);
+    const x = scene.devices.find((x) => x.id === id);
+    return !!x && !!model(x).pins.find((p) => p.id === pin)?.ribbon;
+  });
   function drawnPoints(w: Wire) {
     return meterLeadRoute(scene.devices, w, pathPoints(w));
   }
@@ -1237,6 +1243,18 @@ export default function Canvas({
                     strokeWidth={hit(w.from) || chain?.wires.has(w.id) ? 4 : 2.5}
                     strokeDasharray="9 6"
                   />
+                ) : flat(w) ? (
+                  // A flat cable or two boards plugged together, all lines at once.
+                  <g data-ribbon strokeLinejoin="round" strokeLinecap="butt">
+                    <path d={path} stroke={hit(w.from) || chain?.wires.has(w.id) || action?.wire === w.id ? "#44f5cc" : "#0a1422"} strokeWidth="32" />
+                    <path d={path} stroke={w.color} strokeWidth="28" />
+                    {[20, 12, 4].map((n) => (
+                      <g key={n}>
+                        <path d={path} stroke="#0a142270" strokeWidth={n} />
+                        <path d={path} stroke={w.color} strokeWidth={n - 1.6} />
+                      </g>
+                    ))}
+                  </g>
                 ) : (
                   <>
                     <path

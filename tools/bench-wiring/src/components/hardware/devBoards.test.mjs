@@ -32,6 +32,14 @@ const boards = {
     pins: { "EXT1.1": "5V", "EXT1.2": "RST", "EXT1.3": 0, "EXT1.4": 1, "EXT1.5": 2, "EXT1.6": 3, "EXT1.7": 4, "EXT1.8": 5, "EXT1.9": 6, "EXT1.10": 7, "EXT1.11": 8,
       "EXT2.1": "3V3", "EXT2.2": "GND", "EXT2.3": 9, "EXT2.4": 14, "EXT2.5": 15, "EXT2.6": 18, "EXT2.7": 19, "EXT2.8": 20, "EXT2.9": 21, "EXT2.10": 22, "EXT2.11": 23 },
   },
+  esp32s3firebeetle: {
+    count: 32, rows: [18, 14], ground: "P4.15", supply: "P3.1", gpio: "P3.6", usb: "USB", breadboard: "b",
+    pins: { "P4.18": "RST", "P4.17": "3V3", "P4.16": "NC", "P4.15": "GND", "P4.14": "NC", "P4.13": 17, "P4.12": 15, "P4.11": 16, "P4.10": 2, "P4.9": 1, "P4.8": 0, "P4.7": 9, "P4.6": 18, "P4.5": 7, "P4.4": 38, "P4.3": 3, "P4.2": 43, "P4.1": 44, "P3.1": "VCC", "P3.2": 20, "P3.3": 19, "P3.4": 47, "P3.5": 11, "P3.6": 10, "P3.7": 8, "P3.8": 6, "P3.9": 5, "P3.10": 4, "P3.11": 21, "P3.12": 12, "P3.13": 13, "P3.14": 14 },
+  },
+  esp32s3xiao: {
+    count: 14, rows: [7, 7], ground: "13", supply: "14", gpio: "1", usb: "USB", breadboard: "bcde",
+    pins: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 43, 8: 44, 9: 7, 10: 8, 11: 9, 12: "3V3", 13: "GND", 14: "5V" },
+  },
 };
 // The same circuit board without headers.
 boards.rp2350wBare = boards.rp2350w;

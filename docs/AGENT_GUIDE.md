@@ -51,8 +51,15 @@ curl -fsS http://127.0.0.1:8765/api/catalog/components/sht45 |
 | How does it talk? | `protocols` with default address and speed, `interfaceDetails` |
 | Where does it fit? | `mounting.mountsOn`, `insertableContacts` |
 | What do I write in the diagram? | `instantiation.device` and the settings in `instantiation.options` |
+| Which board does it work with? | `compatibleBoards.list` with its `basis`. Nobody built these combinations |
+| Do we have it? | `ownership.status`: `owned`, `ordered`, `planned` or `catalog-only` |
+| Has it been tested? | `verification` with four separate answers: `documented`, `wiringValidated`, `firmwareSupported`, `hardwareVerified` |
 | Which product is it? | `mpn`. Generic parts have none, `similarProducts` names real ones they follow, not what the user owns |
 | How sure is it? | `status` beside a value, explained in `evidenceLevels`, and the list in `unverified` |
+
+A flat camera cable or a plug-in board is one contact with the role `ribbon`, for example `CAM`, `FPC` or `B2B`. Join it with one wire to the matching contact. `ribbon.lines` lists what it carries.
+
+A part in the catalog is not a part on the bench. Only `hardwareVerified` means that a real unit was tested, and a passed check of a diagram never sets it.
 
 A missing field means not recorded. A missing limit is not an unlimited one. Report what `unverified` lists for the parts you used, and ask instead of filling a gap. For hardware that is not listed use the type `unknown` with `part` and `ports`.
 

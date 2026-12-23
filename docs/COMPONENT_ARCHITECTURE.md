@@ -41,7 +41,7 @@ src/components/hardware/
 | Connector rules | `maleHeader` | `model.ts` |
 | Meaning | `through`, `roles`, `splice`, `plumbing`, `instrument`, `feed`, `series`, `interchangeable`, `signalOnly` | `chain.ts`, `schematic.ts`, `compare.ts`, `assembly.ts` |
 | Unit settings | `i2c`, `modbus`, `polar`, `ways` | `model.ts`, `Settings.tsx`, `electrical.ts`, schema |
-| Rules | `ruled`, `driver`, `bus`, `protection`, `ownRange`, `check`, `review` | `model.ts`, `electrical.ts` |
+| Rules | `ruled`, `driver`, `bus`, `protection`, `ownRange`, `check`, `review`, `gives`, `draws`, `i2c.pullups`, `mcu.onboard`, contact `ribbon` and `line` | `model.ts`, `electrical.ts` |
 | Production | `mcu`, `needs`, `antenna`, `resistive`, `capacitive`, `idle`, `ratings` | `production.ts`, `electrical.ts`, `chain.ts` |
 | Instruments | `panel`, `lens`, `help` | `controls.ts`, `Instruments.tsx`, `help.ts` |
 | Component API | `mpn`, `similar`, `interfaces`, `modes`, `open`, `examples` | `componentApi.ts` |
@@ -56,6 +56,10 @@ src/components/hardware/
 ### Settings of one unit
 
 `i2c` lists the selectable addresses, the factory one first. `modbus` gives factory address, range, factory speed and rates. Both need `source`. A device stores what somebody really set in `address` and `baud`, and an empty field stays unknown. `polar` marks a barrel connector without a documented polarity. Its contacts are `center` and `sleeve`, and `poled` in `shared/barrel.ts` adds the signs once a device records `polarity`.
+
+`ribbon` on a contact describes a flat cable or a board-to-board connector as a whole: its kind, plug or socket, and the lines in the order of the contacts, each with the internal net it reaches. One wire between a plug and a socket of the same kind joins all lines of the same name. Every other pair raises `ribbon-mismatch`. `ribbon.volts` holds what a socket supplies, `ribbon.pullups` the resistors behind it.
+
+`line` on a contact names the job of a signal, such as `SPI SCK`, `UART TX` or `Camera D7`. Two parts may share one GPIO only for the same job, and never for a chip select or a camera line. `mcu.onboard` lists GPIOs with an LED or button on the board. `gives` and `draws` hold documented currents in mA for the power budget. Leave them out when no document states a value: the check then asks instead of guessing. `i2c.pullups` is the resistor of each bus line on the module.
 
 `follows` on a contact names the supply contact that sets its high level, so `signal-level` can warn about a 3.3 V GPIO. `driver.reference` is the return of an isolated control input when it differs from the load return.
 

@@ -86,5 +86,18 @@
   "lampPole": [],
   "poleElbow": [],
   "lampClip": [],
-  "sen0575": ["SDA","SCL","GND","VCC"]
+  "sen0575": ["SDA","SCL","GND","VCC"],
+  "esp32s3firebeetle": ["P4.18","P4.17","P4.16","P4.15","P4.14","P4.13","P4.12","P4.11","P4.10","P4.9","P4.8","P4.7","P4.6","P4.5","P4.4","P4.3","P4.2","P4.1","P3.1","P3.2","P3.3","P3.4","P3.5","P3.6","P3.7","P3.8","P3.9","P3.10","P3.11","P3.12","P3.13","P3.14","BAT+","BAT-","CAM","GDI","USB"],
+  "esp32s3xiao": ["1","2","3","4","5","6","7","14","13","12","11","10","9","8","BAT+","BAT-","B.MTDI","B.MTDO","B.EN","B.GND","B.MTMS","B.MTCK","B.D-","B.D+","B2B","USB"],
+  "xiaoSenseCamera": ["CAM","B2B","SD.CS","SD.SCK","SD.MISO","SD.MOSI","D11","D12"],
+  "arducamMini2mp": ["CS","MOSI","MISO","SCK","GND","VCC","SDA","SCL"],
+  "spiCameraGeneric": ["CS","MOSI","MISO","SCK","GND","VCC","SDA","SCL"],
+  "arducamMega3mp": ["VCC","GND","SCK","MISO","MOSI","CS"],
+  "arducamMega5mp": ["VCC","GND","SCK","MISO","MOSI","CS"],
+  "ov5640Breakout": ["3V","SCL","VS","PC","D9","D7","D5","D3","RT","GND","SDA","HS","XC","D8","D6","D4","D2","PD","H.GND","H.SDA","H.HS","H.XC","H.D8","H.D6","H.D4","H.D2","H.PD"],
+  "olimexOv2640": ["GND","3.3V","SCL","VSYNC","SDA","HREF","D0","RST","D2","D1","D4","D3","D6","D5","DCLK","D7","PWDN","NC"],
+  "dvpOv2640": ["FPC","1","AGND","SDA","AVDD","SCL","RESET","VSYNC","PWDN","HREF","DVDD","DOVDD","D9","XCLK","D8","DGND","D7","PCLK","D6","D2","D5","D3","D4","23","24"],
+  "dvpOv3660": ["FPC","1","AGND","SDA","AVDD","SCL","RESET","VSYNC","PWDN","HREF","DVDD","DOVDD","D9","XCLK","D8","DGND","D7","PCLK","D6","D2","D5","D3","D4","23","24"],
+  "dvpOv5640": ["FPC","1","AGND","SDA","AVDD","SCL","RESET","VSYNC","PWDN","HREF","DVDD","DOVDD","D9","XCLK","D8","DGND","D7","PCLK","D6","D2","D5","D3","D4","23","24"],
+  "dvpGc2145": ["FPC","1","AGND","SDA","AVDD","SCL","RESET","VSYNC","PWDN","HREF","DVDD","DOVDD","D9","XCLK","D8","DGND","D7","PCLK","D6","D2","D5","D3","D4","23","24"]
 }

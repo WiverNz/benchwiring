@@ -53,6 +53,8 @@ export const rules: Record<string, Rule> = {
   "antenna-near": { severity: "note", about: "A part stands in the free space recommended around a controller antenna", limit: "drawn", source: "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/pcb-layout-design.html" },
   "connector-gender": { severity: "error", about: "A Dupont end does not fit its contact" },
   "barrel-mismatch": { severity: "error", about: "Barrel plug and jack differ or a single wire uses a barrel contact" },
+  "ribbon-mismatch": { severity: "error", about: "A flat FPC cable or board-to-board plug goes to a socket of another kind, or a single wire uses such a connector" },
+  "ribbon-supply": { severity: "risk", about: "The socket puts a voltage on a ribbon line outside the documented range of the module", limit: "unknown" },
   "usb-plug": { severity: "error", about: "A USB plug does not fit the port of a controller board", source: kit },
   // Soldered boards
   "joint-missing": { severity: "risk", about: "A lead or wire is in a hole of a soldered board without a joint", limit: "drawn" },
@@ -75,6 +77,8 @@ export const rules: Record<string, Rule> = {
   "supply-range": { severity: "error", about: "A supply input gets a voltage outside its documented range" },
   "supply-unknown": { severity: "unknown", about: "A supply input is wired but its voltage is not in the data", limit: "unknown" },
   "output-conflict": { severity: "error", about: "Two outputs drive one net" },
+  "power-budget": { severity: "error", about: "The documented currents on a supply add up to more than it can give" },
+  "power-unknown": { severity: "unknown", about: "A supply has a documented limit, but a part on it has no recorded current", limit: "unknown" },
   "usb-power-state": { severity: "risk", about: "USB is marked on while the diagram requires power off", limit: "drawn" },
   // Controllers. Sources describe the ESP32-C3-DevKitM-1. Pins of other boards are in their modules.
   "esp-inputs": { severity: "error", about: "The board has more than one active power input", source: kit },
@@ -82,6 +86,8 @@ export const rules: Record<string, Rule> = {
   "supply-direction": { severity: "risk", about: "A supply contact is used against the direction its maker states, or while it has no voltage" },
   "usb-charge-only": { severity: "note", about: "A USB cable without data lines is attached to a controller", limit: "drawn" },
   "gpio-joined": { severity: "risk", about: "Two GPIOs are joined. Firmware decides whether both drive", limit: "unknown", source: gpio },
+  "gpio-shared": { severity: "error", about: "One GPIO has two jobs that exclude each other, for example a camera line and a pump control" },
+  "gpio-onboard": { severity: "note", about: "A GPIO also serves an LED or button of the controller board", limit: "drawn" },
   "strap-low": { severity: "risk", about: "A pin that selects the boot mode is pulled low at reset. Which one matters depends on the chip", source: boot },
   "strap-load": { severity: "risk", about: "A pin that selects the boot mode is wired to another part", limit: "unknown", source: kit },
   "native-usb": { severity: "risk", about: "A native USB pin is used. It belongs to USB-JTAG until firmware changes them", limit: "unknown", source: gpio },
@@ -95,6 +101,8 @@ export const rules: Record<string, Rule> = {
   "address-unknown": { severity: "unknown", about: "Two parts on one bus share the address from the factory and nobody recorded another one", limit: "unknown" },
   "baud-mismatch": { severity: "error", about: "Two RS485 devices on one bus have different recorded baud rates" },
   "baud-unknown": { severity: "unknown", about: "Two RS485 devices on one bus differ in baud rate unless somebody changed the factory setting", limit: "unknown" },
+  "pullup-strong": { severity: "risk", about: "The pull-ups of all parts on an I²C bus together are stronger than the 3 mA that a standard output can sink", limit: "drawn", source: "https://www.nxp.com/docs/en/user-guide/UM10204.pdf" },
+  "pullup-unknown": { severity: "unknown", about: "No pull-up is recorded on an I²C bus", limit: "unknown", source: "https://www.nxp.com/docs/en/user-guide/UM10204.pdf" },
   "factory-jumper": { severity: "risk", about: "A contact is wired against a jumper that is closed when the board is delivered", limit: "unknown" },
   // RS485 chain
   "logic-supply": { severity: "error", about: "DFR0845 logic runs above 3.3 V with 3.3 V UART pins", source: rs485 },

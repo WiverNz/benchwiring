@@ -38,6 +38,8 @@ const part: Part = definePart({
   ruled: true,
   feed: true,
   polar: true,
+  // 20 W at 24 V.
+  gives: [{ pin: "center", ma: 833, source: data }, { pin: "sleeve", ma: 833, source: data }],
   variant: (d) => poled(part, d.polarity, { signal: "24 V output", volts: 24, domain: "supply", source: true }, { signal: "Return", ...ret("supply") }),
   roles: { center: "Supply center", sleeve: "Supply sleeve" },
   artwork: {

@@ -97,9 +97,36 @@ export const inventory: Entry[] = [
   ["ORDER-17", "esp32c6firebeetle", "1 ordered"],
   ["ORDER-18", "esp32c6devkitlipo", "1 ordered"],
   ["ORDER-19", "esp32c6xiao", "1 ordered"],
-  ["PLAN-01", "cop20fs", "2 planned"],
-  ["PLAN-02", "com20", "2 planned"],
+  ["PLAN-01", "cop20fs", "2 ordered"],
+  ["PLAN-02", "com20", "2 ordered", "Ordered as COM20R1"],
 ];
+// Chosen for Rhizo Edge, but neither bought nor ordered. Everything without a
+// row above and outside this list is in the catalog only.
+export const planned = ["sen0575", "esp32s3xiao", "xiaoSenseCamera"];
+export const ownerships = {
+  owned: "At least one unit is in the inventory.",
+  ordered: "Ordered for Rhizo Edge. Delivery is not confirmed.",
+  planned: "Chosen for Rhizo Edge, not ordered.",
+  "catalog-only": "Drawn and documented here. No order and no decision to buy it is recorded.",
+};
+export function ownershipOf(type: string): keyof typeof ownerships {
+  const rows = inventory.filter(([, t]) => t === type);
+  if (rows.some(([, , n]) => !/ordered|planned/.test(n))) return "owned";
+  return rows.length ? "ordered" : planned.includes(type) ? "planned" : "catalog-only";
+}
+// What the Rhizo Edge repository records, read on 2026-12-22. A drawing here
+// never proves either of them.
+export const firmware = {
+  source: "Rhizo Edge repository, docs/hardware/inventory.md and firmware/esp32-node",
+  types: [
+    "esp", "esp32c6firebeetle", "esp32c6xiao", "esp32c6devkitlipo", "rp2350w", "dfr0845", "sen0601", "sen0641", "sen0575", "sht45", "veml7700",
+    "ina260", "dfr0523", "dfr0457", "cop20fs", "sen0454", "sen0368", "float", "sh1106",
+  ],
+};
+export const provenHardware = {
+  source: "Rhizo Edge repository, docs/issues/M10/013-m10-verification.md, 2026-12-20",
+  types: ["esp", "dfr0845", "sen0601"],
+};
 export const coverage = {
   inventoryRows: inventory.length,
   representedRows: inventory.filter(([, type]) => type).length,

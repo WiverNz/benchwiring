@@ -16,6 +16,7 @@ const sections: Record<string, string> = {
   prototyping: "Breadboards",
   solder: "Soldered prototyping boards",
   sensor: "Sensors",
+  camera: "Cameras",
   display: "Displays",
   actuator: "Pumps and actuators",
   communication: "Communication modules",

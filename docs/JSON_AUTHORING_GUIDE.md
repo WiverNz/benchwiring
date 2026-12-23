@@ -383,6 +383,8 @@ Keep every visible cable. Use `observed` for a visible attachment, `inferred` fo
 
 In a `current-state` diagram omitted evidence is unverified. Only verified mounts and verified wires between real endpoints join nets. Ordinary procedures without evidence retain legacy planned connectivity. When copying a state into a procedure retain evidence and make implicit uncertainty explicit with `"evidence":"unverified"`. Save As and preview creation from a current state do this automatically. Internal strips and device groups remain as specified by the catalog. Excluded links cannot satisfy required nets or carry a fault into the analyzer. Absence of a warning is never clearance to apply power.
 
+A flat cable (FPC) or two boards plugged together are **one** wire between two whole-connector contacts, for example `cam:FPC` to `mcu:CAM` or `exp:B2B` to `mcu:B2B`. It joins every line with the same name. Do not draw 24 single wires. The single contacts of a camera module (`D7`, `PCLK` and so on) are there for reading and measuring. A cable in the wrong socket raises `ribbon-mismatch`, a supply outside the range of the module `ribbon-supply`. The same sensor name does not prove the same cable.
+
 For an unknown destination, create a separate `loose` device at the visible end and reference its `test` pin. Do not invent a hole ID. This device has no footprint, never joins nets and cannot terminate a verified wire. Use one per end. Use two for a completely loose cable. For a disconnected probe, leave its tip and clip unwired or draw a lead from `P1:clip` to a movable `loose` device with `connector: "clip"`. Use `tip` similarly. In shared editing select a wire and choose **From → Loose end** or **To → Loose end**, then drag the new end and choose its connector style. Reconnecting an explicitly marked wire resets its evidence to inferred.
 
 The blue 1.3-inch `sh1106` artwork follows the [ETT module drawing](https://www.ktron.in/wp-content/uploads/2024/08/1.3-Inch-I2C-IIC-Blue-1.pdf) and the reported VCC-first variant. Facing the display with the header at the top, the drawing reads VCC, GND, SCK, SDA. The referenced module calls power VDD. Keep the existing clock endpoint ID `SCL` for the marking SCK. Variants differ. Confirm the real markings before using the pin order. Use `mount` only for this specific 16-unit pitch layout. A `carrier` is purely visual and mutually exclusive with `mount`.
@@ -497,7 +499,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 8170b44084cbf884006decb7617a41c8721b64d96147b2c83dac19435b7f9d03 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 9f8b7a020e6dee526b55c77df96f3c3d340bd0e74e262465b8c1071b32dd3591 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -598,7 +600,20 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `lampPole` | Generic Support pole, 25 mm, not selected | lighting | mechanical | None | None | Rotate it for a vertical pole. The drawing shows a section, not the real length. |
 | `poleElbow` | Generic Pole connector, 90 degrees, not selected | lighting | mechanical | None | None | Placeholder for layout. Fit and load depend on the part you buy. |
 | `lampClip` | Generic Lamp clip for a pole, not selected | lighting | mechanical | None | None | The clips supplied with the COM20 fit poles of 16-25 mm. Only that range is documented. |
-| `sen0575` | DFRobot SEN0575 | sensor | functional | None | 3.3-5.5 V DC, below 3 mA | Counts bucket tips, it does not see drops: light rain shows only once the bucket fills. I²C at the fixed address 0x1D, one gauge per bus. Cumulative rainfall in 1/10000 mm, tips and working minutes as counters, rainfall of the last 1-24 hours. The bucket size in mm per tip is writable: the library default is 0.2794, never write 0. The adapter board is not waterproof. -40 to 85 °C. |
+| `sen0575` | DFRobot SEN0575 | sensor | functional | None | 3.3-5.5 V DC, below 3 mA | Counts bucket tips, it does not see drops: light rain shows only once the bucket fills. I²C at the fixed address 0x1D, one gauge per bus. Cumulative rainfall in 1/10000 mm, tips and working minutes as counters, rainfall of the last 1-24 hours. The bucket size in mm per tip is writable: the library default is 0.2794, never write 0. The adapter has 10 kΩ pull-ups to its supply, so give it 3.3 V beside a 3.3 V controller. It is not waterproof. -40 to 85 °C. |
+| `esp32s3firebeetle` | DFRobot DFR0975 FireBeetle 2 ESP32-S3 | controller | physical | Contacts P4.18, P4.17, P4.16, P4.15, P4.14, P4.13, P4.12, P4.11, P4.10, P4.9, P4.8, P4.7, P4.6, P4.5, P4.4, P4.3, P4.2, P4.1, P3.1, P3.2, P3.3, P3.4, P3.5, P3.6, P3.7, P3.8, P3.9, P3.10, P3.11, P3.12, P3.13, P3.14 | 3.3 V logic. USB-C, 5 V at VCC or one Li-ion cell. | Module ESP32-S3-WROOM-1-N16R8 with 16 MB flash and 8 MB PSRAM. The camera takes GPIO4 to GPIO8, GPIO39 to GPIO42, GPIO45, GPIO46 and GPIO48 and shares GPIO1 and GPIO2 with SDA and SCL. GPIO35 to GPIO37 serve the PSRAM and are on no pin. VCC carries 5 V on USB and the battery voltage without it, 5 V fed there does not charge the cell. GPIO0 and GPIO3 are read at reset, D13 drives the LED and D14 the button. Versions without a camera (4 MB) and with an external antenna (-U) exist. Headers are packed loose. Battery polarity must be measured. |
+| `esp32s3xiao` | Seeed Studio XIAO ESP32-S3 / ESP32-S3 Sense | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 14, 13, 12, 11, 10, 9, 8 | 3.3 V logic, 3V3 gives up to 700 mA. USB-C, 5V pin or one 3.7 V cell. | 8 MB flash and 8 MB PSRAM. Needs its external antenna, none is on the board. Eleven GPIOs on the headers, D2 is GPIO3 and read at reset. Pins take 3.6 V at most. 5V is joined to USB and has no voltage on battery power. No reverse polarity protection at the BAT pads. JTAG, EN, USB and BAT are pads on the underside, drawn as seen through the board. The XIAO ESP32-S3 Plus is another board and does not take the camera board. Headers are packed loose. |
+| `xiaoSenseCamera` | Seeed Studio XIAO ESP32-S3 Sense expansion board | camera | physical | None | 3.3 V from the XIAO, makes 2.8 V and the core voltage for the camera | Part of the XIAO ESP32-S3 Sense, order number 113991115. Takes OV2640, OV3660 and OV5640 modules with a 24-contact cable. The card shares SPI with D8, D9 and D10 and has pull-ups there. GPIO21 also drives the LED of the XIAO. Raises deep-sleep current to milliamperes. Together 15 mm high, so plan the space above a breadboard. |
+| `arducamMini2mp` | Arducam Mini 2MP Plus, B0067 / B006701 (IC: OmniVision OV2640) | camera | physical | Contacts CS, MOSI, MISO, SCK, GND, VCC, SDA, SCL | 3.3-5 V, about 70 mA, 20 mA in low-power mode | 1600 × 1200 with JPEG and an 8 MB picture buffer, so the controller needs no camera interface and no extra memory. SPI mode 0 up to 8 MHz. Signals tolerate 3.3 V and 5 V. A single header row, so it stands at the edge of a breadboard and covers what lies below. Older Arduino library, no longer the current series of the maker. |
+| `spiCameraGeneric` | Generic OV2640 SPI FIFO module (IC: OmniVision OV2640) | camera | partial | Contacts CS, MOSI, MISO, SCK, GND, VCC, SDA, SCL | Not confirmed. The Arducam original takes 3.3-5 V | Inexpensive boards modeled on the Arducam Mini. Electrical and software compatibility differ from seller to seller. Start on a breadboard with 3.3 V and read the version register before anything else. The drawing proves nothing about your unit. |
+| `arducamMega3mp` | Arducam Mega 3MP, B0400 | camera | functional | None | 3.3 V or 5 V, 55-56 mA idle, 136-154 mA active | 3 megapixels with a fixed focus, field of view 68.75°. Pictures stay in the camera until they are read. Works on boards without a camera interface, also on the ESP32-C3. Made for single pictures, not for video. |
+| `arducamMega5mp` | Arducam Mega 5MP-AF, B0401 | camera | functional | None | 3.3 V or 5 V, 55-56 mA idle, 136-154 mA active | 5 megapixels with autofocus, field of view 68.75°. Pictures stay in the camera until they are read. Works on boards without a camera interface, also on the ESP32-C3. Made for single pictures, not for video. Large pictures take several seconds over SPI. |
+| `ov5640Breakout` | Adafruit 5839 (IC: OmniVision OV5640) | camera | physical | Contacts 3V, SCL, VS, PC, D9, D7, D5, D3, RT, GND, SDA, HS, XC, D8, D6, D4, D2, PD | Regulated 3.3 V. Regulators for 2.8 V and 1.5 V are on the board | 2592 × 1944, 120° lens with fixed focus. No picture buffer: the controller must take every picture at full speed and hold it. ESP32-C3 and ESP32-C6 have no camera interface, and the XIAO ESP32-S3 has too few header pins. Settings address 0x3C, the same as many OLED displays. Header pins are loose in the bag. |
+| `olimexOv2640` | Olimex CAMERA-OV2640 (IC: OmniVision OV2640) | camera | functional | None | 3.3 V | 1600 × 1200. No picture buffer: the controller must take every picture at full speed. ESP32-C3 and ESP32-C6 have no camera interface, and the XIAO ESP32-S3 has too few header pins. The male header is on the back, the drawing shows it through the board. |
+| `dvpOv2640` | Generic OV2640, 24-pin FPC (IC: OmniVision OV2640) | camera | partial | None | Three supplies from the camera socket: AVDD, DOVDD and DVDD | 1600 × 1200, JPEG in the sensor, fixed focus. Settings address 0x30. Fits only a 24-pin camera socket with the same contact order. No breadboard. |
+| `dvpOv3660` | Generic OV3660, 24-pin FPC (IC: OmniVision OV3660) | camera | partial | None | AVDD 2.6-3.0 V, DOVDD 1.8 or 2.8 V, DVDD 1.5 V from the camera socket | 2048 × 1536, JPEG in the sensor. Settings address 0x3C, the same as many OLED displays. DVDD is taken as 1.5 V ± 5 %. Seeed ships it as an older camera of the Sense kit. Fits only a 24-pin camera socket with the same contact order. |
+| `dvpOv5640` | Generic OV5640, 24-pin FPC (IC: OmniVision OV5640) | camera | partial | None | AVDD 2.8 V, DOVDD 1.8 or 2.8 V, DVDD 1.5 V from the camera socket | 2592 × 1944, JPEG in the sensor. Settings address 0x3C, the same as many OLED displays and as OV3660 and GC2145. DVDD is taken as 1.5 V ± 5 %. Fits only a 24-pin camera socket with the same contact order. |
+| `dvpGc2145` | Generic GC2145, 24-pin FPC (IC: GalaxyCore GC2145) | camera | partial | None | Three supplies from the camera socket: AVDD, DOVDD and DVDD | 1600 × 1200, no JPEG in the sensor. Settings address 0x3C, the same as many OLED displays. DFRobot packs it with the DFR0975 instead of the earlier OV2640. Fits only a 24-pin camera socket with the same contact order. |
 
 ### Types and canvas dimensions
 
@@ -691,7 +706,20 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `lampPole` | Support pole, 25 mm | 1890 × 158 | 300 × 25 | estimated |  |
 | `poleElbow` | Pole connector, 90 degrees | 346 × 346 | 55 × 55 | estimated |  |
 | `lampClip` | Lamp clip for a pole | 202 × 303 | 32 × 48 | estimated |  |
-| `sen0575` | DFRobot Gravity SEN0575 | 640 × 420 | 100 × 66 | estimated | `SDA`, `SCL`, `GND`, `VCC` |
+| `sen0575` | DFRobot Gravity SEN0575 | 640 × 420 | 118 × 59 | verified | `SDA`, `SCL`, `GND`, `VCC` |
+| `esp32s3firebeetle` | DFRobot FireBeetle 2 ESP32-S3 | 160 × 378 | 25.4 × 60 | verified | `P4.18`, `P4.17`, `P4.16`, `P4.15`, `P4.14`, `P4.13`, `P4.12`, `P4.11`, `P4.10`, `P4.9`, `P4.8`, `P4.7`, `P4.6`, `P4.5`, `P4.4`, `P4.3`, `P4.2`, `P4.1`, `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13`, `P3.14`, `BAT+`, `BAT-`, `CAM`, `GDI`, `USB` |
+| `esp32s3xiao` | Seeed Studio XIAO ESP32-S3 | 112 × 132 | 17.8 × 21 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `14`, `13`, `12`, `11`, `10`, `9`, `8`, `BAT+`, `BAT-`, `B.MTDI`, `B.MTDO`, `B.EN`, `B.GND`, `B.MTMS`, `B.MTCK`, `B.D-`, `B.D+`, `B2B`, `USB` |
+| `xiaoSenseCamera` | XIAO ESP32-S3 Sense camera board | 96 × 112 | 15.3 × 17.8 | verified | `CAM`, `B2B`, `SD.CS`, `SD.SCK`, `SD.MISO`, `SD.MOSI`, `D11`, `D12` |
+| `arducamMini2mp` | Arducam Mini 2MP Plus | 154 × 215 | 24.4 × 34.1 | verified | `CS`, `MOSI`, `MISO`, `SCK`, `GND`, `VCC`, `SDA`, `SCL` |
+| `spiCameraGeneric` | Generic OV2640 SPI camera with FIFO | 154 × 215 | 24.4 × 34.1 | estimated | `CS`, `MOSI`, `MISO`, `SCK`, `GND`, `VCC`, `SDA`, `SCL` |
+| `arducamMega3mp` | Arducam Mega 3MP | 208 × 258 | 33 × 33 | verified | `VCC`, `GND`, `SCK`, `MISO`, `MOSI`, `CS` |
+| `arducamMega5mp` | Arducam Mega 5MP-AF | 208 × 258 | 33 × 33 | verified | `VCC`, `GND`, `SCK`, `MISO`, `MOSI`, `CS` |
+| `ov5640Breakout` | Adafruit OV5640 camera breakout #5839 | 144 × 224 | 22.86 × 35.56 | verified | `3V`, `SCL`, `VS`, `PC`, `D9`, `D7`, `D5`, `D3`, `RT`, `GND`, `SDA`, `HS`, `XC`, `D8`, `D6`, `D4`, `D2`, `PD`, `H.GND`, `H.SDA`, `H.HS`, `H.XC`, `H.D8`, `H.D6`, `H.D4`, `H.D2`, `H.PD` |
+| `olimexOv2640` | Olimex CAMERA-OV2640 | 170 × 170 | 27 × 27 | estimated | `GND`, `3.3V`, `SCL`, `VSYNC`, `SDA`, `HREF`, `D0`, `RST`, `D2`, `D1`, `D4`, `D3`, `D6`, `D5`, `DCLK`, `D7`, `PWDN`, `NC` |
+| `dvpOv2640` | OV2640 camera module, 24-pin FPC | 400 × 268 | 12.5 × 21 | estimated | `FPC`, `1`, `AGND`, `SDA`, `AVDD`, `SCL`, `RESET`, `VSYNC`, `PWDN`, `HREF`, `DVDD`, `DOVDD`, `D9`, `XCLK`, `D8`, `DGND`, `D7`, `PCLK`, `D6`, `D2`, `D5`, `D3`, `D4`, `23`, `24` |
+| `dvpOv3660` | OV3660 camera module, 24-pin FPC | 400 × 270 | 12.5 × 21.2 | verified | `FPC`, `1`, `AGND`, `SDA`, `AVDD`, `SCL`, `RESET`, `VSYNC`, `PWDN`, `HREF`, `DVDD`, `DOVDD`, `D9`, `XCLK`, `D8`, `DGND`, `D7`, `PCLK`, `D6`, `D2`, `D5`, `D3`, `D4`, `23`, `24` |
+| `dvpOv5640` | OV5640 camera module, 24-pin FPC | 400 × 580 | 12.5 × 70.5 | verified | `FPC`, `1`, `AGND`, `SDA`, `AVDD`, `SCL`, `RESET`, `VSYNC`, `PWDN`, `HREF`, `DVDD`, `DOVDD`, `D9`, `XCLK`, `D8`, `DGND`, `D7`, `PCLK`, `D6`, `D2`, `D5`, `D3`, `D4`, `23`, `24` |
+| `dvpGc2145` | GC2145 camera module, 24-pin FPC | 400 × 268 | 12.5 × 21 | estimated | `FPC`, `1`, `AGND`, `SDA`, `AVDD`, `SCL`, `RESET`, `VSYNC`, `PWDN`, `HREF`, `DVDD`, `DOVDD`, `D9`, `XCLK`, `D8`, `DGND`, `D7`, `PCLK`, `D6`, `D2`, `D5`, `D3`, `D4`, `23`, `24` |
 
 ### Pin coordinates and signals
 
@@ -1287,6 +1315,250 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `sen0575` | `SCL` | C/R | 504, 404 | Blue · I²C SCL / UART RX · JST type, 2.0 mm | - |
 | `sen0575` | `GND` | - | 528, 404 | Black · return · JST type, 2.0 mm | logic |
 | `sen0575` | `VCC` | + | 552, 404 | Red · 3.3-5.5 V · JST type, 2.0 mm | - |
+| `esp32s3firebeetle` | `P4.18` | RST | 8, 73 | Reset input · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.17` | 3V3 | 8, 89 | 3.3 V rail · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.16` | NC | 8, 105 | Not connected on the board · Hole without header | - |
+| `esp32s3firebeetle` | `P4.15` | GND | 8, 121 | Logic GND · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.14` | NC | 8, 137 | Not connected on the board · Hole without header | - |
+| `esp32s3firebeetle` | `P4.13` | 17/SCK | 8, 153 | GPIO17 · 3.3 V SPI SCK · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.12` | 15/MO | 8, 169 | GPIO15 · 3.3 V SPI MOSI · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.11` | 16/MI | 8, 185 | GPIO16 · 3.3 V SPI MISO · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.10` | 2/SCL | 8, 201 | GPIO2 · 3.3 V I2C SCL · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.9` | 1/SDA | 8, 217 | GPIO1 · 3.3 V I2C SDA · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.8` | 0/D9 | 8, 233 | GPIO0 · 3.3 V strap / BOOT · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.7` | 9/D7 | 8, 249 | GPIO9 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.6` | 18/D6 | 8, 265 | GPIO18 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.5` | 7/D5 | 8, 281 | GPIO7 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.4` | 38/D3 | 8, 297 | GPIO38 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.3` | 3/D2 | 8, 313 | GPIO3 · 3.3 V strap / JTAG source · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.2` | 43/TX | 8, 329 | GPIO43 · 3.3 V UART0 TX · Hole without header | logic |
+| `esp32s3firebeetle` | `P4.1` | 44/RX | 8, 345 | GPIO44 · 3.3 V UART0 RX · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.1` | VCC | 152, 137 | 5 V from USB, battery voltage or 5 V input · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.2` | D+ | 152, 153 | GPIO20 · 3.3 V USB D+ · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.3` | D- | 152, 169 | GPIO19 · 3.3 V USB D− · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.4` | 47/D14 | 152, 185 | GPIO47 · 3.3 V button · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.5` | 11/A5 | 152, 201 | GPIO11 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.6` | 10/A4 | 152, 217 | GPIO10 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.7` | 8/A3 | 152, 233 | GPIO8 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.8` | 6/A2 | 152, 249 | GPIO6 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.9` | 5/A1 | 152, 265 | GPIO5 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.10` | 4/A0 | 152, 281 | GPIO4 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.11` | 21/D13 | 152, 297 | GPIO21 · 3.3 V LED · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.12` | 12/D12 | 152, 313 | GPIO12 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.13` | 13/D11 | 152, 329 | GPIO13 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `P3.14` | 14/D10 | 152, 345 | GPIO14 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3firebeetle` | `BAT+` | BAT+ | 122, 100 | Battery + · JST type, 2.0 mm | - |
+| `esp32s3firebeetle` | `BAT-` | BAT- | 122, 84 | Battery - · JST type, 2.0 mm | - |
+| `esp32s3firebeetle` | `CAM` | CAM | 80, 168 | Camera socket, 24 contacts · FPC connector, 0.5 mm | - |
+| `esp32s3firebeetle` | `GDI` | GDI | 80, 200 | Display socket GDI, 18 contacts · FPC connector, 0.5 mm | - |
+| `esp32s3firebeetle` | `USB` | USB | 80, 8 | USB-C · 5 V input | logic |
+| `esp32s3xiao` | `1` | D0 | 8, 18 | GPIO1 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3xiao` | `2` | D1 | 8, 34 | GPIO2 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3xiao` | `3` | D2 | 8, 50 | GPIO3 · 3.3 V strap / JTAG source · Hole without header | logic |
+| `esp32s3xiao` | `4` | D3 | 8, 66 | GPIO4 · 3.3 V I/O · Hole without header | logic |
+| `esp32s3xiao` | `5` | D4 | 8, 82 | GPIO5 · 3.3 V I2C SDA · Hole without header | logic |
+| `esp32s3xiao` | `6` | D5 | 8, 98 | GPIO6 · 3.3 V I2C SCL · Hole without header | logic |
+| `esp32s3xiao` | `7` | D6 | 8, 114 | GPIO43 · 3.3 V UART0 TX · Hole without header | logic |
+| `esp32s3xiao` | `14` | 5V | 104, 18 | 5 V rail · Hole without header | logic |
+| `esp32s3xiao` | `13` | GND | 104, 34 | Logic GND · Hole without header | logic |
+| `esp32s3xiao` | `12` | 3V3 | 104, 50 | 3.3 V rail · Hole without header | logic |
+| `esp32s3xiao` | `11` | D10 | 104, 66 | GPIO9 · 3.3 V SPI MOSI · Hole without header | logic |
+| `esp32s3xiao` | `10` | D9 | 104, 82 | GPIO8 · 3.3 V SPI MISO · Hole without header | logic |
+| `esp32s3xiao` | `9` | D8 | 104, 98 | GPIO7 · 3.3 V SPI SCK · Hole without header | logic |
+| `esp32s3xiao` | `8` | D7 | 104, 114 | GPIO44 · 3.3 V UART0 RX · Hole without header | logic |
+| `esp32s3xiao` | `BAT+` | BAT+ | 28, 65 | Battery + · Solder pad | - |
+| `esp32s3xiao` | `BAT-` | BAT- | 28, 49 | Battery - · Solder pad | - |
+| `esp32s3xiao` | `B.MTDI` | MTDI | 48, 11 | GPIO41 · 3.3 V I/O · Solder pad | logic |
+| `esp32s3xiao` | `B.MTDO` | MTDO | 64, 11 | GPIO40 · 3.3 V I/O · Solder pad | logic |
+| `esp32s3xiao` | `B.EN` | EN | 48, 27 | Reset input · Solder pad | logic |
+| `esp32s3xiao` | `B.GND` | GND | 64, 27 | Logic GND · Solder pad | logic |
+| `esp32s3xiao` | `B.MTMS` | MTMS | 48, 43 | GPIO42 · 3.3 V I/O · Solder pad | logic |
+| `esp32s3xiao` | `B.MTCK` | MTCK | 64, 43 | GPIO39 · 3.3 V I/O · Solder pad | logic |
+| `esp32s3xiao` | `B.D-` | D- | 48, 59 | GPIO19 · 3.3 V USB D− · Solder pad | logic |
+| `esp32s3xiao` | `B.D+` | D+ | 64, 59 | GPIO20 · 3.3 V USB D+ · Solder pad | logic |
+| `esp32s3xiao` | `B2B` | B2B | 72, 121 | Connector of the Sense board, 30 contacts · Board-to-board connector | - |
+| `esp32s3xiao` | `USB` | USB | 80, 8 | USB-C · 5 V input | logic |
+| `xiaoSenseCamera` | `CAM` | CAM | 48, 24 | Camera socket, 24 contacts · FPC connector, 0.5 mm | - |
+| `xiaoSenseCamera` | `B2B` | B2B | 48, 100 | Plug for the XIAO ESP32-S3, 30 contacts · Board-to-board connector | - |
+| `xiaoSenseCamera` | `SD.CS` | CS | 24, 60 | SPI CS of the card | logic |
+| `xiaoSenseCamera` | `SD.SCK` | SCK | 40, 60 | SPI SCK of the card | logic |
+| `xiaoSenseCamera` | `SD.MISO` | DO | 56, 60 | SPI MISO of the card | logic |
+| `xiaoSenseCamera` | `SD.MOSI` | DI | 72, 60 | SPI MOSI of the card | logic |
+| `xiaoSenseCamera` | `D11` | D11 | 8, 88 | Pad D11 · microphone clock · Solder pad | - |
+| `xiaoSenseCamera` | `D12` | D12 | 88, 88 | Pad D12 · microphone data · Solder pad | - |
+| `arducamMini2mp` | `CS` | CS | 21, 197 | SPI CS · Male header | logic |
+| `arducamMini2mp` | `MOSI` | MOSI | 37, 197 | SPI MOSI · Male header | logic |
+| `arducamMini2mp` | `MISO` | MISO | 53, 197 | SPI MISO · Male header | logic |
+| `arducamMini2mp` | `SCK` | SCK | 69, 197 | SPI SCK · Male header | logic |
+| `arducamMini2mp` | `GND` | GND | 85, 197 | Return · Male header | logic |
+| `arducamMini2mp` | `VCC` | VCC | 101, 197 | Camera supply · Male header | logic |
+| `arducamMini2mp` | `SDA` | SDA | 117, 197 | I2C SDA, camera settings · Male header | logic |
+| `arducamMini2mp` | `SCL` | SCL | 133, 197 | I2C SCL, camera settings · Male header | logic |
+| `spiCameraGeneric` | `CS` | CS | 21, 197 | SPI CS · verify · Male header | logic |
+| `spiCameraGeneric` | `MOSI` | MOSI | 37, 197 | SPI MOSI · verify · Male header | logic |
+| `spiCameraGeneric` | `MISO` | MISO | 53, 197 | SPI MISO · verify · Male header | logic |
+| `spiCameraGeneric` | `SCK` | SCK | 69, 197 | SPI SCK · verify · Male header | logic |
+| `spiCameraGeneric` | `GND` | GND | 85, 197 | Return · Male header | logic |
+| `spiCameraGeneric` | `VCC` | VCC | 101, 197 | Camera supply · verify · Male header | logic |
+| `spiCameraGeneric` | `SDA` | SDA | 117, 197 | I2C SDA, camera settings · verify · Male header | logic |
+| `spiCameraGeneric` | `SCL` | SCL | 133, 197 | I2C SCL, camera settings · verify · Male header | logic |
+| `arducamMega3mp` | `VCC` | VCC | 64, 242 | 3.3 V or 5 V supply | logic |
+| `arducamMega3mp` | `GND` | GND | 80, 242 | Return | logic |
+| `arducamMega3mp` | `SCK` | SCK | 96, 242 | SPI SCK | logic |
+| `arducamMega3mp` | `MISO` | MISO | 112, 242 | SPI MISO | logic |
+| `arducamMega3mp` | `MOSI` | MOSI | 128, 242 | SPI MOSI | logic |
+| `arducamMega3mp` | `CS` | CS | 144, 242 | SPI CS | logic |
+| `arducamMega5mp` | `VCC` | VCC | 64, 242 | 3.3 V or 5 V supply | logic |
+| `arducamMega5mp` | `GND` | GND | 80, 242 | Return | logic |
+| `arducamMega5mp` | `SCK` | SCK | 96, 242 | SPI SCK | logic |
+| `arducamMega5mp` | `MISO` | MISO | 112, 242 | SPI MISO | logic |
+| `arducamMega5mp` | `MOSI` | MOSI | 128, 242 | SPI MOSI | logic |
+| `arducamMega5mp` | `CS` | CS | 144, 242 | SPI CS | logic |
+| `ov5640Breakout` | `3V` | 3V | 136, 216 | Regulated 3.3 V supply · Hole without header | logic |
+| `ov5640Breakout` | `SCL` | SCL | 120, 216 | I2C SCL, camera settings · Hole without header | logic |
+| `ov5640Breakout` | `VS` | VS | 104, 216 | Frame sync · Hole without header | logic |
+| `ov5640Breakout` | `PC` | PC | 88, 216 | Pixel clock · Hole without header | logic |
+| `ov5640Breakout` | `D9` | D9 | 72, 216 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `D7` | D7 | 56, 216 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `D5` | D5 | 40, 216 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `D3` | D3 | 24, 216 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `RT` | RT | 8, 216 | Reset, active low · Hole without header | logic |
+| `ov5640Breakout` | `GND` | GND | 136, 168 | Return · Hole without header | logic |
+| `ov5640Breakout` | `SDA` | SDA | 120, 168 | I2C SDA, camera settings · Hole without header | logic |
+| `ov5640Breakout` | `HS` | HS | 104, 168 | Line sync · Hole without header | logic |
+| `ov5640Breakout` | `XC` | XC | 88, 168 | Clock input, 24 MHz · Hole without header | logic |
+| `ov5640Breakout` | `D8` | D8 | 72, 168 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `D6` | D6 | 56, 168 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `D4` | D4 | 40, 168 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `D2` | D2 | 24, 168 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `PD` | PD | 8, 168 | Power down, active high · Hole without header | logic |
+| `ov5640Breakout` | `H.GND` | GND | 136, 200 | Return · Hole without header | logic |
+| `ov5640Breakout` | `H.SDA` | SDA | 120, 200 | I2C SDA, camera settings · Hole without header | logic |
+| `ov5640Breakout` | `H.HS` | HS | 104, 200 | Line sync · Hole without header | logic |
+| `ov5640Breakout` | `H.XC` | XC | 88, 200 | Clock input, 24 MHz · Hole without header | logic |
+| `ov5640Breakout` | `H.D8` | D8 | 72, 200 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `H.D6` | D6 | 56, 200 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `H.D4` | D4 | 40, 200 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `H.D2` | D2 | 24, 200 | Image data · Hole without header | logic |
+| `ov5640Breakout` | `H.PD` | PD | 8, 200 | Power down, active high · Hole without header | logic |
+| `olimexOv2640` | `GND` | GND | 21, 142 | Return · Male header | logic |
+| `olimexOv2640` | `3.3V` | 3.3V | 21, 158 | 3.3 V supply · Male header | logic |
+| `olimexOv2640` | `SCL` | SCL | 37, 142 | I2C SCL, camera settings · Male header | logic |
+| `olimexOv2640` | `VSYNC` | VSYNC | 37, 158 | Frame sync · Male header | logic |
+| `olimexOv2640` | `SDA` | SDA | 53, 142 | I2C SDA, camera settings · Male header | logic |
+| `olimexOv2640` | `HREF` | HREF | 53, 158 | Line sync · Male header | logic |
+| `olimexOv2640` | `D0` | D0 | 69, 142 | Image data · Male header | logic |
+| `olimexOv2640` | `RST` | RST | 69, 158 | Reset, active low · Male header | logic |
+| `olimexOv2640` | `D2` | D2 | 85, 142 | Image data · Male header | logic |
+| `olimexOv2640` | `D1` | D1 | 85, 158 | Image data · Male header | logic |
+| `olimexOv2640` | `D4` | D4 | 101, 142 | Image data · Male header | logic |
+| `olimexOv2640` | `D3` | D3 | 101, 158 | Image data · Male header | logic |
+| `olimexOv2640` | `D6` | D6 | 117, 142 | Image data · Male header | logic |
+| `olimexOv2640` | `D5` | D5 | 117, 158 | Image data · Male header | logic |
+| `olimexOv2640` | `DCLK` | DCLK | 133, 142 | Pixel clock · Male header | logic |
+| `olimexOv2640` | `D7` | D7 | 133, 158 | Image data · Male header | logic |
+| `olimexOv2640` | `PWDN` | PWDN | 149, 142 | Power down, active high · Male header | logic |
+| `olimexOv2640` | `NC` | NC | 149, 158 | Not connected on the board · Male header | - |
+| `dvpOv2640` | `FPC` | FPC | 200, 126 | Whole flat cable · FPC connector, 0.5 mm | - |
+| `dvpOv2640` | `1` | NC | 16, 228 | Not connected inside · FPC connector, 0.5 mm | - |
+| `dvpOv2640` | `AGND` | AGND | 32, 228 | Analog ground · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `SDA` | SDA | 48, 228 | I2C SDA, camera settings · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `AVDD` | AVDD | 64, 228 | Analog supply · FPC connector, 0.5 mm | - |
+| `dvpOv2640` | `SCL` | SCL | 80, 228 | I2C SCL, camera settings · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `RESET` | RESET | 96, 228 | Reset, active low · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `VSYNC` | VSYNC | 112, 228 | Frame sync · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `PWDN` | PWDN | 128, 228 | Power down, active high · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `HREF` | HREF | 144, 228 | Line sync · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `DVDD` | DVDD | 160, 228 | Core supply · FPC connector, 0.5 mm | - |
+| `dvpOv2640` | `DOVDD` | DOVDD | 176, 228 | Supply of the signal lines · FPC connector, 0.5 mm | - |
+| `dvpOv2640` | `D9` | D9 | 192, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `XCLK` | XCLK | 208, 228 | Clock from the controller · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `D8` | D8 | 224, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `DGND` | DGND | 240, 228 | Digital ground · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `D7` | D7 | 256, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `PCLK` | PCLK | 272, 228 | Pixel clock · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `D6` | D6 | 288, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `D2` | D2 | 304, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `D5` | D5 | 320, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `D3` | D3 | 336, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `D4` | D4 | 352, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv2640` | `23` | NC | 368, 228 | Not connected inside · FPC connector, 0.5 mm | - |
+| `dvpOv2640` | `24` | NC | 384, 228 | Not connected inside · FPC connector, 0.5 mm | - |
+| `dvpOv3660` | `FPC` | FPC | 200, 128 | Whole flat cable · FPC connector, 0.5 mm | - |
+| `dvpOv3660` | `1` | NC | 16, 230 | Not connected inside · FPC connector, 0.5 mm | - |
+| `dvpOv3660` | `AGND` | AGND | 32, 230 | Analog ground · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `SDA` | SDA | 48, 230 | I2C SDA, camera settings · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `AVDD` | AVDD | 64, 230 | Analog supply · FPC connector, 0.5 mm | - |
+| `dvpOv3660` | `SCL` | SCL | 80, 230 | I2C SCL, camera settings · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `RESET` | RESET | 96, 230 | Reset, active low · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `VSYNC` | VSYNC | 112, 230 | Frame sync · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `PWDN` | PWDN | 128, 230 | Power down, active high · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `HREF` | HREF | 144, 230 | Line sync · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `DVDD` | DVDD | 160, 230 | Core supply · FPC connector, 0.5 mm | - |
+| `dvpOv3660` | `DOVDD` | DOVDD | 176, 230 | Supply of the signal lines · FPC connector, 0.5 mm | - |
+| `dvpOv3660` | `D9` | D9 | 192, 230 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `XCLK` | XCLK | 208, 230 | Clock from the controller · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `D8` | D8 | 224, 230 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `DGND` | DGND | 240, 230 | Digital ground · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `D7` | D7 | 256, 230 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `PCLK` | PCLK | 272, 230 | Pixel clock · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `D6` | D6 | 288, 230 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `D2` | D2 | 304, 230 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `D5` | D5 | 320, 230 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `D3` | D3 | 336, 230 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `D4` | D4 | 352, 230 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv3660` | `23` | NC | 368, 230 | Not connected inside · FPC connector, 0.5 mm | - |
+| `dvpOv3660` | `24` | NC | 384, 230 | Not connected inside · FPC connector, 0.5 mm | - |
+| `dvpOv5640` | `FPC` | FPC | 200, 438 | Whole flat cable · FPC connector, 0.5 mm | - |
+| `dvpOv5640` | `1` | STROBE | 16, 540 | Flash output, open on the boards here · FPC connector, 0.5 mm | - |
+| `dvpOv5640` | `AGND` | AGND | 32, 540 | Analog ground · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `SDA` | SDA | 48, 540 | I2C SDA, camera settings · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `AVDD` | AVDD | 64, 540 | Analog supply · FPC connector, 0.5 mm | - |
+| `dvpOv5640` | `SCL` | SCL | 80, 540 | I2C SCL, camera settings · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `RESET` | RESET | 96, 540 | Reset, active low · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `VSYNC` | VSYNC | 112, 540 | Frame sync · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `PWDN` | PWDN | 128, 540 | Power down, active high · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `HREF` | HREF | 144, 540 | Line sync · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `DVDD` | DVDD | 160, 540 | Core supply · FPC connector, 0.5 mm | - |
+| `dvpOv5640` | `DOVDD` | DOVDD | 176, 540 | Supply of the signal lines · FPC connector, 0.5 mm | - |
+| `dvpOv5640` | `D9` | D9 | 192, 540 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `XCLK` | XCLK | 208, 540 | Clock from the controller · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `D8` | D8 | 224, 540 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `DGND` | DGND | 240, 540 | Digital ground · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `D7` | D7 | 256, 540 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `PCLK` | PCLK | 272, 540 | Pixel clock · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `D6` | D6 | 288, 540 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `D2` | D2 | 304, 540 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `D5` | D5 | 320, 540 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `D3` | D3 | 336, 540 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `D4` | D4 | 352, 540 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpOv5640` | `23` | AF-GND | 368, 540 | Return of the focus motor · FPC connector, 0.5 mm | - |
+| `dvpOv5640` | `24` | AF-VDD | 384, 540 | Supply of the focus motor, 2.8 V · FPC connector, 0.5 mm | - |
+| `dvpGc2145` | `FPC` | FPC | 200, 126 | Whole flat cable · FPC connector, 0.5 mm | - |
+| `dvpGc2145` | `1` | NC | 16, 228 | Function depends on the module · FPC connector, 0.5 mm | - |
+| `dvpGc2145` | `AGND` | AGND | 32, 228 | Analog ground · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `SDA` | SDA | 48, 228 | I2C SDA, camera settings · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `AVDD` | AVDD | 64, 228 | Analog supply · FPC connector, 0.5 mm | - |
+| `dvpGc2145` | `SCL` | SCL | 80, 228 | I2C SCL, camera settings · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `RESET` | RESET | 96, 228 | Reset, active low · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `VSYNC` | VSYNC | 112, 228 | Frame sync · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `PWDN` | PWDN | 128, 228 | Power down, active high · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `HREF` | HREF | 144, 228 | Line sync · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `DVDD` | DVDD | 160, 228 | Core supply · FPC connector, 0.5 mm | - |
+| `dvpGc2145` | `DOVDD` | DOVDD | 176, 228 | Supply of the signal lines · FPC connector, 0.5 mm | - |
+| `dvpGc2145` | `D9` | D9 | 192, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `XCLK` | XCLK | 208, 228 | Clock from the controller · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `D8` | D8 | 224, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `DGND` | DGND | 240, 228 | Digital ground · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `D7` | D7 | 256, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `PCLK` | PCLK | 272, 228 | Pixel clock · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `D6` | D6 | 288, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `D2` | D2 | 304, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `D5` | D5 | 320, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `D3` | D3 | 336, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `D4` | D4 | 352, 228 | Image data · FPC connector, 0.5 mm | logic |
+| `dvpGc2145` | `23` | NC | 368, 228 | Function depends on the module · FPC connector, 0.5 mm | - |
+| `dvpGc2145` | `24` | NC | 384, 228 | Function depends on the module · FPC connector, 0.5 mm | - |
 
 ### Instrument control IDs
 
@@ -1384,6 +1656,8 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `antenna-near` | note | drawn | A part stands in the free space recommended around a controller antenna | [link](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/pcb-layout-design.html) |
 | `connector-gender` | error | certain | A Dupont end does not fit its contact | - |
 | `barrel-mismatch` | error | certain | Barrel plug and jack differ or a single wire uses a barrel contact | - |
+| `ribbon-mismatch` | error | certain | A flat FPC cable or board-to-board plug goes to a socket of another kind, or a single wire uses such a connector | - |
+| `ribbon-supply` | risk | unknown | The socket puts a voltage on a ribbon line outside the documented range of the module | - |
 | `usb-plug` | error | certain | A USB plug does not fit the port of a controller board | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `joint-missing` | risk | drawn | A lead or wire is in a hole of a soldered board without a joint | - |
 | `solder-short` | error | certain | Two nets that the intended circuit keeps apart are joined on a soldered board | - |
@@ -1404,12 +1678,16 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `supply-range` | error | certain | A supply input gets a voltage outside its documented range | - |
 | `supply-unknown` | unknown | unknown | A supply input is wired but its voltage is not in the data | - |
 | `output-conflict` | error | certain | Two outputs drive one net | - |
+| `power-budget` | error | certain | The documented currents on a supply add up to more than it can give | - |
+| `power-unknown` | unknown | unknown | A supply has a documented limit, but a part on it has no recorded current | - |
 | `usb-power-state` | risk | drawn | USB is marked on while the diagram requires power off | - |
 | `esp-inputs` | error | certain | The board has more than one active power input | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `esp-second-supply` | risk | certain | Another supply is wired to a supply pin while the USB cable is attached. Error when USB is on | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `supply-direction` | risk | certain | A supply contact is used against the direction its maker states, or while it has no voltage | - |
 | `usb-charge-only` | note | drawn | A USB cable without data lines is attached to a controller | - |
 | `gpio-joined` | risk | unknown | Two GPIOs are joined. Firmware decides whether both drive | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
+| `gpio-shared` | error | certain | One GPIO has two jobs that exclude each other, for example a camera line and a pump control | - |
+| `gpio-onboard` | note | drawn | A GPIO also serves an LED or button of the controller board | - |
 | `strap-low` | risk | certain | A pin that selects the boot mode is pulled low at reset. Which one matters depends on the chip | [link](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/boot-mode-selection.html) |
 | `strap-load` | risk | unknown | A pin that selects the boot mode is wired to another part | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `native-usb` | risk | unknown | A native USB pin is used. It belongs to USB-JTAG until firmware changes them | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
@@ -1421,6 +1699,8 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `address-unknown` | unknown | unknown | Two parts on one bus share the address from the factory and nobody recorded another one | - |
 | `baud-mismatch` | error | certain | Two RS485 devices on one bus have different recorded baud rates | - |
 | `baud-unknown` | unknown | unknown | Two RS485 devices on one bus differ in baud rate unless somebody changed the factory setting | - |
+| `pullup-strong` | risk | drawn | The pull-ups of all parts on an I²C bus together are stronger than the 3 mA that a standard output can sink | [link](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) |
+| `pullup-unknown` | unknown | unknown | No pull-up is recorded on an I²C bus | [link](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) |
 | `factory-jumper` | risk | unknown | A contact is wired against a jumper that is closed when the board is delivered | - |
 | `logic-supply` | error | certain | DFR0845 logic runs above 3.3 V with 3.3 V UART pins | [link](https://wiki.dfrobot.com/dfr0845/) |
 | `uart-swapped` | risk | unknown | DFR0845 T is on U0RXD or R is on U0TXD. Firmware can move UART pins | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
@@ -1508,6 +1788,17 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `poleElbow` - Mechanical part without contacts.
 - `lampClip` - Mechanical part without contacts.
 - `sen0575` - Tipping-bucket rain gauge with a Gravity adapter. The adapter is not waterproof: keep it in a closed box. Mount the gauge level with free drainage.
+- `xiaoSenseCamera` - Sits on the back of a XIAO ESP32-S3 and is drawn beside it. It does not fit the XIAO ESP32-S3 Plus or the ESP32-C6.
+- `arducamMini2mp` - Supply it with 3.3 V beside a 3.3 V controller.
+- `spiCameraGeneric` - Copy of unknown make. Pin order, voltages and commands are not confirmed. Read the printing and measure before wiring.
+- `arducamMega3mp` - Contacts are the six wires of its cable. Read the names on the case before you connect them.
+- `arducamMega5mp` - Contacts are the six wires of its cable. Read the names on the case before you connect them.
+- `ov5640Breakout` - Give it a clean 3.3 V only. It has parallel data and does not work on SPI.
+- `olimexOv2640` - Parallel data on a 2x9 header. The two rows are too close for a breadboard, use female jumper wires.
+- `dvpOv2640` - Flat cable with 24 contacts, 0.5 mm apart. Compare contact 1 and the contact side with the socket before you insert it. The same sensor is also sold with other cables.
+- `dvpOv3660` - Flat cable with 24 contacts, 0.5 mm apart. Compare contact 1 and the contact side with the socket before you insert it. The same sensor is also sold with other cables.
+- `dvpOv5640` - Flat cable with 24 contacts, 0.5 mm apart. Compare contact 1 and the contact side with the socket before you insert it. The same sensor is also sold with other cables.
+- `dvpGc2145` - Flat cable with 24 contacts, 0.5 mm apart. Compare contact 1 and the contact side with the socket before you insert it. The same sensor is also sold with other cables.
 
 <!-- catalog:end -->
 

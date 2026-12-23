@@ -53,6 +53,7 @@ const part: Part = definePart({
   prefix: "lamp",
   overview,
   polar: true,
+  draws: [{ pin: "center", ma: 780, source: data }, { pin: "sleeve", ma: 780, source: data }],
   variant: (d) => poled(part, d.polarity, { signal: "24 V lamp input", range: [24, 24] }, { signal: "Return", ...ret("load") }),
   roles: { center: "Lamp center", sleeve: "Lamp sleeve" },
   artwork: {

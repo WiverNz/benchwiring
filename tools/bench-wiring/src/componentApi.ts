@@ -1,8 +1,8 @@
 import { breadboards, isHoled } from "./catalog.ts";
-import { partOf, registry, typesWith } from "./components/hardware/registry.ts";
+import { isDevBoard, partOf, registry, typesWith } from "./components/hardware/registry.ts";
 import type { Example, Part, Pin, Port } from "./components/hardware/shared/contract.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
-import { inventory, levels } from "./equipment.ts";
+import { firmware, inventory, levels, ownershipOf, ownerships, provenHardware } from "./equipment.ts";
 import { technical, type Language } from "./i18n.ts";
 import { footprint, hosts, seatCable } from "./layout.ts";
 import { analyze, model, type Device, type Diagram } from "./model.ts";
@@ -41,6 +41,7 @@ const spoken: [name: string, test: (p: Pin) => boolean][] = [
   ["USB", (p) => !!p.usb || /\bUSB\b/.test(p.signal) && p.volts === undefined],
   ["BNC", (p) => /\bBNC input/.test(p.signal)],
   ["DC barrel", (p) => !!p.connector],
+  ["FPC", (p) => !!p.ribbon && p.form === "FPC"],
 ];
 function interfaces(part: Part) {
   const found = new Map<string, { name: string; contacts: string[]; note?: string; source?: string }>();
@@ -59,6 +60,7 @@ function interfaces(part: Part) {
 
 function role(p: Pin) {
   if (p.connector) return "barrel";
+  if (p.ribbon) return "ribbon";
   if (p.usb) return "usb";
   if (p.volts === 0) return "ground";
   if (p.bus) return "rs485-" + p.bus.toLowerCase();
@@ -71,6 +73,7 @@ function role(p: Pin) {
 }
 export const roles = {
   barrel: "Whole barrel connector. Mate it with one wire, or use its two pole contacts.",
+  ribbon: "Whole flat cable or board-to-board connector. Join it with one wire to the matching connector. ribbon lists its lines.",
   usb: "Whole USB connector.",
   ground: "0 V of its domain. Different domains are not one ground.",
   "rs485-a": "Line A of an RS485 pair.",
@@ -108,6 +111,11 @@ function contact(part: Part, p: Pin, seats: Set<string>, lang: Language, meaning
     highLevelFollows: p.follows,
     domain: p.domain,
     connector: p.connector,
+    ribbon: p.ribbon && {
+      kind: p.ribbon.kind, gender: p.ribbon.gender,
+      lines: p.ribbon.lines.map(([line, net], i) => only({ contact: i + 1, line, net, gpio: net?.match(/^GPIO(\d+)$/) ? Number(net.slice(4)) : undefined, volts: p.ribbon!.volts?.[line] })),
+    },
+    line: p.line,
     usb: p.usb,
     attachment: p.contact,
     form: p.form && { id: p.form, name: forms[p.form].name },
@@ -234,6 +242,8 @@ function limits(part: Part, pins: Pin[]) {
       const f = port[key];
       if (f) list.push({ contacts: connectorPins(port, pins).contacts, connector: port.name, quantity, max: f.value, unit, status: "sourced", source: f.source });
     }
+  for (const [rows, quantity] of [[part.draws, "current taken"], [part.gives, "current available"]] as const)
+    for (const { pin, ma, source } of rows ?? []) list.push({ contacts: [pin], quantity, max: ma, unit: "mA", status: "sourced", source });
   if (pins.some((p) => gpioOf(p))) list.push({ contacts: ranges(pins.filter((p) => gpioOf(p)).map((p) => p.id)), quantity: "GPIO voltage", max: 3.3, unit: "V", status: "recorded" });
   return list;
 }
@@ -340,6 +350,53 @@ export function exampleDiagram(e: Example): Diagram {
 const examplesOf = (type: string) =>
   registry.flatMap((p) => (p.examples ?? []).filter((e) => Object.values(e.parts).some((x) => x.type === type)));
 
+// ---- Boards that a part works with ----
+
+const signals = (part: Part, test: RegExp) => part.model.pins.filter((p) => p.line && test.test(p.line));
+const headerPins = (board: Part) => {
+  const insertable = footprint({ type: board.type } as Device);
+  return new Set((insertable.length ? insertable : board.model.pins).map(gpioOf).filter(Boolean)).size;
+};
+const ribbonKind = (part: Part, gender: "plug" | "socket") => part.model.pins.flatMap((p) => (p.ribbon?.gender === gender ? [p.ribbon.kind] : []));
+const mates = (plug: Part, socket: Part) => ribbonKind(plug, "plug").some((k) => ribbonKind(socket, "socket").includes(k));
+// Computed from connectors, examples and interfaces, never from a claim of a shop.
+function boardsFor(part: Part) {
+  const none = { list: [], note: "No statement. The part has no signal connection of its own to a controller, or its needs are not recorded." };
+  if (part.mcu) return { list: [], note: "This part is a controller itself." };
+  const low = part.model.pins.filter((p) => p.range).every((p) => p.range![0] <= 3.3 && p.range![1] >= 3.3);
+  const parallel = signals(part, /^Camera (PCLK|VSYNC|HREF|D\d)$/).length;
+  const flat = ribbonKind(part, "plug").length > 0;
+  const bus = part.bus?.supply ? registry.filter((p) => p.bus && !p.bus.supply).map((p) => p.type) : [];
+  const wired = low && !parallel && !flat && (!!part.i2c || signals(part, /^(SPI|UART) /).length > 0);
+  const list = registry.filter((b) => isDevBoard(b.type)).flatMap((board) => {
+    const row = (basis: string, via: string[] = []) => [{ type: board.type, name: board.model.name, basis, ...(via.length && { via }), status: "unverified" }];
+    if (flat) {
+      if (mates(part, board)) return row("connector");
+      const between = registry.filter((p) => !p.mcu && p !== part && mates(part, p) && mates(p, board)).map((p) => p.type);
+      return between.length ? row("connector", between) : [];
+    }
+    if (examplesOf(part.type).some((e) => Object.values(e.parts).some((x) => x.type === board.type))) return row("example");
+    if (parallel) return board.interfaces?.some((i) => i.name === "DVP") && headerPins(board) >= parallel + 2 ? row("interface") : [];
+    if (bus.length) return row("interface", bus);
+    return wired || part.driver ? row("interface") : [];
+  });
+  return list.length ? { list, note: "connector: plug and socket match. example: a suggested circuit exists. interface: supply and signals fit by the documents, pins still have to be chosen. None of them was built." } : none;
+}
+
+// ---- Status ----
+
+// Four separate questions. A drawing answers only the first two.
+function verification(part: Part) {
+  const known = documents(part).length > 0;
+  const circuits = examplesOf(part.type).length;
+  return {
+    documented: { reached: known && part.about.level !== "partial", basis: !known ? "No document is recorded." : part.about.level === "partial" ? "Documents exist, but some contacts or values are open. See unverified." : "Contacts and limits come from the listed documents." },
+    wiringValidated: { reached: circuits > 0, basis: circuits ? "The suggested circuits pass the electrical check of this program without an error. Nobody built or measured them for this status." : "No suggested circuit." },
+    firmwareSupported: { reached: firmware.types.includes(part.type), basis: firmware.source },
+    hardwareVerified: { reached: provenHardware.types.includes(part.type), basis: provenHardware.source },
+  };
+}
+
 // ---- Configuration ----
 
 type Json = Record<string, any>;
@@ -419,7 +476,7 @@ export function componentList(base: string, query: URLSearchParams, lang: Langua
         words.every((w) => text.includes(w))
       );
     })
-    .map(({ row }) => ({ ...row, url: `${base}/api/catalog/components/${row.type}`, pictureUrl: `${base}/api/catalog/components/${row.type}/picture` }));
+    .map(({ part, row }) => ({ ...row, ownership: ownershipOf(row.type), verification: Object.entries(verification(part)).filter(([, v]) => v.reached).map(([k]) => k), url: `${base}/api/catalog/components/${row.type}`, pictureUrl: `${base}/api/catalog/components/${row.type}/picture` }));
   return {
     count: components.length,
     total: registry.length,
@@ -427,6 +484,7 @@ export function componentList(base: string, query: URLSearchParams, lang: Langua
     interfaces: unique(registry.flatMap((p) => interfaces(p).map((i) => i.name))).sort(collator.compare),
     filters,
     supportLevels: levels,
+    ownerships,
     components,
     responseSchemaUrl: base + "/api/catalog/response-schema",
     placeholder: "For hardware that is not listed use type unknown with part and ports. Never pass it off as another type.",
@@ -495,6 +553,9 @@ export function componentDetail(type: string, base: string, query: URLSearchPara
       savedDiagrams: saved(type).map((d) => ({ ...d, apiUrl: `${base}/api/files/${d.slug}` })),
     },
     documents: documents(part),
+    ownership: { status: ownershipOf(type), meaning: ownerships[ownershipOf(type)] },
+    verification: verification(part),
+    compatibleBoards: boardsFor(part),
     limitations: part.about.limitations,
     warnings: m.note ? [say(m.note, lang)] : [],
     unverified: [
@@ -537,14 +598,17 @@ const row = {
   supportLevel: { enum: Object.keys(levels) },
 };
 const free = { type: "object" };
+const ownership = { enum: Object.keys(ownerships), description: "owned and ordered follow the inventory. A part in the catalog is not a part on the bench." };
+const stages = ["documented", "wiringValidated", "firmwareSupported", "hardwareVerified"];
+const stage = obj({ reached: bool, basis: text });
 export const responseSchema = {
   $schema: "http://json-schema.org/draft-07/schema#",
   title: "Bench Wiring component catalog",
   description: "Published fields keep name and meaning. New fields can appear, so ignore unknown ones. A missing optional field means not recorded.",
   definitions: {
     componentList: obj({
-      count: num, total: num, categories: strings, interfaces: strings, filters: strings, supportLevels: free,
-      components: list(obj({ ...row, url: text, pictureUrl: text })), responseSchemaUrl: text, placeholder: text,
+      count: num, total: num, categories: strings, interfaces: strings, filters: strings, supportLevels: free, ownerships: free,
+      components: list(obj({ ...row, ownership, verification: { ...list({ enum: stages }), description: "Statuses that this part has reached." }, url: text, pictureUrl: text })), responseSchemaUrl: text, placeholder: text,
     }),
     component: obj({
       ...row, pictureUrl: { ...text, description: "Standalone SVG in the coordinates of pins.list[].position. Its viewBox can start below 0." }, summary: text, uses: text, evidenceLevels: free,
@@ -558,7 +622,9 @@ export const responseSchema = {
           {
             gpio: num, volts: { ...num, description: "Fixed voltage of a rail. 0 is a ground of its domain." }, supplyRange: list(num), logicVolts: num,
             highLevelFollows: { ...text, description: "Supply contact that sets the high level of this signal." }, domain: text,
-            connector: obj({ kind: text, gender: text, center: text, sleeve: text }), usb: obj({ form: text, end: text }),
+            connector: obj({ kind: text, gender: text, center: text, sleeve: text }),
+            ribbon: obj({ kind: text, gender: text, lines: list(obj({ contact: num, line: text }, { net: text, gpio: num, volts: num })) }),
+            line: { ...text, description: "Job of the signal. Two different jobs never share one GPIO." }, usb: obj({ form: text, end: text }),
             attachment: { enum: ["screw", "lead", "pad", "port", "smd"] }, form: obj({ id: text, name: text }), conductorEnd: text,
             insertable: bool, unverified: bool,
           },
@@ -590,6 +656,9 @@ export const responseSchema = {
         savedDiagrams: list(obj({ slug: text, title: {}, apiUrl: text })),
       }),
       documents: list(obj({ title: text, url: text, kind: { enum: ["cad", "schematic", "datasheet", "drawing", "image", "page"] } })),
+      ownership: obj({ status: ownership, meaning: text }),
+      verification: { ...obj(Object.fromEntries(stages.map((s) => [s, stage]))), description: "Independent of each other. hardwareVerified alone means that a real unit was tested." },
+      compatibleBoards: obj({ list: list(obj({ type: text, name: text, basis: { enum: ["connector", "example", "interface"] }, status }, { via: { ...strings, description: "Parts needed in between, any one of them." } })), note: text }),
       limitations: text, warnings: strings, unverified: strings,
       instantiation: obj({
         device: obj({ id: text, type: text, x: num, y: num }), required: strings, options: free,
