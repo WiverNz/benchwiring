@@ -99,5 +99,15 @@
   "dvpOv2640": ["FPC","1","AGND","SDA","AVDD","SCL","RESET","VSYNC","PWDN","HREF","DVDD","DOVDD","D9","XCLK","D8","DGND","D7","PCLK","D6","D2","D5","D3","D4","23","24"],
   "dvpOv3660": ["FPC","1","AGND","SDA","AVDD","SCL","RESET","VSYNC","PWDN","HREF","DVDD","DOVDD","D9","XCLK","D8","DGND","D7","PCLK","D6","D2","D5","D3","D4","23","24"],
   "dvpOv5640": ["FPC","1","AGND","SDA","AVDD","SCL","RESET","VSYNC","PWDN","HREF","DVDD","DOVDD","D9","XCLK","D8","DGND","D7","PCLK","D6","D2","D5","D3","D4","23","24"],
-  "dvpGc2145": ["FPC","1","AGND","SDA","AVDD","SCL","RESET","VSYNC","PWDN","HREF","DVDD","DOVDD","D9","XCLK","D8","DGND","D7","PCLK","D6","D2","D5","D3","D4","23","24"]
+  "dvpGc2145": ["FPC","1","AGND","SDA","AVDD","SCL","RESET","VSYNC","PWDN","HREF","DVDD","DOVDD","D9","XCLK","D8","DGND","D7","PCLK","D6","D2","D5","D3","D4","23","24"],
+  "husb238": ["USB","V+","GND","SDA","SCL","D+","D-","+","-"],
+  "husb238Switch": ["USB","+","-","D+","D-","OFF1","OFF2","QT.GND","QT.V","QT.SDA","QT.SCL"],
+  "usbCBreakout": ["USB","CC2","SBU1","D+","D-","CC1","SBU2","VBUS","GND"],
+  "breadPower": ["DC","USB","MICRO","A+","A-","B+","B-","3V3","5V","GND"],
+  "sbcBuck04": ["IN+","GND","OUT+"],
+  "bladeFuseHolder": ["1","2"],
+  "leverSplice2": ["1","2"],
+  "leverSplice5": ["1","2","3","4","5"],
+  "dcPanelJack25": ["jack","center","sleeve","switch"],
+  "dcJackCable25": ["jack","center","sleeve"]
 }

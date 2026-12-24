@@ -542,8 +542,8 @@ test("Bent resistor legs follow exact holes while the OLED rides on the board wi
 import { devices as equipmentCatalog, discovery } from "./schema.mjs";
 test("Every catalog contact is addressable in snapshots and procedures", () => {
   assert.equal(discovery.count, Object.keys(catalog).length);
-  assert.equal(discovery.coverage.inventoryRows, 58);
-  assert.equal(discovery.coverage.representedRows, 53);
+  assert.equal(discovery.coverage.inventoryRows, 89);
+  assert.equal(discovery.coverage.representedRows, 68);
   for (const [type, entry] of Object.entries(equipmentCatalog)) {
     assert.ok(
       entry.model &&
@@ -2368,7 +2368,7 @@ test("Protection parts report reversed polarity and never assume a rating", () =
   for (const [type, rating] of [["diode", { volts: 0 }], ["diode", { bidirectional: true }], ["tvs", { watts: 600 }], ["fuse", { amps: "1" }]])
     assert.throws(() => checked(guard(type, "d:+", "d:-", rating)), type);
   assert.throws(() => checked(rig({ r: { type: "resistor", rating: { volts: 5 } } }, [])));
-  assert.deepEqual(rated, ["diode", "tvs", "fuse", "ldo33", "smdFuse", "smdDiode", "smdTvs"]);
+  assert.deepEqual(rated, ["diode", "tvs", "fuse", "ldo33", "smdFuse", "smdDiode", "smdTvs", "bladeFuseHolder"]);
   // A changed rating is another bench, an absent one keeps old records valid.
   assert.notEqual(wiringKey(fused({ amps: 1 })), wiringKey(fused({ amps: 2 })));
   assert.deepEqual(compare(fused({ amps: 1 }), fused({ amps: 2 })).changes.map((c) => c.change), ["settings"]);

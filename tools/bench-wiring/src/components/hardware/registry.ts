@@ -99,6 +99,16 @@ import dvpOv2640 from "./dvpOv2640/part.ts";
 import dvpOv3660 from "./dvpOv3660/part.ts";
 import dvpOv5640 from "./dvpOv5640/part.ts";
 import dvpGc2145 from "./dvpGc2145/part.ts";
+import husb238 from "./husb238/part.ts";
+import husb238Switch from "./husb238Switch/part.ts";
+import usbCBreakout from "./usbCBreakout/part.ts";
+import breadPower from "./breadPower/part.ts";
+import sbcBuck04 from "./sbcBuck04/part.ts";
+import bladeFuseHolder from "./bladeFuseHolder/part.ts";
+import leverSplice2 from "./leverSplice2/part.ts";
+import leverSplice5 from "./leverSplice5/part.ts";
+import dcPanelJack25 from "./dcPanelJack25/part.ts";
+import dcJackCable25 from "./dcJackCable25/part.ts";
 import type { Part } from "./shared/contract.ts";
 
 // Library order. Add a new part here and nowhere else.
@@ -125,6 +135,9 @@ export const registry: Part[] = [
   esp32s3firebeetle, esp32s3xiao, xiaoSenseCamera,
   arducamMini2mp, spiCameraGeneric, arducamMega3mp, arducamMega5mp, ov5640Breakout, olimexOv2640,
   dvpOv2640, dvpOv3660, dvpOv5640, dvpGc2145,
+  // Power, protection and wiring parts of the second Rhizo Edge order, not delivered yet.
+  husb238, husb238Switch, usbCBreakout, breadPower, sbcBuck04, bladeFuseHolder,
+  leverSplice2, leverSplice5, dcPanelJack25, dcJackCable25,
 ];
 const byType = new Map(registry.map((p) => [p.type, p]));
 if (byType.size !== registry.length) throw Error("A hardware type is registered twice");

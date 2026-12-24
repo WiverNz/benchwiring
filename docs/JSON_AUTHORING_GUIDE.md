@@ -499,7 +499,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 9f8b7a020e6dee526b55c77df96f3c3d340bd0e74e262465b8c1071b32dd3591 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 2bb23bcb3098dd0d375218f915746c417cd59febca6777737078067fab67f536 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -614,6 +614,16 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dvpOv3660` | Generic OV3660, 24-pin FPC (IC: OmniVision OV3660) | camera | partial | None | AVDD 2.6-3.0 V, DOVDD 1.8 or 2.8 V, DVDD 1.5 V from the camera socket | 2048 × 1536, JPEG in the sensor. Settings address 0x3C, the same as many OLED displays. DVDD is taken as 1.5 V ± 5 %. Seeed ships it as an older camera of the Sense kit. Fits only a 24-pin camera socket with the same contact order. |
 | `dvpOv5640` | Generic OV5640, 24-pin FPC (IC: OmniVision OV5640) | camera | partial | None | AVDD 2.8 V, DOVDD 1.8 or 2.8 V, DVDD 1.5 V from the camera socket | 2592 × 1944, JPEG in the sensor. Settings address 0x3C, the same as many OLED displays and as OV3660 and GC2145. DVDD is taken as 1.5 V ± 5 %. Fits only a 24-pin camera socket with the same contact order. |
 | `dvpGc2145` | Generic GC2145, 24-pin FPC (IC: GalaxyCore GC2145) | camera | partial | None | Three supplies from the camera socket: AVDD, DOVDD and DVDD | 1600 × 1200, no JPEG in the sensor. Settings address 0x3C, the same as many OLED displays. DFRobot packs it with the DFR0975 instead of the earlier OV2640. Fits only a 24-pin camera socket with the same contact order. |
+| `husb238` | Adafruit 5807 | power | functional | None | USB-C Power Delivery source, 5-20 V output by request | HUSB238 sink. Requests 5 V and 1 A from the factory, 9-20 V and up to 3 A after changing jumpers or over I²C at address 0x08. The board has no regulator and no I²C pull-ups, so the controller needs its own supply and pull-ups. The charger must offer the requested voltage. Supplied with a header and a terminal block, not soldered. |
+| `husb238Switch` | Adafruit 5991 | power | functional | None | USB-C Power Delivery source, 5-20 V output by request | HUSB238 sink with a six-way DIP switch for 5, 9, 12, 15, 18 or 20 V. All switches off requests the highest voltage the charger offers. Also set over I²C at address 0x08 through STEMMA QT. Green LED on the output, OFF pads for a switch. The charger must offer the requested voltage. Exact variant to confirm. |
+| `usbCBreakout` | Adafruit 4090 | cable | physical | None | VBUS of the upstream port, 5 V | Downstream USB-C receptacle with eight pads at 2.54 mm: CC2, SBU1, D+, D-, CC1, SBU2, VBUS, GND. 5.1 kΩ from CC1 and CC2 to GND ask the host for 5 V and up to 1.5 A, whether it gives that depends on the host. No regulator, fuse or Power Delivery. Horizontal variant, other variants have other order numbers. |
+| `breadPower` | Joy-IT SBC-POW-BB | power | partial | None | 6-12 V at the DC jack, or 5 V over USB-A or Micro-USB | Breadboard supply, at most 700 mA. Each rail side gives 0, 3.3 or 5 V. 3.3 V, 5 V and GND also on pins. With the jack in use the USB-A port can feed another device. Seating on the breadboard, polarity of the jack and protections are not documented, so the drawing does not mount it. For dry rooms only. |
+| `sbcBuck04` | Joy-IT SBC-Buck04-5V | power | functional | None | 10-40 V DC in, at most 3.5 A | Step-down converter with a fixed 5 V output, up to 6 A and 30 W. IP64 housing with three leads of about 150 mm: red input +, yellow output +, black common for input and output. Not adjustable. Protection circuits not documented. |
+| `bladeFuseHolder` | IMAXX H7120 | passive | functional | None | Passive | Inline holder for mini blade fuses, to be checked on the part. Standard ATO fuses such as Littelfuse 0297003.WXT do not fit. Enter the rating of the inserted fuse. Wire size and breaking capacity are not checked. |
+| `leverSplice2` | WAGO 221-412 | cable | physical | None | Passive | Joins two stripped wires. Solid and stranded wires from 0.2 to 4 mm², fine-stranded from 0.14 mm². 450 V and 32 A by IEC/EN 60664-1. |
+| `leverSplice5` | WAGO 221-415 | cable | physical | None | Passive | Joins five stripped wires. Solid and stranded wires from 0.2 to 4 mm², fine-stranded from 0.14 mm². 450 V and 32 A by IEC/EN 60664-1. |
+| `dcPanelJack25` | Cliff Electronic Components FC681493 | cable | functional | None | Passive, 5 A and 12 V DC by the distributors | Panel socket for a 2.5 mm center pin with a switch contact, DC-13B series. Center and sleeve are separate conductors, the switch lug is drawn apart because its connection is not documented. A 5.5 × 2.1 mm plug does not fit reliably. |
+| `dcJackCable25` | Tensility International 10-03671 | cable | functional | None | Passive, 48 V and 7.5 A | Threaded M11 panel jack for 5.5 × 2.5 mm plugs on a flat 305 mm cable, 18 AWG, stripped and tinned ends. Red to center, black to sleeve. Panel 1.5-4.5 mm, cutout 10.9 mm. Two jacks never mate, so FC681493 and this cable need a 5.5 × 2.5 mm plug between them. |
 
 ### Types and canvas dimensions
 
@@ -720,6 +730,16 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dvpOv3660` | OV3660 camera module, 24-pin FPC | 400 × 270 | 12.5 × 21.2 | verified | `FPC`, `1`, `AGND`, `SDA`, `AVDD`, `SCL`, `RESET`, `VSYNC`, `PWDN`, `HREF`, `DVDD`, `DOVDD`, `D9`, `XCLK`, `D8`, `DGND`, `D7`, `PCLK`, `D6`, `D2`, `D5`, `D3`, `D4`, `23`, `24` |
 | `dvpOv5640` | OV5640 camera module, 24-pin FPC | 400 × 580 | 12.5 × 70.5 | verified | `FPC`, `1`, `AGND`, `SDA`, `AVDD`, `SCL`, `RESET`, `VSYNC`, `PWDN`, `HREF`, `DVDD`, `DOVDD`, `D9`, `XCLK`, `D8`, `DGND`, `D7`, `PCLK`, `D6`, `D2`, `D5`, `D3`, `D4`, `23`, `24` |
 | `dvpGc2145` | GC2145 camera module, 24-pin FPC | 400 × 268 | 12.5 × 21 | estimated | `FPC`, `1`, `AGND`, `SDA`, `AVDD`, `SCL`, `RESET`, `VSYNC`, `PWDN`, `HREF`, `DVDD`, `DOVDD`, `D9`, `XCLK`, `D8`, `DGND`, `D7`, `PCLK`, `D6`, `D2`, `D5`, `D3`, `D4`, `23`, `24` |
+| `husb238` | Adafruit 5807 · HUSB238 | 168 × 132 | 24.5 × 20.2 | verified | `USB`, `V+`, `GND`, `SDA`, `SCL`, `D+`, `D-`, `+`, `-` |
+| `husb238Switch` | Adafruit 5991 · PD switchable | 196 × 150 | 29.1 × 20.3 | verified | `USB`, `+`, `-`, `D+`, `D-`, `OFF1`, `OFF2`, `QT.GND`, `QT.V`, `QT.SDA`, `QT.SCL` |
+| `usbCBreakout` | Adafruit 4090 · USB-C breakout | 128 × 88 | 20.32 × 13.97 | verified | `USB`, `CC2`, `SBU1`, `D+`, `D-`, `CC1`, `SBU2`, `VBUS`, `GND` |
+| `breadPower` | Joy-IT Bread Power · SBC-POW-BB | 446 × 196 | 70 × 30 | verified | `DC`, `USB`, `MICRO`, `A+`, `A-`, `B+`, `B-`, `3V3`, `5V`, `GND` |
+| `sbcBuck04` | Joy-IT SBC-Buck04-5V | 520 × 430 | 34 × 67 | verified | `IN+`, `GND`, `OUT+` |
+| `bladeFuseHolder` | IMAXX H7120 · inline mini blade fuse holder | 380 × 76 | 40 × 12 | estimated | `1`, `2` |
+| `leverSplice2` | WAGO 221-412 | 83 × 117 | 13.1 × 18.6 | verified | `1`, `2` |
+| `leverSplice5` | WAGO 221-415 | 188 × 117 | 29.9 × 18.6 | verified | `1`, `2`, `3`, `4`, `5` |
+| `dcPanelJack25` | Cliff FC681493 · DC panel socket 5.5 × 2.5 mm | 176 × 76 | 28 × 12 | estimated | `jack`, `center`, `sleeve`, `switch` |
+| `dcJackCable25` | Tensility 10-03671 · panel jack 5.5 × 2.5 mm | 420 × 96 | 20 × 13 | verified | `jack`, `center`, `sleeve` |
 
 ### Pin coordinates and signals
 
@@ -1559,6 +1579,64 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dvpGc2145` | `D4` | D4 | 352, 228 | Image data · FPC connector, 0.5 mm | logic |
 | `dvpGc2145` | `23` | NC | 368, 228 | Function depends on the module · FPC connector, 0.5 mm | - |
 | `dvpGc2145` | `24` | NC | 384, 228 | Function depends on the module · FPC connector, 0.5 mm | - |
+| `husb238` | `USB` | USB | 8, 66 | USB-C sink · PD input | - |
+| `husb238` | `V+` | V+ | 44, 118 | PD output · set by jumpers or I²C | - |
+| `husb238` | `GND` | GND | 60, 118 | Return | supply |
+| `husb238` | `SDA` | SDA | 76, 118 | I²C data | - |
+| `husb238` | `SCL` | SCL | 92, 118 | I²C clock | - |
+| `husb238` | `D+` | D+ | 44, 14 | USB data + | - |
+| `husb238` | `D-` | D- | 60, 14 | USB data − | - |
+| `husb238` | `+` | + | 156, 50 | PD output · set by jumpers or I²C | - |
+| `husb238` | `-` | − | 156, 82 | Return | supply |
+| `husb238Switch` | `USB` | USB | 98, 8 | USB-C sink · PD input | - |
+| `husb238Switch` | `+` | + | 82, 142 | PD output · set by DIP switch or I²C | - |
+| `husb238Switch` | `-` | − | 114, 142 | Return | supply |
+| `husb238Switch` | `D+` | D+ | 140, 18 | USB data + | - |
+| `husb238Switch` | `D-` | D- | 156, 18 | USB data − | - |
+| `husb238Switch` | `OFF1` | OFF | 40, 18 | Off switch · closed turns the output off | - |
+| `husb238Switch` | `OFF2` | OFF | 56, 18 | Off switch · closed turns the output off | - |
+| `husb238Switch` | `QT.GND` | GND | 8, 50 | STEMMA QT · black · return · JST SH, 1.0 mm | supply |
+| `husb238Switch` | `QT.V` | V | 8, 66 | STEMMA QT · red · voltage not documented · JST SH, 1.0 mm | - |
+| `husb238Switch` | `QT.SDA` | SDA | 8, 82 | STEMMA QT · blue · I²C data · JST SH, 1.0 mm | - |
+| `husb238Switch` | `QT.SCL` | SCL | 8, 98 | STEMMA QT · yellow · I²C clock · JST SH, 1.0 mm | - |
+| `usbCBreakout` | `USB` | USB | 64, 8 | USB-C port · VBUS of the host | - |
+| `usbCBreakout` | `CC2` | CC2 | 8, 72 | Configuration channel 2 · 5.1 kΩ to GND · Hole without header | - |
+| `usbCBreakout` | `SBU1` | SBU1 | 24, 72 | Sideband use 1 · Hole without header | - |
+| `usbCBreakout` | `D+` | D+ | 40, 72 | USB data + · Hole without header | - |
+| `usbCBreakout` | `D-` | D- | 56, 72 | USB data − · Hole without header | - |
+| `usbCBreakout` | `CC1` | CC1 | 72, 72 | Configuration channel 1 · 5.1 kΩ to GND · Hole without header | - |
+| `usbCBreakout` | `SBU2` | SBU2 | 88, 72 | Sideband use 2 · Hole without header | - |
+| `usbCBreakout` | `VBUS` | VBUS | 104, 72 | USB VBUS from the host · Hole without header | - |
+| `usbCBreakout` | `GND` | GND | 120, 72 | Return · Hole without header | logic |
+| `breadPower` | `DC` | DC | 60, 10 | 5.5 × 2.1 mm jack · 6-12 V input | - |
+| `breadPower` | `USB` | USB | 224, 10 | USB-A · 5 V input, or output with the jack in use | - |
+| `breadPower` | `MICRO` | MICRO | 386, 10 | Micro-USB · 5 V input | - |
+| `breadPower` | `A+` | A+ | 16, 150 | Rail side A · 0, 3.3 or 5 V | - |
+| `breadPower` | `A-` | A- | 16, 172 | Return | supply |
+| `breadPower` | `B+` | B+ | 430, 150 | Rail side B · 0, 3.3 or 5 V | - |
+| `breadPower` | `B-` | B- | 430, 172 | Return | supply |
+| `breadPower` | `3V3` | 3V3 | 199, 120 | 3.3 V pin (source) | logic |
+| `breadPower` | `5V` | 5V | 223, 120 | 5 V pin (source) | logic |
+| `breadPower` | `GND` | GND | 247, 120 | Return | supply |
+| `sbcBuck04` | `IN+` | IN+ | 12, 170 | Red · input 10-40 V | - |
+| `sbcBuck04` | `GND` | GND | 12, 215 | Black · common return | supply |
+| `sbcBuck04` | `OUT+` | OUT+ | 12, 260 | Yellow · 5 V output (source) | supply |
+| `bladeFuseHolder` | `1` | 1 | 8, 38 | Terminal 1 | - |
+| `bladeFuseHolder` | `2` | 2 | 372, 38 | Terminal 2 | - |
+| `leverSplice2` | `1` | 1 | 22, 106 | Lever clamp | - |
+| `leverSplice2` | `2` | 2 | 59, 106 | Lever clamp | - |
+| `leverSplice5` | `1` | 1 | 22, 106 | Lever clamp | - |
+| `leverSplice5` | `2` | 2 | 59, 106 | Lever clamp | - |
+| `leverSplice5` | `3` | 3 | 96, 106 | Lever clamp | - |
+| `leverSplice5` | `4` | 4 | 133, 106 | Lever clamp | - |
+| `leverSplice5` | `5` | 5 | 170, 106 | Lever clamp | - |
+| `dcPanelJack25` | `jack` | jack | 12, 38 | 5.5 × 2.5 mm barrel jack | - |
+| `dcPanelJack25` | `center` | center | 162, 14 | Solder lug · socket center | - |
+| `dcPanelJack25` | `sleeve` | sleeve | 162, 38 | Solder lug · sleeve | - |
+| `dcPanelJack25` | `switch` | switch | 162, 62 | Solder lug · switch contact | - |
+| `dcJackCable25` | `jack` | jack | 10, 48 | 5.5 × 2.5 mm barrel jack | - |
+| `dcJackCable25` | `center` | center | 408, 30 | Red · socket center | - |
+| `dcJackCable25` | `sleeve` | sleeve | 408, 66 | Black · sleeve | - |
 
 ### Instrument control IDs
 
@@ -1799,6 +1877,16 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `dvpOv3660` - Flat cable with 24 contacts, 0.5 mm apart. Compare contact 1 and the contact side with the socket before you insert it. The same sensor is also sold with other cables.
 - `dvpOv5640` - Flat cable with 24 contacts, 0.5 mm apart. Compare contact 1 and the contact side with the socket before you insert it. The same sensor is also sold with other cables.
 - `dvpGc2145` - Flat cable with 24 contacts, 0.5 mm apart. Compare contact 1 and the contact side with the socket before you insert it. The same sensor is also sold with other cables.
+- `husb238` - Measure V+ without a load before connecting a board, pump or GPIO. Pad order is drawn for clarity: read the silkscreen.
+- `husb238Switch` - With every DIP switch off it requests up to 20 V. Set one switch and measure + without a load before connecting a board, pump or GPIO.
+- `usbCBreakout` - Passes VBUS of the host through without a regulator or fuse. The 5.1 kΩ resistors ask for 5 V only.
+- `breadPower` - Set each rail side to 0, 3.3 or 5 V and measure it before anything goes on the breadboard. Pin positions are drawn for clarity.
+- `sbcBuck04` - Fixed 5 V from 10-40 V on three leads: red in, yellow out, black common. Measure yellow to black without a load before connecting a board.
+- `bladeFuseHolder` - Drawn as an intact fuse. Takes mini blade fuses such as the FK1 3 A, not standard ATO blades. Enter the rating printed on the inserted fuse.
+- `leverSplice2` - Both clamps are joined. Strip 11 mm and pull each wire gently.
+- `leverSplice5` - All five clamps are joined. Strip 11 mm and pull each wire gently.
+- `dcPanelJack25` - Takes 5.5 × 2.5 mm plugs only, not the 5.5 × 2.1 mm plugs of the lamps. Find center, sleeve and switch lugs with a meter before soldering.
+- `dcJackCable25` - A jack, not a plug: it takes a 5.5 × 2.5 mm plug and does not mate with the FC681493 socket. Red goes to the center, black to the sleeve.
 
 <!-- catalog:end -->
 
