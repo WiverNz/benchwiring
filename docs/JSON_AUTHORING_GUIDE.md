@@ -499,7 +499,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 2bb23bcb3098dd0d375218f915746c417cd59febca6777737078067fab67f536 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 8d79d5ed29aca35d2860cf14660005287f7f873c5d3eed16c7e8773a5387d4ef -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -1802,6 +1802,7 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `clip-ground` | risk | certain | A probe ground clip is on a contact that is not a safe ground | - |
 | `compensation-short` | error | certain | The scope compensation output is joined to earth | - |
 | `meter-powered` | error | drawn | Resistance or continuity test with power on | - |
+| `meter-power-elsewhere` | risk | drawn | Resistance or continuity test while power is on, with no drawn path from the probes to a supply | - |
 | `meter-sockets` | error | drawn | Meter mode and sockets do not match | - |
 | `meter-short` | error | certain | A current input is connected across rails | - |
 | `meter-current` | risk | unknown | A current test needs a rated input in series | - |

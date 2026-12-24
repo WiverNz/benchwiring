@@ -1938,7 +1938,8 @@ const ruleCases = [
   ["clip-open", "risk", "drawn", rig({ ...esp, q: "probe" }, [["q:clip", "esp:J3.10"]]), rig({ ...esp, q: "probe" }, [["q:clip", "esp:J1.1"]])],
   ["clip-ground", "risk", "drawn", rig({ ...esp, q: "probe" }, [["q:clip", "esp:J1.2"]]), rig({ ...esp, q: "probe" }, [["q:clip", "esp:J1.1"]])],
   ["compensation-short", "error", "drawn", rig({ o: "scope" }, [["o:COMP", "o:GND"]]), rig({ o: "scope", q: "probe" }, [["o:COMP", "q:tip"]])],
-  ["meter-powered", "error", "drawn", rig({ m: { type: "meter", mode: "resistance" } }, [], { power: "on" }), rig({ m: { type: "meter", mode: "resistance" } }, [])],
+  ["meter-powered", "error", "drawn", rig({ m: { type: "meter", mode: "resistance" }, d: "dc5" }, [["m:VΩ", "d:+"], ["m:COM", "d:-"]], { power: "on" }), rig({ m: { type: "meter", mode: "resistance" }, f: "float", d: "dc5", g: "leverSplice" }, [["m:VΩ", "f:1"], ["m:COM", "f:2"], ["d:+", "g:1"]], { power: "on" })],
+  ["meter-power-elsewhere", "risk", "drawn", rig({ m: { type: "meter", mode: "resistance" }, f: "float", d: "dc5", g: "leverSplice" }, [["m:VΩ", "f:1"], ["m:COM", "f:2"], ["d:+", "g:1"]], { power: "on" }), rig({ m: { type: "meter", mode: "resistance" }, f: "float" }, [["m:VΩ", "f:1"], ["m:COM", "f:2"]])],
   ["meter-sockets", "error", "drawn", rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [["m:10A", "esp:J1.2"]]), rig({ m: { type: "meter", mode: "current" }, ...esp }, [["m:10A", "esp:J3.10"], ["m:COM", "esp:J3.11"]])],
   ["meter-short", "error", "drawn", rig({ m: { type: "meter", mode: "current" }, ...esp }, [["m:10A", "esp:J1.2"], ["m:COM", "esp:J1.1"]]), rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [["m:VΩ", "esp:J1.2"], ["m:COM", "esp:J1.1"]])],
   ["meter-current", "risk", "unknown", rig({ m: { type: "meter", mode: "current" }, ...esp }, []), rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [])],
@@ -1974,6 +1975,28 @@ test("Electrical rules each have a case that raises them and one that does not",
     "joint-missing", "solder-short", "bridge-gap", "bare-contact", "pin-spacing", "no-pad", "no-copper", "mounting-hole", "cut-unchecked"]);
   assert.deepEqual(Object.keys(rules).filter((c) => !tested.has(c)), []);
   for (const r of Object.values(rules)) assert.ok(severities.includes(r.severity) && r.about);
+});
+test("A resistance test is an error only where the probes reach a supply", () => {
+  const meter = { m: { type: "meter", mode: "continuity" } };
+  const board = (links) => rig({ ...meter, ...esp, ...usbCable("on"), f: "float", R: { type: "resistor", ohms: 1000 } }, [["usb:USB", "esp:USB"], ...links]);
+  const codes = (x) => found(x).map((f) => f.code).filter((c) => c.startsWith("meter-power"));
+  // The controller runs from USB, the float switch is wired to nothing.
+  assert.deepEqual(codes(board([["m:VΩ", "f:1"], ["m:COM", "f:2"]])), ["meter-power-elsewhere"]);
+  // Through a resistor to the powered controller, or on the controller itself.
+  assert.deepEqual(codes(board([["m:VΩ", "R:1"], ["R:2", "esp:J3.10"], ["m:COM", "esp:J1.1"]])), ["meter-powered"]);
+  assert.deepEqual(codes(board([["m:VΩ", "f:1"], ["f:2", "esp:J3.10"], ["m:COM", "esp:J1.1"]])), ["meter-powered"]);
+  // A cable marked off supplies nothing.
+  const off = rig({ ...meter, ...esp, ...usbCable("off"), d: "dc5", g: "leverSplice" }, [["usb:USB", "esp:USB"], ["m:VΩ", "esp:J3.10"], ["m:COM", "esp:J1.1"], ["d:+", "g:1"]], { power: "on" });
+  assert.deepEqual(codes(off), ["meter-power-elsewhere"]);
+  // Power on without a wired supply: nothing is known to be isolated.
+  assert.deepEqual(codes(rig({ ...meter, f: "float" }, [["m:VΩ", "f:1"], ["m:COM", "f:2"]], { power: "on" })), ["meter-powered"]);
+  assert.deepEqual(codes(rig({ ...meter, f: "float", d: "dc5" }, [["m:VΩ", "f:1"], ["m:COM", "f:2"]], { power: "on" })), ["meter-powered"]);
+  // A module rail is no outside supply, and a drawn supply link counts whatever its evidence.
+  assert.deepEqual(codes(rig({ ...meter, ...iso, f: "float" }, [["iso:T", "iso:R"], ["m:VΩ", "f:1"], ["m:COM", "f:2"]], { power: "on" })), ["meter-powered"]);
+  assert.deepEqual(codes(board([["usb:USB", "esp:USB", { evidence: "observed" }], ["m:VΩ", "f:1"], ["m:COM", "f:2"]])), ["meter-power-elsewhere"]);
+  // A link without evidence of continuity still counts in the drawing.
+  const seen = board([["m:VΩ", "f:1"], ["f:2", "esp:J3.10", { evidence: "observed" }], ["m:COM", "esp:J1.1"]]);
+  assert.ok(found(seen).some((f) => f.code === "meter-powered" && f.severity === "error"));
 });
 test("Electrical findings keep every old warning and its text", () => {
   const mounted = structuredClone(d);

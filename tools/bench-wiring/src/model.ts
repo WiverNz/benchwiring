@@ -1006,14 +1006,47 @@ export function analyze(base: Diagram, s?: Step) {
   }
   const groups = new Map<string, Pin[]>();
   const firstKey = new Map<string, string>();
+  const members = new Map<string, string[]>();
   for (const [k, p] of pins) {
     const n = net(k);
     if (!groups.has(n)) {
       groups.set(n, []);
       firstKey.set(n, k);
+      members.set(n, []);
     }
     groups.get(n)!.push(p);
+    members.get(n)!.push(k);
   }
+  // Whether these contacts reach a supply through the drawing: along nets and
+  // through every part on them except boards, splices and instruments, which
+  // only carry or look at a net. A USB cable marked off supplies nothing. With
+  // power on and no outside supply drawn to anything in this step, the supply
+  // is unknown, so everything counts as reached. A module rail is no such
+  // supply: it is live only when its own input is.
+  const off = (x?: Device) => !!x && !!partOf(x.type)?.usbPower && x.usbPower === "off";
+  const supplies = (x: Device) => !off(x) && (!!partOf(x.type)?.feed || model(x).pins.some((q) => q.source));
+  // Drawn in this step, whatever its evidence: the supply is known to exist.
+  const wired = (x: Device) => visible(d, s).some((w) => [w.from, w.to].some((k) => k.startsWith(x.id + ":")));
+  const reachesSupply = (start: string[]) => {
+    if (!d.devices.some((x) => !off(x) && !!partOf(x.type)?.feed && wired(x))) return true;
+    const seen = new Set<string>(), parts = new Set<string>(), todo = start.map(net);
+    while (todo.length) {
+      const n = todo.pop()!;
+      if (seen.has(n)) continue;
+      seen.add(n);
+      for (const key of members.get(n) ?? []) {
+        const id = key.split(":")[0];
+        const x = d.devices.find((y) => y.id === id);
+        if (!x || off(x)) continue;
+        if (pins.get(key)?.source || partOf(x.type)?.feed) return true;
+        if (parts.has(id) || plumbing(x.type) || instrument(x.type)) continue;
+        parts.add(id);
+        if (supplies(x)) return true;
+        for (const q of model(x).pins) todo.push(net(id + ":" + q.id));
+      }
+    }
+    return false;
+  };
   const at = (k: string) => groups.get(net(k)) || [];
   for (const x of d.devices.filter((a) => a.type === "scope")) {
     if (net(x.id + ":COMP") === net("#PE"))
@@ -1121,8 +1154,13 @@ export function analyze(base: Diagram, s?: Step) {
       if (
         (usbOn || (s?.power ?? d.power) !== "off") &&
         ["resistance", "continuity"].includes(mode || "")
-      )
-        warn("meter-powered", "Disconnect power before Ω or continuity tests.", [k("COM"), k("VΩ")]);
+      ) {
+        // Power elsewhere matters only when the probed circuit reaches it.
+        if (reachesSupply([k("COM"), k("VΩ")]))
+          warn("meter-powered", "Disconnect power before Ω or continuity tests.", [k("COM"), k("VΩ")]);
+        else
+          warn("meter-power-elsewhere", "Power is on elsewhere. Make sure nothing under the probes connects to it before Ω or continuity tests.", [k("COM"), k("VΩ")]);
+      }
       if (current || mode === "current") {
         if (
           !current ||
