@@ -918,9 +918,9 @@ export default function Canvas({
                   }
                 >
                   <title>
-                    {post && x.mount && ui("Male-to-male jumper, inserted in {0}", mounts.get(x.id + ":leg")?.split(":")[1] ?? "?") + " · "}
-                    {local(x.label) || name} · {x.id}{" "}
-                    {x.evidence && ui(x.evidence)} {local(x.description)} {boardAndChip(x.type)}
+                    {(post && x.mount ? ui("Male-to-male jumper, inserted in {0}", mounts.get(x.id + ":leg")?.split(":")[1] ?? "?") + " · " : "") +
+                      (local(x.label) || name) + " · " + x.id + " " +
+                      (x.evidence ? ui(x.evidence) : "") + " " + (local(x.description) || "") + " " + (boardAndChip(x.type) || "")}
                   </title>
                   <g
                     transform={`translate(${cx} ${cy}) rotate(${x.rotation || 0}) scale(${scale(x)}) translate(${-m.w / 2} ${-m.h / 2})`}
@@ -1026,10 +1026,7 @@ export default function Canvas({
                             strokeWidth={2}
                           >
                             <title>
-                              {describe(k)}{" "}
-                              {x.type === "probe" && p.id !== "BNC" && !c
-                                ? ui("Loose end")
-                                : ""}
+                              {describe(k) + " " + (x.type === "probe" && p.id !== "BNC" && !c ? ui("Loose end") : "")}
                             </title>
                           </circle>
                         );
@@ -1680,9 +1677,7 @@ export default function Canvas({
                             data-t="leadTip"
                             transform={`translate(${x} ${y}) scale(${1 / view.z})`}
                           >
-                            <title>
-                              {pin} · {mounts.get(pin) || ui("Loose end")}
-                            </title>
+                            <title>{pin + " · " + (mounts.get(pin) || ui("Loose end"))}</title>
                             <circle r={tipRadius} fill="transparent" />
                             <circle
                               r={Math.min(8, tipRadius)}

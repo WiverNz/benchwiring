@@ -139,10 +139,8 @@ export function Instrument({
             rx={4}
             fill="transparent"
           >
-            <title>
-              {technical(t.label)}
-              {s[key] ? " · " + ui(s[key]) : ""}
-            </title>
+            {/* One string: React sets a title from text alone. */}
+            <title>{technical(t.label) + (s[key] ? " · " + ui(s[key]) : "")}</title>
           </rect>
         ),
       )}
