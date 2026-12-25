@@ -48,7 +48,7 @@ const store = previews(
   process.env.PREVIEW_DIR || homedir() + "/.local/share/bench-wiring/previews",
 );
 const evidence = measurements(process.env.MEASUREMENTS_DIR || "diagrams/measurements");
-const lab = instruments();
+const lab = instruments(Date.now, (process.env.MEASUREMENTS_DIR || "diagrams/measurements") + "/series");
 const version = JSON.parse(readFileSync("package.json")).version;
 const isSlug = /^[a-z0-9][a-z0-9_-]{0,80}$/;
 const guides = {
@@ -620,7 +620,7 @@ const server = http
       if (path === "/api/instruments") {
         if (!get) fail(405, "Use GET");
         const meter = lab.current();
-        return send(200, Object.values(instrumentList).map((x) => (x.id === "p4390" ? { ...x, state: meter.state, port: meter.port } : x)));
+        return send(200, Object.values(instrumentList).map((x) => (x.id === "p4390" ? { ...x, state: meter.state, port: meter.port, bridge: meter.bridge } : x)));
       }
       const lab4390 = path.match(/^\/api\/instruments\/p4390\/(readings|current|history|series)(?:\/([a-f0-9]{32})(?:\/(stop|measurement))?)?$/);
       if (lab4390) {
@@ -655,6 +655,7 @@ const server = http
         if (action === "stop") return send(200, lab.stop(id));
         const extra = await body(req);
         const saved = evidence.create(lab.asMeasurement(id, extra || {}), loadSource);
+        lab.saved(id, saved.id);
         res.setHeader("Location", base + "/api/measurements/" + saved.id);
         return send(201, saved);
       }

@@ -49,10 +49,16 @@ export type MeasurementInput = {
 // so a later decoder can re-read them.
 export type Series = {
   id: string;
+  // complete: stopped by the person; interrupted: connection or server lost;
+  // truncated: frame limit. Only complete can carry a value.
+  status?: "complete" | "interrupted" | "truncated";
+  end?: string | null;
   label: string | null;
   startedAt: string;
   stoppedAt: string;
   criterion: string | null;
+  // Voltage at the probed contacts as the person confirmed it.
+  probed?: "unpowered" | "powered" | "unknown";
   stats: {
     frames: number; valid: number; invalid: number; overload: number; numeric: number;
     function: string | null; baseUnit: string | null;

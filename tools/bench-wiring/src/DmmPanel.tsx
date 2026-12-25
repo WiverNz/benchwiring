@@ -6,16 +6,17 @@ import { meterContacts, type Measurement, type Source } from "./measurements.ts"
 
 type Reading = {
   function: string; display: string; value: number | null; base_value: number | null; overload: boolean;
-  unit: string; base_unit: string; range: string | null;
+  unit: string; base_unit: string; derived_range: string | null;
   flags: Record<"auto" | "hold" | "rel" | "min" | "max" | "low_battery" | "usb", boolean>;
 };
 type Current = {
   state: "unknown" | "connected" | "live" | "stale" | "disconnected";
   reason: string | null; port: string | null; ageMs: number | null;
   reading: Reading | null; lastReading: Reading | null; qualifiers: string[]; usable: boolean; unpoweredOnly: boolean; recording: string[];
+  bridge: { running: boolean; pid: number | null; version: string | null };
 };
 type Entry = { at: string; reading: Reading | null };
-type Series = { id: string; stoppedAt: string | null; stats: { frames: number; valid: number; min: number | null; max: number | null; avg: number | null; baseUnit: string | null; evidenceOk: boolean; problems: string[] } };
+type Series = { id: string; status: string; end: string | null; stoppedAt: string | null; stats: { frames: number; valid: number; min: number | null; max: number | null; avg: number | null; baseUnit: string | null; evidenceOk: boolean; problems: string[] } };
 const api = "/api/instruments/p4390";
 
 async function call(path: string, body?: unknown) {
@@ -50,7 +51,7 @@ export function DmmPanel({ source, dirty, view, step, index, saved }: {
   const [now, setNow] = useState<Current>();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [series, setSeries] = useState<Series>();
-  const [form, setForm] = useState<{ from: string; to: string; power: string; criterion: string; confirmed: boolean }>();
+  const [form, setForm] = useState<{ from: string; to: string; power: string; probed: string; criterion: string; confirmed: boolean }>();
   const [error, setError] = useState("");
   useEffect(() => {
     let live = true;
@@ -76,7 +77,7 @@ export function DmmPanel({ source, dirty, view, step, index, saved }: {
   function open() {
     const { from = "", to = "" } = meterContacts(view, step);
     // The drawing only suggests the contacts; the person confirms them.
-    setForm({ from, to, power: "unknown", criterion: "", confirmed: false });
+    setForm({ from, to, power: "unknown", probed: "unknown", criterion: "", confirmed: false });
   }
   async function start() {
     try {
@@ -87,6 +88,7 @@ export function DmmPanel({ source, dirty, view, step, index, saved }: {
         ...(step && { step: index + 1 }),
         ...(f.confirmed && f.from && f.to && { from: f.from, to: f.to }),
         power: f.power,
+        probed: f.probed,
         ...(f.criterion.trim() && { criterion: f.criterion.trim() }),
       }));
       setError("");
@@ -118,14 +120,16 @@ export function DmmPanel({ source, dirty, view, step, index, saved }: {
         <strong>
           <Gauge /> PeakTech P 4390
         </strong>
-        <span data-state={now.state}>{ui("dmm." + now.state)}{now.port && " · " + now.port}</span>
+        <span data-state={now.state} title={now.bridge.running ? "bench-dmm " + now.bridge.version + " · pid " + now.bridge.pid : ui("bench-dmm bridge is not running")}>
+          {ui("dmm." + now.state)}{now.port && " · " + now.port}
+        </span>
       </div>
       {r && (
         <div className={"dmm-value" + (now.reading ? "" : " old")}>
           <b>{r.display}</b> {r.unit}
           <small>
             {ui("dmm." + r.function)}
-            {r.range && " · " + r.range}
+            {r.derived_range && " · " + ui("range {0} (derived)", r.derived_range)}
             {" · " + (r.flags.auto ? "AUTO" : ui("manual range"))}
           </small>
         </div>
@@ -135,7 +139,7 @@ export function DmmPanel({ source, dirty, view, step, index, saved }: {
       ))}
       {now.state !== "live" && now.reason && <small>{now.reason}</small>}
       {!now.reading && r && <small>{ui("Last value, not current")}</small>}
-      {resistive && <small className="dmm-warn">{ui("Resistance, continuity and diode only on unpowered circuits.")}</small>}
+      {resistive && <small className="dmm-warn">{ui("Resistance, continuity and diode only on contacts confirmed to carry no voltage.")}</small>}
       <Chart entries={entries} fn={fn} />
       {source && !dirty && !series && !form && (
         <button type="button" onClick={open}>{ui("Record a series")}</button>
@@ -152,12 +156,19 @@ export function DmmPanel({ source, dirty, view, step, index, saved }: {
             <select value={form.power} onChange={(e) => setForm({ ...form, power: e.target.value })}>
               <option value="unknown">{ui("Unknown")}</option>
               <option value="off">{ui("OFF")}</option>
-              <option value="on" disabled={resistive}>{ui("ON")}</option>
+              <option value="on">{ui("ON")}</option>
+            </select>
+          </label>
+          <label>{ui("Voltage at the probed contacts")}
+            <select value={form.probed} onChange={(e) => setForm({ ...form, probed: e.target.value })}>
+              <option value="unknown">{ui("Unknown")}</option>
+              <option value="unpowered">{ui("None, checked")}</option>
+              <option value="powered">{ui("Present")}</option>
             </select>
           </label>
           <label>{ui("Criterion")}<input value={form.criterion} onChange={(e) => setForm({ ...form, criterion: e.target.value })} /></label>
           <div className="line">
-            <button type="submit">{ui("Start")}</button>
+            <button type="submit" disabled={resistive && form.probed !== "unpowered"}>{ui("Start")}</button>
             <button type="button" onClick={() => setForm(undefined)}>{ui("Cancel")}</button>
           </div>
         </form>
@@ -167,6 +178,7 @@ export function DmmPanel({ source, dirty, view, step, index, saved }: {
           <div>
             {st.valid}/{st.frames} · min {st.min ?? "-"} · {ui("avg")} {st.avg === null ? "-" : Number(st.avg.toPrecision(5))} · max {st.max ?? "-"} {st.baseUnit ?? ""}
           </div>
+          {series.stoppedAt && series.status !== "complete" && <small className="dmm-warn">{series.status}: {series.end}</small>}
           {st.problems.length > 0 && <small className="dmm-warn">{st.problems.join(", ")}</small>}
           <div className="line">
             {!series.stoppedAt ? (

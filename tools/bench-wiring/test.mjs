@@ -2798,12 +2798,12 @@ const dmm = (over = {}) => ({
   frame: "A5 A5 01 F0 6D 08 00 01 04 00",
   reading: {
     function: "dc_voltage", display: "1.523", value: 1.523, base_value: 1.523, overload: false,
-    unit: "V", base_unit: "V", range: "6.000 V",
+    unit: "V", base_unit: "V", derived_range: "6.000 V",
     flags: { auto: true, hold: false, rel: false, min: false, max: false, low_battery: false, usb: true },
     ...over,
   },
 });
-const overload = () => dmm({ function: "resistance", display: "OL", value: null, base_value: null, overload: true, unit: "MΩ", base_unit: "Ω", range: null });
+const overload = () => dmm({ function: "resistance", display: "OL", value: null, base_value: null, overload: true, unit: "MΩ", base_unit: "Ω", derived_range: null });
 test("P 4390 live reading turns stale and never shows an old value as current", () => {
   let clock = Date.UTC(2026, 11, 25);
   const lab = instruments(() => clock);
@@ -2861,20 +2861,21 @@ test("P 4390 series: statistics, gaps, CSV and a measurement record", (t) => {
   assert.deepEqual([saved.origin, saved.quantity, saved.unit, saved.from, saved.power, saved.verdict], ["instrument", "voltage", "V", "board:j30", "on", undefined]);
   assert.equal(saved.series.frames.length, 3);
   // OL is a state, HOLD and a lost connection leave no value.
-  const ol = lab.start({ label: "open", source, step: 3, from: "board:j30", to: "board:j21" });
+  const ol = lab.start({ label: "open", source, step: 3, from: "board:j30", to: "board:j21", probed: "unpowered" });
   lab.ingest(overload());
   lab.ingest(overload());
   lab.stop(ol.id);
   const open = store.create(lab.asMeasurement(ol.id), load);
   assert.deepEqual([open.quantity, open.state, open.value], ["resistance", "overload", undefined]);
-  const held = lab.start({ label: "held", source, step: 3, from: "board:j30", to: "board:j21" });
+  const held = lab.start({ label: "held", source, step: 3, from: "board:j30", to: "board:j21", probed: "unpowered" });
   lab.ingest(dmm());
   lab.ingest({ status: "disconnected", reason: "unplugged" });
   lab.ingest(dmm({ flags: { ...dmm().reading.flags, hold: true } }));
   lab.stop(held.id);
   const record = lab.asMeasurement(held.id);
   assert.equal(record.value, undefined);
-  assert.deepEqual(record.series.stats.problems, ["HOLD shown", "readings were interrupted"]);
+  assert.equal(record.series.status, "interrupted");
+  assert.deepEqual(record.series.stats.problems, ["HOLD shown", "readings were interrupted", "series interrupted: The meter connection was lost during the series"]);
   assert.match(store.create(record, load).note, /Not usable as evidence/);
   // Points are never guessed: without them a series has no value either.
   const bare = lab.start({ label: "bare", source });
@@ -2882,12 +2883,19 @@ test("P 4390 series: statistics, gaps, CSV and a measurement record", (t) => {
   lab.stop(bare.id);
   assert.equal(lab.asMeasurement(bare.id).quantity, undefined);
   assert.deepEqual(statistics([]).problems, ["no valid reading"]);
-  // No resistance, continuity or diode test on a powered circuit.
+  // Resistance, continuity or diode only on contacts confirmed voltage-free,
+  // whatever the bench power: a board may stay on USB elsewhere (B2, B3c).
   lab.ingest(overload());
   assert.equal(lab.current().unpoweredOnly, true);
-  assert.throws(() => lab.start({ label: "live-ohms", power: "on" }), { status: 422 });
+  for (const probed of [undefined, "unknown", "powered"])
+    assert.throws(() => lab.start({ label: "live-ohms", power: "off", probed }), { status: 422 });
+  const iso = lab.start({ label: "dry-contact", power: "on", probed: "unpowered" });
+  lab.ingest(overload());
+  lab.stop(iso.id);
+  assert.equal(lab.get(iso.id).probed, "unpowered");
+  assert.throws(() => lab.start({ label: "x", probed: "maybe" }), { status: 422 });
 });
-test("P 4390 resistance with power on is not evidence", () => {
+test("P 4390 resistance without confirmed voltage-free contacts is not evidence", () => {
   const lab = instruments();
   lab.ingest(dmm());
   const s = lab.start({ label: "volts-then-ohms", power: "on" });
@@ -2895,5 +2903,68 @@ test("P 4390 resistance with power on is not evidence", () => {
   lab.stop(s.id);
   const st = lab.get(s.id).stats;
   assert.equal(st.evidenceOk, false);
-  assert.ok(st.problems.includes("resistance-type function with power on"));
+  assert.ok(st.problems.includes("resistance-type function without confirmed voltage-free contacts"));
+});
+
+test("P 4390 statistics never mix functions and never count OL as a number", () => {
+  const lab = instruments();
+  const s = lab.start({ label: "mixed", probed: "unpowered" });
+  lab.ingest(dmm({ value: 2, base_value: 2, display: "2.000" }));
+  lab.ingest(dmm({ function: "ac_voltage", value: 9, base_value: 9, display: "9.000" }));
+  lab.stop(s.id);
+  const mixed = lab.get(s.id).stats;
+  assert.deepEqual([mixed.min, mixed.max, mixed.avg, mixed.function, mixed.evidenceOk], [null, null, null, null, false]);
+  assert.ok(mixed.problems.includes("2 functions or units in the series"));
+  const o = lab.start({ label: "ol-and-number", probed: "unpowered" });
+  lab.ingest(overload());
+  lab.ingest(dmm({ function: "resistance", unit: "Ω", base_unit: "Ω", value: 12, base_value: 12, display: "12.0" }));
+  lab.stop(o.id);
+  const st = lab.get(o.id).stats;
+  assert.deepEqual([st.min, st.max, st.avg, st.overload, st.numeric], [12, 12, 12, 1, 1], "OL is counted, never as 0");
+  assert.equal(statistics([{ at: "x", frame: dmm().frame, reading: overload().reading }]).min, null);
+});
+test("P 4390 series survive a restart, end with a status and are saved once", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "bw-series-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  let clock = Date.UTC(2026, 4, 31);
+  const tick = () => (clock += 500);
+  const lab = instruments(tick, dir);
+  const done = lab.start({ label: "done" });
+  lab.ingest(dmm());
+  lab.stop(done.id);
+  const open = lab.start({ label: "open" });
+  lab.ingest(dmm());
+  // Bench Wiring restarts while "open" records.
+  const again = instruments(tick, dir);
+  assert.deepEqual(again.list().map((x) => [x.label, x.status]).sort(), [["done", "complete"], ["open", "interrupted"]]);
+  assert.equal(again.get(open.id).end, "Bench Wiring stopped while recording");
+  assert.equal(again.entries(open.id).length, 1, "frames recorded before the restart are kept");
+  const { store, load } = bench(t);
+  const source = { kind: "diagram", id: "guide", revision: load().revision };
+  const s = again.start({ label: "saved", source, step: 3, from: "board:j30", to: "board:j21" });
+  again.ingest(dmm());
+  again.stop(s.id);
+  const first = store.create(again.asMeasurement(s.id), load);
+  again.saved(s.id, first.id);
+  assert.throws(() => again.asMeasurement(s.id), { status: 409 });
+  const other = again.start({ label: "second", source, step: 3, from: "board:j30", to: "board:j21" });
+  again.ingest(dmm({ value: 1.6, base_value: 1.6, display: "1.600" }));
+  again.stop(other.id);
+  const second = store.create(again.asMeasurement(other.id), load);
+  assert.notEqual(first.id, second.id);
+  assert.deepEqual([store.get(first.id).value, store.get(second.id).value], [1.523, 1.6], "a new record leaves the earlier one as it was");
+  assert.equal(first.verdict, undefined, "saving is never a pass");
+  assert.equal(instruments(tick, dir).get(s.id).savedAs, first.id);
+});
+
+test("P 4390 bridge heartbeat shows whether the bridge runs", () => {
+  let clock = Date.UTC(2026, 11, 25);
+  const lab = instruments(() => clock);
+  assert.equal(lab.current().bridge.running, false);
+  lab.ingest({ ...dmm(), bridge: { pid: 42, version: "0.1.0" } });
+  assert.deepEqual([lab.current().bridge.running, lab.current().bridge.pid, lab.current().state], [true, 42, "live"]);
+  clock += 11000;
+  assert.deepEqual([lab.current().bridge.running, lab.current().state, lab.current().reason], [false, "disconnected", "bench-dmm bridge is not running"]);
+  assert.equal(lab.current().reading, null);
+  assert.throws(() => lab.ingest({ ...dmm(), bridge: { pid: "x" } }), { status: 422 });
 });
