@@ -2792,3 +2792,108 @@ test("The highlight names what an action uses and never guesses", () => {
   const many = alter((x) => x.steps[1].actions[2].leads.push("red-tx"));
   assert.deepEqual(guideHints(many).map((h) => [h.step, h.action]), [[2, 3]]);
 });
+import { instruments, statistics, toCsv } from "./instruments.mjs";
+// Frames and readings as the Rhizo Edge bench-dmm decoder sends them.
+const dmm = (over = {}) => ({
+  frame: "A5 A5 01 F0 6D 08 00 01 04 00",
+  reading: {
+    function: "dc_voltage", display: "1.523", value: 1.523, base_value: 1.523, overload: false,
+    unit: "V", base_unit: "V", range: "6.000 V",
+    flags: { auto: true, hold: false, rel: false, min: false, max: false, low_battery: false, usb: true },
+    ...over,
+  },
+});
+const overload = () => dmm({ function: "resistance", display: "OL", value: null, base_value: null, overload: true, unit: "MΩ", base_unit: "Ω", range: null });
+test("P 4390 live reading turns stale and never shows an old value as current", () => {
+  let clock = Date.UTC(2026, 11, 25);
+  const lab = instruments(() => clock);
+  assert.equal(lab.current().state, "unknown");
+  lab.ingest(dmm());
+  assert.equal(lab.current().state, "live");
+  assert.equal(lab.current().reading.value, 1.523);
+  assert.equal(lab.current().usable, true);
+  assert.equal(lab.current().unpoweredOnly, false);
+  clock += 3500;
+  const old = lab.current();
+  assert.equal(old.state, "stale");
+  assert.equal(old.reading, null);
+  assert.equal(old.lastReading.value, 1.523);
+  assert.equal(old.usable, false);
+  lab.ingest({ status: "disconnected", reason: "serial read failed" });
+  assert.equal(lab.current().state, "disconnected");
+  // An invalid frame keeps the last valid time.
+  lab.ingest({ frame: "A5 A5 01 F0 6D 08 00 01 04 00", reading: null, error: "unknown segment pattern" });
+  assert.equal(lab.current().state, "stale");
+  lab.ingest(dmm({ flags: { ...dmm().reading.flags, hold: true } }));
+  assert.deepEqual([lab.current().usable, lab.current().qualifiers], [false, ["HOLD"]]);
+});
+test("P 4390 readings are checked before they are kept", () => {
+  const lab = instruments();
+  for (const bad of [
+    { frame: "A5 A5 01" },
+    { ...dmm(), frame: "5A A5 01 F0 6D 08 00 01 04 00" },
+    dmm({ function: "smell" }),
+    dmm({ value: null }),
+    { ...overload(), reading: { ...overload().reading, value: 0 } },
+    dmm({ flags: { auto: true } }),
+    { frame: dmm().frame, reading: null },
+    { status: "maybe" },
+  ])
+    assert.throws(() => lab.ingest(bad), { status: 422 }, JSON.stringify(bad));
+});
+test("P 4390 series: statistics, gaps, CSV and a measurement record", (t) => {
+  // Before the store's clock, so measuredAt is not in its future.
+  let clock = Date.UTC(2026, 4, 31);
+  const lab = instruments(() => (clock += 500));
+  const { store, load } = bench(t);
+  const source = { kind: "diagram", id: "guide", revision: load().revision };
+  const s = lab.start({ label: "battery", source, step: 3, from: "board:j30", to: "board:j21", power: "on", criterion: "1.2 V to 1.6 V" });
+  assert.throws(() => lab.start({}), { status: 409 });
+  for (const v of [1.52, 1.53, 1.51]) lab.ingest(dmm({ value: v, base_value: v, display: String(v) }));
+  assert.throws(() => lab.asMeasurement(s.id), { status: 409 });
+  const done = lab.stop(s.id);
+  assert.deepEqual([done.stats.min, done.stats.max, done.stats.valid, done.stats.evidenceOk], [1.51, 1.53, 3, true]);
+  assert.ok(Math.abs(done.stats.avg - 1.52) < 1e-9);
+  const csv = toCsv(lab.entries(s.id)).trim().split("\n");
+  assert.equal(csv.length, 4);
+  assert.match(csv[1], /^2026-05-31T00:00:\d\d\.\d{3}Z,A5 A5 01 F0 6D 08 00 01 04 00,true,,dc_voltage,1\.52,1\.52,V/);
+  const saved = store.create(lab.asMeasurement(s.id), load);
+  assert.deepEqual([saved.origin, saved.quantity, saved.unit, saved.from, saved.power, saved.verdict], ["instrument", "voltage", "V", "board:j30", "on", undefined]);
+  assert.equal(saved.series.frames.length, 3);
+  // OL is a state, HOLD and a lost connection leave no value.
+  const ol = lab.start({ label: "open", source, step: 3, from: "board:j30", to: "board:j21" });
+  lab.ingest(overload());
+  lab.ingest(overload());
+  lab.stop(ol.id);
+  const open = store.create(lab.asMeasurement(ol.id), load);
+  assert.deepEqual([open.quantity, open.state, open.value], ["resistance", "overload", undefined]);
+  const held = lab.start({ label: "held", source, step: 3, from: "board:j30", to: "board:j21" });
+  lab.ingest(dmm());
+  lab.ingest({ status: "disconnected", reason: "unplugged" });
+  lab.ingest(dmm({ flags: { ...dmm().reading.flags, hold: true } }));
+  lab.stop(held.id);
+  const record = lab.asMeasurement(held.id);
+  assert.equal(record.value, undefined);
+  assert.deepEqual(record.series.stats.problems, ["HOLD shown", "readings were interrupted"]);
+  assert.match(store.create(record, load).note, /Not usable as evidence/);
+  // Points are never guessed: without them a series has no value either.
+  const bare = lab.start({ label: "bare", source });
+  lab.ingest(dmm());
+  lab.stop(bare.id);
+  assert.equal(lab.asMeasurement(bare.id).quantity, undefined);
+  assert.deepEqual(statistics([]).problems, ["no valid reading"]);
+  // No resistance, continuity or diode test on a powered circuit.
+  lab.ingest(overload());
+  assert.equal(lab.current().unpoweredOnly, true);
+  assert.throws(() => lab.start({ label: "live-ohms", power: "on" }), { status: 422 });
+});
+test("P 4390 resistance with power on is not evidence", () => {
+  const lab = instruments();
+  lab.ingest(dmm());
+  const s = lab.start({ label: "volts-then-ohms", power: "on" });
+  lab.ingest(overload());
+  lab.stop(s.id);
+  const st = lab.get(s.id).stats;
+  assert.equal(st.evidenceOk, false);
+  assert.ok(st.problems.includes("resistance-type function with power on"));
+});

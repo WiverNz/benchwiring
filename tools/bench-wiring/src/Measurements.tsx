@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Ruler, Trash2 } from "lucide-react";
 import { readCapture, type Capture } from "./capture.ts";
 import { Trace } from "./Trace";
+import { DmmPanel } from "./DmmPanel.tsx";
 import { local, locale, message, num, ui } from "./i18n.ts";
 import { endpoint, model, type Diagram, type Step } from "./model.ts";
 import {
@@ -81,7 +82,10 @@ export function Measurements({
       live = false;
     };
   }, [url, source?.revision]);
-  if (!source) return null;
+  const dmm = (
+    <DmmPanel source={source} dirty={dirty} view={view} step={step} index={index} saved={(m) => setList((v) => [m, ...v])} />
+  );
+  if (!source) return dmm;
   const name = JSON.stringify(step?.title);
   const here = list.filter((m) => (step ? !!m.step && JSON.stringify(m.step.title) === name : !m.step));
   const wiring = wiringKey(base, step);
@@ -216,6 +220,7 @@ export function Measurements({
   }
   return (
     <section className="measured" data-measurements={key} aria-label={ui("Measured results")}>
+      {dmm}
       <div className="line">
         <strong>
           <Ruler /> {ui("Measured results")} {here.length > 0 && `(${here.length})`}

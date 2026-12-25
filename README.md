@@ -202,6 +202,12 @@ Try the [PeakTech P4390 pull-down check](tools/bench-wiring/fixtures/peaktech-gp
 
 Panel references include the [DHO814 front photo](https://www.rigolna.com/images/products/DHO800.jpg), [DHO800 user guide](https://rigoltechnologies.com/wp-content/uploads/2026/07/DHO800_UserGuide_EN.pdf), [P4390 front photo](https://media.pt-cdn.de/production/public/media/eb/8e/0b/1614947889/4390_Front.jpg) and [P4390 manual](https://media.pt-cdn.de/production/public/media/2d/35/cc/1631104109/PeakTech_4390_09-2021_DE-EN.pdf). Screen layouts and the passive probe are schematic. Confirm markings, probe compatibility and menu choices on your own hardware.
 
+### Live multimeter
+
+A real PeakTech P 4390 can feed Bench Wiring: the Rhizo Edge tool `bench-dmm bridge` reads the meter on its Windows COM port and posts each frame to `POST /api/instruments/p4390/readings`. Bench Wiring itself never opens a port or operates an instrument. A small panel above **Measured results** shows the value, function, range, connection state, HOLD/REL/MIN/MAX/low battery and the last minute as a line. A reading older than 3 s is shown as the last value, never as current.
+
+**Record a series** binds a run of readings to the open walkthrough step. The drawing suggests the contacts. They are sent only after you tick that the leads are on them. A stopped series can be downloaded as JSON or CSV, or saved as a measurement record with its statistics and raw frames. It gets a value (the average) or the state overload only when it is clean: one function, no invalid frame, no qualifier, no interruption and both contacts named. A series cannot start with power on in resistance, continuity, diode or capacitance mode. `GET /api/instruments` lists the instruments: the P 4390 live and the DHO814 through capture import. API details: `GET /api` and the Rhizo Edge runbook `docs/hardware/peaktech-p4390.md`.
+
 ### Expected results
 
 The [GPIO5 boot and reset walkthrough](tools/bench-wiring/fixtures/gpio5-boot-check.json) shows two traces on a shared time axis. **Enlarge** opens the reference without changing canvas zoom. These idealized displays cannot verify a physical result. Inspect the actual instrument and the step’s stop conditions.

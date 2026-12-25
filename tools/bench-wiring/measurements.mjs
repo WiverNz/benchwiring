@@ -106,7 +106,7 @@ export function measurements(dir, now = Date.now) {
     const record = {
       id: randomUUID().replaceAll("-", ""),
       schemaVersion: 1,
-      origin: input.capture ? "capture" : "manual",
+      origin: input.capture ? "capture" : input.series ? "instrument" : "manual",
       createdAt: new Date(time).toISOString(),
       ...((measuredAt || input.capture?.capturedAt) && {
         measuredAt: new Date(measuredAt || input.capture.capturedAt).toISOString(),

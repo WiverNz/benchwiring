@@ -27,6 +27,7 @@ import {
   modified,
 } from "./previews.mjs";
 import { measurements, imageLimit } from "./measurements.mjs";
+import { instruments, registry as instrumentList, toCsv } from "./instruments.mjs";
 import { partOf } from "./src/components/hardware/registry.ts";
 import { componentDetail, componentList, filters, responseSchema } from "./src/componentApi.ts";
 function localizedCatalog(url) {
@@ -47,6 +48,7 @@ const store = previews(
   process.env.PREVIEW_DIR || homedir() + "/.local/share/bench-wiring/previews",
 );
 const evidence = measurements(process.env.MEASUREMENTS_DIR || "diagrams/measurements");
+const lab = instruments();
 const version = JSON.parse(readFileSync("package.json")).version;
 const isSlug = /^[a-z0-9][a-z0-9_-]{0,80}$/;
 const guides = {
@@ -95,6 +97,14 @@ const routes = {
   "/api/measurements/{id}/diagram": ["GET"],
   "/api/measurements/{id}/attachments": ["POST"],
   "/api/measurements/{id}/attachments/{name}": ["GET"],
+  "/api/instruments": ["GET"],
+  "/api/instruments/p4390/readings": ["POST"],
+  "/api/instruments/p4390/current": ["GET"],
+  "/api/instruments/p4390/history": ["GET"],
+  "/api/instruments/p4390/series": ["GET", "POST"],
+  "/api/instruments/p4390/series/{id}": ["GET"],
+  "/api/instruments/p4390/series/{id}/stop": ["POST"],
+  "/api/instruments/p4390/series/{id}/measurement": ["POST"],
   "/preview/{id}": ["GET"],
   "/diagrams/{slug}": ["GET"],
   "/api": ["GET"],
@@ -243,6 +253,8 @@ function info(base) {
       delete: "DELETE apiUrl removes a preview. Optional If-Match.",
       measurements:
         "POST an actual result to /api/measurements with source {kind, id, revision}, an optional one-based step, quantity, value and unit or state, from and to. Only record what a person or instrument really read. GET filters with kind and id. POST PNG, JPEG or WebP bytes to {id}/attachments to add an image. import-capture.mjs attaches a saved DHO814 capture folder. Records are immutable and keep the diagram revision. They never change evidence, completion or the bench state.",
+      instruments:
+        "GET /api/instruments lists lab instruments. The PeakTech P 4390 is live while the Rhizo Edge bench-dmm bridge posts frames: GET /api/instruments/p4390/current (state live, stale or disconnected; a stale value is never current), /history?seconds=60. POST /api/instruments/p4390/series with label, source, step, from, to (only contacts the person confirmed), power and criterion; POST {id}/stop; GET {id} or {id}?format=csv; POST {id}/measurement saves an immutable record with statistics and raw frames. HOLD, REL, MIN, MAX, low battery, invalid frames, gaps or missing contacts leave the record without a value. No resistance, continuity or diode series with power on. Never treat a series as a pass.",
       preview:
         "Optional steps[].preview shows expected scope or meter output, never live data. See schema definitions.step.properties.preview.",
       permanent:
@@ -604,6 +616,47 @@ const server = http
         const type = (req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
         if (!/^image\/(png|jpeg|webp)$/.test(type)) fail(415, "Use a PNG, JPEG or WebP image");
         return send(201, evidence.attach(id, await bytes(req, imageLimit, "Images may have up to 10 MB"), type));
+      }
+      if (path === "/api/instruments") {
+        if (!get) fail(405, "Use GET");
+        const meter = lab.current();
+        return send(200, Object.values(instrumentList).map((x) => (x.id === "p4390" ? { ...x, state: meter.state, port: meter.port } : x)));
+      }
+      const lab4390 = path.match(/^\/api\/instruments\/p4390\/(readings|current|history|series)(?:\/([a-f0-9]{32})(?:\/(stop|measurement))?)?$/);
+      if (lab4390) {
+        const [, what, id, action] = lab4390;
+        const query = new URLSearchParams(req.url.split("?")[1]);
+        if (what === "readings" && !id) {
+          if (method !== "POST") fail(405, "Use POST");
+          return send(200, lab.ingest(await body(req)));
+        }
+        if (what === "current" && !id) {
+          if (!get) fail(405, "Use GET");
+          return send(200, lab.current());
+        }
+        if (what === "history" && !id) {
+          if (!get) fail(405, "Use GET");
+          return send(200, lab.history(Number(query.get("seconds")) || 60));
+        }
+        if (what === "series" && !id) {
+          if (get) return send(200, lab.list());
+          if (method !== "POST") fail(405, "Use GET or POST");
+          return send(201, lab.start(await body(req)));
+        }
+        if (what === "series" && !action) {
+          if (!get) fail(405, "Use GET");
+          if (query.get("format") === "csv") {
+            res.setHeader("Content-Disposition", `attachment; filename="p4390-${id}.csv"`);
+            return send(200, toCsv(lab.entries(id)), "text/csv; charset=utf-8");
+          }
+          return send(200, lab.get(id, true));
+        }
+        if (method !== "POST") fail(405, "Use POST");
+        if (action === "stop") return send(200, lab.stop(id));
+        const extra = await body(req);
+        const saved = evidence.create(lab.asMeasurement(id, extra || {}), loadSource);
+        res.setHeader("Location", base + "/api/measurements/" + saved.id);
+        return send(201, saved);
       }
       const result = path.match(/^\/api\/measurements(?:\/([^/]+)(\/diagram)?)?$/);
       if (result) {

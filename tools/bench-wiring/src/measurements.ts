@@ -43,12 +43,30 @@ export type MeasurementInput = {
   recordedBy?: string;
   note?: LocalText;
   capture?: Capture;
+  series?: Series;
+};
+// A recorded run of live meter readings (instruments.mjs). Raw frames are kept
+// so a later decoder can re-read them.
+export type Series = {
+  id: string;
+  label: string | null;
+  startedAt: string;
+  stoppedAt: string;
+  criterion: string | null;
+  stats: {
+    frames: number; valid: number; invalid: number; overload: number; numeric: number;
+    function: string | null; baseUnit: string | null;
+    min: number | null; max: number | null; avg: number | null;
+    first: string | null; last: string | null;
+    qualifiers: string[]; evidenceOk: boolean; problems: string[];
+  };
+  frames: [string, string][];
 };
 export type Attachment = { name: string; type: string; size: number; sha256: string };
 export type Measurement = Omit<MeasurementInput, "step" | "power"> & {
   id: string;
   schemaVersion: 1;
-  origin: "manual" | "capture";
+  origin: "manual" | "capture" | "instrument";
   attachments?: Attachment[];
   createdAt: string;
   power: "on" | "off" | "unknown";
@@ -101,8 +119,18 @@ function boardAt(d: Diagram, id: string) {
 
 const fields = [
   "source", "step", "quantity", "value", "unit", "state", "from", "to",
-  "instrument", "power", "measuredAt", "verdict", "recordedBy", "note", "capture",
+  "instrument", "power", "measuredAt", "verdict", "recordedBy", "note", "capture", "series",
 ];
+function checkSeries(s: Series) {
+  const ok =
+    s && typeof s === "object" &&
+    typeof s.id === "string" && /^[a-f0-9]{32}$/.test(s.id) &&
+    Array.isArray(s.frames) && s.frames.length <= 7200 &&
+    s.frames.every((f) => Array.isArray(f) && f.length === 2 && typeof f[0] === "string" && /^A5 A5( [0-9A-F]{2}){8}$/.test(f[1])) &&
+    s.stats && typeof s.stats === "object" && typeof s.stats.evidenceOk === "boolean" &&
+    Number.isFinite(Date.parse(s.startedAt)) && Number.isFinite(Date.parse(s.stoppedAt));
+  if (!ok) throw Error("Invalid instrument series");
+}
 // Throws a readable message. The server turns it into a 422.
 export function checkMeasurement(m: MeasurementInput, d: Diagram, now = Date.now()): Step | undefined {
   const must = (ok: unknown, message: string) => {
@@ -118,7 +146,9 @@ export function checkMeasurement(m: MeasurementInput, d: Diagram, now = Date.now
   const step = m.step === undefined ? undefined : d.steps[m.step - 1];
   const result = m.value !== undefined || m.state !== undefined;
   must(m.quantity !== undefined || (!result && m.unit === undefined), "Name the measured quantity");
-  must(m.quantity !== undefined || m.note !== undefined || m.capture, "Enter a reading or a note");
+  must(m.quantity !== undefined || m.note !== undefined || m.capture || m.series, "Enter a reading or a note");
+  must(!(m.capture && m.series), "A record holds a capture or a series, not both");
+  if (m.series !== undefined) checkSeries(m.series);
   if (m.quantity !== undefined) {
     must(Object.hasOwn(quantities, m.quantity), "Unknown quantity " + m.quantity);
     must((m.value === undefined) !== (m.state === undefined), "Enter the value you read or the state on the display");
