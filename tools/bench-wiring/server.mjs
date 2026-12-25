@@ -261,7 +261,7 @@ function info(base) {
       measurements:
         "POST an actual result to /api/measurements with source {kind, id, revision}, an optional one-based step, quantity, value and unit or state, from and to. Only record what a person or instrument really read. GET filters with kind and id. POST PNG, JPEG or WebP bytes to {id}/attachments to add an image. import-capture.mjs attaches a saved DHO814 capture folder. Records are immutable and keep the diagram revision. They never change evidence, completion or the bench state.",
       instruments:
-        "GET /api/instruments lists lab instruments. The PeakTech P 4390 is live while the Rhizo Edge bench-dmm bridge posts frames: GET /api/instruments/p4390/current (state live, stale or disconnected; a stale value is never current), /history?seconds=60. POST /api/instruments/p4390/series with label, source, step, from, to (only contacts the person confirmed), power and criterion; POST {id}/stop; GET {id} or {id}?format=csv; POST {id}/measurement saves an immutable record with statistics and raw frames. Starting a series keeps a copy of its source revision, so progress marks meanwhile do not block saving it. HOLD, REL, MIN, MAX, low battery, invalid frames, gaps or missing contacts leave the record without a value. No resistance, continuity or diode series with power on. Never treat a series as a pass.",
+        "GET /api/instruments lists lab instruments. The PeakTech P 4390 is live while the Rhizo Edge bench-dmm bridge posts frames: GET /api/instruments/p4390/current (state live, stale or disconnected; a stale value is never current), /history?seconds=60. POST /api/instruments/p4390/series with label, source, step, from, to (only contacts the person confirmed), power and criterion; the series and its record carry by (person from the editor, agent otherwise), and /current names the newest series in latest (id, label, by, step, status, frames, savedAs), so the open panel shows that an agent records; POST {id}/stop; GET {id} or {id}?format=csv; POST {id}/measurement saves an immutable record with statistics and raw frames. Starting a series keeps a copy of its source revision, so progress marks meanwhile do not block saving it. HOLD, REL, MIN, MAX, low battery, invalid frames, gaps or missing contacts leave the record without a value. No resistance, continuity or diode series with power on. Never treat a series as a pass.",
       preview:
         "Optional steps[].preview shows expected scope or meter output, never live data. See schema definitions.step.properties.preview.",
       permanent:
@@ -789,7 +789,8 @@ const server = http
           const input = await body(req);
           // Keep the exact revision first, so a mark during the series cannot lose it.
           if (input && typeof input === "object") evidence.remember(input.source, loadSource);
-          return send(201, lab.start(input));
+          // Who starts it, by the same rule as marks: the editor is the person.
+          return send(201, lab.start(input, origin === base ? "person" : "agent"));
         }
         if (what === "series" && !action) {
           if (!get) fail(405, "Use GET");

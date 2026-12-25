@@ -3125,7 +3125,7 @@ test("A series keeps its revision, so a mark meanwhile does not block the record
   store.remember({ kind: "diagram", id: "guide" }, load);
 });
 test("Over HTTP a mark during a P 4390 series leaves the series savable", async (t) => {
-  const { call, dir } = await isolated(t);
+  const { call, dir, url } = await isolated(t);
   const guide = { ...meterGuide(), kind: "walkthrough" };
   writeFileSync(join(dir, "diagrams", "guide.json"), JSON.stringify(guide, null, 2) + "\n");
   const { revision } = (await call("/api/files/guide")).body;
@@ -3141,6 +3141,15 @@ test("Over HTTP a mark during a P 4390 series leaves the series savable", async 
   assert.equal(saved.status, 201, JSON.stringify(saved.body));
   assert.equal(saved.body.source.revision, revision);
   assert.deepEqual((await call("/api/measurements/" + saved.body.id + "/diagram")).body.steps[0].completed, guide.steps[0].completed);
+  // Started without the editor: an agent. Every page sees it and what became of it.
+  assert.equal(saved.body.series.by, "agent");
+  const latest = (await call("/api/instruments/p4390/current")).body.latest;
+  assert.deepEqual([latest.id, latest.by, latest.step, latest.frames, latest.savedAs], [s.body.id, "agent", 3, 2, saved.body.id]);
+  const editor = { Origin: url, "Sec-Fetch-Site": "same-origin" };
+  const fresh = (await call("/api/files/guide")).body.revision;
+  const mine = await call("/api/instruments/p4390/series", "POST", { label: "mine", source: { ...source, revision: fresh } }, editor);
+  assert.equal(mine.body.by, "person");
+  assert.deepEqual((await call("/api/instruments/p4390/current")).body.latest.by, "person");
 });
 test("An agent waits for the next mark of the person and knows who set it", async (t) => {
   const { call, dir, url } = await isolated(t);

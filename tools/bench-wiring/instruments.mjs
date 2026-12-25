@@ -249,7 +249,18 @@ export function instruments(now = Date.now, dir) {
       // The shown function drives a test current: never on a powered circuit.
       unpoweredOnly: unpowered.has((reading ?? meter.last?.reading)?.function),
       recording: recording().map((s) => s.id),
+      // The newest series, so every open page sees who records and what became of it.
+      latest: latest(time),
       bridge: bridgeState(time),
+    };
+  }
+  function latest(time) {
+    const s = [...series.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+    if (!s) return null;
+    const st = statistics(s.entries);
+    return {
+      id: s.id, label: s.label, by: s.by ?? null, step: s.step, status: s.status, startedAt: s.startedAt, stoppedAt: s.stoppedAt,
+      stoppedMsAgo: s.stoppedAt ? time - Date.parse(s.stoppedAt) : null, savedAs: s.savedAs, frames: st.frames, valid: st.valid,
     };
   }
   function bridgeState(time = now()) {
@@ -261,7 +272,8 @@ export function instruments(now = Date.now, dir) {
     return meter.history.filter((e) => Date.parse(e.at) >= from);
   }
   const text = (v, n) => v === undefined || (typeof v === "string" && v.trim() && v.length <= n);
-  function start(input = {}) {
+  // `by`: the person in the editor or an agent, by the same Origin rule as marks.
+  function start(input = {}, by = "person") {
     const { label, source, step, from, to, power = "unknown", probed = "unknown", criterion, note } = input;
     const extra = Object.keys(input).find((k) => !["label", "source", "step", "from", "to", "power", "probed", "criterion", "note"].includes(k));
     if (extra) fail(422, "Unknown series field " + extra);
@@ -276,7 +288,7 @@ export function instruments(now = Date.now, dir) {
     if (unpowered.has(fn) && probed !== "unpowered")
       fail(422, "Resistance, continuity, diode and capacitance only on contacts confirmed to carry no voltage");
     const id = randomUUID().replaceAll("-", "");
-    const s = { id, status: "recording", end: null, savedAs: null, label: label ?? null, source: source ?? null, step: step ?? null, from: from ?? null, to: to ?? null, power, probed, criterion: criterion ?? null, note: note ?? null, instrument: registry.p4390.model, startedAt: new Date(now()).toISOString(), stoppedAt: null, entries: [], gap: false };
+    const s = { id, status: "recording", end: null, savedAs: null, label: label ?? null, by: by === "agent" ? "agent" : "person", source: source ?? null, step: step ?? null, from: from ?? null, to: to ?? null, power, probed, criterion: criterion ?? null, note: note ?? null, instrument: registry.p4390.model, startedAt: new Date(now()).toISOString(), stoppedAt: null, entries: [], gap: false };
     series.set(id, s);
     persist(s);
     return view(s);
@@ -341,6 +353,7 @@ export function instruments(now = Date.now, dir) {
       note: lines.join("\n"),
       series: {
         id: s.id,
+        by: s.by ?? null,
         status: s.status,
         end: s.end,
         label: s.label,

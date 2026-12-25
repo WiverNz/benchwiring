@@ -126,7 +126,7 @@ The generated steps have power off and end with open points. They are a draft. R
 
 ### 5. Measure
 
-Ask for the value, unit, contacts, power state and time, or let the person attach a photo or capture. Pass them on unchanged and name the source in `recordedBy`. See [the recording rules](JSON_AUTHORING_GUIDE.md#record-actual-measurements). Without a reading there is nothing to record.
+When you record a P 4390 series yourself, the panel in the editor shows that an agent records it and hides its own button, so the person only does the physical work. The series and its record carry `by: "agent"`. Ask for the value, unit, contacts, power state and time, or let the person attach a photo or capture. Pass them on unchanged and name the source in `recordedBy`. See [the recording rules](JSON_AUTHORING_GUIDE.md#record-actual-measurements). Without a reading there is nothing to record.
 
 ### 6. Mark progress
 

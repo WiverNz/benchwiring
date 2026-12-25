@@ -32,6 +32,9 @@ async function prepare(page) {
       if (pathname === "/api") return route.fulfill({ json: { smoke: "1" } });
       if (pathname === "/api/diagrams") return route.fulfill({ json: [] });
       if (pathname === "/api/measurements") return route.fulfill({ json: [] });
+      // No meter on this bench: the panel stays hidden.
+      if (pathname === "/api/instruments/p4390/current") return route.fulfill({ json: { state: "unknown" } });
+      if (pathname === "/api/instruments/p4390/history") return route.fulfill({ json: [] });
       if (pathname === "/api/files") return route.fulfill({ json: [{
         slug: "smoke", title: { en: "Blank", ru: "Пусто" }, revision: "1", completed: false,
         createdAt: "2026-01-02T03:04:05.000Z", updatedAt: "2026-02-03T04:05:06.000Z",
@@ -2198,6 +2201,25 @@ try {
   const steps = page.locator(".steps select");
   await steps.selectOption("2");
   const panel = page.locator("[data-measurements]");
+  // A series an agent records: every page says so and offers no second one.
+  const meter = (latest) => ({ state: "live", reason: null, port: "COM5", ageMs: 100, reading: null, lastReading: null, qualifiers: [], usable: false, unpoweredOnly: false,
+    recording: latest && !latest.stoppedAt ? [latest.id] : [], latest, bridge: { running: true, pid: 1, version: "1" } });
+  let latest = { id: "a".repeat(32), label: "B2 float", by: "agent", step: 3, status: "recording", stoppedAt: null, stoppedMsAgo: null, savedAs: null, frames: 12, valid: 11 };
+  await page.context().route("**/api/instruments/p4390/current", (r) => r.fulfill({ json: meter(latest) }));
+  const dmm = panel.locator(".dmm");
+  await dmm.locator('[data-recording-by="agent"]').waitFor();
+  assert.match(await dmm.textContent(), /Recording by an agent.*B2 float · Step 3 · 11\/12 frames/);
+  assert.equal(await dmm.getByRole("button", { name: "Record a series" }).count(), 0);
+  latest = { ...latest, status: "complete", stoppedAt: "2026-06-01T00:00:00.000Z", stoppedMsAgo: 1000, savedAs: "b".repeat(32) };
+  await dmm.locator('[data-saved-by="agent"]').waitFor();
+  assert.match(await dmm.locator('[data-saved-by="agent"]').textContent(), /Saved as result of step 3 · B2 float/);
+  await dmm.getByRole("button", { name: "Record a series" }).waitFor();
+  // A series the agent stopped without saving shows nothing of its own.
+  latest = { ...latest, savedAs: null };
+  await dmm.locator('[data-saved-by]').waitFor({ state: "detached" });
+  await page.context().route("**/api/instruments/p4390/current", (r) => r.fulfill({ json: { state: "unknown" } }));
+  await dmm.waitFor({ state: "detached" });
+  console.log("Meter panel shows a series of an agent and what became of it");
   await panel.getByText("Nothing has been measured here yet.").waitFor();
   await panel.getByRole("button", { name: "Record a result" }).click();
   const field = (name) => panel.locator(`[name="${name}"]`);

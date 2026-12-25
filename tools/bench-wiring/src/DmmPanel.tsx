@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Gauge } from "lucide-react";
+import { Bot, Gauge } from "lucide-react";
 import { num, ui } from "./i18n.ts";
 import type { Diagram, Step } from "./model.ts";
 import { meterContacts, type Measurement, type Source } from "./measurements.ts";
@@ -13,6 +13,7 @@ type Current = {
   state: "unknown" | "connected" | "live" | "stale" | "disconnected";
   reason: string | null; port: string | null; ageMs: number | null;
   reading: Reading | null; lastReading: Reading | null; qualifiers: string[]; usable: boolean; unpoweredOnly: boolean; recording: string[];
+  latest?: { id: string; label: string | null; by: "person" | "agent" | null; step: number | null; status: string; stoppedAt: string | null; stoppedMsAgo: number | null; savedAs: string | null; frames: number; valid: number } | null;
   bridge: { running: boolean; pid: number | null; version: string | null };
 };
 type Entry = { at: string; reading: Reading | null };
@@ -74,6 +75,11 @@ export function DmmPanel({ source, dirty, view, step, index, saved }: {
   const r = now.reading ?? now.lastReading;
   const fn = r?.function;
   const resistive = now.unpoweredOnly;
+  // A series of someone else: an agent through the API, or another window.
+  const other = now.latest && now.latest.id !== series?.id ? now.latest : undefined;
+  const busy = !!other && !other.stoppedAt;
+  // What an agent saved stays in view for a while after it stopped.
+  const done = other?.by === "agent" && other.savedAs && (other.stoppedMsAgo ?? Infinity) < 30 * 60000 ? other : undefined;
   function open() {
     const { from = "", to = "" } = meterContacts(view, step);
     // The drawing only suggests the contacts; the person confirms them.
@@ -141,7 +147,23 @@ export function DmmPanel({ source, dirty, view, step, index, saved }: {
       {!now.reading && r && <small>{ui("Last value, not current")}</small>}
       {resistive && <small className="dmm-warn">{ui("Resistance, continuity and diode only on contacts confirmed to carry no voltage.")}</small>}
       <Chart entries={entries} fn={fn} />
-      {source && !dirty && !series && !form && (
+      {busy && (
+        <div className="dmm-series" data-recording-by={other.by ?? "unknown"}>
+          <strong>
+            {other.by === "agent" && <Bot />} {ui(other.by === "agent" ? "Recording by an agent" : "A series is recording in another window")}
+          </strong>
+          <div>
+            {[other.label, other.step && ui("Step") + " " + other.step, other.valid + "/" + other.frames + " " + ui("frames")].filter(Boolean).join(" · ")}
+          </div>
+        </div>
+      )}
+      {done && !busy && (
+        <small data-saved-by="agent">
+          <Bot /> {done.step ? ui("Saved as result of step {0}", String(done.step)) : ui("Saved as result")}
+          {done.label && " · " + done.label}
+        </small>
+      )}
+      {source && !dirty && !series && !form && !busy && (
         <button type="button" onClick={open}>{ui("Record a series")}</button>
       )}
       {form && !series && (
