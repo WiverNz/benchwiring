@@ -1,7 +1,8 @@
 import { descriptions, equipment, levels, inventory, coverage } from "./src/equipment.ts";
 import { deviceKeys, wireKeys } from "./src/stepLayout.ts";
 import { languagePattern } from "./src/language.ts";
-import { units, waves, states } from "./src/outputs.ts";
+import { units, waves, states, meterFunctions, annunciators, readingUnits } from "./src/outputs.ts";
+import { diodeTest } from "./src/controls.ts";
 import Ajv from "ajv";
 import {
   catalog,
@@ -465,6 +466,8 @@ const reading = object(
     precision: { type: "integer", minimum: 0, maximum: 6 },
     range: pair(number),
     state: { enum: states },
+    function: { enum: meterFunctions },
+    annunciators: { type: "array", items: { enum: annunciators }, uniqueItems: true },
   },
   ["kind", "dial"],
 );
@@ -479,10 +482,39 @@ reading.oneOf = [
     },
   },
 ];
-reading.allOf = Object.entries(units).map(([dial, allowed]) => ({
-  if: { properties: { dial: { const: dial } } },
-  then: { properties: { unit: { enum: allowed } } },
-}));
+reading.allOf = [
+  ...Object.entries(units).map(([dial, allowed]) => ({
+    if: {
+      properties: { dial: { const: dial }, function: { not: { const: diodeTest } } },
+    },
+    then: { properties: { unit: { enum: allowed } } },
+  })),
+  // A diode test shares the continuity position and reads volts.
+  {
+    if: { required: ["function"], properties: { function: { const: diodeTest } } },
+    then: {
+      properties: {
+        dial: { const: "continuity" },
+        unit: { enum: readingUnits({ dial: "continuity", function: diodeTest }) },
+        state: { not: { enum: ["continuity", "noTone"] } },
+      },
+    },
+  },
+  {
+    if: { required: ["function"] },
+    then: { properties: { dial: { const: "continuity" } } },
+  },
+  {
+    if: { required: ["annunciators"] },
+    then: {
+      not: {
+        properties: {
+          annunciators: { allOf: [{ contains: { const: "MAX" } }, { contains: { const: "MIN" } }] },
+        },
+      },
+    },
+  },
+];
 const overrides = (spec, keys) =>
   array(
     object(

@@ -1,6 +1,7 @@
 import { type LocalText, isText, resolveText } from "./language.ts";
 import type { Diagram, Step } from "./model.ts";
-import { modeForDial, meterRanges } from "./controls.ts";
+import { modeForDial, meterRanges, meterFunctions, annunciators, diodeTest, functionUnits } from "./controls.ts";
+export { meterFunctions, annunciators };
 
 export const waves = [
   "low",
@@ -42,7 +43,12 @@ export type Reading = Common & {
   precision?: number;
   range?: Pair;
   state?: (typeof states)[number];
+  function?: (typeof meterFunctions)[number];
+  annunciators?: (typeof annunciators)[number][];
 };
+// Units a reading may use; a function such as the diode test has its own.
+export const readingUnits = (p: Pick<Reading, "dial" | "function">) =>
+  (p.function && functionUnits[p.function]) || units[p.dial] || [];
 export type Trace = {
   channel: number;
   wave: (typeof waves)[number];
@@ -156,6 +162,11 @@ export function checkOutput(d: Diagram, s: Step) {
         range(p.range),
       "precision or range",
     );
+    ensure(
+      p.function === undefined ||
+        (meterFunctions.includes(p.function) && p.dial === "continuity"),
+      "function needs the continuity selector",
+    );
     if (p.state !== undefined) {
       ensure(
         states.includes(p.state) &&
@@ -166,17 +177,27 @@ export function checkOutput(d: Diagram, s: Step) {
         "state replaces numeric fields",
       );
       ensure(
-        !["continuity", "noTone"].includes(p.state) || p.dial === "continuity",
+        !["continuity", "noTone"].includes(p.state) ||
+          (p.dial === "continuity" && p.function !== diodeTest),
         "continuity selector",
       );
     } else {
       ensure(
         finite(p.value) &&
-          units[p.dial].includes(p.unit!) &&
+          readingUnits(p).includes(p.unit!) &&
           (!p.range || (p.value! >= p.range[0] && p.value! <= p.range[1])),
         "reading, unit or range",
       );
     }
+    const lit = p.annunciators;
+    ensure(
+      lit === undefined ||
+        (Array.isArray(lit) &&
+          lit.every((x) => annunciators.includes(x)) &&
+          new Set(lit).size === lit.length &&
+          !(lit.includes("MAX") && lit.includes("MIN"))),
+      "annunciators",
+    );
     for (const a of s.actions || [])
       if (
         a.control &&

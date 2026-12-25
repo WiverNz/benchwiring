@@ -5,12 +5,15 @@ import {
   units,
   waves,
   states,
+  meterFunctions,
+  annunciators,
+  readingUnits,
   type Output,
   type Reading,
   type Scope,
   type Trace,
 } from "./outputs.ts";
-import { modeForDial } from "./controls.ts";
+import { modeForDial, diodeTest } from "./controls.ts";
 import { ui, errorText } from "./i18n.ts";
 
 function numberField(
@@ -38,6 +41,8 @@ function MeterFields({ s, p }: { s: Step; p?: Reading }) {
   );
   const [dial, setDial] = useState(p?.dial || options[0]);
   const [state, setState] = useState<string>(p?.state || "");
+  const [fn, setFn] = useState<string>(p?.function || "continuity");
+  const diode = dial === "continuity" && fn === diodeTest;
   return (
     <>
       <label>
@@ -54,6 +59,27 @@ function MeterFields({ s, p }: { s: Step; p?: Reading }) {
           ))}
         </select>
       </label>
+      {dial === "continuity" && (
+        <label>
+          {ui("Function")}
+          <select name="function" value={fn} onChange={(e) => setFn(e.target.value)}>
+            {meterFunctions.map((k) => (
+              <option key={k} value={k}>
+                {ui(k === diodeTest ? "Diode" : "Continuity")}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <fieldset>
+        <legend>{ui("Lit symbols")}</legend>
+        {annunciators.map((k) => (
+          <label key={k}>
+            <input type="checkbox" name="annunciators" value={k} defaultChecked={p?.annunciators?.includes(k)} />
+            {k}
+          </label>
+        ))}
+      </fieldset>
       <label>
         {ui("Display")}
         <select
@@ -65,7 +91,8 @@ function MeterFields({ s, p }: { s: Step; p?: Reading }) {
           {states
             .filter(
               (k) =>
-                dial === "continuity" || !["continuity", "noTone"].includes(k),
+                (dial === "continuity" && !diode) ||
+                !["continuity", "noTone"].includes(k),
             )
             .map((k) => (
               <option key={k} value={k}>
@@ -79,8 +106,8 @@ function MeterFields({ s, p }: { s: Step; p?: Reading }) {
           {numberField("value", ui("Reading"), p?.value, true)}
           <label>
             {ui("Unit")}
-            <select name="unit" key={dial} defaultValue={p?.unit}>
-              {units[dial].map((k) => (
+            <select name="unit" key={dial + fn} defaultValue={p?.unit}>
+              {readingUnits({ dial, function: diode ? diodeTest : undefined }).map((k) => (
                 <option key={k}>{k}</option>
               ))}
             </select>
@@ -161,17 +188,25 @@ function readResult(f: FormData, s: Step, source: string): Output {
   const common = { note: prev?.note, fromAction: num("fromAction") };
   if (source === "meter") {
     const dial = str("dial") as Reading["dial"];
+    const lit = f.getAll("annunciators").map(String) as Reading["annunciators"];
+    // Continuity is the default and is not written.
+    const extra = {
+      function: dial === "continuity" && str("function") === diodeTest ? diodeTest : undefined,
+      annunciators: lit?.length ? lit : undefined,
+    };
     if (str("state"))
       return {
         ...common,
         kind: "meter",
         dial,
         state: str("state") as Reading["state"],
+        ...extra,
       };
     return {
       ...common,
       kind: "meter",
       dial,
+      ...extra,
       value: num("value"),
       unit: str("unit"),
       precision: num("precision"),

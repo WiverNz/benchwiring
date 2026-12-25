@@ -35,6 +35,10 @@ const common: Record<string, [string, string, string]> = {
   "Previous action": ["Предыдущее действие", "Vorherige Aktion", "Acción anterior"],
   "Instrument preview": ["Предпросмотр прибора", "Gerätevorschau", "Vista del instrumento"],
   "Wiring details": ["Подробности монтажа", "Verdrahtungsdetails", "Detalles del cableado"],
+  "Diode symbol at the top of the display": ["Значок диода вверху дисплея", "Diodensymbol oben im Display", "Símbolo de diodo en la parte superior de la pantalla"],
+  "Diode": ["Диод", "Diode", "Diodo"],
+  "Function": ["Функция", "Funktion", "Función"],
+  "Lit symbols": ["Горящие символы", "Leuchtende Symbole", "Símbolos encendidos"],
   "Continuity symbol at the top of the display": [
     "Значок прозвонки вверху дисплея",
     "Durchgangssymbol oben im Display",

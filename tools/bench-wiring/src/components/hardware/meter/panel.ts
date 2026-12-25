@@ -69,6 +69,16 @@ for (const [id, label, angle] of dial) {
   );
 }
 
+// Shared •))) ▷│ position: SELECT chooses continuity or the diode test
+// (manual 09/2021, pp. 60, 71-72). Continuity is the default. A diode test
+// reads volts.
+export const meterFunctions = ["continuity", "diode"] as const;
+export const diodeTest = meterFunctions[1];
+export const functionUnits: Record<string, string[]> = { [diodeTest]: ["V"] };
+// LCD annunciators set by keys, not by the selector (manual p. 58, p. 61):
+// USB (hold REL/USB 2 s), H (Hold), Δ (REL), MAX or MIN.
+export const annunciators = ["USB", "HOLD", "REL", "MAX", "MIN"] as const;
+
 const dialModes: Record<
   string,
   "resistance" | "continuity" | "voltage" | "current" | "frequency"

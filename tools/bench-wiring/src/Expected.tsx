@@ -1,6 +1,6 @@
 import { local, ui, technical, num } from "./i18n.ts";
 import { useId, useState } from "react";
-import { colors, meterRanges, type Settings } from "./controls.ts";
+import { colors, meterRanges, diodeTest, type Settings } from "./controls.ts";
 import {
   samples,
   periodOf,
@@ -160,7 +160,8 @@ export function ScopeScreen({ p, s }: { p: Scope; s: Settings }) {
     </g>
   );
 }
-const modes = {
+const modes: Record<string, string> = {
+  [diodeTest]: "Diode",
   dc: "V DC",
   ac: "V AC",
   ohms: "Ω",
@@ -213,17 +214,51 @@ export function SoundMark({
     </g>
   );
 }
+// The diode mark alone, as LCD symbol 6: a filled triangle with a bar.
+// Origin is the triangle's left edge; about 15 units wide.
+export function DiodeMark({ x, y, s = 1, color }: { x: number; y: number; s?: number; color: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} fill={color} data-mark={diodeTest}>
+      <path d="M0 -7L12 0L0 7Z" />
+      <rect x="12" y="-7" width="2.6" height="14" />
+      <path d="M-5 0H0M14.6 0H20" stroke={color} strokeWidth="2" />
+    </g>
+  );
+}
 // Mode indicator only. It does not imply a measured tone or a closed circuit.
-export function ContinuityIndicator() {
-  const label = ui("Continuity symbol at the top of the display");
+export function ContinuityIndicator({ diode = false }: { diode?: boolean }) {
+  const label = ui(diode ? "Diode symbol at the top of the display" : "Continuity symbol at the top of the display");
   return (
     <span title={label}>
       <svg className="continuityIndicator" role="img" aria-label={label} viewBox="0 0 42 32">
         <rect width="42" height="32" rx="4" fill="#c2c6bb" />
-        <SoundMark x={14} y={16} color="#1f251f" />
+        {diode ? <DiodeMark x={14} y={16} color="#1f251f" /> : <SoundMark x={14} y={16} color="#1f251f" />}
       </svg>
     </span>
   );
+}
+// What the PeakTech 4390 LCD lights besides the digits for a reading
+// (manual 09/2021, p. 61). Unknown cases stay unlit: OL in V or Ω ranges
+// shows no unit, and current ranges show no AC or DC.
+export function lcdUnit(p: Reading) {
+  if (p.dial === "continuity") return p.function === diodeTest ? "V" : "Ω";
+  return p.state ? "" : p.unit || "";
+}
+export function lcdFlags(p: Pick<Reading, "dial" | "annunciators">, range: string) {
+  const lit = p.annunciators || [];
+  return [
+    range,
+    p.dial === "dc" ? "DC" : p.dial === "ac" ? "AC" : "",
+    lit.includes("USB") ? "USB" : "",
+    lit.includes("HOLD") ? "H" : "",
+    lit.includes("REL") ? "Δ" : "",
+    lit.includes("MAX") ? "MAX" : lit.includes("MIN") ? "MIN" : "",
+  ].filter(Boolean);
+}
+// Symbol above the digits at the shared •))) ▷│ position.
+export function ModeMark({ p, x, y, s = 1, color }: { p: Pick<Reading, "dial" | "function">; x: number; y: number; s?: number; color: string }) {
+  if (p.dial !== "continuity") return null;
+  return p.function === diodeTest ? <DiodeMark x={x} y={y} s={s} color={color} /> : <SoundMark x={x} y={y} s={s} color={color} />;
 }
 
 // Compact reading and pass criterion shown on the meter, so a wrong reading
@@ -252,8 +287,13 @@ export function rangeLabel(dial: string, value?: string) {
   return !value || value === "auto" ? "AUTO" : ui("MANUAL {0}", value);
 }
 export function MeterScreen({ p, range }: { p: Reading; range?: string }) {
-  const text = expectedText(p),
-    rule = criterion(p);
+  const unit = lcdUnit(p),
+    // The unit stands apart, right of the digits.
+    text = p.state || !unit ? expectedText(p) : num(p.value!, p.precision ?? 2),
+    rule = criterion(p),
+    flags = lcdFlags(p, range || "");
+  // Digits sit left of the unit, as on the LCD.
+  const cx = unit ? 120 : 135;
   return (
     <g
       data-output="meter"
@@ -262,28 +302,35 @@ export function MeterScreen({ p, range }: { p: Reading; range?: string }) {
       fill="#1f251f"
     >
       <rect width="270" height="169" rx="6" fill="#c2c6bb" />
-      {range && (
-        <text x="9" y="22" fontWeight="bold" fontSize="14" textAnchor="start">
-          {range}
+      {flags.length > 0 && (
+        <text x="9" y="20" fontWeight="bold" fontSize={Math.min(13, 430 / flags.join("  ").length)} textAnchor="start" data-lcd="flags">
+          {flags.join("  ")}
         </text>
       )}
-      <text x="262" y="22" fontWeight="bold" fontSize="13" textAnchor="end">
+      {/* Below the symbol row, so every lit symbol keeps the top line. */}
+      <text x="262" y="40" fontSize="10" textAnchor="end">
         {ui("EXPECTED · NOT LIVE")}
       </text>
+      <ModeMark p={p} x={p.function === diodeTest ? cx - 7 : cx - 8} y={40} s={1.1} color="#1f251f" />
       {p.state === "continuity" ? (
-        <SoundMark x={112} y={78} s={2.9} color="#1f251f" />
+        <SoundMark x={cx - 24} y={88} s={2.6} color="#1f251f" />
       ) : (
         <text
-          x="135"
-          y="96"
-          fontSize={Math.min(56, 375 / text.length)}
+          x={cx}
+          y="104"
+          fontSize={Math.min(52, 330 / text.length)}
           fontWeight="bold"
         >
           {text}
         </text>
       )}
-      <text x="135" y="129" fontSize="17">
-        {ui(modes[p.dial])}
+      {unit && (
+        <text x="262" y="104" fontSize="24" fontWeight="bold" textAnchor="end" data-lcd="unit">
+          {unit}
+        </text>
+      )}
+      <text x="135" y="131" fontSize="15">
+        {ui(modes[p.function === diodeTest ? diodeTest : p.dial])}
       </text>
       {rule ? (
         <text

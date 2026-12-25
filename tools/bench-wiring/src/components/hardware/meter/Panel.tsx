@@ -1,5 +1,5 @@
 import { ui } from "../../../i18n.ts";
-import { MeterScreen, expectedText, criterion, rangeLabel, SoundMark } from "../../../Expected";
+import { MeterScreen, expectedText, criterion, rangeLabel, SoundMark, ModeMark, lcdFlags, lcdUnit } from "../../../Expected";
 import { txt, number, type PanelProps } from "../shared/panelDrawing";
 import type { Settings } from "../../../controls.ts";
 import { panel, dial, dialForMode } from "./panel.ts";
@@ -42,6 +42,10 @@ export default function Panel({ d, s, output: shown, pending }: PanelProps) {
   // Before the result stage the LCD keeps the mode and adds what to expect.
   const expect = !s.display ? pending : undefined;
   const ranging = rangeLabel(selected, s.range);
+  // Annunciators the expected reading names stay lit before its stage.
+  const flags = expect ? lcdFlags(expect, ranging).join("  ") : ranging;
+  // A long row takes the whole top line; the label moves below it.
+  const crowded = flags.length > 12;
   return (
     <>
       <path
@@ -89,15 +93,15 @@ export default function Panel({ d, s, output: shown, pending }: PanelProps) {
         </g>
       ) : (
         <>
-          {ranging && (
-            <text x="126" y="100" fontSize="14" fontWeight="800" fill={lcdInk}>
-              {ranging}
+          {flags && (
+            <text x="126" y="100" fontSize={Math.min(14, 400 / flags.length)} fontWeight="800" fill={lcdInk} data-lcd="flags">
+              {flags}
             </text>
           )}
           <text
             x="379"
-            y="100"
-            fontSize="13"
+            y={crowded ? 117 : 100}
+            fontSize={crowded ? 11 : 13}
             fontWeight="600"
             textAnchor="end"
             fill={lcdInk}
@@ -105,12 +109,18 @@ export default function Panel({ d, s, output: shown, pending }: PanelProps) {
             {s.display ? ui("EXPECTED · NOT LIVE") : ui("PREVIEW · SELECTOR")}
           </text>
           {selected === "continuity" && !s.display ? (
-            <SoundMark
-              x={229}
-              y={expect ? 137 : 160}
-              s={expect ? 2 : 2.8}
-              color={lcdInk}
-            />
+            expect?.dial === "continuity" ? (
+              <ModeMark
+                p={expect}
+                x={expect.function === "diode" ? 235 : 229}
+                y={137}
+                s={2}
+                color={lcdInk}
+              />
+            ) : (
+              // Without a result the position shows its default, continuity.
+              <SoundMark x={229} y={expect ? 137 : 160} s={expect ? 2 : 2.8} color={lcdInk} />
+            )
           ) : (
             txt(
               252,
@@ -126,7 +136,9 @@ export default function Panel({ d, s, output: shown, pending }: PanelProps) {
                 194,
                 ui(
                   "Expected {0}",
-                  (expect.state ? "" : "≈ ") + expectedText(expect),
+                  (expect.state ? "" : "≈ ") +
+                    expectedText(expect) +
+                    (expect.state === "OL" && lcdUnit(expect) ? " " + lcdUnit(expect) : ""),
                 ),
                 30,
                 lcdInk,

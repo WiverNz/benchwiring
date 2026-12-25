@@ -5,7 +5,7 @@ import type { Panel } from "./components/hardware/shared/panel.ts";
 
 // Front panels belong to the instruments. This is the generic access to them.
 export type { Control, Panel } from "./components/hardware/shared/panel.ts";
-export { dial, dialForMode, meterRanges, modeForDial } from "./components/hardware/meter/panel.ts";
+export { dial, dialForMode, meterRanges, modeForDial, meterFunctions, diodeTest, functionUnits, annunciators } from "./components/hardware/meter/panel.ts";
 export type Settings = Record<string, string>;
 export type Action = {
   // Both or neither. Without them the action is work by hand, such as wiring

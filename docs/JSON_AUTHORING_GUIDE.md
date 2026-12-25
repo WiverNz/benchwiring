@@ -499,7 +499,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 8d79d5ed29aca35d2860cf14660005287f7f873c5d3eed16c7e8773a5387d4ef -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 97ecffb256880990d839fece2c910a873cb40e18d54587a2573b6b5a7502b1c2 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -2087,14 +2087,17 @@ Use `kind: "meter"` and the step's existing `meter` instance ID. Choose one `dia
 |---|---|---|---|
 | `voltage` | `dc` or `ac` | `V` or `mV` | `VΩ` |
 | `resistance` | `ohms` | `Ω`, `kΩ`, `MΩ` | `VΩ` |
-| `continuity` | `continuity` | `Ω` | `VΩ` |
+| `continuity` | `continuity` | `Ω`, or `V` with `function: "diode"` | `VΩ` |
 | `frequency` | `hz` | `Hz`, `kHz`, `MHz` | `VΩ` |
 | `current` | `uA`, `mA`, `10A` | respectively `µA`, `mA`, `A` | respectively `mA`, `mA`, `10A` |
 
 Choose exactly one form.
 
 - Numeric readings require finite `value` and `unit`. Optional integer `precision` selects 0-6 fractional digits, default 2. Optional `range: [minimum, maximum]` uses the display unit and must contain the example value. No unit conversions occur. Choose digits appropriate to the instrument range. For example `{"kind":"meter","dial":"dc","value":3.3,"unit":"V","precision":3}` displays 3.300 V as an illustration.
-- State-only readings require `state` instead of all numeric fields. Use `OL`, `overload` or `blank` (dash for no reading). For continuity, `continuity` shows the sound symbol and `noTone` indicates no sustained tone. These symbols describe expected behavior rather than reproducing every LCD annunciator. Never invent a resistance for a capacitor charging or a rail of unknown impedance.
+- State-only readings require `state` instead of all numeric fields. Use `OL`, `overload` or `blank` (dash for no reading). For continuity, `continuity` shows the sound symbol and `noTone` indicates no sustained tone. Never invent a resistance for a capacitor charging or a rail of unknown impedance.
+
+- The `continuity` dial is the shared •))) ▷│ position. SELECT chooses the function there, so name it: optional `function` is `continuity` (default) or `diode`. A diode result shows ▷│ above the digits and V on the right, a continuity result •))) and Ω. `continuity` and `noTone` states need the continuity function. Example: `{"kind":"meter","dial":"continuity","function":"diode","state":"OL"}`.
+- Optional `annunciators` lists the LCD symbols lit by keys rather than by the selector: `USB` (hold REL/USB about 2 s), `HOLD` (H), `REL` (Δ), and `MAX` or `MIN`, not both. The LCD derives AUTO or the manual range, DC or AC and the unit itself. They show what the display should light; they do not reproduce every segment, and the bar graph is not drawn.
 
 ### Scope preview
 

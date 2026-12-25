@@ -1257,7 +1257,36 @@ test("Meter leads are handheld: drawn below the meter and touching exposed metal
   );
 });
 import { meterRanges } from "./src/controls.ts";
-import { meterRange, overRange } from "./src/outputs.ts";
+import { meterRange, overRange, readingUnits } from "./src/outputs.ts";
+test("A meter result names diode or continuity at the shared position and the lit symbols", () => {
+  const at = (preview) => {
+    const x = structuredClone(d);
+    Object.assign(x.steps[0], { mode: "continuity", actions: [], preview });
+    return x;
+  };
+  const both = (preview) => { validate(at(preview)); checked(at(preview)); };
+  const neither = (preview, reason) => {
+    assert.throws(() => validate(at(preview)), reason);
+    assert.throws(() => checked(at(preview)), { status: 422 });
+  };
+  both({ kind: "meter", dial: "continuity", function: "diode", state: "OL", annunciators: ["USB"] });
+  both({ kind: "meter", dial: "continuity", function: "diode", value: 0.62, unit: "V", precision: 3 });
+  both({ kind: "meter", dial: "continuity", function: "continuity", state: "OL" });
+  both({ kind: "meter", dial: "continuity", value: 0.2, unit: "Ω", precision: 1, annunciators: ["USB", "HOLD", "MAX"] });
+  // A diode test reads volts and never sounds.
+  neither({ kind: "meter", dial: "continuity", function: "diode", value: 0.2, unit: "Ω" }, /reading, unit or range/);
+  neither({ kind: "meter", dial: "continuity", function: "diode", state: "continuity" }, /continuity selector/);
+  neither({ kind: "meter", dial: "continuity", value: 0.6, unit: "V" }, /reading, unit or range/);
+  neither({ kind: "meter", dial: "continuity", state: "OL", annunciators: ["MAX", "MIN"] }, /annunciators/);
+  neither({ kind: "meter", dial: "continuity", state: "OL", annunciators: ["AUTO"] }, /annunciators/);
+  // Only the shared position has a function.
+  const ohms = structuredClone(d);
+  ohms.steps[0].preview = { ...ohms.steps[0].preview, function: "diode" };
+  assert.throws(() => validate(ohms), /function needs the continuity selector/);
+  assert.throws(() => checked(ohms), { status: 422 });
+  assert.deepEqual(readingUnits({ dial: "continuity", function: "diode" }), ["V"]);
+  assert.deepEqual(readingUnits({ dial: "continuity" }), ["Ω"]);
+});
 test("Meter RANGE follows the PeakTech manual and rejects readings that would show OL", () => {
   const at = (value) => {
     const x = structuredClone(d);
