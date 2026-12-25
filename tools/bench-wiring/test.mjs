@@ -3142,3 +3142,47 @@ test("Over HTTP a mark during a P 4390 series leaves the series savable", async 
   assert.equal(saved.body.source.revision, revision);
   assert.deepEqual((await call("/api/measurements/" + saved.body.id + "/diagram")).body.steps[0].completed, guide.steps[0].completed);
 });
+test("An agent waits for the next mark of the person and knows who set it", async (t) => {
+  const { call, dir, url } = await isolated(t);
+  const editor = { Origin: url, "Sec-Fetch-Site": "same-origin" };
+  writeFileSync(join(dir, "diagrams", "walk.json"), JSON.stringify({ ...manual, kind: "walkthrough" }, null, 2) + "\n");
+  const start = (await call("/api/files/walk")).body.revision;
+  const wait = (since, more = "") => call("/api/files/walk/progress/wait?since=" + since + more);
+  // Nothing happens: 204 with the current revision.
+  const idle = await wait(start, "&timeout=1");
+  assert.deepEqual([idle.status, idle.etag], [204, '"' + start + '"']);
+  // The person marks while the agent waits.
+  const pending = wait(start, "&timeout=20");
+  await new Promise((r) => setTimeout(r, 200));
+  const marked = await call("/api/files/walk/progress", "POST", { step: 2, action: 1, completed: true }, editor);
+  const woke = await pending;
+  assert.equal(woke.status, 200);
+  assert.deepEqual(
+    [woke.body.revision, woke.body.since, woke.body.marksOnly, woke.body.step, woke.body.action, woke.body.completed, woke.body.by],
+    [marked.body.revision, start, true, 2, 1, true, "person"],
+  );
+  assert.ok(Date.parse(woke.body.at) > 0);
+  // An agent's own mark and an unmark, both in the list, the latest on top.
+  await call("/api/files/walk/progress", "POST", { step: 2, action: 1, completed: false });
+  const both = await wait(start);
+  assert.deepEqual(both.body.marks.map((m) => [m.by, m.completed]), [["person", true], ["agent", false]]);
+  assert.deepEqual([both.body.by, both.body.completed, both.body.marksOnly], ["agent", false, true]);
+  // A change on disk wakes a waiting agent too, and is not only marks.
+  const now = both.body.revision;
+  const edited = wait(now, "&timeout=20");
+  await new Promise((r) => setTimeout(r, 200));
+  writeFileSync(join(dir, "diagrams", "walk.json"), JSON.stringify({ ...manual, kind: "walkthrough", title: { en: "Other", ru: "Другое" } }, null, 2) + "\n");
+  const other = await edited;
+  assert.deepEqual([other.status, other.body.marksOnly, other.body.step, other.body.marks], [200, false, null, []]);
+  // Previews too, and strict parameters.
+  const made = await call("/api/diagrams", "POST", manual);
+  const later = call("/api/diagrams/" + made.body.id + "/progress/wait?since=" + made.body.revision);
+  await new Promise((r) => setTimeout(r, 200));
+  await call("/api/diagrams/" + made.body.id + "/progress", "POST", { step: 1, completed: true });
+  assert.deepEqual([(await later).body.step, (await later).body.by], [1, "agent"]);
+  assert.equal((await call("/api/files/walk/progress/wait")).status, 422);
+  assert.equal((await call("/api/files/walk/progress/wait?since=x&step=1")).status, 422);
+  assert.equal((await call("/api/files/walk/progress/wait?since=x", "POST", {})).status, 405);
+  assert.equal((await call("/api/files/missing/progress/wait?since=x")).status, 404);
+  assert.equal((await call("/api/files/current-bench-state/progress/wait?since=x")).status, 422);
+});

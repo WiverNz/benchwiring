@@ -94,6 +94,8 @@ const routes = {
   "/api/diagrams/{id}": ["GET", "PUT", "PATCH", "DELETE"],
   "/api/diagrams/{id}/progress": ["POST"],
   "/api/files/{slug}/progress": ["POST"],
+  "/api/diagrams/{id}/progress/wait": ["GET"],
+  "/api/files/{slug}/progress/wait": ["GET"],
   "/api/measurements": ["GET", "POST"],
   "/api/measurements/{id}": ["GET", "DELETE"],
   "/api/measurements/{id}/diagram": ["GET"],
@@ -129,7 +131,7 @@ const workflow = [
   { step: "check", requests: ["POST /api/diagnostics/electrical", "POST /api/diagnostics/compare", "POST /api/diagnostics/layout"], result: "The same checks alone, without saving, while a draft changes." },
   { step: "guide", requests: ["POST /api/assembly", "PUT /api/diagrams/{id}"], result: "Ordered steps with power off for the person at the bench." },
   { step: "measure", requests: ["POST /api/measurements", "POST /api/measurements/{id}/attachments"], result: "A value a person or instrument really read, with its source." },
-  { step: "progress", requests: ["POST /api/diagrams/{id}/progress", "POST /api/files/{slug}/progress"], result: "A mark on an action or step the person reported or an instrument showed. Open pages follow it." },
+  { step: "progress", requests: ["POST /api/diagrams/{id}/progress", "POST /api/files/{slug}/progress", "GET /api/diagrams/{id}/progress/wait", "GET /api/files/{slug}/progress/wait"], result: "A mark on an action or step the person reported or an instrument showed, or the next mark of the person when you wait for it. Open pages follow it." },
   { step: "report", requests: [], result: "Links, changes, findings, what was not checked and measured results." },
 ];
 // Complete diagrams of the authoring guide, for the parts they use.
@@ -255,7 +257,7 @@ function info(base) {
         "PUT replaces, PATCH replaces supplied top-level fields including whole arrays. Send If-Match with revision or ETag. Expiration stays fixed.",
       delete: "DELETE apiUrl removes a preview. Optional If-Match.",
       progress:
-        "POST {step, action?, completed} to /api/diagrams/{id}/progress or /api/files/{slug}/progress, counted from 1, after the person reported it or an instrument showed it. Without action the whole step and its actions. The last action, or the last open one, marks the step. Optional If-Match. Only marks change. completableBy on a step or action (any, person, agent) says who may set its mark: the editor counts as person, every other client as agent. A refused request answers 403. The person may always remove a mark. The last action closes its step whoever may mark the step. Returns revision, the marks and completableBy per step and action, and the diagram. Open pages show it within two seconds. A mark is never evidence, verification or a measurement.",
+        "POST {step, action?, completed} to /api/diagrams/{id}/progress or /api/files/{slug}/progress, counted from 1, after the person reported it or an instrument showed it. Without action the whole step and its actions. The last action, or the last open one, marks the step. Optional If-Match. Only marks change. completableBy on a step or action (any, person, agent) says who may set its mark: the editor counts as person, every other client as agent. A refused request answers 403. The person may always remove a mark. The last action closes its step whoever may mark the step. Returns revision, the marks and completableBy per step and action, and the diagram. Open pages show it within two seconds. To wait for the person, GET /api/diagrams/{id}/progress/wait or /api/files/{slug}/progress/wait with since (the revision you know) and timeout (seconds, at most 60, default 30). It answers at once if the revision differs, else when the next mark lands or the file changes, and 204 with the ETag on timeout. 200 holds revision, since, marksOnly, the latest mark as step, action, completed, by (person or agent) and at, and marks, every logged mark since then. marksOnly false means another change or a restart: read the diagram again. Skip marks with by agent that you set yourself. A mark is never evidence, verification or a measurement.",
       measurements:
         "POST an actual result to /api/measurements with source {kind, id, revision}, an optional one-based step, quantity, value and unit or state, from and to. Only record what a person or instrument really read. GET filters with kind and id. POST PNG, JPEG or WebP bytes to {id}/attachments to add an image. import-capture.mjs attaches a saved DHO814 capture folder. Records are immutable and keep the diagram revision. They never change evidence, completion or the bench state.",
       instruments:
@@ -335,6 +337,49 @@ function marked(diagram, revision) {
       ...(s.actions && { actions: s.actions.map((a, j) => ({ action: j + 1, completed: !!(s.completed || a.completed), completableBy: markedBy(s, j) })) }),
     })),
     diagram,
+  };
+}
+// Marks set through the progress routes since the start, newest last, so an
+// agent can wait for the person. Kept in memory only: a restart forgets them.
+const markLog = new Map();
+const waiters = new Map();
+const wakeAll = () => [...waiters.values()].forEach((set) => [...set].forEach((wake) => wake()));
+function logMark(key, before, revision, p, by) {
+  const list = markLog.get(key) ?? [];
+  list.push({ before, revision, step: p.step, action: p.action ?? null, completed: p.completed, by, at: new Date().toISOString() });
+  markLog.set(key, list.slice(-200));
+  for (const wake of [...(waiters.get(key) ?? [])]) wake();
+}
+// The current revision of a preview or a permanent file with steps.
+function revisionOf(where, id) {
+  if (where === "diagrams") return store.get(id).revision;
+  if (!isSlug.test(id)) fail(404, "Unknown diagram");
+  if (id === currentSlug) fail(422, "The bench state has no steps");
+  try {
+    return revision(read("diagrams/" + id + ".json"));
+  } catch (e) {
+    if (e.code === "ENOENT") fail(404, "Unknown diagram");
+    throw e;
+  }
+}
+// What happened since a revision. marksOnly is true only if an unbroken chain
+// of logged marks leads from it to now. Otherwise something else changed, or
+// the server restarted, and the diagram must be read again.
+function changesSince(key, since, now) {
+  const list = markLog.get(key) ?? [];
+  const i = list.findLastIndex((m) => m.before === since);
+  const after = i < 0 ? [] : list.slice(i);
+  const last = after.at(-1);
+  return {
+    revision: now,
+    since,
+    marksOnly: !!last && last.revision === now && after.every((m, j) => !j || after[j - 1].revision === m.before),
+    step: last?.step ?? null,
+    action: last?.action ?? null,
+    completed: last?.completed ?? null,
+    by: last?.by ?? null,
+    at: last?.at ?? null,
+    marks: after.map(({ before, ...m }) => m),
   };
 }
 // One mark in a permanent file. Everything else in it stays byte for byte.
@@ -618,6 +663,48 @@ const server = http
         res.setHeader("ETag", '"' + item.revision + '"');
         return send(201, result);
       }
+      const wait = path.match(/^\/api\/(diagrams|files)\/([^/]+)\/progress\/wait$/);
+      if (wait) {
+        if (!get) fail(405, "Use GET");
+        const [, where, id] = wait;
+        const query = new URLSearchParams(req.url.split("?")[1]);
+        for (const key of query.keys()) if (!["since", "timeout"].includes(key)) fail(422, "Unknown parameter " + key);
+        const since = query.get("since");
+        if (!since || since.length > 100) fail(422, "Give since, the revision you know");
+        const seconds = query.has("timeout") ? Number(query.get("timeout")) : 30;
+        if (!Number.isFinite(seconds) || seconds < 0) fail(422, "timeout is a number of seconds");
+        const key = where + ":" + id;
+        let now = revisionOf(where, id);
+        if (now === since) {
+          // Until a mark lands, the file changes otherwise, the time is up or the client leaves.
+          await new Promise((resolve) => {
+            const set = waiters.get(key) ?? new Set();
+            waiters.set(key, set);
+            const done = () => {
+              clearTimeout(timer);
+              clearInterval(tick);
+              set.delete(done);
+              if (!set.size) waiters.delete(key);
+              resolve();
+            };
+            const timer = setTimeout(done, Math.min(seconds, 60) * 1000);
+            const tick = setInterval(() => {
+              try {
+                if (revisionOf(where, id) !== since) done();
+              } catch {
+                done();
+              }
+            }, 1000);
+            set.add(done);
+            res.on("close", done);
+          });
+          if (res.destroyed) return;
+          now = revisionOf(where, id);
+        }
+        res.setHeader("ETag", '"' + now + '"');
+        if (now === since) return send(204);
+        return send(200, changesSince(key, since, now));
+      }
       const mark = path.match(/^\/api\/(diagrams|files)\/([^/]+)\/progress$/);
       if (mark) {
         if (method !== "POST") fail(405, "Use POST");
@@ -626,10 +713,13 @@ const server = http
         // The editor is the person. Every other client is an agent. This keeps
         // honest clients apart and is no protection against a forged Origin.
         const by = origin === base ? "person" : "agent";
+        const data = await body(req);
+        const before = revisionOf(where, id);
         const result =
           where === "files"
-            ? fileProgress(id, await body(req), match, by)
-            : (({ revision, diagram }) => marked(diagram, revision))(store.progress(id, await body(req), match, by));
+            ? fileProgress(id, data, match, by)
+            : (({ revision, diagram }) => marked(diagram, revision))(store.progress(id, data, match, by));
+        logMark(where + ":" + id, before, result.revision, data, by);
         res.setHeader("ETag", '"' + result.revision + '"');
         return send(200, result);
       }
@@ -864,5 +954,7 @@ const server = http
 for (const signal of ["SIGTERM", "SIGINT"])
   process.once(signal, () => {
     server.close(() => process.exit(0));
+    // Waiting agents get their answer now, so their connections can end.
+    wakeAll();
     setTimeout(() => process.exit(0), 2000).unref();
   });
