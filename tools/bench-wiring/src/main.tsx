@@ -272,7 +272,7 @@ function App() {
     const current = temporary && p.id === id;
     if (
       !confirm(
-        ui("Delete temporary diagram “{0}”?", local(p.title)) +
+        ui("Delete temporary diagram \"{0}\"?", local(p.title)) +
           " " +
           (current && dirty
             ? ui("Unsaved changes will also be lost.") + " "

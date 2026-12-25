@@ -306,7 +306,7 @@ A measurement never sets `evidence`, `completed` or the current bench state. Pro
 
 ## Native data contract
 
-The root is a single object. All keys and IDs are case-sensitive. “Text” in the localized fields above means a language map or legacy nonempty string. Other string fields remain plain strings. Use meaningful text even though whitespace alone can pass the length check. “Number” means a finite JSON number. Use `true` and `false` for booleans. Arrays are ordered and may be empty unless otherwise indicated. There is no field to import a new catalog definition. Use only documented fields. The REST API rejects unsupported properties.
+The root is a single object. All keys and IDs are case-sensitive. "Text" in the localized fields above means a language map or legacy nonempty string. Other string fields remain plain strings. Use meaningful text even though whitespace alone can pass the length check. "Number" means a finite JSON number. Use `true` and `false` for booleans. Arrays are ordered and may be empty unless otherwise indicated. There is no field to import a new catalog definition. Use only documented fields. The REST API rejects unsupported properties.
 
 ### Root fields
 
@@ -1940,7 +1940,7 @@ For BB830 strips, n is the physical column, including numbers omitted from the p
 - The four rail prefixes name separate conductors. `board:T+1` and `board:T+50` ordinarily share a net. With `splitRails: true`, each of the four rails has two independent segments, contacts 1-25 and 26-50. There is no per-rail split setting. Verify the actual board with power removed. A rail marking does not supply power or select a voltage.
 - Each physical hole should have only one inserted lead at a time. Avoid holes under a module body even if the validator accepts them. The editor warns on double use and direct wiring to inserted pins. A meter lead is exempt: its tip touches exposed metal instead of being inserted. It cannot verify mechanical clearance.
 - Each ESP instance internally groups all its GND pins, its two 3V3 pins, and its two 5V pins as three distinct nets. USB is a whole connector, not an alias for a header pin. A `post` joins `leg` to `test`. A `jumper` joins `1` to `2`. Resistor terminals stay on distinct nets unless externally shorted. No resistance, switch state, relay action or voltage conversion is simulated. Same labels or domain names on different devices do not connect them automatically.
-- `requiredNets` is checked after internal groups, mounts and circuit wires, **before temporary leads**. A pair means “these endpoints must already be on the same conductor.” Never assert continuity across the resistor itself. To check a pull-down, pair the GPIO with one resistor end and logic GND with the other. The app does not assert that the two nets remain distinct.
+- `requiredNets` is checked after internal groups, mounts and circuit wires, **before temporary leads**. A pair means "these endpoints must already be on the same conductor." Never assert continuity across the resistor itself. To check a pull-down, pair the GPIO with one resistor end and logic GND with the other. The app does not assert that the two nets remain distinct.
 
 ## Positioning and physical mounting
 
