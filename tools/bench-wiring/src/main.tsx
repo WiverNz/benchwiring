@@ -128,6 +128,7 @@ import {
   followCables,
 } from "./layout.ts";
 import { Undo2, Redo2, RotateCw, Bot } from "lucide-react";
+import { typing } from "./Shortcuts";
 import Canvas from "./Canvas";
 import { isDevBoard, partOf, typesWith } from "./components/hardware/registry.ts";
 import { Recovery, openDocument } from "./Recovery";
@@ -677,6 +678,24 @@ function App() {
     } catch (e) {
       return (e as Error).message;
     }
+  }
+  // Space: the current action is done, go on. Shift+Space takes its mark away.
+  // A step with one action at most is marked as a whole.
+  function markAndGo(undo = false) {
+    const s = base.steps[index];
+    if (!s) return;
+    const n = (s.actions?.length || 0) > 1 ? actionIndex : undefined;
+    const done = n === undefined ? !!s.completed : actionDone(s, n);
+    if (undo) {
+      if (done) void setCompleted(false, n);
+      return;
+    }
+    if (!done) {
+      const refused = markRefused(true, n);
+      if (refused) return notify(refused);
+      void setCompleted(true, n);
+    }
+    walk(1);
   }
   async function setCompleted(checked: boolean, action?: number) {
     const p: Progress = { step: index + 1, ...(action !== undefined && { action: action + 1 }), completed: checked };
@@ -1374,10 +1393,10 @@ function App() {
       if (e.key !== " ") return;
       const held = space.current;
       release();
-      if (step && held?.step === base.steps[index] && !blocked(e) &&
-          !e.ctrlKey && !e.metaKey && !e.shiftKey)
-        if ((step.actions?.length || 0) > 1) setCompleted(!actionDone(step, actionIndex), actionIndex);
-        else setCompleted(!step.completed);
+      // A focused button or checkbox is activated on release. In Guide the key is ours.
+      if (guide && step && !typing(e)) e.preventDefault();
+      if (step && held?.step === base.steps[index] && !typing(e) && !e.ctrlKey && !e.metaKey)
+        markAndGo(e.shiftKey);
     }
     function keypress(e: KeyboardEvent) {
       const command = e.ctrlKey || e.metaKey;
@@ -1385,6 +1404,22 @@ function App() {
       const saving = command && !e.shiftKey && !e.altKey &&
         (letter === "s" || e.code === "KeyS");
       if (e.key !== " ") release();
+      // Guide is driven by the keyboard wherever the focus is, except in text entry:
+      // Space marks the current action done and goes on, the arrows move.
+      if (guide && step && loaded && !command && !e.altKey && !typing(e)) {
+        const move = !e.shiftKey && { ArrowRight: () => walk(1), ArrowLeft: () => walk(-1), Home: () => actionMove(0), End: () => actionMove(lastAction(index)) }[e.key];
+        if (e.key === " ") {
+          e.preventDefault();
+          // Wait for release so a pan gesture never records physical work.
+          if (!e.repeat) space.current = { step: base.steps[index] };
+          return;
+        }
+        if (move) {
+          e.preventDefault();
+          move();
+          return;
+        }
+      }
       if (blocked(e)) {
         if (saving) e.preventDefault();
         return;
@@ -1437,12 +1472,13 @@ function App() {
         historyStep(e.shiftKey || letter === "y" || (letter !== "z" && e.code === "KeyY"));
       }
     }
-    window.addEventListener("keydown", keypress);
-    window.addEventListener("keyup", keyup);
+    // Capture, so a focused control never acts on these keys first.
+    window.addEventListener("keydown", keypress, true);
+    window.addEventListener("keyup", keyup, true);
     window.addEventListener("blur", release);
     return () => {
-      window.removeEventListener("keydown", keypress);
-      window.removeEventListener("keyup", keyup);
+      window.removeEventListener("keydown", keypress, true);
+      window.removeEventListener("keyup", keyup, true);
       window.removeEventListener("blur", release);
     };
   });
@@ -2964,14 +3000,14 @@ function App() {
                 {(step.actions?.length || 0) > 1 && (
                   <label
                     className="done"
-                    title={markRefused(!actionDone(step, actionIndex), actionIndex) ? ui(markedBy(step, actionIndex) === "agent" ? "Only the agent marks this, from what an instrument shows" : "Marked by the agent, only the agent may change it") : ui(actionIndex === lastAction(index) ? "The last action also completes the step" : "Toggle action completion") + " (" + ui("Space") + ")"}
+                    title={markRefused(!actionDone(step, actionIndex), actionIndex) ? ui("Only the agent marks this, from what an instrument shows") : ui(actionIndex === lastAction(index) ? "The last action also completes the step" : "Toggle action completion") + " (" + ui("Space") + ")"}
                   >
                     <input data-nav type="checkbox" name="actionDone" checked={actionDone(step, actionIndex)} disabled={!!markRefused(!actionDone(step, actionIndex), actionIndex)} onChange={(e) => setCompleted(e.target.checked, actionIndex)} />{" "}
                     {ui("Action done")}
                     {markedBy(step, actionIndex) === "agent" && <Bot aria-label={ui("Agent")} />}
                   </label>
                 )}
-                <label className="done" title={markRefused(!step.completed) ? ui(markedBy(step) === "agent" ? "Only the agent marks this, from what an instrument shows" : "Marked by the agent, only the agent may change it") : ui("Toggle step completion") + ((step.actions?.length || 0) > 1 ? "" : " (" + ui("Space") + ")")}>
+                <label className="done" title={markRefused(!step.completed) ? ui(markedBy(step) === "agent" ? "Only the agent marks this, from what an instrument shows" : "An action that only the agent marks is still open") : ui("Toggle step completion") + ((step.actions?.length || 0) > 1 ? "" : " (" + ui("Space") + ")")}>
                   <input data-nav type="checkbox" name="done" checked={!!step.completed} disabled={!!markRefused(!step.completed)} onChange={(e) => setCompleted(e.target.checked)} />{" "}
                   {ui((step.actions?.length || 0) > 1 ? "Step done" : "Completed")}
                   {markedBy(step) === "agent" && <Bot aria-label={ui("Agent")} />}

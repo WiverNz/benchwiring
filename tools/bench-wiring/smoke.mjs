@@ -1677,7 +1677,10 @@ async function checkKeys(page, fixture) {
   await action(end, fixture.steps[end].actions.length - 1);
   await keys.press("Space");
   assert.ok(await done.isChecked());
+  // Space again only goes on. Shift+Space takes the mark away.
   await keys.press("Space");
+  assert.ok(await done.isChecked());
+  await keys.press("Shift+Space");
   assert.ok(!await done.isChecked());
   await steps.focus();
   await keys.press("?");
@@ -1927,7 +1930,12 @@ async function checkSavedProgress(page, fixture) {
   await page.waitForFunction(() => document.querySelector(".steps select")?.value === "3", null, { timeout: 5000 });
   assert.ok((await steps.locator("option").nth(2).textContent()).startsWith("✓ "));
   await steps.selectOption("2");
-  assert.ok(await done.isChecked() && await done.isDisabled());
+  // The person may always take it away again.
+  assert.ok(await done.isChecked() && await done.isEnabled());
+  await done.uncheck();
+  await posted(1);
+  assert.deepEqual(posts.splice(0), [{ step: 3, completed: false }]);
+  assert.ok(await done.isDisabled());
   await checkMarker(false);
   saved = structuredClone(fixture);
   revision++;
@@ -2084,16 +2092,28 @@ await reviewInBrowser(manual, {
       return a.top >= b.top && a.bottom <= b.bottom && a.left >= b.left && a.right <= b.right;
     }), "SELECT is part of the close-up of the shared detent");
     await shot("dial");
+    // Space marks the first action only and goes to the next. The step stays open.
     await page.keyboard.press("Space");
-    await page.keyboard.press("ArrowRight");
+    assert.equal(await jump.inputValue(), "1");
     await page.keyboard.press("ArrowRight");
     assert.equal(await jump.inputValue(), "2");
-    // Space marks the first action only. The step stays open.
     const marked = structuredClone(manual);
     marked.steps[1] = markAction(marked.steps[1], 0, true);
     assert.deepEqual(await json(), marked);
     assert.ok((await jump.locator("option").first().textContent()).startsWith("✓ "));
     assert.ok(!(await done.isChecked()));
+    // Whatever has the focus, Space marks and the arrows move: a focused Next
+    // is not pressed, a focused selector does not change.
+    for (const focus of [next, steps, done]) {
+      await focus.focus();
+      await page.keyboard.press("Space");
+      assert.equal(await jump.inputValue(), "3", "Space with focus on " + await focus.getAttribute("name"));
+      assert.equal(await steps.inputValue(), "1");
+      await page.keyboard.press("ArrowLeft");
+      assert.equal(await jump.inputValue(), "2");
+      await page.keyboard.press("Shift+Space");
+    }
+    assert.deepEqual(await json(), marked);
     // The highlight dims, hides nothing, follows the action and stays out of the file.
     const opacity = (id) => page.locator(`.workspace [data-id="${id}"]`).first().evaluate((x) => Number(x.getAttribute("opacity") ?? 1));
     assert.equal(await page.locator("[data-spot]").count(), 0);

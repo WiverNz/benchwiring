@@ -60,17 +60,20 @@ export const mayMark = (step: Step, n: number | undefined, by: Marker) => {
   const who = markedBy(step, n);
   return who === "any" || who === by;
 };
-// Why `by` may not make this change, or nothing. Every mark that changes needs
-// permission, in both directions. Actions of a whole step count too.
-export function refusal(before: Step, after: Step, by: Marker): string | undefined {
+// Why `by` may not make this request, or nothing. The person may always take a
+// mark away, because they may see that something is wrong. Marking the whole
+// step needs permission for it and for each action it changes. The step that
+// follows from its actions, closed or opened, needs none of its own.
+export function refusal(step: Step, p: Pick<Progress, "action" | "completed">, by: Marker): string | undefined {
+  if (by === "person" && !p.completed) return;
   const other = by === "person" ? "the agent" : "the person";
-  const changed = (before.actions ?? []).flatMap((_, i) => (actionDone(before, i) !== actionDone(after, i) && !mayMark(before, i, by) ? [i + 1] : []));
-  if (changed.length) return "Only " + other + " may mark action " + changed.join(", ");
-  if (!!before.completed !== !!after.completed && !mayMark(before, undefined, by)) return "Only " + other + " may mark this step";
+  if (p.action !== undefined) return mayMark(step, p.action - 1, by) ? undefined : "Only " + other + " may mark action " + p.action;
+  if (!mayMark(step, undefined, by)) return "Only " + other + " may mark this step";
+  const blocked = (step.actions ?? []).flatMap((_, i) => (actionDone(step, i) !== p.completed && !mayMark(step, i, by) ? [i + 1] : []));
+  if (blocked.length) return "Only " + other + " may mark action " + blocked.join(", ");
 }
 // A request to mark one step or action, counted from 1. Nothing else changes.
-// With `by`, the marks it may not set are refused. Closing the step through
-// its last action is left out instead, so the step waits for the other side.
+// With `by`, a request it may not make is refused as a whole.
 export function applyProgress(d: Diagram, p: Progress, by?: Marker): Diagram {
   if (!p || typeof p !== "object" || Array.isArray(p)) throw Object.assign(Error("Send {step, action?, completed}"), { status: 422 });
   for (const key of Object.keys(p))
@@ -81,15 +84,9 @@ export function applyProgress(d: Diagram, p: Progress, by?: Marker): Diagram {
   const s = d.steps[p.step - 1];
   if (p.action !== undefined && (!Number.isInteger(p.action) || p.action < 1 || p.action > (s.actions?.length ?? 0)))
     throw bad("action counts from 1 to " + (s.actions?.length ?? 0) + " in step " + p.step);
-  let next = p.action === undefined ? mark(s, p.completed) : markAction(s, p.action - 1, p.completed);
-  if (by) {
-    if (p.action !== undefined && p.completed && next.completed && !mayMark(s, undefined, by)) {
-      const { completed, ...open } = next;
-      next = open;
-    }
-    const why = refusal(s, next, by);
-    if (why) throw Object.assign(Error(why + " (step " + p.step + ")"), { status: 403 });
-  }
+  const why = by && refusal(s, p, by);
+  if (why) throw Object.assign(Error(why + " (step " + p.step + ")"), { status: 403 });
+  const next = p.action === undefined ? mark(s, p.completed) : markAction(s, p.action - 1, p.completed);
   return { ...d, steps: d.steps.map((x, i) => (i === p.step - 1 ? next : x)) };
 }
 // Two versions that differ only in their marks.

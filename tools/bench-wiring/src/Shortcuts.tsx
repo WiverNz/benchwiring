@@ -12,6 +12,15 @@ export function blocked(e: KeyboardEvent) {
     ));
 }
 
+// Text entry and dialogs keep every key. Buttons, checkboxes and selectors do
+// not, so the guide can be driven from the keyboard wherever the focus is.
+export function typing(e: KeyboardEvent) {
+  return e.isComposing || !!document.querySelector("dialog[open]") ||
+    (e.target instanceof Element && !!e.target.closest(
+      'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=color]):not([type=range]),textarea,[contenteditable],[role="textbox"],[role="slider"]',
+    ));
+}
+
 export const Navigation = createContext<{
   guide: boolean;
   space: RefObject<{ step?: object } | null>;
@@ -120,7 +129,7 @@ export function Shortcuts({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
     [ui("Guide"), [
       ["← / →", ui("Previous / next action across steps")],
       ["Home / End", ui("First / last action in this step")],
-      [ui("Space"), ui("Toggle action or step completion")],
+      [ui("Space"), ui("Mark done and go to the next action, Shift+Space removes the mark")],
     ]],
     [ui("Editing"), [
       ["Delete / Backspace", ui("Delete")],

@@ -2817,33 +2817,34 @@ test("A step mark covers its actions and the last action marks the step", () => 
   assert.deepEqual(snapshot(marked, undefined, false, "/x"), snapshot(manual, undefined, false, "/x"));
   assert.deepEqual(analyze(marked, marked.steps[1]).findings, analyze(manual, manual.steps[1]).findings);
 });
-test("completableBy decides who may change a mark, also of the actions it covers", () => {
+test("completableBy decides who may mark, the person may always take a mark away", () => {
   const n = manual.steps[1].actions.length;
   const by = (f) => alter((x) => f(x.steps[1]));
   const refused = (d, p, who) => assert.throws(() => applyProgress(d, p, who), { status: 403 }, JSON.stringify(p) + who);
   // Without the field both may, as before.
   for (const who of ["person", "agent"]) assert.equal(applyProgress(manual, { step: 2, completed: true }, who).steps[1].completed, true);
-  // Only the person: the agent may mark no action and not the step.
+  // Only the person: the agent may mark no action and not the step, nor take a mark away.
   const person = by((s) => (s.completableBy = "person"));
   refused(person, { step: 2, completed: true }, "agent");
   refused(person, { step: 2, action: 1, completed: true }, "agent");
-  assert.equal(applyProgress(person, { step: 2, action: n, completed: true }, "person").steps[1].completed, true);
-  // One action of the agent inside a step of the person.
-  const reading = by((s) => { s.completableBy = "person"; s.actions[n - 1].completableBy = "agent"; });
-  refused(reading, { step: 2, action: n, completed: true }, "person");
-  // The agent marks its action. The step waits for the person even with every action done.
-  let d = reading;
+  refused(applyProgress(person, { step: 2, completed: true }, "person"), { step: 2, action: 1, completed: false }, "agent");
+  // An action anyone may mark closes its step as the last one, whoever marks it.
+  const open = by((s) => { s.completableBy = "person"; s.actions[n - 1].completableBy = "any"; });
+  let d = open;
   for (let i = 1; i < n; i++) d = applyProgress(d, { step: 2, action: i, completed: true }, "person");
   d = applyProgress(d, { step: 2, action: n, completed: true }, "agent");
-  assert.deepEqual([d.steps[1].completed, progress(d.steps[1])], [undefined, { done: n, total: n }]);
-  assert.equal(applyProgress(d, { step: 2, completed: true }, "person").steps[1].completed, true);
-  // The person may not mark the step while the action of the agent is open, nor clear it.
+  assert.equal(d.steps[1].completed, true);
+  // An action of the agent: the person cannot mark it, nor the whole step while it is open.
+  const reading = by((s) => { s.completableBy = "person"; s.actions[n - 1].completableBy = "agent"; });
+  refused(reading, { step: 2, action: n, completed: true }, "person");
   refused(reading, { step: 2, completed: true }, "person");
-  refused(applyProgress(d, { step: 2, completed: true }, "person"), { step: 2, completed: false }, "person");
-  // Only the agent: the person cannot set or remove it.
-  const agent = by((s) => (s.completableBy = "agent"));
-  refused(agent, { step: 2, action: 1, completed: true }, "person");
-  refused(alter((x) => { x.steps[1].completableBy = "agent"; x.steps[1] = mark(x.steps[1], true); }), { step: 2, action: 1, completed: false }, "person");
+  d = applyProgress(reading, { step: 2, action: n, completed: true }, "agent");
+  d = applyProgress(d, { step: 2, action: 1, completed: true }, "person");
+  // The person may always take a mark away, also of the agent and of the whole step.
+  const agent = alter((x) => { x.steps[1].completableBy = "agent"; x.steps[1] = mark(x.steps[1], true); });
+  refused(by((s) => (s.completableBy = "agent")), { step: 2, action: 1, completed: true }, "person");
+  assert.equal(applyProgress(agent, { step: 2, action: 1, completed: false }, "person").steps[1].completed, undefined);
+  assert.deepEqual(applyProgress(agent, { step: 2, completed: false }, "person").steps[1], unmark(agent.steps[1]));
   assert.equal(markedBy(reading.steps[1], 0), "person");
   assert.equal(markedBy(reading.steps[1], n - 1), "agent");
   assert.throws(() => checked(by((s) => (s.completableBy = "robot"))), { status: 422 });
