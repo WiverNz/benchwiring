@@ -3096,3 +3096,49 @@ test("Progress route marks one action or step of a preview or file and nothing e
   assert.equal(agentMark.status, 200);
   assert.deepEqual(agentMark.body.steps.slice(0, 2).map((x) => [x.completableBy, x.completed]), [["person", true], ["agent", true]]);
 });
+test("A series keeps its revision, so a mark meanwhile does not block the record", (t) => {
+  let clock = Date.UTC(2026, 4, 31);
+  const lab = instruments(() => (clock += 500));
+  const { store, load, input, edit } = bench(t);
+  const source = { kind: "diagram", id: "guide", revision: load().revision };
+  const text = load().text;
+  store.remember(source, load);
+  const s = lab.start({ label: "battery", source, step: 3, from: "board:j30", to: "board:j21", power: "on" });
+  for (const v of [1.52, 1.53]) lab.ingest(dmm({ value: v, base_value: v, display: String(v) }));
+  lab.stop(s.id);
+  // A person marks steps while the series runs.
+  edit((d) => { d.steps[2] = mark(d.steps[2], true); d.updatedAt = "2026-06-01T00:00:00.000Z"; });
+  assert.notEqual(load().revision, source.revision);
+  const saved = store.create(lab.asMeasurement(s.id), load);
+  // The record names the revision it was taken on, and that text is kept unchanged.
+  assert.equal(saved.source.revision, source.revision);
+  assert.deepEqual(store.diagram(saved.id), JSON.parse(text));
+  // A manual record on the same old revision works the same way.
+  assert.equal(store.create(input({ source }), load).source.revision, source.revision);
+  // A change beyond the marks still refuses it.
+  edit((d) => (d.steps[2].stop = { en: "Other", ru: "Другое" }));
+  assert.throws(() => store.create(input({ source }), load), { status: 412 });
+  // Without a kept copy, an old revision is refused even if only marks differ.
+  assert.throws(() => store.create(input({ source: { ...source, revision: "f".repeat(64) } }), load), { status: 412 });
+  // A series cannot start on a revision that is already gone.
+  assert.throws(() => store.remember({ ...source, revision: "f".repeat(64) }, load), { status: 412 });
+  store.remember({ kind: "diagram", id: "guide" }, load);
+});
+test("Over HTTP a mark during a P 4390 series leaves the series savable", async (t) => {
+  const { call, dir } = await isolated(t);
+  const guide = { ...meterGuide(), kind: "walkthrough" };
+  writeFileSync(join(dir, "diagrams", "guide.json"), JSON.stringify(guide, null, 2) + "\n");
+  const { revision } = (await call("/api/files/guide")).body;
+  const source = { kind: "diagram", id: "guide", revision };
+  assert.equal((await call("/api/instruments/p4390/series", "POST", { label: "x", source: { ...source, revision: "0".repeat(64) } })).status, 412);
+  const s = await call("/api/instruments/p4390/series", "POST", { label: "battery", source, step: 3, from: "board:j30", to: "board:j21", power: "on" });
+  assert.equal(s.status, 201, JSON.stringify(s.body));
+  for (const v of [1.52, 1.53]) assert.equal((await call("/api/instruments/p4390/readings", "POST", dmm({ value: v, base_value: v, display: String(v) }))).status, 200);
+  assert.equal((await call("/api/files/guide/progress", "POST", { step: 1, completed: true })).status, 200);
+  assert.notEqual((await call("/api/files/guide")).body.revision, revision);
+  assert.equal((await call("/api/instruments/p4390/series/" + s.body.id + "/stop", "POST", {})).status, 200);
+  const saved = await call("/api/instruments/p4390/series/" + s.body.id + "/measurement", "POST", {});
+  assert.equal(saved.status, 201, JSON.stringify(saved.body));
+  assert.equal(saved.body.source.revision, revision);
+  assert.deepEqual((await call("/api/measurements/" + saved.body.id + "/diagram")).body.steps[0].completed, guide.steps[0].completed);
+});

@@ -2,6 +2,7 @@ import { readdirSync, rmSync, statSync, unlinkSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { atomic, fail, folder, read, readBytes } from "./previews.mjs";
 import { checkMeasurement, wiringKey } from "./src/measurements.ts";
+import { sameButMarks } from "./src/guide.ts";
 
 export const imageLimit = 10_000_000;
 const images = {
@@ -81,6 +82,34 @@ export function measurements(dir, now = Date.now) {
     const at = (m) => m.measuredAt || m.createdAt;
     return records.sort((a, b) => at(b).localeCompare(at(a)));
   }
+  const kept = (revision) => snapshots + "/" + revision + ".json";
+  // A copy of the exact revision a series starts on. A mark may change the
+  // file before the series is saved, and its text would be gone.
+  function remember(source, load) {
+    if (!source || !["diagram", "preview"].includes(source.kind) || typeof source.id !== "string" || typeof source.revision !== "string") return;
+    const { revision, text } = load(source);
+    if (revision !== source.revision)
+      fail(412, "The diagram changed. Reload it before starting a series.");
+    folder(snapshots);
+    atomic(kept(revision), text);
+  }
+  // The diagram a record refers to. An older revision counts when a copy of it
+  // is kept and the current one differs from it only in progress marks: a mark
+  // is no change of the wiring, the steps or their texts.
+  function stored(source, load) {
+    const now = load(source);
+    if (now.revision === source.revision) return now;
+    let text;
+    try {
+      text = read(kept(source.revision));
+    } catch (e) {
+      if (e.code !== "ENOENT") throw e;
+    }
+    const then = text && JSON.parse(text);
+    if (!then || !sameButMarks(then, now.diagram))
+      fail(412, "The diagram changed. Reload it before recording a measurement.");
+    return { diagram: then, revision: source.revision, text };
+  }
   // `load` returns the stored diagram with its revision and exact text.
   function create(input, load) {
     const source = input?.source;
@@ -92,9 +121,7 @@ export function measurements(dir, now = Date.now) {
       Object.keys(source).length !== 3
     )
       fail(422, "Name the diagram and its revision in source");
-    const { diagram, revision, text } = load(source);
-    if (revision !== source.revision)
-      fail(412, "The diagram changed. Reload it before recording a measurement.");
+    const { diagram, revision, text } = stored(source, load);
     const time = now();
     let step;
     try {
@@ -118,7 +145,7 @@ export function measurements(dir, now = Date.now) {
       wiring: wiringKey(diagram, step),
     };
     folder(snapshots);
-    atomic(snapshots + "/" + revision + ".json", text);
+    atomic(kept(revision), text);
     atomic(path(record.id), JSON.stringify(record, null, 2) + "\n");
     return record;
   }
@@ -129,5 +156,5 @@ export function measurements(dir, now = Date.now) {
     unlinkSync(path(id));
     rmSync(album(id), { recursive: true, force: true });
   }
-  return { list, get, create, diagram, attach, image, remove };
+  return { list, get, create, remember, diagram, attach, image, remove };
 }

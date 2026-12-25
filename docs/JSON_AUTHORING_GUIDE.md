@@ -283,7 +283,7 @@ Content-Type: application/json
  "power": "off", "measuredAt": "2026-12-19T09:30:00Z", "recordedBy": "Claude Code, value read by the user"}
 ```
 
-- `source.kind` is `diagram` for a permanent file, including `current-bench-state`, or `preview`. `revision` must be the latest one, otherwise the answer is 412. Permanent revisions come from `GET /api/files`, preview revisions from `GET /api/diagrams`.
+- `source.kind` is `diagram` for a permanent file, including `current-bench-state`, or `preview`. `revision` must be the latest one, otherwise the answer is 412. One exception: an older revision counts when the server kept a copy of it and the current one differs from it only in progress marks and dates. Starting a P 4390 series keeps such a copy of its source, so marking steps during a series does not block saving it. The record then names and keeps the revision it was taken on. Permanent revisions come from `GET /api/files`, preview revisions from `GET /api/diagrams`.
 - `step` is one-based. Omit it for a reading on the shared wiring.
 - Units are V, mV for `voltage`, Ω, kΩ, MΩ for `resistance`, A, mA, µA for `current` and Hz, kHz, MHz for `frequency`. Instead of `value` and `unit` send `state`, which is `overload`, or `closed` and `open` for `continuity`. `from` is the red lead and `to` the reference.
 - `note` can stand alone for an observation. `power` defaults to `unknown`. `verdict` is `pass`, `fail` or `inconclusive` and only records the opinion of the person who measured. Nothing derives it.
