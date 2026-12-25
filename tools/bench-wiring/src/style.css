@@ -1999,6 +1999,11 @@ main:not(.folded) .guide {
   gap: 4px;
   font-size: 12px;
 }
+.guideNav label svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
 .guideNav .marks {
   display: flex;
   gap: 8px;

@@ -1,5 +1,5 @@
 import { reviewLayout } from "./src/photo.ts";
-import { guideHints, applyProgress, progress as counted } from "./src/guide.ts";
+import { guideHints, applyProgress, markedBy, progress as counted } from "./src/guide.ts";
 import { reviewElectrical } from "./src/electrical.ts";
 import { compare, physicalView, withoutLeads } from "./src/compare.ts";
 import { assembly } from "./src/assembly.ts";
@@ -255,7 +255,7 @@ function info(base) {
         "PUT replaces, PATCH replaces supplied top-level fields including whole arrays. Send If-Match with revision or ETag. Expiration stays fixed.",
       delete: "DELETE apiUrl removes a preview. Optional If-Match.",
       progress:
-        "POST {step, action?, completed} to /api/diagrams/{id}/progress or /api/files/{slug}/progress, counted from 1, after the person reported it or an instrument showed it. Without action the whole step and its actions. The last action, or the last open one, marks the step. Optional If-Match. Only marks change. Returns revision, the marks per step and the diagram. Open pages show it within two seconds. A mark is never evidence, verification or a measurement.",
+        "POST {step, action?, completed} to /api/diagrams/{id}/progress or /api/files/{slug}/progress, counted from 1, after the person reported it or an instrument showed it. Without action the whole step and its actions. The last action, or the last open one, marks the step. Optional If-Match. Only marks change. completableBy on a step or action (any, person, agent) says who may change its mark: the editor counts as person, every other client as agent, and a refused mark answers 403. When only the person may close a step, its last action is marked and the step stays open. Returns revision, the marks and completableBy per step and action, and the diagram. Open pages show it within two seconds. A mark is never evidence, verification or a measurement.",
       measurements:
         "POST an actual result to /api/measurements with source {kind, id, revision}, an optional one-based step, quantity, value and unit or state, from and to. Only record what a person or instrument really read. GET filters with kind and id. POST PNG, JPEG or WebP bytes to {id}/attachments to add an image. import-capture.mjs attaches a saved DHO814 capture folder. Records are immutable and keep the diagram revision. They never change evidence, completion or the bench state.",
       instruments:
@@ -330,14 +330,15 @@ function marked(diagram, revision) {
     steps: diagram.steps.map((s, i) => ({
       step: i + 1,
       completed: !!s.completed,
+      completableBy: markedBy(s),
       ...counted(s),
-      ...(s.actions && { actions: s.actions.map((a, j) => ({ action: j + 1, completed: !!(s.completed || a.completed) })) }),
+      ...(s.actions && { actions: s.actions.map((a, j) => ({ action: j + 1, completed: !!(s.completed || a.completed), completableBy: markedBy(s, j) })) }),
     })),
     diagram,
   };
 }
 // One mark in a permanent file. Everything else in it stays byte for byte.
-function fileProgress(slug, data, match) {
+function fileProgress(slug, data, match, by) {
   if (slug === currentSlug) fail(422, "The bench state has no steps");
   const target = "diagrams/" + slug + ".json";
   let previous;
@@ -349,7 +350,7 @@ function fileProgress(slug, data, match) {
   }
   if (match && match !== revision(previous)) fail(412, "File changed. Reload first.");
   const old = JSON.parse(previous);
-  const diagram = stamped(checked(applyProgress(validate(old), data)), old.createdAt ?? Date.now(), Date.now());
+  const diagram = stamped(checked(applyProgress(validate(old), data, by)), old.createdAt ?? Date.now(), Date.now());
   const output = JSON.stringify(diagram, null, 2) + "\n";
   if (Buffer.byteLength(output) > limit) fail(413, "Diagram too large");
   atomic(target, output);
@@ -622,10 +623,13 @@ const server = http
         if (method !== "POST") fail(405, "Use POST");
         const [, where, id] = mark;
         if (where === "files" && !isSlug.test(id)) fail(404, "Unknown diagram");
+        // The editor is the person. Every other client is an agent. This keeps
+        // honest clients apart and is no protection against a forged Origin.
+        const by = origin === base ? "person" : "agent";
         const result =
           where === "files"
-            ? fileProgress(id, await body(req), match)
-            : (({ revision, diagram }) => marked(diagram, revision))(store.progress(id, await body(req), match));
+            ? fileProgress(id, await body(req), match, by)
+            : (({ revision, diagram }) => marked(diagram, revision))(store.progress(id, await body(req), match, by));
         res.setHeader("ETag", '"' + result.revision + '"');
         return send(200, result);
       }

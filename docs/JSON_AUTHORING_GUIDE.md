@@ -235,7 +235,7 @@ To remove this example later in the same Python session, run `call(url, "DELETE"
 
 - Discovery uses GET on `/api/info`, `/api/schema` (JSON Schema draft 7), `/api/catalog/components`, `/api/catalog/components/{type}`, `/api/catalog` and `/api/docs/json-authoring-guide` (this Markdown document). Catalog types are keys of `devices`, connector IDs are in `pins[].id`, physical controls in `panel.controls`. Use the live definitions if the application has changed.
 - POST accepts the native object directly, without a wrapper. POST (201), PUT and PATCH (200) return metadata with `id`, `title`, `revision`, `browserUrl`, `apiUrl`, `createdAt`, `updatedAt`, `expiresAt` (UTC) and `completed`. `completed` is true when every step is marked. `GET /api/files` lists the same dates, title and mark for permanent files by `slug`. GET on the collection returns an array of these records. GET on the resource returns native JSON with the quoted revision in ETag. Use the revision corresponding to the copy you actually edited.
-- POST `{"step": 2, "action": 1, "completed": true}` to `/api/diagrams/{id}/progress`, or to `/api/files/{slug}/progress` for a permanent file, to change one mark only after the person reported it or an instrument showed it. Steps and actions count from 1. Without `action` the whole step changes. If-Match is optional. The answer holds `revision`, `completed`, `steps` with `done`, `total` and the marks of the actions, and the `diagram`. Open pages apply it in place within two seconds.
+- POST `{"step": 2, "action": 1, "completed": true}` to `/api/diagrams/{id}/progress`, or to `/api/files/{slug}/progress` for a permanent file, to change one mark only after the person reported it or an instrument showed it. Steps and actions count from 1. Without `action` the whole step changes. If-Match is optional. The answer holds `revision`, `completed`, `steps` with `done`, `total` and the marks of the actions, and the `diagram`. Open pages apply it in place within two seconds. `completableBy` decides who may change a mark: a request from the editor counts as the person, any other client as an agent. A mark that changes something the sender may not change answers 403 and changes nothing. If only the person may mark a step, an agent that marks its last action leaves the step open for the person. This keeps honest clients apart. It is no protection against a client that sends the Origin of the editor, and a file edited on disk bypasses it.
 - PUT and PATCH require If-Match (quoted ETag or raw revision). PATCH replaces complete top-level fields, including entire arrays. Use PUT to remove optional keys. DELETE accepts an optional revision. Stale and missing preconditions return 412 and 428. Fetch again and reconcile edits before retrying.
 - Use application/json with a maximum of 2,000,000 bytes. Unknown properties are rejected except inside opaque `original`. Malformed JSON returns 400. Schema or reference failures return 422 with `error.message` and, for schema errors, `error.issue`. Successful validation cannot establish physical wiring or safety.
 - Preview storage uses a named Docker volume independent of the repository. Restarts and rebuilds preserve previews. Expiration is exactly **168 hours from creation**, unaffected by edits. Expired and deleted resources and browser links return 404. Cleanup runs on access, startup and every minute. Removing the volume destroys its contents. Permanent files have no TTL.
@@ -470,6 +470,7 @@ The editor adds the plug, four conductors and four loose ends together. Drag the
 | `expected` | Yes | Text shown to the operator. Write the actual criterion and units here, even if numeric metadata is present. |
 | `stop` | Yes | Text describing failure, uncertainty and what action to take. |
 | `completed` | No | Boolean. `true` marks the whole step and counts all its actions as done. Omit or set to `false` for an unchecked step. |
+| `completableBy` | No | Who may set or remove the marks of the step and of its actions without a value of their own: `"any"` (default), `"person"` (only in the editor, for what only a person can see or do) or `"agent"` (only through the progress route, for what an instrument shows). |
 | `layout` | No | Step-specific changes to shared wiring, defined below. |
 | `leads` | Yes | Array of **wire IDs** whose kind is `lead`. Use `[]` for no temporary connections. Device IDs, endpoints and circuit wire IDs fail. |
 | `meter`, `mode` | Together or neither | `meter` is an existing `meter` instance ID. `mode` is one supported mode. Overrides that meter for this step only. |
@@ -501,7 +502,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 52a34b1e1e7bf32dcfc6eb07b0710f398b5d5e052a1e077ee03158af4d888d4f -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 7f45cbf3c3f48a9d1ec824cf2fc6c0911216d35f5f4195e41d01215f3573f6e7 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -2047,6 +2048,7 @@ An action is **one physical operation that can be done and checked alone**. Wiri
 | `leads` | No | Lead wire IDs shown during this action instead of the `leads` of the step. Give each probe pair its own two leads. |
 | `targets` | No | IDs of parts, wires or contacts this action is about, such as `"tx:leg"` or `"cable-green"`. Only for the highlight, never a connection. |
 | `completed` | No | Boolean progress mark of this action. The last action, or the last open one, marks the step too. Never verification. |
+| `completableBy` | No | `"any"`, `"person"` or `"agent"`, as on the step, for this action alone. Without it the value of the step. |
 | `preview`, `min`, `max`, `unit` | No | As on the step, for the result of this action. A preview here has no `fromAction`. |
 | `device`, `control` | Together or neither | Instrument setting, see below. `value`, `wire` and `focus` need them. |
 

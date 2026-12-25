@@ -2723,7 +2723,7 @@ test("Agent routes cannot replace the bench state without its precondition", asy
   assert.equal((await call("/api/state/current", "PUT", other, { "If-Match": etag })).status, 200);
 });
 
-import { actionDone, actionStep, applyProgress, guideHints, mark, markAction, probes, progress, sameButMarks, spotlight, unmark } from "./src/guide.ts";
+import { actionDone, actionStep, applyProgress, guideHints, mark, markAction, markedBy, probes, progress, sameButMarks, spotlight, unmark } from "./src/guide.ts";
 import { plugEnds, visible } from "./src/model.ts";
 const manual = JSON.parse(readFileSync(new URL("./fixtures/guide-actions.json", import.meta.url)));
 const alter = (f) => { const x = structuredClone(manual); f(x); return x; };
@@ -2816,6 +2816,38 @@ test("A step mark covers its actions and the last action marks the step", () => 
   const marked = alter((d) => (d.steps[1] = x));
   assert.deepEqual(snapshot(marked, undefined, false, "/x"), snapshot(manual, undefined, false, "/x"));
   assert.deepEqual(analyze(marked, marked.steps[1]).findings, analyze(manual, manual.steps[1]).findings);
+});
+test("completableBy decides who may change a mark, also of the actions it covers", () => {
+  const n = manual.steps[1].actions.length;
+  const by = (f) => alter((x) => f(x.steps[1]));
+  const refused = (d, p, who) => assert.throws(() => applyProgress(d, p, who), { status: 403 }, JSON.stringify(p) + who);
+  // Without the field both may, as before.
+  for (const who of ["person", "agent"]) assert.equal(applyProgress(manual, { step: 2, completed: true }, who).steps[1].completed, true);
+  // Only the person: the agent may mark no action and not the step.
+  const person = by((s) => (s.completableBy = "person"));
+  refused(person, { step: 2, completed: true }, "agent");
+  refused(person, { step: 2, action: 1, completed: true }, "agent");
+  assert.equal(applyProgress(person, { step: 2, action: n, completed: true }, "person").steps[1].completed, true);
+  // One action of the agent inside a step of the person.
+  const reading = by((s) => { s.completableBy = "person"; s.actions[n - 1].completableBy = "agent"; });
+  refused(reading, { step: 2, action: n, completed: true }, "person");
+  // The agent marks its action. The step waits for the person even with every action done.
+  let d = reading;
+  for (let i = 1; i < n; i++) d = applyProgress(d, { step: 2, action: i, completed: true }, "person");
+  d = applyProgress(d, { step: 2, action: n, completed: true }, "agent");
+  assert.deepEqual([d.steps[1].completed, progress(d.steps[1])], [undefined, { done: n, total: n }]);
+  assert.equal(applyProgress(d, { step: 2, completed: true }, "person").steps[1].completed, true);
+  // The person may not mark the step while the action of the agent is open, nor clear it.
+  refused(reading, { step: 2, completed: true }, "person");
+  refused(applyProgress(d, { step: 2, completed: true }, "person"), { step: 2, completed: false }, "person");
+  // Only the agent: the person cannot set or remove it.
+  const agent = by((s) => (s.completableBy = "agent"));
+  refused(agent, { step: 2, action: 1, completed: true }, "person");
+  refused(alter((x) => { x.steps[1].completableBy = "agent"; x.steps[1] = mark(x.steps[1], true); }), { step: 2, action: 1, completed: false }, "person");
+  assert.equal(markedBy(reading.steps[1], 0), "person");
+  assert.equal(markedBy(reading.steps[1], n - 1), "agent");
+  assert.throws(() => checked(by((s) => (s.completableBy = "robot"))), { status: 422 });
+  assert.throws(() => checked(by((s) => (s.actions[0].completableBy = "nobody"))), { status: 422 });
 });
 test("The highlight names what an action uses and never guesses", () => {
   const at = (s, n) => spotlight(manual, manual.steps[s], n);
@@ -3021,7 +3053,7 @@ test("P 4390 bridge heartbeat shows whether the bridge runs", () => {
   assert.throws(() => lab.ingest({ ...dmm(), bridge: { pid: "x" } }), { status: 422 });
 });
 test("Progress route marks one action or step of a preview or file and nothing else", async (t) => {
-  const { call, dir } = await isolated(t);
+  const { call, dir, url } = await isolated(t);
   const made = await call("/api/diagrams", "POST", manual);
   assert.equal(made.status, 201);
   const route = "/api/diagrams/" + made.body.id + "/progress";
@@ -3051,4 +3083,15 @@ test("Progress route marks one action or step of a preview or file and nothing e
   assert.equal((await call("/api/files")).body.find((f) => f.slug === "walk").revision, file.body.revision);
   assert.equal((await call("/api/files/current-bench-state/progress", "POST", { step: 1, completed: true })).status, 422);
   assert.equal((await call("/api/files/missing/progress", "POST", { step: 1, completed: true })).status, 404);
+  // The editor counts as the person, every other client as an agent.
+  writeFileSync(join(dir, "diagrams", "own.json"), JSON.stringify({ ...manual, kind: "walkthrough", steps: manual.steps.map((x, i) => (i === 0 ? { ...x, completableBy: "person" } : i === 1 ? { ...x, completableBy: "agent" } : x)) }));
+  const agent = await call("/api/files/own/progress", "POST", { step: 1, completed: true });
+  assert.equal(agent.status, 403);
+  assert.match(agent.body.error.message, /Only the person/);
+  const editor = { Origin: url, "Sec-Fetch-Site": "same-origin" };
+  assert.equal((await call("/api/files/own/progress", "POST", { step: 1, completed: true }, editor)).status, 200);
+  assert.equal((await call("/api/files/own/progress", "POST", { step: 2, completed: true }, editor)).status, 403);
+  const agentMark = await call("/api/files/own/progress", "POST", { step: 2, completed: true });
+  assert.equal(agentMark.status, 200);
+  assert.deepEqual(agentMark.body.steps.slice(0, 2).map((x) => [x.completableBy, x.completed]), [["person", true], ["agent", true]]);
 });

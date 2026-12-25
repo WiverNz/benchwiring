@@ -49,8 +49,29 @@ export function progress(step: Step) {
   return { done, total };
 }
 export type Progress = { step: number; action?: number; completed: boolean };
+// Who sets a mark: the person in the editor or an agent through the API.
+export type Marker = "person" | "agent";
+export const markers = ["any", "person", "agent"] as const;
+export type Marking = (typeof markers)[number];
+// Who may mark a step, or one action, which inherits it from its step.
+export const markedBy = (step: Step, n?: number): Marking =>
+  (n === undefined ? undefined : step.actions?.[n]?.completableBy) ?? step.completableBy ?? "any";
+export const mayMark = (step: Step, n: number | undefined, by: Marker) => {
+  const who = markedBy(step, n);
+  return who === "any" || who === by;
+};
+// Why `by` may not make this change, or nothing. Every mark that changes needs
+// permission, in both directions. Actions of a whole step count too.
+export function refusal(before: Step, after: Step, by: Marker): string | undefined {
+  const other = by === "person" ? "the agent" : "the person";
+  const changed = (before.actions ?? []).flatMap((_, i) => (actionDone(before, i) !== actionDone(after, i) && !mayMark(before, i, by) ? [i + 1] : []));
+  if (changed.length) return "Only " + other + " may mark action " + changed.join(", ");
+  if (!!before.completed !== !!after.completed && !mayMark(before, undefined, by)) return "Only " + other + " may mark this step";
+}
 // A request to mark one step or action, counted from 1. Nothing else changes.
-export function applyProgress(d: Diagram, p: Progress): Diagram {
+// With `by`, the marks it may not set are refused. Closing the step through
+// its last action is left out instead, so the step waits for the other side.
+export function applyProgress(d: Diagram, p: Progress, by?: Marker): Diagram {
   if (!p || typeof p !== "object" || Array.isArray(p)) throw Object.assign(Error("Send {step, action?, completed}"), { status: 422 });
   for (const key of Object.keys(p))
     if (!["step", "action", "completed"].includes(key)) throw Object.assign(Error("Unknown field " + key), { status: 422 });
@@ -60,7 +81,15 @@ export function applyProgress(d: Diagram, p: Progress): Diagram {
   const s = d.steps[p.step - 1];
   if (p.action !== undefined && (!Number.isInteger(p.action) || p.action < 1 || p.action > (s.actions?.length ?? 0)))
     throw bad("action counts from 1 to " + (s.actions?.length ?? 0) + " in step " + p.step);
-  const next = p.action === undefined ? mark(s, p.completed) : markAction(s, p.action - 1, p.completed);
+  let next = p.action === undefined ? mark(s, p.completed) : markAction(s, p.action - 1, p.completed);
+  if (by) {
+    if (p.action !== undefined && p.completed && next.completed && !mayMark(s, undefined, by)) {
+      const { completed, ...open } = next;
+      next = open;
+    }
+    const why = refusal(s, next, by);
+    if (why) throw Object.assign(Error(why + " (step " + p.step + ")"), { status: 403 });
+  }
   return { ...d, steps: d.steps.map((x, i) => (i === p.step - 1 ? next : x)) };
 }
 // Two versions that differ only in their marks.

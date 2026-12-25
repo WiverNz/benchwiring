@@ -60,7 +60,7 @@ import {
   errorText,
 } from "./i18n.ts";
 import { languages, resolveText, type LocalText } from "./language.ts";
-import { actionDone, actionStep, applyProgress, progress, sameButMarks, spotlight, targetExists, unmark, type Progress } from "./guide.ts";
+import { actionDone, actionStep, applyProgress, markedBy, progress, sameButMarks, spotlight, targetExists, unmark, type Progress } from "./guide.ts";
 import { ActionCard } from "./GuidePanel";
 import { useFlag } from "./prefs.ts";
 import { ExpectedResult } from "./Expected";
@@ -127,7 +127,7 @@ import {
   snap,
   followCables,
 } from "./layout.ts";
-import { Undo2, Redo2, RotateCw } from "lucide-react";
+import { Undo2, Redo2, RotateCw, Bot } from "lucide-react";
 import Canvas from "./Canvas";
 import { isDevBoard, partOf, typesWith } from "./components/hardware/registry.ts";
 import { Recovery, openDocument } from "./Recovery";
@@ -669,11 +669,22 @@ function App() {
     baselineSet(JSON.stringify(data));
     if (i === index && n === actionIndex && j >= 0 && (j !== i || m !== n)) go(j, m);
   }
+  // Why the person may not make this change, or nothing.
+  function markRefused(checked: boolean, action?: number) {
+    if (!base.steps[index]) return;
+    try {
+      applyProgress(base, { step: index + 1, ...(action !== undefined && { action: action + 1 }), completed: checked }, "person");
+    } catch (e) {
+      return (e as Error).message;
+    }
+  }
   async function setCompleted(checked: boolean, action?: number) {
     const p: Progress = { step: index + 1, ...(action !== undefined && { action: action + 1 }), completed: checked };
+    const refused = markRefused(checked, action);
+    if (refused) return notify(refused);
     // A saved procedure without other edits keeps the mark on the server at
     // once. Agents read it there, and their marks appear here the same way.
-    const next = applyProgress(base, p);
+    const next = applyProgress(base, p, "person");
     if (!dirty && id && rev && rev !== "new" && !isCurrent) {
       const opened = installs.current;
       const [prior, priorBaseline] = [base, baseline];
@@ -2953,15 +2964,17 @@ function App() {
                 {(step.actions?.length || 0) > 1 && (
                   <label
                     className="done"
-                    title={ui(actionIndex === lastAction(index) ? "The last action also completes the step" : "Toggle action completion") + " (" + ui("Space") + ")"}
+                    title={markRefused(!actionDone(step, actionIndex), actionIndex) ? ui(markedBy(step, actionIndex) === "agent" ? "Only the agent marks this, from what an instrument shows" : "Marked by the agent, only the agent may change it") : ui(actionIndex === lastAction(index) ? "The last action also completes the step" : "Toggle action completion") + " (" + ui("Space") + ")"}
                   >
-                    <input data-nav type="checkbox" name="actionDone" checked={actionDone(step, actionIndex)} onChange={(e) => setCompleted(e.target.checked, actionIndex)} />{" "}
+                    <input data-nav type="checkbox" name="actionDone" checked={actionDone(step, actionIndex)} disabled={!!markRefused(!actionDone(step, actionIndex), actionIndex)} onChange={(e) => setCompleted(e.target.checked, actionIndex)} />{" "}
                     {ui("Action done")}
+                    {markedBy(step, actionIndex) === "agent" && <Bot aria-label={ui("Agent")} />}
                   </label>
                 )}
-                <label className="done" title={ui("Toggle step completion") + ((step.actions?.length || 0) > 1 ? "" : " (" + ui("Space") + ")")}>
-                  <input data-nav type="checkbox" name="done" checked={!!step.completed} onChange={(e) => setCompleted(e.target.checked)} />{" "}
+                <label className="done" title={markRefused(!step.completed) ? ui(markedBy(step) === "agent" ? "Only the agent marks this, from what an instrument shows" : "Marked by the agent, only the agent may change it") : ui("Toggle step completion") + ((step.actions?.length || 0) > 1 ? "" : " (" + ui("Space") + ")")}>
+                  <input data-nav type="checkbox" name="done" checked={!!step.completed} disabled={!!markRefused(!step.completed)} onChange={(e) => setCompleted(e.target.checked)} />{" "}
                   {ui((step.actions?.length || 0) > 1 ? "Step done" : "Completed")}
+                  {markedBy(step) === "agent" && <Bot aria-label={ui("Agent")} />}
                 </label>
                 </span>
                 <button disabled={!index && !actionIndex} title={ui(actionIndex ? "Previous action" : "Previous step") + " (←)"} onClick={() => walk(-1)}>

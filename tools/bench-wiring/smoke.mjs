@@ -1911,6 +1911,26 @@ async function checkSavedProgress(page, fixture) {
   await posted(1);
   posts.length = 0;
   assert.ok(!saved.steps[2].completed && !saved.steps[2].actions.some((a) => a.completed));
+  // A step only the agent marks: locked here, with a robot, and the mark of the agent still appears.
+  saved = { ...saved, steps: saved.steps.map((x, i) => (i === 2 ? { ...x, completableBy: "agent" } : x)) };
+  revision++;
+  await page.reload();
+  await steps.selectOption("2");
+  assert.ok(await done.isDisabled() && await actionDone.isDisabled());
+  assert.equal(await page.locator(".guideNav .lucide-bot").count(), 2);
+  await page.locator(".workspace [data-viewport]").focus();
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(100);
+  assert.equal(posts.length, 0);
+  await remote({ step: 3, completed: true });
+  // The page follows to the next open step.
+  await page.waitForFunction(() => document.querySelector(".steps select")?.value === "3", null, { timeout: 5000 });
+  assert.ok((await steps.locator("option").nth(2).textContent()).startsWith("✓ "));
+  await steps.selectOption("2");
+  assert.ok(await done.isChecked() && await done.isDisabled());
+  await checkMarker(false);
+  saved = structuredClone(fixture);
+  revision++;
   await steps.selectOption("0");
   await page.reload();
 

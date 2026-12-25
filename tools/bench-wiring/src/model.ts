@@ -131,6 +131,8 @@ export type Wire = {
 };
 export type Step = {
   completed?: boolean;
+  // Who may set or remove the marks of this step and, unless they say otherwise, of its actions.
+  completableBy?: "any" | "person" | "agent";
   layout?: Layout;
   preview?: Output;
   hint?: LocalText;
@@ -528,6 +530,7 @@ export function validate(d: Diagram) {
         const name = resolveText(s.title);
         check(a && isText(a.instruction) && (a.device === undefined) === (a.control === undefined), "Invalid instrument action in " + name);
         check(a.completed === undefined || typeof a.completed === "boolean", "Invalid action mark in " + name);
+        check(a.completableBy === undefined || ["any", "person", "agent"].includes(a.completableBy), "Invalid completableBy in " + name);
         check(
           [a.title, a.expected, a.stop].every((t) => t === undefined || isText(t)) &&
             [a.min, a.max].every((n) => n === undefined || Number.isFinite(n)) &&
@@ -577,6 +580,7 @@ export function validate(d: Diagram) {
       (s.command === undefined || string(s.command)) &&
         [s.title, s.instruction, s.expected, s.stop].every(isText) &&
         (s.completed === undefined || typeof s.completed === "boolean") &&
+        (s.completableBy === undefined || ["any", "person", "agent"].includes(s.completableBy)) &&
         (s.hint === undefined || isText(s.hint)) &&
         power(s.power) &&
         Array.isArray(s.leads) &&

@@ -204,11 +204,11 @@ export function previews(dir, now = Date.now) {
   }
   // One mark on the latest version. If-Match is optional, because a mark does not
   // depend on what else changed. Everything but the marks stays as it is.
-  function progress(id, data, match) {
+  function progress(id, data, match, by) {
     const old = get(id);
     if (match && match !== old.revision)
       fail(412, "Preview changed. Reload or save a permanent copy.");
-    return save(applyProgress(old.diagram, data), id, old.revision);
+    return save(applyProgress(old.diagram, data, by), id, old.revision);
   }
   function remove(id, match) {
     const item = get(id);

@@ -398,6 +398,7 @@ const action = object(
     max: number,
     unit: text,
     completed: { ...bool, description: "Progress mark of this action. Marking the last action, or the last open one, marks the step. Never verification." },
+    completableBy: { enum: ["any", "person", "agent"], description: "Who may set or remove the mark of this action. Default: the value of the step." },
   },
   ["instruction"],
 );
@@ -570,6 +571,7 @@ const step = object(
     expected: localized,
     hint: localized,
     completed: { ...bool, description: "Progress mark of the whole step. Its actions count as done. Never verification." },
+    completableBy: { enum: ["any", "person", "agent"], description: "Who may set or remove the marks of this step and of its actions without a value of their own. person: only in the editor. agent: only through the progress route, for what an instrument shows. Default any." },
     stop: localized,
     power,
     leads: array(id),
