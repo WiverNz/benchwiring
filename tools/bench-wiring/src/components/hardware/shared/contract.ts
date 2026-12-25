@@ -52,6 +52,18 @@ export type Pin = {
   // "SPI MOSI" or "Camera D2". Lines of a bus have the same name on every part.
   line?: string;
 };
+export type Choice = {
+  key: string;
+  label: string;
+  values: (string | number)[];
+  // Shown instead of the value, in the same order.
+  labels?: string[];
+  // What an absent value means, shown in the inspector.
+  absent?: string;
+  // The chosen label follows the value of the device, as in 10 kΩ ±5 %.
+  inLabel?: boolean;
+};
+export type Variant = Record<string, string | number>;
 export type Ribbon = {
   kind: string;
   gender: "plug" | "socket";
@@ -282,7 +294,12 @@ export type Part = {
   // Settings of a newly placed device.
   pose?: { rotation?: number; reversedMarkings?: boolean; drills?: [number, number, number][] };
   // Another model for some settings, with the same contact IDs.
-  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number]; holes?: [number, number]; ways?: number; headers?: boolean; polarity?: Polarity }) => Model | undefined;
+  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number]; holes?: [number, number]; ways?: number; headers?: boolean; polarity?: Polarity; variant?: Variant }) => Model | undefined;
+  // Variant fields of a family that the library lists once, asked for in a
+  // second step after placing and stored in the device's `variant` by key.
+  // The first value is the one offered first. A `Chooser.tsx` in the part's
+  // folder may add fields of its own, such as a resistor value.
+  choices?: Choice[];
   board?: Board;
   solder?: SolderBoard;
   mount?: Mount;

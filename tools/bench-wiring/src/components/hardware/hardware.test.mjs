@@ -44,9 +44,10 @@ test("Hardware parts keep the contract", () => {
   assert.equal(plugs.length, 1, "Generic code expects one keyed cable type");
 });
 // Every string of a part that the interface translates.
-const shown = ({ model: m, about, caption, hint }) =>
+const shown = ({ model: m, about, caption, hint, choices = [] }) =>
   new Set([
     m.name, m.note, caption, hint, m.size.ref, ...Object.values(about), ...(m.ports ?? []).map((p) => p.name),
+    ...choices.flatMap((c) => [c.label, c.absent, ...(c.labels ?? [])]),
     ...m.pins.flatMap((p) => [p.signal, p.label]), ...Object.values(m.panel?.controls ?? {}).map((c) => c.label),
   ]);
 test("Hardware texts are complete and belong to one part", () => {

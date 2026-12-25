@@ -2,7 +2,7 @@
 
 Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 89 unique rows including TEST-04, the ORDER rows of the Rhizo Edge purchase and the PLAN rows of the lighting. Ordered parts are not confirmed as delivered, and an ORDER row can overlap an older row of the same type. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 68 rows with 111 catalog types. Cable variants share types. MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims, like the barrel connectors and the lamp stand parts, whose models are not selected. Generic dc5, post and loose are planning aids. The remaining 21 items have no supported low-voltage wiring role.
+Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 68 rows with 112 catalog types. Cable variants share types. MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims, like the barrel connectors and the lamp stand parts, whose models are not selected. Generic dc5, post and loose are planning aids. The remaining 21 items have no supported low-voltage wiring role.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -238,6 +238,7 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `leverSplice5` | 29.9 × 18.6 | verified | WAGO 221-415 data sheet, distributor copy |
 | `dcPanelJack25` | 28 × 12 | estimated | Typical panel socket. No drawing of FC681493 was found |
 | `dcJackCable25` | 20 × 13 | verified | Tensility drawing. Jack and nut 13 mm across, cable of 305 mm drawn shorter |
+| `battery` | 50.5 × 14.5 | estimated | IEC 60086 maximum outline, no specific brand |
 
 ## Connector facts
 

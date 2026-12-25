@@ -41,6 +41,7 @@ src/components/hardware/
 | Connector rules | `maleHeader` | `model.ts` |
 | Meaning | `through`, `roles`, `splice`, `plumbing`, `instrument`, `feed`, `series`, `interchangeable`, `signalOnly` | `chain.ts`, `schematic.ts`, `compare.ts`, `assembly.ts` |
 | Unit settings | `i2c`, `modbus`, `polar`, `ways` | `model.ts`, `Settings.tsx`, `electrical.ts`, schema |
+| Variants | `choices`, optional `Chooser.tsx`, `variant` | `VariantPicker.tsx`, inspector, `model.ts`, schema |
 | Rules | `ruled`, `driver`, `bus`, `protection`, `ownRange`, `check`, `review`, `gives`, `draws`, `i2c.pullups`, `mcu.onboard`, contact `ribbon` and `line` | `model.ts`, `electrical.ts` |
 | Production | `mcu`, `needs`, `antenna`, `resistive`, `capacitive`, `idle`, `ratings` | `production.ts`, `electrical.ts`, `chain.ts` |
 | Instruments | `panel`, `lens`, `help` | `controls.ts`, `Instruments.tsx`, `help.ts` |
@@ -62,6 +63,10 @@ src/components/hardware/
 `line` on a contact names the job of a signal, such as `SPI SCK`, `UART TX` or `Camera D7`. Two parts may share one GPIO only for the same job, and never for a chip select or a camera line. `mcu.onboard` lists GPIOs with an LED or button on the board. `gives` and `draws` hold documented currents in mA for the power budget. Leave them out when no document states a value: the check then asks instead of guessing. `i2c.pullups` is the resistor of each bus line on the module.
 
 `follows` on a contact names the supply contact that sets its high level, so `signal-level` can warn about a 3.3 V GPIO. `driver.reference` is the return of an isolated control input when it differs from the load return.
+
+### Variants of a family
+
+A family that the library should list once, such as resistors or battery cells, declares `choices`: each with a `key`, a `label`, its `values` (the first is offered first), optional `labels`, the meaning of an absent value and `inLabel` to show the choice after the value. After placing, `VariantPicker.tsx` asks for them, previews the part's own `Face.tsx` with the draft and stores them in the device's `variant`. A `Chooser.tsx` in the folder may add fields of its own, as the resistor does for a value from a standard series in `ohms`. The schema accepts only declared keys and values per type. `variant` in the geometry traits may return another model for a choice, with the same contact IDs, as the battery does for AAA. Existing fields such as `ohms` and `farads` stay where they are.
 
 ### Facts for the component API
 

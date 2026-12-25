@@ -1,4 +1,5 @@
 import { blocked, mod, Navigation, Shortcuts } from "./Shortcuts";
+import { VariantPicker, hasVariants } from "./VariantPicker";
 import { Appearance, useAppearance } from "./Appearance";
 import { ExportDialog } from "./Export";
 import { LiveInput } from "./LiveInput";
@@ -398,6 +399,8 @@ function App() {
   const [library, setLibrary] = useState(false);
   const [tool, setTool] = useState("select");
   const [fitId, fitNow] = useState(0);
+  // Part whose variant the second step asks for, right after it was placed.
+  const [picking, setPicking] = useState("");
   function startTool(next = "select", keepScroll = false) {
     if (next === "select" && !keepScroll)
       document.querySelector(".guideBody, aside:not(.guide)")?.scrollTo(0, 0);
@@ -443,6 +446,7 @@ function App() {
     startTool();
     select(["device", part.id]);
     if (!d.devices.length) fitNow((n) => n + 1);
+    if (!source && hasVariants(type)) setPicking(part.id);
   }
   const fieldHistory = useRef<HTMLInputElement | null>(null);
   const positionStart = useRef<Diagram | null>(null);
@@ -2070,6 +2074,14 @@ function App() {
         </button>
         <Appearance {...appearance} />
         <Shortcuts dialog={shortcuts} />
+        {picking && d.devices.some((x) => x.id === picking) && (
+          <VariantPicker
+            key={picking}
+            device={d.devices.find((x) => x.id === picking)!}
+            pick={(c) => changeDevice(d.devices.find((x) => x.id === picking)!, c)}
+            close={() => setPicking("")}
+          />
+        )}
         <button
           className="panelToggle"
           title={toggleLabel}
@@ -3227,6 +3239,33 @@ function App() {
                         }
                       />
                     </label>
+                  )}
+                  {(partOf(device.type)?.choices ?? []).map((c) => (
+                    <label key={c.key}>
+                      {ui(c.label)}
+                      <select
+                        name={"variant." + c.key}
+                        value={device.variant?.[c.key] === undefined ? "" : String(device.variant[c.key])}
+                        onChange={(e) => {
+                          const { [c.key]: _, ...rest } = device.variant ?? {};
+                          const v = c.values.find((x) => String(x) === e.target.value);
+                          const variant = v === undefined ? rest : { ...rest, [c.key]: v };
+                          changeDevice(device, { variant: Object.keys(variant).length ? variant : undefined });
+                        }}
+                      >
+                        <option value="">{ui(c.absent ?? "Unknown")}</option>
+                        {c.values.map((v, i) => (
+                          <option key={String(v)} value={String(v)}>
+                            {ui(c.labels?.[i] ?? String(v))}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                  {hasVariants(device.type) && (
+                    <button type="button" onClick={() => setPicking(device.id)}>
+                      {ui("Choose variant")}
+                    </button>
                   )}
                   {partOf(device.type)?.capacitive && (
                     <label>

@@ -1,22 +1,16 @@
 import { localPoint } from "../../../layout.ts";
 import type { FaceProps } from "../shared/drawing";
+import { bandCount, colorBands, colorHex } from "../shared/colorCode.ts";
 
-// Four-band code with gold 5% tolerance, only for values it can represent.
-const bandColors = [
-  "#14151b", "#74311a", "#d13438", "#fd8428", "#f4d03f",
-  "#2f9e44", "#2463c9", "#8445b8", "#8a8f96", "#f5f5f2",
-];
-function bands(ohms?: number) {
-  if (!ohms) return [];
-  const power = Math.floor(Math.log10(ohms) + 1e-9) - 1;
-  const digits = Math.round(ohms / 10 ** power);
-  if (power < -2 || power > 9 || digits > 99 || Math.abs(digits * 10 ** power - ohms) > ohms * 1e-9)
-    return [];
-  const multiplier = power < 0 ? ["#c99e39", "#b8bec4"][-power - 1] : bandColors[power];
-  return [bandColors[Math.floor(digits / 10)], bandColors[digits % 10], multiplier, "#c99e39"];
-}
-
+// Bands after IEC 60062, see code.ts. The tolerance band stands apart.
+// Five-band metal film bodies are usually blue, four-band carbon film beige.
+const tops = { 4: [44, 51, 58], 5: [43, 49, 55, 61] };
 export default function Face({ d, model: { pins }, contacts }: FaceProps) {
+  const bands = d.variant?.bands as number | undefined, tolerance = d.variant?.tolerance as number | undefined;
+  const count = bandCount(d.ohms, bands), five = count === 5;
+  const colors = colorBands(d.ohms, bands, tolerance);
+  // Figures and multiplier; the tolerance band, if any, comes last.
+  const digits = count - 1;
   return (
     <>
       {(contacts || pins).map((p, i) => {
@@ -40,11 +34,11 @@ export default function Face({ d, model: { pins }, contacts }: FaceProps) {
         width="16"
         height="40"
         rx="6"
-        fill="#ebcf9f"
-        stroke="#986c42"
+        fill={five ? "#9cc3df" : "#ebcf9f"}
+        stroke={five ? "#4f7896" : "#986c42"}
       />
-      {bands(d.ohms).map((c, i) => (
-        <rect key={i} y={45 + i * 8} x="13" width="16" height="4" fill={c} />
+      {colors.map((c, i) => (
+        <rect key={i} data-band={c} pointerEvents="none" y={i < digits ? tops[count][i] : 71} x="13" width="16" height={five ? 3.5 : 4} fill={colorHex[c]} />
       ))}
     </>
   );

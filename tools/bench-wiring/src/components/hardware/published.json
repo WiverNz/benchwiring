@@ -109,5 +109,6 @@
   "leverSplice2": ["1","2"],
   "leverSplice5": ["1","2","3","4","5"],
   "dcPanelJack25": ["jack","center","sleeve","switch"],
-  "dcJackCable25": ["jack","center","sleeve"]
+  "dcJackCable25": ["jack","center","sleeve"],
+  "battery": ["+","-"]
 }

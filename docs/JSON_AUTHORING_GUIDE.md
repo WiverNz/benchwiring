@@ -361,7 +361,8 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `evidence` | No | On `esp`, `sh1106`, `resistor` or `post`, describes all contacts with the mounting board. See evidence rules below. |
 | `reversedMarkings` | No | BB830 only, shared across steps. Boolean, default false. See the BB830 conversion rules below. |
 | `splitRails` | No | Boolean for a breadboard. True splits all four rails after contact 25. False makes them continuous. Omit for the model default, true on `prt12615` and false on `bb830` and `mb102`. |
-| `ohms` | No | Nonnegative number in Ω for a resistor. Use `10000` for 10 kΩ. The editor creates 10 kΩ resistors, but import does not fill a missing value. Only 10000 has the illustrated color bands. |
+| `ohms` | No | Nonnegative number in Ω for a resistor. Use `10000` for 10 kΩ. The editor creates 10 kΩ resistors and then asks for the value from a standard series and the `variant`, but import does not fill a missing value. An axial `resistor` draws the IEC 60062 colour code of any value with two (4 bands) or three (5 bands) significant figures from 0.1 Ω up to the white (×10⁹) multiplier, for example 10 kΩ ±5 % as brown, black, orange, gold. Other values draw no bands. |
+| `variant` | No | Chosen variant of a part family that the library lists once, as an object of the keys that family declares. The editor asks for it in a second step after placing. `battery`: `size` `AA` or `AAA` (absent draws AA). `resistor`: `tolerance` in percent (`20`, `10`, `5`, `2`, `1`, `0.5`, `0.25`, `0.1`, `0.05`; absent draws gold, ±5 %, on 4 bands and brown, ±1 %, on 5) and `bands` `4` or `5` (absent: 4 when two significant figures show the value, else 5). Example: `{"id":"R1","type":"resistor","ohms":4700,"variant":{"tolerance":5,"bands":4}}`. Omit a key while unknown. The resistor value stays in `ohms`. |
 | `farads` | No | Only `smdCapacitor`. Positive capacitance in F, such as `1e-5` for 10 µF. Omit it while nobody chose the part. |
 | `rating` | No | Only `diode`, `tvs`, `fuse`, their SMD counterparts and `ldo33`. For the regulator `volts` is the maximum input and `amps` the output current. `{volts, amps, bidirectional}` as [read from the part](#headers-splices-test-leads-and-protection-parts). |
 | `ratio` | No | Numeric `1` or `10` for a passive probe. Display defaults to 10×. Specify it explicitly. |
@@ -499,7 +500,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 97ecffb256880990d839fece2c910a873cb40e18d54587a2573b6b5a7502b1c2 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 6950debf2551fff482b1d5ff4b930526d074d7c0c0a7c72561eba421c0b34b9e -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -624,6 +625,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `leverSplice5` | WAGO 221-415 | cable | physical | None | Passive | Joins five stripped wires. Solid and stranded wires from 0.2 to 4 mm², fine-stranded from 0.14 mm². 450 V and 32 A by IEC/EN 60664-1. |
 | `dcPanelJack25` | Cliff Electronic Components FC681493 | cable | functional | None | Passive, 5 A and 12 V DC by the distributors | Panel socket for a 2.5 mm center pin with a switch contact, DC-13B series. Center and sleeve are separate conductors, the switch lug is drawn apart because its connection is not documented. A 5.5 × 2.1 mm plug does not fit reliably. |
 | `dcJackCable25` | Tensility International 10-03671 | cable | functional | None | Passive, 48 V and 7.5 A | Threaded M11 panel jack for 5.5 × 2.5 mm plugs on a flat 305 mm cable, 18 AWG, stripped and tinned ends. Red to center, black to sleeve. Panel 1.5-4.5 mm, cutout 10.9 mm. Two jacks never mate, so FC681493 and this cable need a 5.5 × 2.5 mm plug between them. |
+| `battery` | Generic AA or AAA cell | power | partial | None | 1.5 V nominal alkaline, 1.2 V NiMH | One cell, no holder. Voltage falls with use and load; a used alkaline cell can read 1.2 V or less. Never short the ends. |
 
 ### Types and canvas dimensions
 
@@ -740,6 +742,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `leverSplice5` | WAGO 221-415 | 188 × 117 | 29.9 × 18.6 | verified | `1`, `2`, `3`, `4`, `5` |
 | `dcPanelJack25` | Cliff FC681493 · DC panel socket 5.5 × 2.5 mm | 176 × 76 | 28 × 12 | estimated | `jack`, `center`, `sleeve`, `switch` |
 | `dcJackCable25` | Tensility 10-03671 · panel jack 5.5 × 2.5 mm | 420 × 96 | 20 × 13 | verified | `jack`, `center`, `sleeve` |
+| `battery` | Battery cell | 338 × 101 | 50.5 × 14.5 | estimated | `+`, `-` |
 
 ### Pin coordinates and signals
 
@@ -1637,6 +1640,8 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dcJackCable25` | `jack` | jack | 10, 48 | 5.5 × 2.5 mm barrel jack | - |
 | `dcJackCable25` | `center` | center | 408, 30 | Red · socket center | - |
 | `dcJackCable25` | `sleeve` | sleeve | 408, 66 | Black · sleeve | - |
+| `battery` | `+` | + | 324, 51 | Positive button (source) | battery |
+| `battery` | `-` | - | 14, 51 | Negative end | battery |
 
 ### Instrument control IDs
 
@@ -1888,6 +1893,7 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `leverSplice5` - All five clamps are joined. Strip 11 mm and pull each wire gently.
 - `dcPanelJack25` - Takes 5.5 × 2.5 mm plugs only, not the 5.5 × 2.1 mm plugs of the lamps. Find center, sleeve and switch lugs with a meter before soldering.
 - `dcJackCable25` - A jack, not a plug: it takes a 5.5 × 2.5 mm plug and does not mate with the FC681493 socket. Red goes to the center, black to the sleeve.
+- `battery` - Measure the cell before use. Alkaline reads about 1.5 V when new, NiMH about 1.2 V.
 
 <!-- catalog:end -->
 

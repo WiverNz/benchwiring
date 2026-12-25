@@ -936,8 +936,42 @@ await reviewInBrowser({ ...empty({ en: "Library", ru: "Каталог" }), kind:
       await page.getByRole("button", { name: "Undo", exact: true }).click();
       await page.getByRole("button", { name: "Add component", exact: true }).click();
     }
-    await page.getByPlaceholder("Search components").fill("");
-    console.log("Board numbers and chips found, shown and kept apart");
+    // A family asks for its variant in a second step and draws it.
+    const place = async (type) => {
+      if (!(await page.getByPlaceholder("Search components").isVisible()))
+        await page.getByRole("button", { name: "Add component", exact: true }).click();
+      await page.getByPlaceholder("Search components").fill(type);
+      await page.locator(`[data-part="${type}"]`).click();
+      const spot = await page.locator(".workspace .canvas").boundingBox();
+      await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
+      const picker = page.locator(`dialog.variantPicker[data-type="${type}"]`);
+      await picker.waitFor();
+      return picker;
+    };
+    let picker = await place("resistor");
+    assert.equal(await picker.locator("[data-bands]").getAttribute("data-bands"), "brown black orange gold");
+    await picker.locator('select[name="figures"]').selectOption("47");
+    await picker.locator('select[name="decade"]').selectOption("1000");
+    assert.equal(await picker.locator("[data-bands]").getAttribute("data-bands"), "yellow violet red gold");
+    assert.equal(await picker.locator(".variantPreview [data-band]").count(), 4);
+    await picker.getByRole("button", { name: "Apply" }).click();
+    await picker.waitFor({ state: "hidden" });
+    const bands = await page.locator('.workspace [data-t="device"][data-id="R1"] [data-band]').evaluateAll((l) => l.map((e) => e.dataset.band));
+    assert.deepEqual(bands, ["yellow", "violet", "red", "gold"]);
+    assert.equal(await page.locator('aside select[name="variant.tolerance"]').inputValue(), "5");
+    // The choice is its own edit: one undo restores 10 kΩ, the next removes R1.
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    assert.deepEqual(await page.locator('.workspace [data-t="device"][data-id="R1"] [data-band]').evaluateAll((l) => l.map((e) => e.dataset.band)), ["brown", "black", "orange", "gold"]);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    picker = await place("battery");
+    await picker.locator('select[name="size"]').selectOption("AAA");
+    await picker.getByRole("button", { name: "Apply" }).click();
+    await picker.waitFor({ state: "hidden" });
+    const cell = page.locator('.workspace [data-t="device"][data-id="BT1"]');
+    assert.ok((await cell.textContent()).includes("AAA · 1.5 V"));
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    console.log("Board numbers and chips found, shown and kept apart; variant step verified for resistor and battery");
   },
 });
 // A bare module on a board outline: geometry, planned nets, checks and dragging.

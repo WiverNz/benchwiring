@@ -108,6 +108,7 @@ import bladeFuseHolder from "./bladeFuseHolder/part.ts";
 import leverSplice2 from "./leverSplice2/part.ts";
 import leverSplice5 from "./leverSplice5/part.ts";
 import dcPanelJack25 from "./dcPanelJack25/part.ts";
+import battery from "./battery/part.ts";
 import dcJackCable25 from "./dcJackCable25/part.ts";
 import type { Part } from "./shared/contract.ts";
 
@@ -138,6 +139,8 @@ export const registry: Part[] = [
   // Power, protection and wiring parts of the second Rhizo Edge order, not delivered yet.
   husb238, husb238Switch, usbCBreakout, breadPower, sbcBuck04, bladeFuseHolder,
   leverSplice2, leverSplice5, dcPanelJack25, dcJackCable25,
+  // Single cells for meter checks.
+  battery,
 ];
 const byType = new Map(registry.map((p) => [p.type, p]));
 if (byType.size !== registry.length) throw Error("A hardware type is registered twice");

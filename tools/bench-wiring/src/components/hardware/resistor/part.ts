@@ -1,6 +1,7 @@
 import { definePart, pin } from "../shared/contract.ts";
 import { entry } from "../shared/help.ts";
 import { overview } from "./overview.ts";
+import { tolerances } from "../shared/colorCode.ts";
 
 export default definePart({
   type: "resistor",
@@ -23,11 +24,17 @@ export default definePart({
   texts: {
     "Resistor": ["Резистор", "Widerstand", "Resistencia"],
     "COM-10969 assortment": ["Набор COM-10969", "Sortiment COM-10969", "Surtido COM-10969"],
+    "Unknown, drawn as ±5 %": ["Неизвестно, рисуется как ±5 %", "Unbekannt, gezeichnet als ±5 %", "Desconocida, se dibuja como ±5 %"],
   },
   section: "resistor",
   mount: { pins: () => true, upright: true },
   smallPins: true,
   resistive: true,
+  // The value stays in `ohms`; Chooser.tsx picks it from a standard series.
+  choices: [
+    { key: "tolerance", label: "Tolerance", values: [5, ...tolerances.filter((t) => t !== 5)], labels: [5, ...tolerances.filter((t) => t !== 5)].map((t) => "±" + t + " %"), absent: "Unknown, drawn as ±5 %", inLabel: true },
+    { key: "bands", label: "Bands", values: [4, 5], absent: "Auto" },
+  ],
   ruled: true,
   descriptor: { fields: { leadHoles: true, floatingLeads: true, leadVia: true } },
   help: {

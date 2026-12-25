@@ -146,6 +146,7 @@ export function match(a: Diagram, b: Diagram): Match {
 
 const settings = (x: Device): Record<string, unknown> => ({
   ohms: x.ohms,
+  variant: x.variant && Object.keys(x.variant).length ? JSON.stringify(x.variant) : undefined,
   farads: x.farads,
   outline: x.outline,
   holes: x.holes,

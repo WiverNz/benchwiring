@@ -899,13 +899,7 @@ export default function Canvas({
                   : "") ||
                 (local(x.label).length <= 32 ? local(x.label) : "") ||
                 (x.type === "resistor"
-                  ? x.id +
-                    " · " +
-                    (x.ohms === 10000
-                      ? "10 kΩ"
-                      : x.ohms == null
-                        ? ui("verify Ω")
-                        : num(x.ohms) + " Ω")
+                  ? x.id + " · " + valueText(x)
                   : post
                     ? x.id
                     : valueText(x)

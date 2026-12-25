@@ -15,7 +15,7 @@ import {
   cableTails,
   rated,
 } from "./src/catalog.ts";
-import { partOf, typesWith } from "./src/components/hardware/registry.ts";
+import { partOf, typesWith, registry } from "./src/components/hardware/registry.ts";
 import { pcbUnitsPerMm } from "./src/components/hardware/shared/pcb.ts";
 import { rules } from "./src/ruleset.ts";
 import { cores } from "./src/conductor.ts";
@@ -209,6 +209,10 @@ const device = object(
     },
     ratio: { enum: [1, 10] },
     ohms: { ...number, minimum: 0 },
+    variant: {
+      type: "object",
+      description: "Chosen variant of a part family, by the keys of its choices, for example {\"size\":\"AAA\"} or {\"tolerance\":1,\"bands\":5}. Omit a key while unknown.",
+    },
     farads: { ...number, exclusiveMinimum: 0, description: "Capacitance of a chosen capacitor, for example 1e-5 for 10 µF. Omit it while nobody chose the part." },
     outline: { ...pair(number), description: "Width and height of a PCB outline, perfboard or stripboard in mm." },
     holes: { ...pair({ type: "integer", minimum: 1 }), description: "Columns and rows of a perfboard or stripboard. Omit it for the largest grid that fits." },
@@ -263,6 +267,20 @@ device.allOf = [
     then: { not:{required:["mount"]}, properties: { type: only(typesWith("carrier")) } },
   },
   { if:{required:["farads"]}, then:{properties:{type:only(typesWith("capacitive"))}} },
+  { if:{required:["variant"]}, then:{properties:{type:only(typesWith("choices"))}} },
+  // Each family accepts only the keys and values it declares.
+  ...registry.filter((p) => p.choices).map((p) => ({
+    if: { required: ["variant"], properties: { type: { const: p.type } } },
+    then: {
+      properties: {
+        variant: {
+          type: "object",
+          additionalProperties: false,
+          properties: Object.fromEntries(p.choices.map((c) => [c.key, { enum: c.values, description: c.label }])),
+        },
+      },
+    },
+  })),
   { if:{required:["outline"]}, then:{properties:{type:only([...typesWith("outline"), ...sized])}} },
   { if:{required:["holes"]}, then:{properties:{type:only(sized)}} },
   { if:{required:["cuts"]}, then:{properties:{type:only(typesWith("solder"))}} },

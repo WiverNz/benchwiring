@@ -26,7 +26,7 @@ import {
 } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
-import type { Polarity } from "./components/hardware/shared/contract.ts";
+import type { Polarity, Variant } from "./components/hardware/shared/contract.ts";
 import { validGauge, type Gauge } from "./conductor.ts";
 export const modes = [
   "off",
@@ -75,6 +75,9 @@ export type Device = {
   reversedMarkings?: boolean;
   ratio?: 1 | 10;
   ohms?: number;
+  // Chosen variant of a part family, by the keys its `choices` declare, such
+  // as a battery size or resistor tolerance. Absent keys stay unknown.
+  variant?: Variant;
   // Capacitance in farads. Absent means nobody chose it yet.
   farads?: number;
   // Width and height of a PCB outline or perfboard in mm.
@@ -187,6 +190,17 @@ export function model(d: Device): Model {
 export const endpoint = (d: Device, p: Pin) => d.id + ":" + p.id;
 function check(value: unknown, message: string): asserts value {
   if (!value) throw Error(message);
+}
+// Only keys and values the part declares.
+function validVariant(x: Device) {
+  const choices = partOf(x.type)?.choices;
+  return (
+    !!choices &&
+    !!x.variant &&
+    typeof x.variant === "object" &&
+    !Array.isArray(x.variant) &&
+    Object.entries(x.variant).every(([k, v]) => !!choices.find((c) => c.key === k)?.values.includes(v))
+  );
 }
 function validOutline(x: Device) {
   const limit = sizeLimit(x.type);
@@ -414,6 +428,7 @@ export function validate(d: Diagram) {
         (x.headers === undefined || (typeof x.headers === "boolean" && !!partOf(x.type)?.looseHeaders)) &&
         (x.usbData === undefined || (!!partOf(x.type)?.usbPower && ["data", "charge"].includes(x.usbData))) &&
         (x.ohms === undefined || (Number.isFinite(x.ohms) && x.ohms >= 0)) &&
+        (x.variant === undefined || validVariant(x)) &&
         (x.rating === undefined ||
           (rated.includes(x.type) &&
             !!x.rating &&
