@@ -7,7 +7,7 @@ One path from the recorded bench to a result a person can rely on. It needs only
 - Never switch a supply, relay, pump or instrument. The API has no route for it, and instructions leave power to the person.
 - Never replace the current bench state unless the user confirmed the real wiring and explicitly approved the replacement.
 - Never send an expected, calculated or remembered value as a measurement.
-- Never set evidence to verified, confirm a placement or complete a step on behalf of a person.
+- Never set evidence to verified or confirm a placement on behalf of a person. Mark an action or step done only after the person reported it or an instrument showed it.
 - Never call a diagram, an empty check or a finished guide proof of safe wiring.
 - Never invent a pin, rating or connector. Leave it open and ask.
 - Never exclude a finding without the reason the user gave.
@@ -128,7 +128,17 @@ The generated steps have power off and end with open points. They are a draft. R
 
 Ask for the value, unit, contacts, power state and time, or let the person attach a photo or capture. Pass them on unchanged and name the source in `recordedBy`. See [the recording rules](JSON_AUTHORING_GUIDE.md#record-actual-measurements). Without a reading there is nothing to record.
 
-### 6. Report
+### 6. Mark progress
+
+When the person tells you that an action or step is done, or a live instrument reading shows it, mark it. POST `{"step": 2, "action": 1, "completed": true}` to `/api/diagrams/{id}/progress` for a preview or to `/api/files/{slug}/progress` for a permanent file. Both count from 1. Leave `action` out to mark the whole step and all its actions. The last action of a step, or its last open one, marks the step too. `false` opens it again. `If-Match` is optional: without it the mark lands on the latest version, and nothing else changes. The answer holds the new `revision`, the marks of every step and the diagram. An open browser shows the mark within two seconds and stays on its step, or moves on if the marked action was the one it showed.
+
+A mark records progress. It never sets evidence, verification or the bench state, and it is not a measurement. Do not mark what you only expect or calculated.
+
+```sh
+curl -fsS -X POST -H 'Content-Type: application/json' -d '{"step":2,"action":1,"completed":true}' "$BENCH_URL/api/diagrams/$ID/progress" | jq '.steps[1]'
+```
+
+### 7. Report
 
 Give the preview link first. Then list the changes, the errors and open questions, what could not be checked, and results with their source. Say which parts of the wiring are only drawn.
 

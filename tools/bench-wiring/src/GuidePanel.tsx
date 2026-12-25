@@ -3,6 +3,7 @@ import { ContinuityIndicator } from "./Expected";
 import { diodeTest } from "./controls.ts";
 import { local, technical, ui } from "./i18n.ts";
 import type { Diagram, Step } from "./model.ts";
+import { actionDone } from "./guide.ts";
 
 // What an action is called in a list. Older files only have an instruction.
 export function actionTitle(d: Diagram, a: Action) {
@@ -24,6 +25,7 @@ export function ActionCard({ d, step, n, go }: { d: Diagram; step: Step; n: numb
         <select aria-label={ui("Action")} value={n} onChange={(e) => go(Number(e.target.value))}>
           {actions.map((a, i) => (
             <option key={i} value={i}>
+              {actionDone(step, i) ? "✓ " : ""}
               {ui("Action")} {i + 1} {ui("of")} {actions.length}
               {i !== n && " · " + actionTitle(d, a)}
             </option>

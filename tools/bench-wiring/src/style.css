@@ -1999,6 +1999,17 @@ main:not(.folded) .guide {
   gap: 4px;
   font-size: 12px;
 }
+.guideNav .marks {
+  display: flex;
+  gap: 8px;
+}
+/* Two marks get a row of their own above Back and Next. */
+.guideNav:has(.marks label + label) {
+  flex-wrap: wrap;
+}
+.guideNav .marks:has(label + label) {
+  flex-basis: 100%;
+}
 .guideBody {
   overflow: auto;
   scrollbar-width: thin;

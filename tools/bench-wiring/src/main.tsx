@@ -60,7 +60,7 @@ import {
   errorText,
 } from "./i18n.ts";
 import { languages, resolveText, type LocalText } from "./language.ts";
-import { actionStep, mark, spotlight, targetExists } from "./guide.ts";
+import { actionDone, actionStep, applyProgress, progress, sameButMarks, spotlight, targetExists, unmark, type Progress } from "./guide.ts";
 import { ActionCard } from "./GuidePanel";
 import { useFlag } from "./prefs.ts";
 import { ExpectedResult } from "./Expected";
@@ -330,6 +330,11 @@ function App() {
   // During a guide the leads and results of the current action apply.
   const now = guide && active ? actionStep(active, actionIndex) : active;
   const isCurrent = !temporary && id === currentSlug;
+  // The latest render, for marks that arrive while the page polls.
+  const latest = useRef({ base, index, action: actionIndex });
+  // Marks on their way to the server. Only the answer to the last one counts.
+  const marking = useRef({ sent: 0, open: 0 });
+  latest.current = { base, index, action: actionIndex };
   const stateView = base.kind === "current-state";
   const promote = useRef<HTMLDialogElement>(null);
   const [prior, setPrior] =
@@ -490,7 +495,7 @@ function App() {
   useEffect(() => {
     let live = true;
     async function refresh() {
-      if (promote.current?.open) return;
+      if (promote.current?.open || marking.current.open) return;
       try {
         const f = await api("");
         if (!live) return;
@@ -513,12 +518,9 @@ function App() {
           const data = await response.json();
           if (live) {
             expire(response.headers.get("Expires")!);
-            install(
-              data,
-              response.headers.get("ETag")!.replaceAll('"', ""),
-              id,
-              true,
-            );
+            const etag = response.headers.get("ETag")!.replaceAll('"', "");
+            if (sameButMarks(data, latest.current.base)) progressed(data, etag);
+            else install(data, etag, id, true);
           }
           return;
         }
@@ -533,7 +535,9 @@ function App() {
           return;
         }
         const r = await api("/files/" + id);
-        if (live) install(r.diagram, r.revision, id);
+        if (!live) return;
+        if (sameButMarks(r.diagram, latest.current.base)) progressed(r.diagram, r.revision);
+        else install(r.diagram, r.revision, id);
       } catch (e) {
         if (live) alert(String(e));
       }
@@ -648,11 +652,57 @@ function App() {
     const changed = editLayout(base, view, { ...editing, ...stepChanges });
     commit({ steps: base.steps.map((s, i) => (i === index ? changed : s)) });
   }
-  function setCompleted(checked: boolean) {
-    const steps = base.steps.map((step, i) => (i === index ? mark(step, checked) : step));
-    // Record progress like other document edits without changing the action,
-    // revalidating instrument settings or marking the wiring for review.
-    record({ ...base, steps });
+  // The first action nobody marked yet, where someone who follows the guide is.
+  const firstOpen = (data: Diagram): [number, number] => {
+    for (const [i, s] of data.steps.entries())
+      for (let n = 0; n < (s.actions?.length || 1); n++) if (!(s.actions?.length ? actionDone(s, n) : s.completed)) return [i, n];
+    return [-1, 0];
+  };
+  // New marks, from this page or an agent. The view stays where it is, unless
+  // it showed the first open action and that one is done now.
+  function progressed(data: Diagram, r: string) {
+    const { base, index, action: actionIndex } = latest.current;
+    const [i, n] = firstOpen(base);
+    const [j, m] = firstOpen(data);
+    update(data);
+    stamp(r);
+    baselineSet(JSON.stringify(data));
+    if (i === index && n === actionIndex && j >= 0 && (j !== i || m !== n)) go(j, m);
+  }
+  async function setCompleted(checked: boolean, action?: number) {
+    const p: Progress = { step: index + 1, ...(action !== undefined && { action: action + 1 }), completed: checked };
+    // A saved procedure without other edits keeps the mark on the server at
+    // once. Agents read it there, and their marks appear here the same way.
+    const next = applyProgress(base, p);
+    if (!dirty && id && rev && rev !== "new" && !isCurrent) {
+      const opened = installs.current;
+      const [prior, priorBaseline] = [base, baseline];
+      const sent = ++marking.current.sent;
+      marking.current.open++;
+      // Shown at once, and taken back if the server refuses it.
+      update(next);
+      baselineSet(JSON.stringify(next));
+      try {
+        const r = await api((temporary ? "/diagrams/" : "/files/") + id + "/progress", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(p),
+        }).finally(() => marking.current.open--);
+        if (installs.current !== opened || sent !== marking.current.sent) return;
+        if (sameButMarks(r.diagram, base)) progressed(r.diagram, r.revision);
+        else install(r.diagram, r.revision, id, temporary);
+      } catch (e) {
+        if (installs.current === opened && sent === marking.current.sent) {
+          update(prior);
+          baselineSet(priorBaseline);
+        }
+        alert(String(e));
+      }
+      return;
+    }
+    // Otherwise record progress like other document edits without changing the
+    // action, revalidating instrument settings or marking the wiring for review.
+    record(next);
   }
   function commit(p: Partial<Diagram>, textOnly = false) {
     const next = { ...base, ...p };
@@ -718,7 +768,7 @@ function App() {
     )
       next.reviewRequired = true;
     // A changed procedure invalidates the previous checklist.
-    next.steps = next.steps.map((step) => (step.completed ? mark(step, false) : step));
+    next.steps = next.steps.map(unmark);
     record(next);
     actionGo(0);
     return true;
@@ -1315,7 +1365,8 @@ function App() {
       release();
       if (step && held?.step === base.steps[index] && !blocked(e) &&
           !e.ctrlKey && !e.metaKey && !e.shiftKey)
-        setCompleted(!step.completed);
+        if ((step.actions?.length || 0) > 1) setCompleted(!actionDone(step, actionIndex), actionIndex);
+        else setCompleted(!step.completed);
     }
     function keypress(e: KeyboardEvent) {
       const command = e.ctrlKey || e.metaKey;
@@ -2743,6 +2794,7 @@ function App() {
                     <option key={i} value={i}>
                       {s.completed ? "✓ " : ""}
                       {ui("Step")} {i + 1} {ui("of")} {d.steps.length}
+                      {!s.completed && progress(s).done > 0 && " · " + progress(s).done + "/" + progress(s).total}
                       {i !== index && " · " + local(s.title)}
                     </option>
                   ))}
@@ -2897,10 +2949,21 @@ function App() {
                 {reference}
               </div>
               <div className="actions guideNav">
-                <label className="done" title={ui("Toggle step completion") + " (" + ui("Space") + ")"}>
+                <span className="marks">
+                {(step.actions?.length || 0) > 1 && (
+                  <label
+                    className="done"
+                    title={ui(actionIndex === lastAction(index) ? "The last action also completes the step" : "Toggle action completion") + " (" + ui("Space") + ")"}
+                  >
+                    <input data-nav type="checkbox" name="actionDone" checked={actionDone(step, actionIndex)} onChange={(e) => setCompleted(e.target.checked, actionIndex)} />{" "}
+                    {ui("Action done")}
+                  </label>
+                )}
+                <label className="done" title={ui("Toggle step completion") + ((step.actions?.length || 0) > 1 ? "" : " (" + ui("Space") + ")")}>
                   <input data-nav type="checkbox" name="done" checked={!!step.completed} onChange={(e) => setCompleted(e.target.checked)} />{" "}
-                  {ui("Completed")}
+                  {ui((step.actions?.length || 0) > 1 ? "Step done" : "Completed")}
                 </label>
+                </span>
                 <button disabled={!index && !actionIndex} title={ui(actionIndex ? "Previous action" : "Previous step") + " (←)"} onClick={() => walk(-1)}>
                   <ChevronLeft />
                   {ui("Back")}

@@ -1,5 +1,5 @@
 import { reviewLayout } from "./src/photo.ts";
-import { guideHints } from "./src/guide.ts";
+import { guideHints, applyProgress, progress as counted } from "./src/guide.ts";
 import { reviewElectrical } from "./src/electrical.ts";
 import { compare, physicalView, withoutLeads } from "./src/compare.ts";
 import { assembly } from "./src/assembly.ts";
@@ -92,6 +92,8 @@ const routes = {
   "/api/docs/agent-guide": ["GET"],
   "/api/diagrams": ["GET", "POST"],
   "/api/diagrams/{id}": ["GET", "PUT", "PATCH", "DELETE"],
+  "/api/diagrams/{id}/progress": ["POST"],
+  "/api/files/{slug}/progress": ["POST"],
   "/api/measurements": ["GET", "POST"],
   "/api/measurements/{id}": ["GET", "DELETE"],
   "/api/measurements/{id}/diagram": ["GET"],
@@ -116,7 +118,7 @@ const never = [
   "Never switch a supply, relay, pump or instrument.",
   "Never replace the current bench state unless the user confirmed the real wiring and explicitly approved the replacement.",
   "Never send an expected, calculated or remembered value as a measurement.",
-  "Never set evidence to verified, confirm a placement or complete a step on behalf of a person.",
+  "Never set evidence to verified or confirm a placement on behalf of a person. Mark an action or step done only after the person reported it or an instrument showed it.",
   "Never call a diagram, an empty check or a finished guide proof of safe wiring.",
   "Never invent a pin, rating or connector.",
   "Never exclude a finding without the reason the user gave.",
@@ -127,6 +129,7 @@ const workflow = [
   { step: "check", requests: ["POST /api/diagnostics/electrical", "POST /api/diagnostics/compare", "POST /api/diagnostics/layout"], result: "The same checks alone, without saving, while a draft changes." },
   { step: "guide", requests: ["POST /api/assembly", "PUT /api/diagrams/{id}"], result: "Ordered steps with power off for the person at the bench." },
   { step: "measure", requests: ["POST /api/measurements", "POST /api/measurements/{id}/attachments"], result: "A value a person or instrument really read, with its source." },
+  { step: "progress", requests: ["POST /api/diagrams/{id}/progress", "POST /api/files/{slug}/progress"], result: "A mark on an action or step the person reported or an instrument showed. Open pages follow it." },
   { step: "report", requests: [], result: "Links, changes, findings, what was not checked and measured results." },
 ];
 // Complete diagrams of the authoring guide, for the parts they use.
@@ -251,6 +254,8 @@ function info(base) {
       update:
         "PUT replaces, PATCH replaces supplied top-level fields including whole arrays. Send If-Match with revision or ETag. Expiration stays fixed.",
       delete: "DELETE apiUrl removes a preview. Optional If-Match.",
+      progress:
+        "POST {step, action?, completed} to /api/diagrams/{id}/progress or /api/files/{slug}/progress, counted from 1, after the person reported it or an instrument showed it. Without action the whole step and its actions. The last action, or the last open one, marks the step. Optional If-Match. Only marks change. Returns revision, the marks per step and the diagram. Open pages show it within two seconds. A mark is never evidence, verification or a measurement.",
       measurements:
         "POST an actual result to /api/measurements with source {kind, id, revision}, an optional one-based step, quantity, value and unit or state, from and to. Only record what a person or instrument really read. GET filters with kind and id. POST PNG, JPEG or WebP bytes to {id}/attachments to add an image. import-capture.mjs attaches a saved DHO814 capture folder. Records are immutable and keep the diagram revision. They never change evidence, completion or the bench state.",
       instruments:
@@ -315,6 +320,40 @@ function metadata(base, item) {
     browserUrl: base + "/preview/" + id,
     apiUrl: base + "/api/diagrams/" + id,
   };
+}
+// What a mark changed, for the reply. Steps and actions count from 1.
+function marked(diagram, revision) {
+  return {
+    revision,
+    updatedAt: diagram.updatedAt,
+    completed: finished(diagram),
+    steps: diagram.steps.map((s, i) => ({
+      step: i + 1,
+      completed: !!s.completed,
+      ...counted(s),
+      ...(s.actions && { actions: s.actions.map((a, j) => ({ action: j + 1, completed: !!(s.completed || a.completed) })) }),
+    })),
+    diagram,
+  };
+}
+// One mark in a permanent file. Everything else in it stays byte for byte.
+function fileProgress(slug, data, match) {
+  if (slug === currentSlug) fail(422, "The bench state has no steps");
+  const target = "diagrams/" + slug + ".json";
+  let previous;
+  try {
+    previous = read(target);
+  } catch (e) {
+    if (e.code === "ENOENT") fail(404, "Unknown diagram");
+    throw e;
+  }
+  if (match && match !== revision(previous)) fail(412, "File changed. Reload first.");
+  const old = JSON.parse(previous);
+  const diagram = stamped(checked(applyProgress(validate(old), data)), old.createdAt ?? Date.now(), Date.now());
+  const output = JSON.stringify(diagram, null, 2) + "\n";
+  if (Buffer.byteLength(output) > limit) fail(413, "Diagram too large");
+  atomic(target, output);
+  return marked(diagram, revision(output));
 }
 const slugs = () =>
   readdirSync("diagrams", { withFileTypes: true })
@@ -577,6 +616,18 @@ const server = http
         res.setHeader("Location", result.apiUrl);
         res.setHeader("ETag", '"' + item.revision + '"');
         return send(201, result);
+      }
+      const mark = path.match(/^\/api\/(diagrams|files)\/([^/]+)\/progress$/);
+      if (mark) {
+        if (method !== "POST") fail(405, "Use POST");
+        const [, where, id] = mark;
+        if (where === "files" && !isSlug.test(id)) fail(404, "Unknown diagram");
+        const result =
+          where === "files"
+            ? fileProgress(id, await body(req), match)
+            : (({ revision, diagram }) => marked(diagram, revision))(store.progress(id, await body(req), match));
+        res.setHeader("ETag", '"' + result.revision + '"');
+        return send(200, result);
       }
       const route = path.match(/^\/(api\/diagrams|preview)\/([^/]+)$/);
       if (route) {

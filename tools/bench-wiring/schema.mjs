@@ -397,6 +397,7 @@ const action = object(
     min: number,
     max: number,
     unit: text,
+    completed: { ...bool, description: "Progress mark of this action. Marking the last action, or the last open one, marks the step. Never verification." },
   },
   ["instruction"],
 );
@@ -568,7 +569,7 @@ const step = object(
     instruction: localized,
     expected: localized,
     hint: localized,
-    completed: bool,
+    completed: { ...bool, description: "Progress mark of the whole step. Its actions count as done. Never verification." },
     stop: localized,
     power,
     leads: array(id),

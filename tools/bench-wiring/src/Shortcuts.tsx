@@ -120,7 +120,7 @@ export function Shortcuts({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
     [ui("Guide"), [
       ["← / →", ui("Previous / next action across steps")],
       ["Home / End", ui("First / last action in this step")],
-      [ui("Space"), ui("Toggle step completion")],
+      [ui("Space"), ui("Toggle action or step completion")],
     ]],
     [ui("Editing"), [
       ["Delete / Backspace", ui("Delete")],

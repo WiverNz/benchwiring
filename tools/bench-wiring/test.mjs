@@ -2589,7 +2589,7 @@ test("Agent guide example runs with the API alone and leaves the bench state", a
   const { url, call, state, dir } = await isolated(t);
   const { body: info } = await call("/api/info");
   assert.equal((await call(new URL(info.agentGuideUrl).pathname)).body, agentGuide);
-  assert.deepEqual(info.agentWorkflow.map((s) => s.step), ["inspect", "propose", "check", "guide", "measure", "report"]);
+  assert.deepEqual(info.agentWorkflow.map((s) => s.step), ["inspect", "propose", "check", "guide", "measure", "progress", "report"]);
   for (const { requests } of info.agentWorkflow)
     for (const [method, path] of requests.map((r) => r.split(" "))) assert.ok(info.endpoints[path]?.includes(method), method + " " + path);
   for (const rule of info.agentLimits) assert.ok(agentGuide.includes(rule.slice(0, -1)), rule);
@@ -2723,7 +2723,7 @@ test("Agent routes cannot replace the bench state without its precondition", asy
   assert.equal((await call("/api/state/current", "PUT", other, { "If-Match": etag })).status, 200);
 });
 
-import { actionStep, guideHints, mark, probes, spotlight } from "./src/guide.ts";
+import { actionDone, actionStep, applyProgress, guideHints, mark, markAction, probes, progress, sameButMarks, spotlight, unmark } from "./src/guide.ts";
 import { plugEnds, visible } from "./src/model.ts";
 const manual = JSON.parse(readFileSync(new URL("./fixtures/guide-actions.json", import.meta.url)));
 const alter = (f) => { const x = structuredClone(manual); f(x); return x; };
@@ -2763,8 +2763,9 @@ test("Actions without an instrument describe work by hand and their own result",
   bad((a) => (a[2].leads = ["nothing"]));
   bad((a) => (a[2].wire = "com-gnd"));
   bad((a) => (a[2].value = "dc"));
-  // Only a step carries a mark.
-  bad((a) => (a[2].completed = true));
+  // A mark is true or false, on a step or on one action.
+  assert.deepEqual(checked(alter((x) => (x.steps[1].actions[2].completed = true))).steps[1].actions[2].completed, true);
+  bad((a) => (a[2].completed = "true"));
   bad((a) => (a[2].preview.fromAction = 1));
   bad((a) => (a[2].preview = { kind: "meter", dial: "dc", value: 1, unit: "V" }));
   // A wire that a step removes is no target there.
@@ -2784,11 +2785,33 @@ test("Actions without an instrument describe work by hand and their own result",
   const hot = alter((x) => { x.wires.push({ id: "bad", kind: "lead", from: "DMM:VΩ", to: "board:a1", color: "#ffffff" }); x.steps[1].power = "on"; x.steps[1].actions[2].leads = ["com-gnd", "red-3v3"]; });
   assert.ok(reviewElectrical(hot).steps[1].findings.some((f) => f.code === "meter-powered"));
 });
-test("A mark belongs to the whole step", () => {
+test("A step mark covers its actions and the last action marks the step", () => {
   const s = manual.steps[1];
   const x = mark(s, true);
-  assert.deepEqual(x, { ...s, completed: true });
+  assert.deepEqual(x, { ...s, completed: true, actions: s.actions.map((a) => ({ ...a, completed: true })) });
   assert.deepEqual(mark(x, false), s);
+  const last = s.actions.length - 1;
+  // One action, then the last one, which closes the step.
+  const one = markAction(s, 0, true);
+  assert.deepEqual([one.completed, one.actions.map((a) => !!a.completed)], [undefined, s.actions.map((_, i) => i === 0)]);
+  assert.deepEqual(progress(one), { done: 1, total: s.actions.length });
+  assert.deepEqual(markAction(one, last, true), x);
+  // Opening one action opens the step and keeps the other marks, also of an older file.
+  const open = markAction({ ...s, completed: true }, 1, false);
+  assert.deepEqual([open.completed, open.actions.map((a) => !!a.completed)], [undefined, s.actions.map((_, i) => i !== 1)]);
+  assert.deepEqual([actionDone({ ...s, completed: true }, 2), actionDone(s, 2)], [true, false]);
+  // The last open action closes the step too.
+  assert.deepEqual(markAction(open, 1, true), x);
+  assert.deepEqual(unmark(open), s);
+  assert.throws(() => markAction(s, s.actions.length, true));
+  // A request counts from 1 and changes nothing but the marks.
+  const d = applyProgress(manual, { step: 2, action: 1, completed: true });
+  assert.ok(sameButMarks(d, manual));
+  assert.deepEqual(d.steps[1], one);
+  assert.equal(applyProgress(manual, { step: 2, completed: true }).steps[1].completed, true);
+  for (const p of [{ step: 0, completed: true }, { step: 2, action: 99, completed: true }, { step: 1, completed: "yes" }, { step: 1, completed: true, evidence: "verified" }, null])
+    assert.throws(() => applyProgress(manual, p), { status: 422 }, JSON.stringify(p));
+  assert.ok(!sameButMarks(manual, alter((x) => (x.title = "other"))));
   // A mark is neither evidence nor part of the bench state.
   const marked = alter((d) => (d.steps[1] = x));
   assert.deepEqual(snapshot(marked, undefined, false, "/x"), snapshot(manual, undefined, false, "/x"));
@@ -2996,4 +3019,36 @@ test("P 4390 bridge heartbeat shows whether the bridge runs", () => {
   assert.deepEqual([lab.current().bridge.running, lab.current().state, lab.current().reason], [false, "disconnected", "bench-dmm bridge is not running"]);
   assert.equal(lab.current().reading, null);
   assert.throws(() => lab.ingest({ ...dmm(), bridge: { pid: "x" } }), { status: 422 });
+});
+test("Progress route marks one action or step of a preview or file and nothing else", async (t) => {
+  const { call, dir } = await isolated(t);
+  const made = await call("/api/diagrams", "POST", manual);
+  assert.equal(made.status, 201);
+  const route = "/api/diagrams/" + made.body.id + "/progress";
+  const n = manual.steps[1].actions.length;
+  const before = (await call("/api/diagrams/" + made.body.id)).body;
+  const one = await call(route, "POST", { step: 2, action: 1, completed: true });
+  assert.equal(one.status, 200);
+  assert.equal(one.etag, '"' + one.body.revision + '"');
+  assert.deepEqual([one.body.steps[1].done, one.body.steps[1].total, one.body.steps[1].completed], [1, n, false]);
+  assert.ok(sameButMarks(one.body.diagram, before));
+  // No If-Match needed. The last action closes the step.
+  const last = await call(route, "POST", { step: 2, action: n, completed: true });
+  assert.deepEqual([last.body.steps[1].completed, last.body.steps[1].actions.every((a) => a.completed)], [true, true]);
+  assert.equal((await call("/api/diagrams/" + made.body.id)).body.steps[1].completed, true);
+  // A stale If-Match, a bad index or another field changes nothing.
+  for (const [p, h, status] of [[{ step: 1, completed: true }, { "If-Match": one.etag }, 412], [{ step: 9, completed: true }, {}, 422], [{ step: 1, completed: true, title: "x" }, {}, 422]])
+    assert.equal((await call(route, "POST", p, h)).status, status);
+  assert.equal((await call(route, "GET")).status, 405);
+  assert.equal((await call("/api/diagrams/" + "0".repeat(32) + "/progress", "POST", { step: 1, completed: true })).status, 404);
+  // A permanent file keeps its other bytes and gets a new date.
+  writeFileSync(join(dir, "diagrams", "walk.json"), JSON.stringify({ ...manual, kind: "walkthrough" }, null, 2) + "\n");
+  const file = await call("/api/files/walk/progress", "POST", { step: 1, completed: true });
+  assert.equal(file.status, 200);
+  const stored = JSON.parse(readFileSync(join(dir, "diagrams", "walk.json"), "utf8"));
+  assert.equal(stored.steps[0].completed, true);
+  assert.ok(sameButMarks(stored, { ...manual, kind: "walkthrough" }));
+  assert.equal((await call("/api/files")).body.find((f) => f.slug === "walk").revision, file.body.revision);
+  assert.equal((await call("/api/files/current-bench-state/progress", "POST", { step: 1, completed: true })).status, 422);
+  assert.equal((await call("/api/files/missing/progress", "POST", { step: 1, completed: true })).status, 404);
 });

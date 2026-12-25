@@ -27,6 +27,8 @@ export type Action = {
   min?: number;
   max?: number;
   unit?: string;
+  // Progress note. The last action marks its step too. Never verification.
+  completed?: boolean;
 };
 export const colors = ["#ffe135", "#19f2fa", "#ff44c3", "#4593ff"];
 export const panels: Record<string, Panel> = Object.fromEntries(

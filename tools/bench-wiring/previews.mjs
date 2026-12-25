@@ -1,4 +1,5 @@
 import { asProcedure } from "./src/model.ts";
+import { applyProgress } from "./src/guide.ts";
 import { isText } from "./src/language.ts";
 import { dirname } from "node:path";
 import {
@@ -201,11 +202,19 @@ export function previews(dir, now = Date.now) {
     atomic(path(record.id), JSON.stringify(record));
     return record;
   }
+  // One mark on the latest version. If-Match is optional, because a mark does not
+  // depend on what else changed. Everything but the marks stays as it is.
+  function progress(id, data, match) {
+    const old = get(id);
+    if (match && match !== old.revision)
+      fail(412, "Preview changed. Reload or save a permanent copy.");
+    return save(applyProgress(old.diagram, data), id, old.revision);
+  }
   function remove(id, match) {
     const item = get(id);
     if (match && item.revision !== match)
       fail(412, "Preview changed. Refresh first.");
     unlinkSync(path(id));
   }
-  return { get, list, save, remove };
+  return { get, list, save, progress, remove };
 }

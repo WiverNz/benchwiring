@@ -527,6 +527,7 @@ export function validate(d: Diagram) {
       for (const a of s.actions) {
         const name = resolveText(s.title);
         check(a && isText(a.instruction) && (a.device === undefined) === (a.control === undefined), "Invalid instrument action in " + name);
+        check(a.completed === undefined || typeof a.completed === "boolean", "Invalid action mark in " + name);
         check(
           [a.title, a.expected, a.stop].every((t) => t === undefined || isText(t)) &&
             [a.min, a.max].every((n) => n === undefined || Number.isFinite(n)) &&

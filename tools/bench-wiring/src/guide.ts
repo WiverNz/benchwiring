@@ -19,10 +19,54 @@ export function actionStep(step: Step, n: number): Step {
   return views.get(a)!.view;
 }
 
-// A mark is a note of a person about a whole step.
+// A mark is a note about progress, set by the person or by an agent that was
+// told or saw an instrument. It never verifies wiring or sets evidence.
+const unmarked = ({ completed, ...a }: Action): Action => a;
+// The whole step. Its actions follow it.
 export function mark({ completed, ...step }: Step, on: boolean): Step {
-  return on ? { ...step, completed: true } : step;
+  const actions = step.actions && { actions: step.actions.map((a) => (on ? { ...a, completed: true } : unmarked(a))) };
+  return on ? { ...step, ...actions, completed: true } : { ...step, ...actions };
 }
+// An action is done when it or its whole step carries a mark.
+export const actionDone = (step: Step, n: number) => !!(step.completed || step.actions?.[n]?.completed);
+// One action. The last one marks the whole step, and so does the last missing
+// one. Without a mark on one action the step is open again.
+export function markAction(step: Step, n: number, on: boolean): Step {
+  const actions = step.actions ?? [];
+  if (!actions[n]) throw Error("Unknown action " + (n + 1));
+  if (on && (n === actions.length - 1 || actions.every((a, i) => i === n || actionDone(step, i)))) return mark(step, true);
+  const { completed, ...open } = step;
+  return {
+    ...open,
+    actions: actions.map((a, i) => (i === n ? (on ? { ...a, completed: true } : unmarked(a)) : actionDone(step, i) ? { ...a, completed: true } : a)),
+  };
+}
+export const unmark = (step: Step) => (step.completed || step.actions?.some((a) => a.completed) ? mark(step, false) : step);
+// Done actions of a step, for a counter. A step without actions counts as one.
+export function progress(step: Step) {
+  const total = step.actions?.length || 1;
+  const done = step.completed ? total : (step.actions?.filter((a) => a.completed).length ?? 0);
+  return { done, total };
+}
+export type Progress = { step: number; action?: number; completed: boolean };
+// A request to mark one step or action, counted from 1. Nothing else changes.
+export function applyProgress(d: Diagram, p: Progress): Diagram {
+  if (!p || typeof p !== "object" || Array.isArray(p)) throw Object.assign(Error("Send {step, action?, completed}"), { status: 422 });
+  for (const key of Object.keys(p))
+    if (!["step", "action", "completed"].includes(key)) throw Object.assign(Error("Unknown field " + key), { status: 422 });
+  const bad = (message: string) => Object.assign(Error(message), { status: 422 });
+  if (typeof p.completed !== "boolean") throw bad("completed must be true or false");
+  if (!Number.isInteger(p.step) || p.step < 1 || p.step > d.steps.length) throw bad("step counts from 1 to " + d.steps.length);
+  const s = d.steps[p.step - 1];
+  if (p.action !== undefined && (!Number.isInteger(p.action) || p.action < 1 || p.action > (s.actions?.length ?? 0)))
+    throw bad("action counts from 1 to " + (s.actions?.length ?? 0) + " in step " + p.step);
+  const next = p.action === undefined ? mark(s, p.completed) : markAction(s, p.action - 1, p.completed);
+  return { ...d, steps: d.steps.map((x, i) => (i === p.step - 1 ? next : x)) };
+}
+// Two versions that differ only in their marks.
+export const sameButMarks = (a: Diagram, b: Diagram) =>
+  JSON.stringify(withoutMarks(a)) === JSON.stringify(withoutMarks(b));
+const withoutMarks = ({ createdAt, updatedAt, ...d }: Diagram) => ({ ...d, steps: d.steps.map((s) => mark(s, false)) });
 
 const owner = (key: string) => key.slice(0, key.indexOf(":"));
 export type Probe = { key: string; side: "black" | "red"; jack: string };

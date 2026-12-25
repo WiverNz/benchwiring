@@ -1,4 +1,4 @@
-import { mark } from "./src/guide.ts";
+import { applyProgress, mark, markAction } from "./src/guide.ts";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -1789,8 +1789,34 @@ async function checkSavedProgress(page, fixture) {
       return route.fulfill({ status: 304, headers });
     return route.fulfill({ json: saved, headers });
   });
+  // A mark of a clean preview goes to its own route at once.
+  const posts = [];
+  await page.route("http://localhost/api/diagrams/progress/progress", route => {
+    const request = route.request();
+    assert.equal(request.method(), "POST");
+    posts.push(request.postDataJSON());
+    saved = { ...applyProgress(saved, request.postDataJSON()), updatedAt: new Date(Date.UTC(2026, 2, revision)).toISOString() };
+    return route.fulfill({ json: { revision: String(++revision), diagram: saved }, headers: { etag: '"' + revision + '"' } });
+  });
+  const posted = async (n) => {
+    for (let i = 0; posts.length < n && i < 200; i++) await page.waitForTimeout(20);
+    assert.equal(posts.length, n);
+  };
+  // What an agent marks appears without a reload.
+  const remote = async (p) => {
+    saved = { ...applyProgress(saved, p), updatedAt: new Date(Date.UTC(2026, 3, revision)).toISOString() };
+    revision++;
+  };
+  const shows = (text) => page.waitForFunction(t => document.querySelector(".guidePanel .instruction")?.textContent === t, text, { timeout: 5000 });
   await page.goto(preview);
   await checkKeys(page, fixture);
+  // Space on the last action marked the step, then opened that action again.
+  await posted(2);
+  const last = fixture.steps.length;
+  assert.deepEqual(posts.splice(0), [true, false].map((completed) => ({ step: last, action: fixture.steps[last - 1].actions.length, completed })));
+  assert.ok(!saved.steps[last - 1].completed && saved.steps[last - 1].actions.slice(0, -1).every((a) => a.completed));
+  saved = structuredClone(fixture);
+  revision++;
   await page.reload();
   const done = page.locator(".guideNav input[name=done]");
   const steps = page.locator(".steps select");
@@ -1805,22 +1831,16 @@ async function checkSavedProgress(page, fixture) {
     await page.locator(".guideNav .primary").click();
     const before = await page.locator(".guidePanel .instruction").textContent();
     await checkMarker(false);
-    const cleanTitle = await page.title();
-    await done.setChecked(value);
-    await checkMarker(true);
-    assert.equal(await page.title(), "*" + cleanTitle);
-    await done.setChecked(!value);
-    await checkMarker(false);
-    await done.setChecked(value);
-    assert.equal(await page.locator(".guidePanel .instruction").textContent(), before);
-    await page.locator("header .dirty").waitFor();
-    await page.locator(".workspace [data-viewport]").focus();
     const scene = page.locator(".workspace [data-viewport] > g").first();
     const position = await scene.getAttribute("transform");
-    await page.keyboard.press("Control+s");
-    await page.locator("header .dirty").waitFor({ state: "detached" });
-    assert.equal(await scene.getAttribute("transform"), position);
+    await done.setChecked(value);
+    await posted(1);
+    posts.length = 0;
+    // Stored at once, never an unsaved edit, and the view stays.
+    assert.equal(await page.locator("header .dirty").count(), 0);
     await checkMarker(false);
+    assert.equal(await page.locator(".guidePanel .instruction").textContent(), before);
+    assert.equal(await scene.getAttribute("transform"), position);
     const expected = structuredClone(fixture);
     if (value) expected.steps[2] = mark(expected.steps[2], true);
     const { createdAt, updatedAt, ...content } = saved;
@@ -1840,8 +1860,8 @@ async function checkSavedProgress(page, fixture) {
   await steps.selectOption("0");
   await done.check();
   assert.equal(await steps.inputValue(), "0");
-  await save.click();
-  await page.locator("header .dirty").waitFor({ state: "detached" });
+  await posted(2);
+  posts.length = 0;
   await page.reload();
   assert.equal(await steps.inputValue(), "1");
   assert.equal(await done.isChecked(), false);
@@ -1853,8 +1873,8 @@ async function checkSavedProgress(page, fixture) {
   await done.check();
   await steps.selectOption("2");
   await done.uncheck();
-  await save.click();
-  await page.locator("header .dirty").waitFor({ state: "detached" });
+  await posted(2);
+  posts.length = 0;
   await steps.selectOption("0");
   await page.reload();
   assert.equal(await steps.inputValue(), "2");
@@ -1862,6 +1882,37 @@ async function checkSavedProgress(page, fixture) {
   assert.equal(await page.locator(".guidePanel .instruction").textContent(),
     fixture.steps[2].actions[0].instruction.en);
   await checkMarker(false);
+
+  // An agent marks the first action. The page follows to the next open one,
+  // shows the count and stays clean. Opening it again leads back.
+  const actionDone = page.locator(".guideNav input[name=actionDone]");
+  await remote({ step: 3, action: 1, completed: true });
+  await shows(fixture.steps[2].actions[1].instruction.en);
+  assert.equal(await steps.inputValue(), "2");
+  assert.match(await steps.locator("option:checked").textContent(), new RegExp(" · 1/" + fixture.steps[2].actions.length + "$"));
+  assert.equal(await actionDone.isChecked(), false);
+  await checkMarker(false);
+  await remote({ step: 3, action: 1, completed: false });
+  await shows(fixture.steps[2].actions[0].instruction.en);
+  // On this page the action mark goes to the server too. The last action closes the step.
+  await actionDone.check();
+  await posted(1);
+  assert.deepEqual(posts.splice(0), [{ step: 3, action: 1, completed: true }]);
+  assert.equal(await done.isChecked(), false);
+  await page.locator(".guideNav .primary").click();
+  while (await page.locator(".guidePanel select").inputValue() !== String(fixture.steps[2].actions.length - 1))
+    await page.locator(".guideNav .primary").click();
+  await actionDone.check();
+  await posted(1);
+  posts.length = 0;
+  assert.ok(await done.isChecked());
+  assert.equal(saved.steps[2].completed, true);
+  await done.uncheck();
+  await posted(1);
+  posts.length = 0;
+  assert.ok(!saved.steps[2].completed && !saved.steps[2].actions.some((a) => a.completed));
+  await steps.selectOption("0");
+  await page.reload();
 
   assert.ok(!(await selected.textContent()).includes("✓"));
   for (const step of saved.steps) step.completed = true;
@@ -2017,9 +2068,12 @@ await reviewInBrowser(manual, {
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     assert.equal(await jump.inputValue(), "2");
+    // Space marks the first action only. The step stays open.
     const marked = structuredClone(manual);
-    marked.steps[1] = mark(marked.steps[1], true);
+    marked.steps[1] = markAction(marked.steps[1], 0, true);
     assert.deepEqual(await json(), marked);
+    assert.ok((await jump.locator("option").first().textContent()).startsWith("✓ "));
+    assert.ok(!(await done.isChecked()));
     // The highlight dims, hides nothing, follows the action and stays out of the file.
     const opacity = (id) => page.locator(`.workspace [data-id="${id}"]`).first().evaluate((x) => Number(x.getAttribute("opacity") ?? 1));
     assert.equal(await page.locator("[data-spot]").count(), 0);
@@ -2051,10 +2105,15 @@ await reviewInBrowser(manual, {
     await light.uncheck();
     assert.deepEqual([await opacity("iso"), await page.locator("[data-spot]").count()], [1, 0]);
     await steps.selectOption("1");
+    await page.locator(".guideNav input[name=actionDone]").uncheck();
+    assert.deepEqual(await json(), manual);
+    // The step mark covers every action and goes with them.
+    await done.check();
+    assert.deepEqual(await json(), { ...manual, steps: manual.steps.map((x, i) => (i === 1 ? mark(x, true) : x)) });
     await done.uncheck();
     assert.deepEqual(await json(), manual);
     await page.setViewportSize({ width: 1600, height: 1000 });
-    console.log("Actions as single operations, marks, leads, highlight and jumper verified");
+    console.log("Actions as single operations, action and step marks, leads, highlight and jumper verified");
   },
 });
 // Real results use the actual store in a temporary folder.
@@ -2162,9 +2221,22 @@ try {
   await page.reload();
   await steps.selectOption("2");
   await record.locator("[data-stale]").waitFor();
+  // A mark of a saved file is stored at once, so results can still be recorded.
+  await page.context().route("**/api/files/smoke/progress", (r) => {
+    shown = applyProgress(shown, r.request().postDataJSON());
+    return r.fulfill({ json: { revision: load().revision, diagram: shown } });
+  });
+  const arrives = (on) => page.waitForResponse((r) => r.url().endsWith("/api/files/smoke/progress")).then(() => assert.equal(!!shown.steps[2].completed, on));
+  // The step was marked above, so the first click opens it.
+  let sent = arrives(false);
   await page.locator(".guideNav input[name=done]").click();
-  assert.ok(await panel.getByRole("button", { name: "Record a result" }).isDisabled());
+  await sent;
+  await page.waitForFunction(() => !document.title.startsWith("*"));
+  assert.ok(await panel.getByRole("button", { name: "Record a result" }).isEnabled());
+  sent = arrives(true);
   await page.locator(".guideNav input[name=done]").click();
+  await sent;
+  await page.waitForFunction(() => !document.title.startsWith("*"));
   for (const [lang, text] of [["ru", "ИЗМЕРЕНО"], ["de", "GEMESSEN"], ["es", "MEDIDO"], ["en", "MEASURED"]]) {
     await page.locator("header .lang").selectOption(lang);
     assert.match(await record.textContent(), new RegExp(text));
