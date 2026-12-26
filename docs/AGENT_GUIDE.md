@@ -139,7 +139,28 @@ A mark changes the revision of the file. A P 4390 series keeps a copy of the rev
 A mark records progress. It never sets evidence, verification or the bench state, and it is not a measurement. Do not mark what you only expect or calculated.
 
 ```sh
-curl -fsS -X POST -H 'Content-Type: application/json' -d '{"step":2,"action":1,"completed":true}' "$BENCH_URL/api/diagrams/$ID/progress" | jq '.steps[1]'
+# Create a temporary preview, mark its creation and delete it.
+(
+set -euo pipefail
+previews=http://127.0.0.1:8765/api/diagrams
+id=$(curl -fsS -H 'Content-Type: application/json' -d '{
+  "version":1, "kind":"walkthrough", "power":"off",
+  "title":{"en":"Progress demo","ru":"Пример отметки"},
+  "verification":{"en":"Demo only","ru":"Только пример"},
+  "warnings":[], "devices":[], "wires":[],
+  "steps":[{
+    "title":{"en":"Preview","ru":"Предпросмотр"},
+    "instruction":{"en":"Create a preview.","ru":"Создайте предпросмотр."},
+    "expected":{"en":"The API returns an ID.","ru":"API возвращает ID."},
+    "stop":{"en":"Stop if the ID is missing.","ru":"Остановитесь, если нет ID."},
+    "power":"off", "leads":[],
+    "actions":[{"instruction":{"en":"POST the diagram.","ru":"Отправьте схему методом POST."}}]
+  }]
+}' "$previews" | jq -er '.id')
+trap 'curl -fsS -X DELETE "$previews/$id"' EXIT
+curl -fsS -H 'Content-Type: application/json' -d '{"step":1,"action":1,"completed":true}' \
+  "$previews/$id/progress" | jq -e '.steps[0] | select(.actions[0].completed)'
+)
 ```
 
 ### 7. Report
