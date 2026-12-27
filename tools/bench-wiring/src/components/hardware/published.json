@@ -112,6 +112,7 @@
   "dcPanelJack25": ["jack","center","sleeve","switch"],
   "dcJackCable25": ["jack","center","sleeve"],
   "battery": ["+","-"],
+  "powerBank": ["C1","C2","A"],
   "nau7802": ["VIN","AV","GND","SCL","SDA","DRDY","B+","B-","A+","A-","E-","E+","QT1.GND","QT1.VIN","QT1.SDA","QT1.SCL","QT2.SCL","QT2.SDA","QT2.VIN","QT2.GND"],
   "kit0176": ["S+","S-","E-","E+","SDA","SCL","GND","VCC"],
   "loadCell4540": ["E+","E-","S+","S-"],

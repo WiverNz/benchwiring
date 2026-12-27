@@ -109,6 +109,7 @@ import leverSplice2 from "./leverSplice2/part.ts";
 import leverSplice5 from "./leverSplice5/part.ts";
 import dcPanelJack25 from "./dcPanelJack25/part.ts";
 import battery from "./battery/part.ts";
+import powerBank from "./powerBank/part.ts";
 import nau7802 from "./nau7802/part.ts";
 import kit0176 from "./kit0176/part.ts";
 import loadCell4540 from "./loadCell4540/part.ts";
@@ -147,6 +148,8 @@ export const registry: Part[] = [
   leverSplice2, leverSplice5, dcPanelJack25, dcJackCable25,
   // Single cells for meter checks.
   battery,
+  // Generic USB power bank, any model.
+  powerBank,
   // Weighing parts planned for Rhizo Edge, not bought yet.
   nau7802, kit0176, loadCell4540, loadCell4541, tal220b,
 ];

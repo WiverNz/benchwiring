@@ -502,7 +502,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 975c48a8625798203d43dc5b073578f0636eb716798e65d556ec433024d826de -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 4e18de9645379c09342bb4d4270cb86b0e0fdb0954024b39af02699ebd6c7d13 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -629,6 +629,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dcPanelJack25` | Cliff Electronic Components FC681493 | cable | functional | None | Passive, 5 A and 12 V DC by the distributors | Panel socket for a 2.5 mm center pin with a switch contact, DC-13B series. Center and sleeve are separate conductors, the switch lug is drawn apart because its connection is not documented. A 5.5 × 2.1 mm plug does not fit reliably. |
 | `dcJackCable25` | Tensility International 10-03671 | cable | functional | None | Passive, 48 V and 7.5 A | Threaded M11 panel jack for 5.5 × 2.5 mm plugs on a flat 305 mm cable, 18 AWG, stripped and tinned ends. Red to center, black to sleeve. Panel 1.5-4.5 mm, cutout 10.9 mm. Two jacks never mate, so FC681493 and this cable need a 5.5 × 2.5 mm plug between them. |
 | `battery` | Generic AA or AAA cell | power | partial | None | 1.5 V nominal alkaline, 1.2 V NiMH | One cell, no holder. Voltage falls with use and load; a used alkaline cell can read 1.2 V or less. Never short the ends. |
+| `powerBank` | Generic USB power bank | power | partial | None | USB 5 V per port | Any model, drawn with two USB-C ports and one USB-A port. Each port is a 5 V source; draw the cable as a wire from the port to the USB port of the load. Capacity, current limits, USB Power Delivery voltages, auto-off at low load and charging while in use are not modeled. Never feed a port from another supply. |
 | `nau7802` | Adafruit 4538 (IC: Nuvoton NAU7802) | sensor | physical | Contacts VIN, AV, GND, SCL, SDA, DRDY | 2.7-5.5 V at VIN, straight to the chip. The internal regulator gives 2.4-4.5 V at AV and E+ | 24-bit ADC for strain-gauge bridges, two channels on Rev C. I²C address 0x2A, fixed: one board per bus. 10 kΩ pull-ups to VIN. E+ and AV are AVDD from the internal regulator, set by firmware: at most 10 mA for all cells together, and AVDD must not exceed VIN. Adafruit names 2.4-4.0 V for E+. E- is GND. Each input has a 51 Ω series resistor. DRDY goes high when a result is ready. -40 to +85 °C. |
 | `kit0176` | DFRobot KIT0176 (IC: HX711) | sensor | physical | None | 3.3 V or 5 V, below 20 mA. A 3 V regulator feeds the board | Kit with a 1 kg load cell, acrylic base and plates, feet and screws. The board reads the HX711 itself and answers on I²C at 0x64-0x67, set with DIP switch J1. Range 1-1000 g, deviation below ±0.2 %. CAL calibrates automatically, RST tares. SDA and SCL have 10 kΩ pull-ups to VCC, then 2N7002 level shifters to the 3 V side: at 5 V on VCC the bus is pulled to 5 V. No power-down is documented. Two mounting holes 30 mm apart. |
 | `loadCell4540` | Adafruit 4540 | sensor | functional | None | Excitation from a bridge ADC. The range is not published | Passive strain-gauge bridge for 1 kg, no amplifier: it needs a bridge ADC such as a NAU7802. Fix one end through its mounting holes and load the other in the direction of the arrow. Adafruit advises a cell for at least twice the largest load. Electrical data, holes and cable length are not published. 29 g. |
@@ -752,6 +753,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dcPanelJack25` | Cliff FC681493 · DC panel socket 5.5 × 2.5 mm | 176 × 76 | 28 × 12 | estimated | `jack`, `center`, `sleeve`, `switch` |
 | `dcJackCable25` | Tensility 10-03671 · panel jack 5.5 × 2.5 mm | 420 × 96 | 20 × 13 | verified | `jack`, `center`, `sleeve` |
 | `battery` | Battery cell | 338 × 101 | 50.5 × 14.5 | estimated | `+`, `-` |
+| `powerBank` | USB power bank | 648 × 420 | 100 × 65 | estimated | `C1`, `C2`, `A` |
 | `nau7802` | Adafruit NAU7802 #4538 | 160 × 144 | 25.4 × 22.86 | verified | `VIN`, `AV`, `GND`, `SCL`, `SDA`, `DRDY`, `B+`, `B-`, `A+`, `A-`, `E-`, `E+`, `QT1.GND`, `QT1.VIN`, `QT1.SDA`, `QT1.SCL`, `QT2.SCL`, `QT2.SDA`, `QT2.VIN`, `QT2.GND` |
 | `kit0176` | DFRobot Gravity KIT0176 | 233 × 195 | 37 × 31 | verified | `S+`, `S-`, `E-`, `E+`, `SDA`, `SCL`, `GND`, `VCC` |
 | `loadCell4540` | Adafruit load cell 1 kg #4540 | 684 × 136 | 80 × 12.7 | verified | `E+`, `E-`, `S+`, `S-` |
@@ -1662,6 +1664,9 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dcJackCable25` | `sleeve` | sleeve | 408, 66 | Black · sleeve | - |
 | `battery` | `+` | + | 324, 51 | Positive button (source) | battery |
 | `battery` | `-` | - | 14, 51 | Negative end | battery |
+| `powerBank` | `C1` | C1 | 634, 150 | USB-C port 1 · 5 V output, often also the charging input (source) | - |
+| `powerBank` | `C2` | C2 | 634, 220 | USB-C port 2 · 5 V output, often also the charging input (source) | - |
+| `powerBank` | `A` | A | 634, 300 | USB-A port · 5 V output (source) | - |
 | `nau7802` | `VIN` | VIN | 40, 128 | 2.7-5.5 V supply input | logic |
 | `nau7802` | `AV` | AV | 56, 128 | Bridge excitation output | - |
 | `nau7802` | `GND` | GND | 72, 128 | Return | logic |
@@ -1955,6 +1960,7 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `dcPanelJack25` - Takes 5.5 × 2.5 mm plugs only, not the 5.5 × 2.1 mm plugs of the lamps. Find center, sleeve and switch lugs with a meter before soldering.
 - `dcJackCable25` - A jack, not a plug: it takes a 5.5 × 2.5 mm plug and does not mate with the FC681493 socket. Red goes to the center, black to the sleeve.
 - `battery` - Measure the cell before use. Alkaline reads about 1.5 V when new, NiMH about 1.2 V.
+- `powerBank` - Generic power bank. Record the model, capacity and energy from its label. Many banks switch off at a low load, so a sleeping board may lose power.
 - `nau7802` - VIN sets the I²C level. Use 3.3 V at VIN with a 3.3 V controller.
 - `kit0176` - Contacts after the DFRobot board drawing. Check the printing on your board.
 - `loadCell4540` - Wire colors are not documented by the maker. Verify each conductor before wiring.

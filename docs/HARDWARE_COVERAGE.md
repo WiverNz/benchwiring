@@ -2,7 +2,7 @@
 
 Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 89 unique rows including TEST-04, the ORDER rows of the Rhizo Edge purchase and the PLAN rows of the lighting. Ordered parts are not confirmed as delivered, and an ORDER row can overlap an older row of the same type. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 68 rows with 118 catalog types. Cable variants share types. MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims, like the barrel connectors and the lamp stand parts, whose models are not selected. Generic dc5, post and loose are planning aids. The remaining 21 items have no supported low-voltage wiring role.
+Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 68 rows with 119 catalog types. Cable variants share types. MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims, like the barrel connectors and the lamp stand parts, whose models are not selected. Generic dc5, post and loose are planning aids. The remaining 21 items have no supported low-voltage wiring role.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -240,6 +240,7 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `dcPanelJack25` | 28 × 12 | estimated | Typical panel socket. No drawing of FC681493 was found |
 | `dcJackCable25` | 20 × 13 | verified | Tensility drawing. Jack and nut 13 mm across, cable of 305 mm drawn shorter |
 | `battery` | 50.5 × 14.5 | estimated | IEC 60086 maximum outline, no specific brand |
+| `powerBank` | 100 × 65 | estimated | Typical 10 000 mAh bank, no specific model |
 | `nau7802` | 25.4 × 22.86 | verified | Adafruit board file Rev C. STEMMA QT contacts drawn 2.54 mm instead of 1.0 mm apart |
 | `kit0176` | 37 × 31 | verified | DFRobot board drawing V1.0, 37 × 31 mm. Gravity contacts drawn wider apart. The assembled kit is 120 × 100 × 30 mm |
 | `loadCell4540` | 80 × 12.7 | verified | Adafruit product page, 80.0 × 12.7 × 12.7 mm. Cable shortened |
