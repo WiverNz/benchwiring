@@ -55,14 +55,29 @@ export type Pin = {
 export type Choice = {
   key: string;
   label: string;
-  values: (string | number)[];
+  // Offered values, the first offered first. Absent for an entered number.
+  values?: (string | number)[];
   // Shown instead of the value, in the same order.
   labels?: string[];
+  // An entered number instead of a list: its limits and unit. The unit is
+  // printed as it is and never translated.
+  number?: { min: number; max: number; step?: number; unit: string };
+  // Starts unknown in the variant step instead of at the first value, for a
+  // fact that somebody must read on the unit.
+  optional?: boolean;
   // What an absent value means, shown in the inspector.
   absent?: string;
   // The chosen label follows the value of the device, as in 10 kΩ ±5 %.
   inLabel?: boolean;
 };
+// Whether a value is allowed for a choice.
+export const fits = (c: Choice, v: unknown) =>
+  c.number
+    ? typeof v === "number" && Number.isFinite(v) && v >= c.number.min && v <= c.number.max
+    : !!c.values?.includes(v as string | number);
+// The text of a chosen value, before translation.
+export const choiceText = (c: Choice, v: string | number) =>
+  c.number ? String(v) + " " + c.number.unit : (c.labels?.[c.values!.indexOf(v)] ?? String(v));
 export type Variant = Record<string, string | number>;
 export type Ribbon = {
   kind: string;

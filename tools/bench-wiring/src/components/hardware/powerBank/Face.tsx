@@ -1,10 +1,16 @@
 import { equipmentFace, Mark, UsbA } from "../shared/drawing";
 
 // A plain power bank from above, ports on the right edge: two USB-C slots and
-// one USB-A socket, four charge LEDs and a button. No brand, no capacity: the
-// printed values belong to the unit somebody owns.
-export default equipmentFace(({ pin }) => {
+// one USB-A socket, four charge LEDs and a button. No brand. The print shows
+// only what somebody recorded for this unit, and nothing while it is unknown.
+export default equipmentFace(({ pin, device }) => {
   const c1 = pin("C1"), c2 = pin("C2"), a = pin("A");
+  const v = device.variant ?? {};
+  const rated = [
+    v.capacity !== undefined && v.capacity + " mAh" + (v.cellVolts !== undefined ? " / " + v.cellVolts + " V" : ""),
+    v.energy !== undefined && v.energy + " Wh",
+  ].filter(Boolean).join(" · ");
+  const power = v.portWatts !== undefined ? "5V · " + v.portWatts + " W max" : "5V";
   const right = c1.x - 4;
   return (
     <>
@@ -22,7 +28,8 @@ export default equipmentFace(({ pin }) => {
       {[0, 1, 2, 3].map((i) => <circle key={i} cx={60 + 26 * i} cy="370" r="6" fill={i < 3 ? "#5fd6ff" : "#1b2026"} stroke="#11151a" />)}
       <circle cx="60" cy="60" r="16" fill="#20252b" stroke="#596470" strokeWidth="2" />
       <Mark x={270} y={215} size={30} fill="#c3cad1">POWER BANK</Mark>
-      <Mark x={270} y={250} size={16} fill="#8c96a0">5V</Mark>
+      <Mark x={270} y={250} size={16} fill="#8c96a0">{power}</Mark>
+      {rated && <Mark x={270} y={280} size={16} fill="#8c96a0">{rated}</Mark>}
     </>
   );
 });

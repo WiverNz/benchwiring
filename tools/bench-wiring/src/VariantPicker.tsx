@@ -4,6 +4,13 @@ import { model, type Device } from "./model.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { faces, choosers } from "./components/hardware/faces.ts";
 import { valueText } from "./values.ts";
+import type { Choice, Variant } from "./components/hardware/shared/contract.ts";
+
+// A choice for a fact read on the unit starts unknown, a list at its first value.
+const start = (c: Choice, v?: string | number) => v ?? (c.number || c.optional ? undefined : c.values?.[0]);
+// Keys without a value stay out of the stored variant.
+const known = (v: Record<string, string | number | undefined> | undefined): Variant =>
+  Object.fromEntries(Object.entries(v ?? {}).filter((e): e is [string, string | number] => e[1] !== undefined));
 
 // Parts with a variant step: declared `choices` or a chooser of their own.
 export const hasVariants = (type: string) => !!partOf(type)?.choices || !!choosers[type];
@@ -17,7 +24,7 @@ export function VariantPicker({ device, pick, close }: { device: Device; pick: (
   const choices = part.choices ?? [];
   const [draft, setDraft] = useState<Device>(() => ({
     ...device,
-    variant: Object.fromEntries(choices.map((c) => [c.key, device.variant?.[c.key] ?? c.values[0]])),
+    variant: known(Object.fromEntries(choices.map((c) => [c.key, start(c, device.variant?.[c.key])]))),
   }));
   const [changed, setChanged] = useState<Set<keyof Device>>(() => new Set(choices.length ? ["variant"] : []));
   const set = (patch: Partial<Device>) => {
@@ -31,7 +38,10 @@ export function VariantPicker({ device, pick, close }: { device: Device; pick: (
   const value = valueText(draft);
   return (
     <dialog ref={dialog} className="resultForm variantPicker" data-type={device.type} onClose={close} aria-labelledby="variantPickerTitle">
-      <form method="dialog" onSubmit={() => pick(Object.fromEntries([...changed].map((k) => [k, draft[k]])))}>
+      <form
+        method="dialog"
+        onSubmit={() => pick(Object.fromEntries([...changed].map((k) => [k, k === "variant" ? (Object.keys(known(draft.variant)).length ? known(draft.variant) : undefined) : draft[k]])))}
+      >
         <h2 id="variantPickerTitle">
           {ui("Variant of {0}", ui(m.name))} · {device.id}
         </h2>
@@ -39,20 +49,40 @@ export function VariantPicker({ device, pick, close }: { device: Device; pick: (
         {choices.map((c) => (
           <label key={c.key}>
             {ui(c.label)}
+            {c.number ? (
+              <span className="line">
+                <input
+                  type="number"
+                  name={c.key}
+                  min={c.number.min}
+                  max={c.number.max}
+                  step={c.number.step ?? "any"}
+                  placeholder={ui(c.absent ?? "Unknown")}
+                  value={draft.variant?.[c.key] ?? ""}
+                  onChange={(e) => {
+                    const v = e.currentTarget.value === "" || !e.currentTarget.validity.valid ? undefined : Number(e.currentTarget.value);
+                    set({ variant: known({ ...draft.variant, [c.key]: v }) });
+                  }}
+                />
+                <span style={{ whiteSpace: "nowrap" }}>{c.number.unit}</span>
+              </span>
+            ) : (
             <select
               name={c.key}
-              value={String(draft.variant?.[c.key])}
+              value={draft.variant?.[c.key] === undefined ? "" : String(draft.variant[c.key])}
               onChange={(e) => {
-                const v = c.values.find((x) => String(x) === e.target.value)!;
-                set({ variant: { ...draft.variant, [c.key]: v } });
+                const v = c.values!.find((x) => String(x) === e.target.value);
+                set({ variant: known({ ...draft.variant, [c.key]: v }) });
               }}
             >
-              {c.values.map((v, i) => (
+              {c.optional && <option value="">{ui(c.absent ?? "Unknown")}</option>}
+              {c.values!.map((v, i) => (
                 <option key={String(v)} value={String(v)}>
                   {ui(c.labels?.[i] ?? String(v))}
                 </option>
               ))}
             </select>
+            )}
           </label>
         ))}
         {Face && (

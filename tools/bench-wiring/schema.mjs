@@ -214,7 +214,7 @@ const device = object(
     ohms: { ...number, minimum: 0 },
     variant: {
       type: "object",
-      description: "Chosen variant of a part family, by the keys of its choices, for example {\"size\":\"AAA\"} or {\"tolerance\":1,\"bands\":5}. Omit a key while unknown.",
+      description: "Chosen variant of a part family, by the keys of its choices, for example {\"size\":\"AAA\"}, {\"tolerance\":1,\"bands\":5} or {\"capacity\":10000,\"energy\":37}. Omit a key while unknown.",
     },
     farads: { ...number, exclusiveMinimum: 0, description: "Capacitance of a chosen capacitor, for example 1e-5 for 10 µF. Omit it while nobody chose the part." },
     outline: { ...pair(number), description: "Width and height of a PCB outline, perfboard or stripboard in mm." },
@@ -279,7 +279,9 @@ device.allOf = [
         variant: {
           type: "object",
           additionalProperties: false,
-          properties: Object.fromEntries(p.choices.map((c) => [c.key, { enum: c.values, description: c.label }])),
+          properties: Object.fromEntries(p.choices.map((c) => [c.key, c.number
+            ? { type: "number", minimum: c.number.min, maximum: c.number.max, description: c.label + " in " + c.number.unit }
+            : { enum: c.values, description: c.label }])),
         },
       },
     },

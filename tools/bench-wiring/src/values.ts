@@ -1,5 +1,6 @@
 import { locale, translate } from "./i18n.ts";
 import { partOf } from "./components/hardware/registry.ts";
+import { choiceText } from "./components/hardware/shared/contract.ts";
 import type { languages } from "./language.ts";
 import type { Device } from "./model.ts";
 
@@ -22,7 +23,7 @@ const scaled = (n: number, steps: [number, string][], lang: Language) => {
 function chosen(x: Device, lang: Language) {
   return (partOf(x.type)?.choices ?? [])
     .filter((c) => c.inLabel && x.variant?.[c.key] !== undefined)
-    .map((c) => " " + translate(c.labels?.[c.values.indexOf(x.variant![c.key])] ?? String(x.variant![c.key]), lang))
+    .map((c) => " " + translate(choiceText(c, x.variant![c.key]), lang))
     .join("");
 }
 // Entered value of a resistor or capacitor. A missing one says so.

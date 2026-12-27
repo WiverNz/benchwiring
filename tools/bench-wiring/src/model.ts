@@ -26,7 +26,7 @@ import {
 } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
-import type { Polarity, Variant } from "./components/hardware/shared/contract.ts";
+import { fits, type Polarity, type Variant } from "./components/hardware/shared/contract.ts";
 import { validGauge, type Gauge } from "./conductor.ts";
 export const modes = [
   "off",
@@ -201,7 +201,7 @@ function validVariant(x: Device) {
     !!x.variant &&
     typeof x.variant === "object" &&
     !Array.isArray(x.variant) &&
-    Object.entries(x.variant).every(([k, v]) => !!choices.find((c) => c.key === k)?.values.includes(v))
+    Object.entries(x.variant).every(([k, v]) => { const c = choices.find((c) => c.key === k); return !!c && fits(c, v); })
   );
 }
 function validOutline(x: Device) {

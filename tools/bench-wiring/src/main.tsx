@@ -3355,23 +3355,43 @@ function App() {
                   {(partOf(device.type)?.choices ?? []).map((c) => (
                     <label key={c.key}>
                       {ui(c.label)}
+                      {c.number ? (
+                        <span className="line">
+                          <LiveInput
+                            type="number"
+                            name={"variant." + c.key}
+                            min={c.number.min}
+                            max={c.number.max}
+                            step={c.number.step ?? "any"}
+                            placeholder={ui(c.absent ?? "Unknown")}
+                            value={device.variant?.[c.key] ?? ""}
+                            change={(text) => {
+                              const { [c.key]: _, ...rest } = device.variant ?? {};
+                              const variant = text === "" ? rest : { ...rest, [c.key]: Number(text) };
+                              changeDevice(device, { variant: Object.keys(variant).length ? variant : undefined });
+                            }}
+                          />
+                          <span style={{ whiteSpace: "nowrap" }}>{c.number.unit}</span>
+                        </span>
+                      ) : (
                       <select
                         name={"variant." + c.key}
                         value={device.variant?.[c.key] === undefined ? "" : String(device.variant[c.key])}
                         onChange={(e) => {
                           const { [c.key]: _, ...rest } = device.variant ?? {};
-                          const v = c.values.find((x) => String(x) === e.target.value);
+                          const v = c.values!.find((x) => String(x) === e.target.value);
                           const variant = v === undefined ? rest : { ...rest, [c.key]: v };
                           changeDevice(device, { variant: Object.keys(variant).length ? variant : undefined });
                         }}
                       >
                         <option value="">{ui(c.absent ?? "Unknown")}</option>
-                        {c.values.map((v, i) => (
+                        {c.values!.map((v, i) => (
                           <option key={String(v)} value={String(v)}>
                             {ui(c.labels?.[i] ?? String(v))}
                           </option>
                         ))}
                       </select>
+                      )}
                     </label>
                   ))}
                   {hasVariants(device.type) && (
