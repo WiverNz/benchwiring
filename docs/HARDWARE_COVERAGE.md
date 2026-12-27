@@ -240,7 +240,7 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `dcJackCable25` | 20 × 13 | verified | Tensility drawing. Jack and nut 13 mm across, cable of 305 mm drawn shorter |
 | `battery` | 50.5 × 14.5 | estimated | IEC 60086 maximum outline, no specific brand |
 | `nau7802` | 25.4 × 22.86 | verified | Adafruit board file Rev C. STEMMA QT contacts drawn 2.54 mm instead of 1.0 mm apart |
-| `kit0176` | 31 × 37 | verified | DFRobot wiki: signal board 31 × 37 mm. The assembled kit is 120 × 100 × 30 mm. Contact positions estimated |
+| `kit0176` | 37 × 31 | verified | DFRobot board drawing V1.0, 37 × 31 mm. Gravity contacts drawn wider apart. The assembled kit is 120 × 100 × 30 mm |
 | `loadCell4540` | 80 × 12.7 | verified | Adafruit product page, 80.0 × 12.7 × 12.7 mm. Cable shortened |
 | `loadCell4541` | 75 × 12.7 | verified | Adafruit diagram, 75 × 12.7 × 12.7 mm. 200 mm cable shortened |
 | `tal220b` | 55 × 12.7 | verified | TAL220B datasheet, 55 × 12.7 × 12.7 mm. 200 mm cable shortened |
@@ -321,8 +321,8 @@ Every value names the document it was read in. A missing value is not documented
 | `nau7802` | Load cell terminal | `B+`, `B-`, `A+`, `A-`, `E-`, `E+` | contacts [6](https://github.com/adafruit/Adafruit-NAU7802-PCB), pitchMm [2.54](https://github.com/adafruit/Adafruit-NAU7802-PCB) |
 | `nau7802` | STEMMA QT | `QT1.GND`, `QT1.VIN`, `QT1.SDA`, `QT1.SCL` | kind [JST SH](https://github.com/adafruit/Adafruit-NAU7802-PCB), contacts [4](https://github.com/adafruit/Adafruit-NAU7802-PCB), pitchMm [1](https://github.com/adafruit/Adafruit-NAU7802-PCB) |
 | `nau7802` | STEMMA QT | `QT2.GND`, `QT2.VIN`, `QT2.SDA`, `QT2.SCL` | kind [JST SH](https://github.com/adafruit/Adafruit-NAU7802-PCB), contacts [4](https://github.com/adafruit/Adafruit-NAU7802-PCB), pitchMm [1](https://github.com/adafruit/Adafruit-NAU7802-PCB) |
-| `kit0176` | Gravity connector | `VCC`, `GND`, `SCL`, `SDA` |  |
-| `kit0176` | Load cell terminal | `E+`, `E-`, `S-`, `S+` |  |
+| `kit0176` | Gravity connector | `SDA`, `SCL`, `GND`, `VCC` | contacts [4](https://dfimg.dfrobot.com/wiki/21077/KIT0176_weight-sensing-kit_schematics_v1.pdf) |
+| `kit0176` | Load cell terminal | `S+`, `S-`, `E-`, `E+` | contacts [4](https://dfimg.dfrobot.com/wiki/21077/KIT0176_weight-sensing-kit_schematics_v1.pdf) |
 | `loadCell4541` | Load cell | `E+`, `E-`, `S+`, `S-` | contacts [4](https://cdn-shop.adafruit.com/product-files/4541/C14641+C14642+C14643+datasheet.png) |
 | `tal220b` | Load cell | `E+`, `E-`, `S+`, `S-` | contacts [4](https://cdn.sparkfun.com/assets/e/5/f/5/6/TAL220B.pdf) |
 
@@ -407,7 +407,7 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `dcPanelJack25` | [Farnell listing](https://uk.farnell.com/cliff-electronic-components/fc681493/socket-panel-dc-power-2-5mm/dp/2285055), [TME listing](https://www.tme.eu/html/EN/connector-dc-supply-socket-manufacturer-cliff/ramka_8469_EN_pelny.html) | Round panel socket with nut and three solder lugs. Typical outline, not a drawing of this part |
 | `dcJackCable25` | [Tensility drawing](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf), [DigiKey listing](https://www.digikey.com/en/products/detail/tensility-international-corp/10-03671/12342851) | Threaded jack with nut and a flat red and black cable to two tinned ends, cable shortened |
 | `nau7802` | [Adafruit 4538](https://www.adafruit.com/product/4538), [pinouts](https://learn.adafruit.com/adafruit-nau7802-24-bit-adc-stemma-qt-qwiic/pinouts), [board file](https://github.com/adafruit/Adafruit-NAU7802-PCB) | Outline, holes, header, terminal and connector positions from `Adafruit NAU7802 Breakout Rev C.brd`. Small parts are illustrative |
-| `kit0176` | [DFRobot KIT0176](https://www.dfrobot.com/product-2289.html), [wiki](https://wiki.dfrobot.com/kit0176), [library](https://github.com/DFRobot/DFRobot_HX711_I2C) | Signal board at its published size with terminal, Gravity connector, CAL and RST buttons and LED. Positions estimated |
+| `kit0176` | [DFRobot KIT0176](https://www.dfrobot.com/product-2289.html), [wiki](https://wiki.dfrobot.com/kit0176), [board drawing](https://dfimg.dfrobot.com/wiki/21077/KIT0176_weight-sensing-kit_schematics_v1.pdf), [schematic](https://dfimg.dfrobot.com/wiki/21077/KIT0176_weight-sensing-kit_dimension_v1.pdf), [library](https://github.com/DFRobot/DFRobot_HX711_I2C) | Signal board after the board drawing V1.0: terminal, Gravity connector, DIP switch, RST and CAL, both mounting holes and the HX711. Small parts are illustrative |
 | `loadCell4540` | [Adafruit 4540](https://www.adafruit.com/product/4540) | Aluminium bar from above at true size. No holes drawn, their positions are not published. Cable shortened |
 | `loadCell4541` | [Adafruit 4541](https://www.adafruit.com/product/4541), [diagram](https://cdn-shop.adafruit.com/product-files/4541/C14641+C14642+C14643+datasheet.png) | Aluminium bar from above at true size with four M4 holes after the diagram. Cable shortened |
 | `tal220b` | [SparkFun SEN-14729](https://www.sparkfun.com/load-cell-5kg-straight-bar-tal220b.html), [TAL220B datasheet](https://cdn.sparkfun.com/assets/e/5/f/5/6/TAL220B.pdf) | Aluminium bar from above at true size, two M5 holes 40 mm apart and the gauge area after the datasheet drawing. Cable shortened |
