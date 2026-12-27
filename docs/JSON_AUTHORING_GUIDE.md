@@ -502,7 +502,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 a9f3a38517c7cbc31302187ba40060f72f1019caaa14ffca2798b9f615d9a7b8 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 c1e824611107db2f1af57726c168055ea61e4ec43d73302b1284dd1afb6a1fc5 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -1873,8 +1873,8 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `compensation-short` | error | certain | The scope compensation output is joined to earth | - |
 | `meter-powered` | error | drawn | Resistance or continuity test with power on | - |
 | `meter-power-elsewhere` | risk | drawn | Resistance or continuity test while power is on, with no drawn path from the probes to a supply | - |
-| `meter-sockets` | error | drawn | Meter mode and sockets do not match | - |
-| `meter-short` | error | certain | A current input is connected across rails | - |
+| `meter-sockets` | error | drawn | Meter mode and the sockets of its drawn leads do not match | - |
+| `meter-short` | error | certain | A current input is connected between two different voltages | - |
 | `meter-current` | risk | unknown | A current test needs a rated input in series | - |
 | `author-warning` | note | unknown | Warning written by the diagram author | - |
 | `part-note` | note | unknown | Standing caution of a catalog part | - |

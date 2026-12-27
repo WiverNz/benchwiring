@@ -1170,7 +1170,10 @@ export function analyze(base: Diagram, s?: Step) {
           ? s.mode
           : (x.mode ??
             (x.settings?.dial ? modeForDial(x.settings.dial) : "off"));
-      const current = used("10A") || used("mA");
+      // A lead sits in its socket whatever its evidence, so the socket check
+      // reads the drawn leads. Only the short below needs conducting links.
+      const plugged = (p: string) => visible(d, s).some((w) => [w.from, w.to].includes(k(p)));
+      const current = plugged("10A") || plugged("mA");
       if (
         (usbOn || (s?.power ?? d.power) !== "off") &&
         ["resistance", "continuity"].includes(mode || "")
@@ -1185,18 +1188,19 @@ export function analyze(base: Diagram, s?: Step) {
         if (
           !current ||
           mode !== "current" ||
-          used("VΩ") ||
-          !used("COM") ||
-          (used("10A") && used("mA"))
+          plugged("VΩ") ||
+          !plugged("COM") ||
+          (plugged("10A") && plugged("mA"))
         )
           warn("meter-sockets", "Incorrect current mode or meter sockets.", ["COM", "VΩ", "mA", "10A"].map(k));
-        for (const pin of ["10A", "mA"])
-          if (
-            used(pin) &&
-            at(k(pin)).some((p) => p.volts !== undefined) &&
-            at(k("COM")).some((p) => p.volts !== undefined)
-          )
+        // A current input between two different voltages is a short. The same
+        // voltage on both sides is the meter in series in one rail, such as a
+        // 5 V supply feeding the 5 V input of a board only through the meter.
+        for (const pin of ["10A", "mA"]) {
+          const [here, com] = [voltsAt(pin), voltsAt("COM")];
+          if (used(pin) && used("COM") && here.some((v) => com.some((c) => c !== v)))
             warn("meter-short", "Current input across rails can short the supply.", [k(pin), k("COM")], true);
+        }
         warn(
           "meter-current",
           "Verify rated current input and series connection before power.",

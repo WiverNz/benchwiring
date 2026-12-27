@@ -3197,3 +3197,19 @@ test("An agent waits for the next mark of the person and knows who set it", asyn
   assert.equal((await call("/api/files/missing/progress/wait?since=x")).status, 404);
   assert.equal((await call("/api/files/current-bench-state/progress/wait?since=x")).status, 422);
 });
+test("A meter in series in one rail is no short, and unverified leads still sit in their sockets", () => {
+  const meter = { m: { type: "meter", mode: "current" }, d: "dc5", ...esp };
+  // 5 V reaches the board only through the meter: the same voltage on both sides.
+  const series = rig(meter, [["d:+", "m:mA"], ["m:COM", "esp:J1.13"], ["d:-", "esp:J1.15"]]);
+  assert.deepEqual(pick(series, "meter-short"), []);
+  assert.deepEqual(pick(series, "meter-sockets"), []);
+  // Across 5 V and its return it still is one.
+  assert.equal(pick(rig(meter, [["d:+", "m:mA"], ["m:COM", "d:-"]]), "meter-short").length, 1);
+  // Leads of unknown evidence conduct nothing, but their plugs are in the sockets.
+  const unverified = rig(meter, [["d:+", "m:mA", { evidence: "unverified" }], ["m:COM", "esp:J1.13", { evidence: "unverified" }]]);
+  assert.deepEqual(pick(unverified, "meter-sockets"), []);
+  assert.deepEqual(pick(unverified, "meter-short"), []);
+  // A lead in VΩ during a current measurement is still wrong, whatever its evidence.
+  const wrong = rig(meter, [["d:+", "m:mA"], ["m:COM", "esp:J1.13"], ["m:VΩ", "esp:J1.1", { evidence: "unverified" }]]);
+  assert.equal(pick(wrong, "meter-sockets").length, 1);
+});

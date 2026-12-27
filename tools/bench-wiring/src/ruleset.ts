@@ -130,8 +130,8 @@ export const rules: Record<string, Rule> = {
   "compensation-short": { severity: "error", about: "The scope compensation output is joined to earth" },
   "meter-powered": { severity: "error", about: "Resistance or continuity test with power on", limit: "drawn" },
   "meter-power-elsewhere": { severity: "risk", about: "Resistance or continuity test while power is on, with no drawn path from the probes to a supply", limit: "drawn" },
-  "meter-sockets": { severity: "error", about: "Meter mode and sockets do not match", limit: "drawn" },
-  "meter-short": { severity: "error", about: "A current input is connected across rails" },
+  "meter-sockets": { severity: "error", about: "Meter mode and the sockets of its drawn leads do not match", limit: "drawn" },
+  "meter-short": { severity: "error", about: "A current input is connected between two different voltages" },
   "meter-current": { severity: "risk", about: "A current test needs a rated input in series", limit: "unknown" },
   // Text that belongs to the diagram or the part
   "author-warning": { severity: "note", about: "Warning written by the diagram author", limit: "unknown" },
