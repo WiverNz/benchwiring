@@ -40,8 +40,11 @@ test("Hardware parts keep the contract", () => {
     // Shared objects would let one part change another.
     for (const other of registry) if (other !== p) assert.ok(other.model !== m && other.model.pins !== m.pins, type);
   }
-  const plugs = Object.values(collect("cable"));
-  assert.equal(plugs.length, 1, "Generic code expects one keyed cable type");
+  // A plug fits only sockets of its kind, so each kind has exactly one cable.
+  const kinds = Object.values(collect("cable")).map((c) => c.kind ?? "Gravity");
+  assert.equal(new Set(kinds).size, kinds.length, "Two keyed cables of one kind");
+  for (const p of registry.filter((p) => p.socket))
+    assert.ok(kinds.includes(p.socketKind ?? "Gravity"), p.type + " has a socket without a cable");
 });
 // Every string of a part that the interface translates.
 const shown = ({ model: m, about, caption, hint, choices = [] }) =>

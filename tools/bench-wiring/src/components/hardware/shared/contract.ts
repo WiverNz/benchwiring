@@ -310,12 +310,16 @@ export type Part = {
   outline?: { initial: [number, number]; min: number; max: number };
   // Contacts of a keyed cable socket, by position.
   socket?: string[];
+  // Kind of that socket. Only a plug of the same kind fits. Gravity when absent.
+  socketKind?: string;
   // A strip sold in several lengths. A device can enter its number of contacts.
   ways?: { initial: number; min?: number; max: number };
   // Barrel connector without a documented polarity. A device can record it.
   polar?: boolean;
   // A plug for such a socket, with the colors of its crimped conductors.
-  cable?: { conductors: Record<string, string> };
+  // `kind` is the socket it fits, Gravity when absent. `action` labels the
+  // button that plugs it into a free socket.
+  cable?: { conductors: Record<string, string>; kind?: string; action: string };
   // A fixed cable. Its jacket ends at `tail`, where each contact is the start
   // of a conductor that belongs to the part. A circuit wire on such a contact
   // is that conductor, not an extension.

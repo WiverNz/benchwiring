@@ -1,4 +1,4 @@
-import { breadboards, isHoled } from "./catalog.ts";
+import { breadboards, isHoled, plugKind, socketKind } from "./catalog.ts";
 import { isDevBoard, partOf, registry, typesWith } from "./components/hardware/registry.ts";
 import type { Example, Part, Pin, Port } from "./components/hardware/shared/contract.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
@@ -231,7 +231,7 @@ function connectorPins(port: Port, pins: Pin[]) {
 }
 function connectors(part: Part, pins: Pin[]) {
   const list: Record<string, unknown>[] = (part.model.ports ?? []).map((port) => ({ name: port.name, ...connectorPins(port, pins), facts: facts(port) }));
-  if (part.socket) list.push({ name: "Gravity socket by position", contacts: part.socket, complete: true, takes: typesWith("cable"), facts: {} });
+  if (part.socket) list.push({ name: socketKind(part.type) + " socket by position", contacts: part.socket, complete: true, takes: typesWith("cable").filter((t) => plugKind(t) === socketKind(part.type)), facts: {} });
   return list;
 }
 function limits(part: Part, pins: Pin[]) {

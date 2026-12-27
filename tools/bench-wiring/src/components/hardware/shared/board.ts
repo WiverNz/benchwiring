@@ -21,7 +21,7 @@ type Input = {
   about: About;
   caption: string;
   overview: Overview;
-} & Pick<Part, "pose" | "hint" | "descriptor" | "variant"> & { texts?: Texts };
+} & Pick<Part, "pose" | "hint" | "descriptor" | "variant" | "open"> & { texts?: Texts };
 export function defineBoard({ railGap = 0, ...input }: Input) {
   const [w, h] = input.box;
   const pins: Pin[] = [];

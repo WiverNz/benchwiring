@@ -52,7 +52,7 @@ export default function Breadboard({ d: board, model: { w, h, pins } }: FaceProp
             <g key={p.id} data-rail={p.id.slice(0, 2)} fill={color}>
               <path
                 d={
-                  split
+                  split && !spark
                     ? `M${edge} ${y}H${w / 2 - 16}M${w / 2 + 16} ${y}H${w - edge}`
                     : `M${edge} ${y}H${w - edge}`
                 }
@@ -75,15 +75,16 @@ export default function Breadboard({ d: board, model: { w, h, pins } }: FaceProp
       {[false, true].map((bottom) => (
         <g key={String(bottom)} data-scale={bottom ? "bottom" : "top"}>
           {columns.map((p, index) => {
-            // SparkFun's two legends read from opposite ends. Neither labels
-            // the two outermost sockets. IDs always count from the left.
-            const n = spark ? (bottom ? 61 - index : index - 1) : index + 1;
-            if (spark ? n < 0 || n % 5 : n !== 1 && n % 5) return null;
+            // Both SparkFun legends count from the right end, read with a at
+            // the top: printed row n is the hole with ID 64 - n. IDs always
+            // count from the left.
+            const n = spark ? 63 - index : index + 1;
+            if (n !== 1 && n % 5) return null;
             return (
               <text
                 key={p.id}
                 data-column={index + 1}
-                transform={`translate(${p.x} ${h / 2 + (bottom ? 104 : -104)}) rotate(${spark && bottom ? 180 : angle})`}
+                transform={`translate(${p.x} ${h / 2 + (bottom ? 104 : -104)}) rotate(${spark ? 90 : angle})`}
                 y="4"
               >
                 {n}
@@ -110,12 +111,10 @@ export default function Breadboard({ d: board, model: { w, h, pins } }: FaceProp
             {rows.map((p, i) => (
               <text
                 key={p.id}
-                transform={`translate(${x} ${p.y}) rotate(${spark && right ? 180 : angle})`}
+                transform={`translate(${x} ${p.y}) rotate(${spark ? 90 : angle})`}
                 y="4"
               >
-                {mb
-                  ? p.id[0]
-                  : (spark && right ? rows[9 - i] : p).id[0].toUpperCase()}
+                {mb || spark ? p.id[0] : p.id[0].toUpperCase()}
               </text>
             ))}
           </g>

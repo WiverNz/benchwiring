@@ -22,7 +22,7 @@ export default definePico2W({
   overview,
   artwork: {
     source: `[Pico 2 W datasheet](${datasheet})`,
-    detail: "Outline, 17.78 mm between the rows, pin order and debug holes from figures 2 to 4. Component outlines are illustrative",
+    detail: "Outline, 17.78 mm between the rows, pin order and debug holes from figures 2 to 4. Chip, button, crystal, shield and small parts placed after a photo of a Pico 2 WH from above, square ground pads",
   },
   texts: {
     "Raspberry Pi Pico 2 W (SC1633)": ["Raspberry Pi Pico 2 W (SC1633)", "Raspberry Pi Pico 2 W (SC1633)", "Raspberry Pi Pico 2 W (SC1633)"],

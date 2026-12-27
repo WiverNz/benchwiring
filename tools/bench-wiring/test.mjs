@@ -994,8 +994,10 @@ for (const [type, split, dims, firstX, gap] of [
     () => {
       const fixture = clearanceFixture(type);
       const [board, esp, resistor] = fixture.devices;
-      assert.deepEqual({ ...board, ...boardDefaults(type) }, board);
       const spark = type === "prt12615";
+      // A new PRT-12615 lies turned like the owner's board. This fixture
+      // starts unturned, the rotation follows below.
+      assert.deepEqual({ ...board, ...boardDefaults(type) }, spark ? { ...board, rotation: 180 } : board);
       const first = spark ? "i11" : "i53";
       const blocked = spark ? "board:e22" : "board:e42";
       const oled = oledSeat(
@@ -1509,7 +1511,7 @@ test("Parts are drawn at their real size next to the breadboard pitch", () => {
   }
   // Only reduced instruments and connectors that must stay selectable are exempt.
   assert.deepEqual(Object.keys(catalog).filter((t) => catalog[t].size.source === "compact").sort(),
-    ["gravityCable", "loose", "meter", "post", "probe", "scope", "sen0601"]);
+    ["debugCable", "gravityCable", "loose", "meter", "post", "probe", "scope", "sen0601"]);
 });
 test("Resized parts keep saved connector positions and mounted cables", () => {
   const at = (type, id) => { const p = catalog[type].pins.find((p) => p.id === id); return [p.x, p.y]; };

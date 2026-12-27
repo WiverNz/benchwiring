@@ -94,7 +94,7 @@ import { BusFields, GaugeField } from "./Settings";
 import { type Chain, chain, drawn, pinRole, proof, wireRole } from "./chain.ts";
 import { crossings, tidy, wireLength, type TidyOptions } from "./tidy.ts";
 import { cableEnds, cableKit, conductor, crimped, crimpEnd, fixedEnd, fixedText, ownConductor, seatCable } from "./cable.ts";
-import { catalog, isBoard, isHoled, rated, boardDefaults, railsSplit, gravitySockets } from "./catalog.ts";
+import { catalog, isBoard, isHoled, rated, boardDefaults, railsSplit, gravitySockets, plugFor } from "./catalog.ts";
 import {
   importFile,
   rewire,
@@ -162,8 +162,6 @@ async function api(path: string, opts?: RequestInit) {
   if (!r.ok) throw Error(body.error?.message || body);
   return body;
 }
-// The cable that fits the keyed sockets.
-const plug = typesWith("cable")[0];
 const initial = location.pathname.split("/")[2] || currentSlug;
 const uid = () => "w" + crypto.randomUUID().slice(0, 8);
 type Preview = {
@@ -3263,6 +3261,7 @@ function App() {
                   />
                   {!editing &&
                     Object.hasOwn(gravitySockets, device.type) &&
+                    plugFor(device.type) &&
                     !d.devices.some(
                       (x) => isPlug(x) && x.mount === device.id,
                     ) && (
@@ -3279,6 +3278,7 @@ function App() {
                             return alert(
                               device.id + " · " + ui("Occupied contact"),
                             );
+                          const plug = plugFor(device.type)!;
                           const m = catalog[plug];
                           const seat = seatCable(
                             { id: "", type: plug, x: 0, y: 0 },
@@ -3290,7 +3290,7 @@ function App() {
                           ], { ...seat });
                         }}
                       >
-                        {ui("Plug in the supplied 4-wire cable")}
+                        {ui(partOf(plugFor(device.type))!.cable!.action)}
                       </button>
                     )}
                   {device.type === "probe" && (

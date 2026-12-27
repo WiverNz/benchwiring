@@ -1,14 +1,13 @@
-import { cableTails, catalog, gravityConductors } from "./catalog.ts";
+import { cableTails, catalog, conductorsOf } from "./catalog.ts";
 import { isPlug, position, seatCable } from "./layout.ts";
 import { endpoint, type Device, type Diagram, type Wire } from "./model.ts";
-
-const isCrimp = (pin: string) => Object.hasOwn(gravityConductors, pin);
 
 // Conductor end fixed in the white housing. Only an unused crimp position
 // (after deleting its conductor) can take a new wire.
 export function crimpEnd(devices: Device[], key = "") {
   const [id, pin] = key.split(":");
-  return isCrimp(pin) && isPlug(devices.find((x) => x.id === id));
+  const x = devices.find((d) => d.id === id);
+  return isPlug(x) && Object.hasOwn(conductorsOf(x!.type), pin);
 }
 // Color of the part's own conductor that starts at this contact.
 export function conductor(devices: Device[], key = ""): string | undefined {
@@ -53,7 +52,7 @@ export function cableKit(d: Diagram, part: Device) {
   };
   const devices: Device[] = [part],
     wires: Wire[] = [];
-  Object.entries(gravityConductors).forEach(([name, color], i) => {
+  Object.entries(conductorsOf(part.type)).forEach(([name, color], i) => {
     const at = (x: number, y: number) => position(part, { x, y }).map(Math.round);
     const id = unique(part.id + "-" + name + "-end");
     const p = catalog.loose.pins[0];

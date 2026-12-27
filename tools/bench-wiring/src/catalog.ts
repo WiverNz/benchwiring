@@ -1,4 +1,4 @@
-import { collect, registry, typesWith } from "./components/hardware/registry.ts";
+import { collect, partOf, registry, typesWith } from "./components/hardware/registry.ts";
 import { railGroup, type BoardSettings, type BoardType } from "./components/hardware/shared/board.ts";
 import type { Model, Pin } from "./components/hardware/shared/contract.ts";
 
@@ -28,8 +28,13 @@ export function contactGroup(board: BoardSettings, pin: Pin) {
 export const boardHoleIds = new Set(catalog.bb830.pins.map((p) => p.id));
 // Socket contacts of each module in position order.
 export const gravitySockets = collect("socket");
-// The one keyed cable that fits these sockets.
-export const gravityConductors = Object.values(collect("cable"))[0].conductors;
+// Keyed sockets and plugs come in kinds. A plug only fits a socket of its kind.
+export const socketKind = (type?: string) => partOf(type)?.socketKind ?? "Gravity";
+export const plugKind = (type?: string) => partOf(type)?.cable?.kind ?? "Gravity";
+// The cable type that fits the socket of this module.
+export const plugFor = (type: string) => typesWith("cable").find((t) => plugKind(t) === socketKind(type));
+// Crimped conductors of a plug type, by contact.
+export const conductorsOf = (type?: string) => partOf(type)?.cable?.conductors ?? {};
 export const cableTails = collect("tail");
 // Plain carriers of a connection. They join their contacts and do nothing else.
 export const splices = typesWith("splice");

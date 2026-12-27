@@ -206,26 +206,23 @@ async function inspect(page, download, exported, fixture) {
   const board = page.locator('[data-board="' + type + '"]');
   const scale = (side) =>
     board.locator('[data-scale="' + side + '"] text').allTextContents();
-  const ticks = Array.from({ length: 13 }, (_, i) =>
-    String(i ? i * 5 : spark ? 0 : 1),
-  );
+  // Both SparkFun scales count from the right, the others from the left.
+  const ticks = Array.from({ length: 13 }, (_, i) => String(i ? i * 5 : 1));
+  if (spark) ticks.reverse();
   assert.deepEqual(await scale("top"), ticks);
-  assert.deepEqual(await scale("bottom"), spark ? [...ticks].reverse() : ticks);
+  assert.deepEqual(await scale("bottom"), ticks);
   const letters = await board.locator("[data-letters] text").allTextContents();
   assert.equal(
     letters.join(""),
-    spark
-      ? "ABCDEFGHIJJIHGFEDCBA"
-      : type === "mb102"
-        ? "abcdefghijabcdefghij"
-        : "ABCDEFGHIJ",
+    spark || type === "mb102" ? "abcdefghijabcdefghij" : "ABCDEFGHIJ",
   );
   const rails = await board
     .locator("[data-rail] path")
     .evaluateAll((paths) =>
       paths.map((p) => p.getAttribute("d").split("M").length - 1),
     );
-  assert.deepEqual(rails, Array(4).fill(spark ? 2 : 1));
+  // The rail lines run unbroken, also over the split of PRT-12615.
+  assert.deepEqual(rails, Array(4).fill(1));
   const first = await page
     .locator('[data-t="pin"][data-id="board:a1"]')
     .boundingBox();

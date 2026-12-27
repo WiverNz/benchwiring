@@ -32,7 +32,7 @@ export default definePart({
   overview,
   splice: true,
   mount: { pins: (p) => /^\d$/.test(p.id) },
-  cable: { conductors },
+  cable: { conductors, action: "Plug in the supplied 4-wire cable" },
   artwork: {
     source: "[Product packing list](https://www.dfrobot.com/product-2392.html), [connection diagram](https://dfimg.dfrobot.com/enshop/image/data/DFR0845/Connection-Diagram_0x0.png.webp), owner photo of 2026-12-18",
     detail: "White 4-pin plug, green, blue, black and red conductors, four female Dupont housings",

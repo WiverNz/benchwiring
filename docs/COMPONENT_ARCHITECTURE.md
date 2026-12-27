@@ -134,4 +134,4 @@ Left on purpose:
 
 - The interactions of structural parts, such as resistor leads, the probe clip, USB power and the pin chooser of the controller, stay in Canvas, `Physical.tsx` and the inspector. Each exists once, so a trait would only hide it.
 - Rules that join several devices, such as strapping pins, two ESP supplies and RS485 pairs, stay in `electrical.ts`.
-- One keyed cable type is supported. A second one needs a key in `cable` and `socket`.
+- Keyed cables come in kinds. `socketKind` of a module and `cable.kind` of a plug must match, Gravity when absent. Each kind has one cable type, such as `gravityCable` for Gravity sockets and `debugCable` for the 3-pin JST SH debug socket of the Pico 2 WH. `cable.action` labels the button that plugs it in.

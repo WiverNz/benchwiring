@@ -11,7 +11,9 @@ import {
   boardDefaults,
   isBoard,
   gravitySockets,
-  gravityConductors,
+  conductorsOf,
+  socketKind,
+  plugKind,
   cableTails,
   rated,
 } from "./src/catalog.ts";
@@ -115,11 +117,12 @@ export const devices = Object.fromEntries(
         ? { visualCarrier: "bb830", visualCarriers: Object.keys(breadboards) }
         : {}),
       ...partOf(type).descriptor?.fields,
-      ...(gravitySockets[type] ? { gravitySocket: gravitySockets[type] } : {}),
+      ...(gravitySockets[type] && socketKind(type) === "Gravity" ? { gravitySocket: gravitySockets[type] } : {}),
+      ...(gravitySockets[type] ? { keyedSocket: { kind: socketKind(type), contacts: gravitySockets[type] } } : {}),
       ...(partOf(type).cable
         ? {
-            mountsOn: Object.keys(gravitySockets),
-            conductors: gravityConductors,
+            mountsOn: Object.keys(gravitySockets).filter((t) => socketKind(t) === plugKind(type)),
+            conductors: conductorsOf(type),
             freeEnds: "socket",
           }
         : {}),
@@ -160,7 +163,7 @@ const device = object(
     mount: {
       ...id,
       description:
-        "Breadboard ID, or for gravityCable the ID of a module with a Gravity socket. Coordinates must align every contact.",
+        "Breadboard ID, or for a cable plug the ID of a module with a keyed socket of its kind. Coordinates must align every contact.",
     },
     usbPower: {
       enum: ["unknown", "on", "off"],

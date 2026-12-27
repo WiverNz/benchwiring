@@ -1,4 +1,4 @@
-import { oppositeMarking, isBoard, isHoled, gravitySockets, cableTails } from "./catalog.ts";
+import { oppositeMarking, isBoard, isHoled, gravitySockets, cableTails, plugKind, socketKind } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { drilledHoles } from "./copper.ts";
 import { inHole } from "./solder.ts";
@@ -16,7 +16,8 @@ export function extent(x: Device) {
   const m = model(x);
   const [l, t, w, h] = m.size?.at ?? [0, 0, m.w, m.h];
   const [u, v] = x.cableEnd || [0, 0];
-  const left = Math.min(0, l, u - 24),
+  // Room for the conductors left of a moved cable end, and only then.
+  const left = Math.min(0, l, x.cableEnd ? u - 24 : 0),
     top = Math.min(0, t, x.cableEnd ? v - 68 : 0);
   return {
     x: left,
@@ -213,10 +214,11 @@ export function conceptual(devices: Device[], w: { from: string; to: string }) {
   const [a, b] = [w.from, w.to].map((k) => devices.find((x) => x.id === k.split(":")[0])?.carrier);
   return !!a && a === b && !!partOf(devices.find((x) => x.id === a)?.type)?.outline;
 }
-// What a part can be inserted into. Only the cable uses a module socket.
+// What a part can be inserted into. Only a cable uses a module socket, and
+// only one of its own kind.
 export const hosts = (x: Device, b: Device) =>
   isPlug(x)
-    ? Object.hasOwn(gravitySockets, b.type)
+    ? Object.hasOwn(gravitySockets, b.type) && plugKind(x.type) === socketKind(b.type)
     : isHoled(b.type) && !(partOf(x.type)?.mount?.solderOnly && isBoard(b.type));
 // The keyed housing has one orientation, so position 1 always meets contact 1.
 export function seatCable(x: Device, b: Device): Device {

@@ -26,7 +26,7 @@ const chipInterfaces: Interface[] = [
 ];
 
 type Board = Parameters<typeof defineDevBoard>[0];
-type Version = Pick<Board, "type" | "name" | "mpn" | "open" | "headers" | "overview" | "artwork" | "texts"> & {
+type Version = Pick<Board, "type" | "name" | "mpn" | "open" | "headers" | "overview" | "artwork" | "texts" | "socket" | "socketKind"> & {
   model: string;
   limitations: string;
   // Middle contact and form of the three debug contacts, 16 units apart.

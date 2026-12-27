@@ -502,7 +502,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 4cb295470960f7a4d50e9548075cb0055f9f57f7d66086556a4c659a60950295 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 975c48a8625798203d43dc5b073578f0636eb716798e65d556ec433024d826de -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -523,7 +523,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `resistor` | SparkFun COM-10969 assortment | prototyping | functional | Contacts 1, 2 | Passive, ¼ W | Check resistance. Independent axial leads. Reach warning is illustrative. |
 | `usb` | CNC Tech / Delock USB 2.0 A to Micro-B | cable | functional | None | USB 5 V | Whole cable to device. Confirm data support. No individual USB pins. |
 | `bb830` | BusBoard Prototype Systems BB830 | prototyping | physical | Continuous rails | Passive | Check rail splits. No pump current. |
-| `prt12615` | SparkFun PRT-12615 | prototyping | physical | Split rails | Passive | Split rails. Opposing printed scales. Use physical hole IDs. |
+| `prt12615` | SparkFun PRT-12615 | prototyping | physical | Split rails | Passive | Split rails after SparkFun. The rail lines of the owner's board run unbroken, so check with a continuity test whether its rails are split. Printed numbers count from the right. Use physical hole IDs. |
 | `mb102` | Generic MB-102 | prototyping | physical | Continuous rails | Passive | Representative continuous rails. Check the actual print and rail breaks. |
 | `dfr0845` | DFRobot DFR0845 | communication | physical | None | 3.3-5 V logic, use 3.3 V with ESP | T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug. |
 | `gravityCable` | DFRobot Gravity-4pin UART cable, supplied with DFR0845 | cable | physical | None. Plugs into `dfr0845`, `sen0368`, `sen0575` | Passive | White PH2.0 plug to four female Dupont ends. Socket position sets the function. Conductor length is illustrative. |
@@ -559,6 +559,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `post` | Generic Jumper test point | prototyping | functional | Contacts leg | Passive | One inserted leg. Exposed end is on the same conductor. |
 | `rp2350w` | Raspberry Pi Pico 2 W with headers, SC1634 | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21 | 3.3 V logic. USB or 1.8-5.5 V at VSYS. | Not the PicoScope of type pico. Use one supply, or add a diode as in the datasheet. Load 3V3(OUT) with less than 300 mA. Keep metal and copper away from the 14 x 9 mm antenna area opposite to USB. The headers are soldered at the factory and point down. The debug connector is JST SH with 1.0 mm pitch, drawn wider. It takes no Dupont wire and does not supply the board. Its pin order on this version is not printed by the maker, only derived. |
 | `rp2350wBare` | Raspberry Pi Pico 2 W without headers, SC1633 | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21 | 3.3 V logic. USB or 1.8-5.5 V at VSYS. | Not the PicoScope of type pico. Use one supply, or add a diode as in the datasheet. Load 3V3(OUT) with less than 300 mA. Keep metal and copper away from the 14 x 9 mm antenna area opposite to USB. Shipped without headers. They must be soldered before it fits a breadboard or a female header. The edge contacts also allow soldering it flat onto a custom PCB, which is not drawn. The three debug contacts are holes with 2.54 mm pitch and stay empty when only the two long headers are soldered. |
+| `debugCable` | Raspberry Pi 3-pin JST to 0.1-inch header (female), supplied with the Debug Probe | cable | physical | None. Plugs into `rp2350w` | Passive | Keyed 3-pin JST SH plug to three female Dupont ends, straight through. Position 1 is SC (SWCLK) or UART RX of the target, 2 GND, 3 SD (SWDIO) or UART TX. The plug fits the debug socket of a Pico 2 WH one way round. Conductor length is illustrative. |
 | `esp32c6firebeetle` | DFRobot DFR1075 FireBeetle 2 ESP32-C6 | controller | physical | Contacts P2.1, P2.2, P2.3, P2.4, P2.5, P2.6, P2.7, P2.8, P2.9, P2.10, P2.11, P2.12, P2.13, P2.14, P2.15, P2.16, P2.17, P2.18, P1.1, P1.2, P1.3, P1.4, P1.5, P1.6, P1.7, P1.8, P1.9, P1.10, P1.11, P1.12, P1.13, P1.14 | 3.3 V logic. USB-C, 5 V at VIN or one Li-ion cell. | VIN is an input, not a 5 V output, and USB switches it off. The charger takes up to 0.5 A. GPIO4, GPIO5, GPIO8, GPIO9 and GPIO15 are read at reset. SDA and SCL repeat GPIO19 and GPIO20. GDI is an 18-pin FPC connector with 0.5 mm pitch, drawn larger, and shares its GPIOs with the headers. Two headers are packed loose, inferred from the packing list. The maker prints no distance between the rows. V1.0 and V1.1 have the same headers, no schematic of V1.2 was found. Battery polarity must be measured. |
 | `esp32c6xiao` | Seeed Studio XIAO ESP32C6 | controller | physical | Contacts 1, 2, 3, 4, 5, 6, 7, 14, 13, 12, 11, 10, 9, 8 | 3.3 V logic. USB-C, 5V pin or one 3.7 V cell. | Shipped without headers. They must be soldered before it fits a board. Use one input, 5V is joined to USB and has no voltage on battery power. An external 5 V source needs a diode. GPIO3 and GPIO14 switch the antenna and are on no pin. BAT, JTAG, EN and BOOT are solder pads on the underside, drawn as seen through the board. Solder their wires before the board is seated. BAT- is the pad near D8. |
 | `esp32c6devkitlipo` | Olimex ESP32-C6-DevKit-Lipo | controller | physical | Contacts EXT1.1, EXT1.2, EXT1.3, EXT1.4, EXT1.5, EXT1.6, EXT1.7, EXT1.8, EXT1.9, EXT1.10, EXT1.11, EXT2.1, EXT2.2, EXT2.3, EXT2.4, EXT2.5, EXT2.6, EXT2.7, EXT2.8, EXT2.9, EXT2.10, EXT2.11 | 3.3 V logic. USB-C, 5 V at EXT1.1 or one LiPo cell. | Never feed EXT1.1 while USB is connected, and never more than 5 V. EXT1.1 has no voltage on battery power. 3.3 V is an output only. UART0 is only on USB-UART1, native USB only on USB-JTAG1. GPIO4, GPIO5, GPIO8, GPIO9 and GPIO15 are read at reset. UEXT is a keyed 2 x 5 boxed header and repeats header pins. GPIO6 and GPIO7 have 2.2 kΩ pull-ups on the board. The charger gives 100 mA. GPIO2 and GPIO3 measure supply and battery only after closing solder jumpers. Revision A has another regulator and calls the second port USB-C1. |
@@ -681,6 +682,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `post` | Jumper test point | 16 × 32 | 2.54 × 14 | compact | `leg`, `test` |
 | `rp2350w` | Raspberry Pi Pico 2 WH (SC1634) | 132 × 322 | 21 × 51 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `40`, `39`, `38`, `37`, `36`, `35`, `34`, `33`, `32`, `31`, `30`, `29`, `28`, `27`, `26`, `25`, `24`, `23`, `22`, `21`, `SWCLK`, `SWGND`, `SWDIO`, `USB` |
 | `rp2350wBare` | Raspberry Pi Pico 2 W (SC1633) | 132 × 322 | 21 × 51 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `40`, `39`, `38`, `37`, `36`, `35`, `34`, `33`, `32`, `31`, `30`, `29`, `28`, `27`, `26`, `25`, `24`, `23`, `22`, `21`, `SWCLK`, `SWGND`, `SWDIO`, `USB` |
+| `debugCable` | Raspberry Pi debug cable, JST SH to 3 female | 64 × 60 | 5.8 × 4 | compact | `1`, `orange`, `2`, `black`, `3`, `yellow` |
 | `esp32c6firebeetle` | DFRobot FireBeetle 2 ESP32-C6 | 160 × 378 | 25.4 × 60 | verified | `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13`, `P2.14`, `P2.15`, `P2.16`, `P2.17`, `P2.18`, `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13`, `P1.14`, `P4.1`, `P4.2`, `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13`, `P3.14`, `P3.15`, `P3.16`, `P3.17`, `P3.18`, `USB` |
 | `esp32c6xiao` | Seeed Studio XIAO ESP32C6 | 112 × 132 | 17.8 × 21 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `14`, `13`, `12`, `11`, `10`, `9`, `8`, `BAT+`, `BAT-`, `B.MTDI`, `B.MTDO`, `B.EN`, `B.GND`, `B.MTMS`, `B.MTCK`, `B.BOOT`, `B.3V3`, `USB` |
 | `esp32c6devkitlipo` | Olimex ESP32-C6-DevKit-Lipo | 160 × 280 | 25.4 × 44.45 | verified | `EXT1.1`, `EXT1.2`, `EXT1.3`, `EXT1.4`, `EXT1.5`, `EXT1.6`, `EXT1.7`, `EXT1.8`, `EXT1.9`, `EXT1.10`, `EXT1.11`, `EXT2.1`, `EXT2.2`, `EXT2.3`, `EXT2.4`, `EXT2.5`, `EXT2.6`, `EXT2.7`, `EXT2.8`, `EXT2.9`, `EXT2.10`, `EXT2.11`, `UEXT1.1`, `UEXT1.2`, `UEXT1.3`, `UEXT1.4`, `UEXT1.5`, `UEXT1.6`, `UEXT1.7`, `UEXT1.8`, `UEXT1.9`, `UEXT1.10`, `BAT1.1`, `BAT1.2`, `USB-UART1`, `USB-JTAG1` |
@@ -1042,6 +1044,12 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `rp2350wBare` | `SWGND` | GND | 86, 197 | Logic GND · Hole without header | logic |
 | `rp2350wBare` | `SWDIO` | SWDIO | 102, 197 | Debug data · Hole without header | logic |
 | `rp2350wBare` | `USB` | USB | 66, 8 | Micro-B · 5 V USB input | logic |
+| `debugCable` | `1` | 1 | 16, 12 | Plug position 1 | - |
+| `debugCable` | `orange` | orange | 16, 50 | Crimped conductor · orange | - |
+| `debugCable` | `2` | 2 | 32, 12 | Plug position 2 | - |
+| `debugCable` | `black` | black | 32, 50 | Crimped conductor · black | - |
+| `debugCable` | `3` | 3 | 48, 12 | Plug position 3 | - |
+| `debugCable` | `yellow` | yellow | 48, 50 | Crimped conductor · yellow | - |
 | `esp32c6firebeetle` | `P2.1` | RST | 8, 73 | Reset input · Hole without header | logic |
 | `esp32c6firebeetle` | `P2.2` | 3V3 | 8, 89 | 3.3 V rail · Hole without header | logic |
 | `esp32c6firebeetle` | `P2.3` | NC | 8, 105 | Not connected on the board · Hole without header | - |
@@ -1898,6 +1906,7 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `diode` - Read the printed type. The band marks the cathode.
 - `tvs` - Check whether the type is bidirectional. It limits short pulses, not a wrong supply.
 - `fuse` - Drawn as an intact fuse. Place it close to the supply and check the rating printed on the fuse.
+- `debugCable` - Functions follow the plug position: 1 SWCLK, 2 GND, 3 SWDIO. Connect with power off.
 - `pcbOutline` - Outline for planning. Connections on it are not routed traces.
 - `esp32c3mini1` - Bare SMD module. It needs a custom PCB with supply, reset and programming access.
 - `esp32c3wroom02` - Bare SMD module. It needs a custom PCB with supply, reset and programming access.

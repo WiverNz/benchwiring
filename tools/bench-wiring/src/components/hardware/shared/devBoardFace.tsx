@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { plugSpace } from "./devBoard.ts";
+import type { Pin } from "./contract.ts";
 import { gold, Mark, type FaceProps } from "./drawing";
 
 // Drawing shared by the controller boards of shared/devBoard.ts. Pads and USB
@@ -10,11 +11,13 @@ type Props = FaceProps & {
   mark?: (label: string) => string;
   buttons?: { id: string; x: number; y: number; w?: number; h?: number }[];
   drills?: [x: number, y: number, r: number][];
+  // Pads printed square on the board, such as the ground pins of a Pico.
+  square?: (pin: Pin) => boolean;
   // Middle of a port whose contact was moved aside.
   portX?: number;
   children?: ReactNode;
 };
-export function DevBoardFace({ d, model: { w, h, pins }, active, plugged = [], fill, mark = (s) => s, buttons = [], drills = [], portX, children }: Props) {
+export function DevBoardFace({ d, model: { w, h, pins }, active, plugged = [], fill, mark = (s) => s, buttons = [], drills = [], square = () => false, portX, children }: Props) {
   const pads = pins.filter((p) => p.contact === "pad");
   const ports = pins.filter((p) => /^USB/.test(p.id));
   const top = ports[0].y < h / 2;
@@ -26,7 +29,9 @@ export function DevBoardFace({ d, model: { w, h, pins }, active, plugged = [], f
       {/* A soldered pin fills its hole, a missing one leaves it open. */}
       {pads.map((p) => (
         <g key={p.id}>
-          <circle cx={p.x} cy={p.y} r="5" fill={p.form === "header" ? "#aeb4b8" : "#141b22"} stroke={gold} strokeWidth="3" />
+          {square(p)
+            ? <rect x={p.x - 5} y={p.y - 5} width="10" height="10" rx="1" fill={p.form === "header" ? "#aeb4b8" : "#141b22"} stroke={gold} strokeWidth="3" />
+            : <circle cx={p.x} cy={p.y} r="5" fill={p.form === "header" ? "#aeb4b8" : "#141b22"} stroke={gold} strokeWidth="3" />}
           {p.form === "header" && <rect x={p.x - 2} y={p.y - 2} width="4" height="4" fill="#4d5459" />}
         </g>
       ))}

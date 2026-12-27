@@ -114,6 +114,7 @@ import kit0176 from "./kit0176/part.ts";
 import loadCell4540 from "./loadCell4540/part.ts";
 import loadCell4541 from "./loadCell4541/part.ts";
 import tal220b from "./tal220b/part.ts";
+import debugCable from "./debugCable/part.ts";
 import dcJackCable25 from "./dcJackCable25/part.ts";
 import type { Part } from "./shared/contract.ts";
 
@@ -126,7 +127,7 @@ export const registry: Part[] = [
   usbExtension, pinHeader, leverSplice, hookLead, cableGland, diode, tvs, fuse,
   post,
   // More controller boards.
-  rp2350w, rp2350wBare, esp32c6firebeetle, esp32c6xiao, esp32c6devkitlipo, usbCCable, usbCToC,
+  rp2350w, rp2350wBare, debugCable, esp32c6firebeetle, esp32c6xiao, esp32c6devkitlipo, usbCCable, usbCToC,
   // Custom PCB and production parts.
   pcbOutline, esp32c3mini1, esp32c3wroom02, ldo33, smdCapacitor, smdResistor, tactSwitch,
   progPads, usbC, usbEsd, pcbTerminal, smdFuse, smdDiode, smdTvs,
