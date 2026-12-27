@@ -62,6 +62,7 @@ export type Device = {
   connector?: (typeof connectors)[number];
   leadHoles?: [string | number[], string | number[]];
   leadVia?: [number[][], number[][]];
+  name?: string;
   label?: LocalText;
   description?: LocalText;
   settings?: Settings;
@@ -357,6 +358,7 @@ export function validate(d: Diagram) {
   for (const x of d.devices) {
     check(
       id(x.id) &&
+        (x.name === undefined || typeof x.name === "string") &&
         (x.label === undefined || isText(x.label)) &&
         (x.description === undefined || isText(x.description)) &&
         !ids.has(x.id) &&

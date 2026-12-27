@@ -249,6 +249,13 @@ export default function Canvas({
               return [...(m.route || []), ...(b ? [[b.l, b.t], [b.r, b.b]] : [])];
             }),
       );
+    // Explicit names can extend past a mounted part and the edge of its board.
+    if (!boardOnly) {
+      for (const text of el.querySelectorAll<SVGTextElement>("[data-instance-name]")) {
+        const { x, y, width, height } = text.getBBox();
+        vertices.push([x, y], [x + width, y + height]);
+      }
+    }
     if (!vertices.length) vertices.push([0, 0], [900, 600]);
     const xs = vertices.map((p) => p[0]),
       ys = vertices.map((p) => p[1]);
@@ -489,7 +496,7 @@ export default function Canvas({
     for (const x of scene.devices)
       if (!x.mount && !["loose", "post", "probe"].includes(x.type)) {
         const text = local(x.label);
-        taken.push(nameBox(nameSpot(x, wiredAt(x)), text && text.length <= 32 ? text : ui(model(x).name)));
+        taken.push(nameBox(nameSpot(x, wiredAt(x)), x.name?.trim() || (text && text.length <= 32 ? text : ui(model(x).name))));
       }
     const longest = (w: Wire) => {
       const pts = drawnPoints(w);
@@ -893,11 +900,12 @@ export default function Canvas({
                 !scene.devices.some(
                   (a) => a.type === "post" && a.x === x.x - 16 && a.y === x.y,
                 );
+              const custom = x.name?.trim();
+              const label = local(x.label);
+              const manual = partOf(x.type)?.usbPower && x.usbPower && x.usbPower !== "unknown";
               const name =
-                (partOf(x.type)?.usbPower && x.usbPower && x.usbPower !== "unknown"
-                  ? ui("USB power · manual")
-                  : "") ||
-                (local(x.label).length <= 32 ? local(x.label) : "") ||
+                (manual ? [custom, ui("USB power · manual")].filter(Boolean).join(" · ") : custom) ||
+                (label.length <= 32 ? label : "") ||
                 (x.type === "resistor"
                   ? x.id + " · " + valueText(x)
                   : post
@@ -906,6 +914,10 @@ export default function Canvas({
                       ? x.id + " · " + valueText(x)
                       : [ui(m.name), settingText(x)].filter(Boolean).join(" · "));
               const spot = post || x.mount ? undefined : nameSpot(x, wiredAt(x));
+              // At the left edge a USB plug can fill the gap beside the controller.
+              const tight = seated && isDevBoard(x.type) && cx - board.x < labelGap(x) + 97;
+              const showCaption = !partOf(x.type)?.unnamed && !(isPlug(x) && x.mount) &&
+                !(post && !x.mount) && !(x.type === "resistor" && label.length > 32) && !tight;
               return (
                 <g
                   key={x.id}
@@ -919,7 +931,7 @@ export default function Canvas({
                 >
                   <title>
                     {(post && x.mount ? ui("Male-to-male jumper, inserted in {0}", mounts.get(x.id + ":leg")?.split(":")[1] ?? "?") + " · " : "") +
-                      (local(x.label) || name) + " · " + x.id + " " +
+                      [custom, label || (!custom && name), custom && ui(m.name), x.id].filter(Boolean).join(" · ") + " " +
                       (x.evidence ? ui(x.evidence) : "") + " " + (local(x.description) || "") + " " + (boardAndChip(x.type) || "")}
                   </title>
                   <g
@@ -1086,41 +1098,37 @@ export default function Canvas({
                       );
                     })}
                   </g>
-                  {!partOf(x.type)?.unnamed &&
-                    !(isPlug(x) && x.mount) &&
-                    !(post && !x.mount) &&
-                    !(
-                      x.type === "resistor" &&
-                      x.label &&
-                      local(x.label).length > 32
-                    ) &&
-                    !(seated && isDevBoard(x.type) && cx - board.x < labelGap(x) + 97) && (
-                      <text
-                        pointerEvents={seated ? "none" : undefined}
-                        x={
-                          post
-                            ? cx + (left ? -12 : 12)
-                            : seated && isDevBoard(x.type)
-                              ? cx - labelGap(x)
-                              : spot?.x ?? (over.l + over.r) / 2
-                        }
-                        y={
-                          seated
+                  {(custom || showCaption) && (
+                    <text
+                      data-caption={x.id}
+                      data-instance-name={custom ? true : undefined}
+                      pointerEvents={seated && !tight ? "none" : undefined}
+                      x={
+                        post
+                          ? cx + (left ? -12 : 12)
+                          : seated && isDevBoard(x.type)
+                            ? cx - (tight ? 0 : labelGap(x))
+                            : spot?.x ?? (over.l + over.r) / 2
+                      }
+                      y={
+                        tight
+                          ? worldBox(board).t - 20
+                          : seated
                             ? center(board)[1] + 5
                             : post
                               ? cy + (x.rotation === 180 ? 17 : -9)
                               : spot?.y ?? over.t - 4
-                        }
-                        textAnchor={post ? (left ? "end" : "start") : (spot?.anchor ?? "middle")}
-                        stroke="#122537"
-                        strokeWidth="5"
-                        paintOrder="stroke"
-                        fontWeight="bold"
-                        fontSize={post ? 12 : x.mount || x.carrier ? 13 : 18}
-                      >
-                        {name}
-                      </text>
-                    )}
+                      }
+                      textAnchor={post ? (left ? "end" : "start") : (spot?.anchor ?? "middle")}
+                      stroke="#122537"
+                      strokeWidth="5"
+                      paintOrder="stroke"
+                      fontWeight="bold"
+                      fontSize={post ? 12 : tight ? 18 : x.mount || x.carrier ? 13 : 18}
+                    >
+                      {name}
+                    </text>
+                  )}
                 </g>
               );
             })}

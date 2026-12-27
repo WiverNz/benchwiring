@@ -30,6 +30,8 @@ flowchart LR
 
 `App.edit` routes a change to the shared document or the active step. `commit` skips identical documents, checks structural edits, handles affected action references and incompatible previews, records history, clears redo and resets progress. Changes affecting a procedure can set `reviewRequired`. Text drafts have a separate path. Inspector inputs can group continuous typing into one undo. `historyStep` restores document snapshots, not the viewport. `install` resets history and tools and opens the first incomplete step at its first action. Fully completed guides start at step 1. Checking a step does not advance the guide. Dirty tracking compares serialized data against the baseline. Import starts an unsaved draft with no destination slug.
 
+`DeviceText` in `src/Translations.tsx` edits the optional instance name and the existing localized description. The properties panel updates the shared device by ID through `record`, preserving step overrides, progress, evidence and review status. These fields are display data. Canvas and Schematic prefer a nonblank name and keep the original label and model available.
+
 **Tests** - `Step layout isolates` and `Step-only circuits` cover the data transformation. Check typing, deletion, history and dirty state in the browser.
 
 ## From catalog to canvas
@@ -186,6 +188,18 @@ While building, `vite.config.mjs` renders every face through `src/pictures.tsx` 
 | `/api/state/current` | GET, PUT | Native snapshot and ETag |
 | `/api/diagrams` | GET, POST | List preview metadata or create and return metadata with links |
 | `/api/diagrams/{id}` | GET, PUT, PATCH, DELETE | GET native JSON, updates return metadata, deletion returns 204 |
+| `/api/diagrams/{id}/progress` | POST | Mark a preview step or action |
+| `/api/files/{slug}/progress` | POST | Mark a saved step or action |
+| `/api/diagrams/{id}/progress/wait` | GET | Wait for a preview revision or timeout |
+| `/api/files/{slug}/progress/wait` | GET | Wait for a file revision or timeout |
+| `/api/instruments` | GET | Supported instruments |
+| `/api/instruments/p4390/readings` | POST | Receive frames from the meter bridge |
+| `/api/instruments/p4390/current` | GET | Meter state and latest series status |
+| `/api/instruments/p4390/history` | GET | Recent meter frames |
+| `/api/instruments/p4390/series` | GET, POST | List or start a recording |
+| `/api/instruments/p4390/series/{id}` | GET | Recorded series as JSON or CSV |
+| `/api/instruments/p4390/series/{id}/stop` | POST | Stop recording a series |
+| `/api/instruments/p4390/series/{id}/measurement` | POST | Save a series as a measurement |
 | `/api/measurements` | GET, POST | List by `kind` and `id` or store one actual result |
 | `/api/measurements/{id}` | GET, DELETE | Immutable record. Deletion returns 204 |
 | `/api/measurements/{id}/diagram` | GET | Diagram revision the record belongs to |

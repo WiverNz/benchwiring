@@ -662,6 +662,7 @@ header {
 .translations {
   font-size: 13px;
 }
+.deviceText label,
 .translations label {
   display: grid;
   gap: 4px;
@@ -674,6 +675,7 @@ header {
 .translations .missing {
   color: var(--alert);
 }
+.deviceText :is(textarea, input),
 .translations textarea,
 .translations input,
 .translations select {

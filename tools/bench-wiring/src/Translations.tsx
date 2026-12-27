@@ -1,7 +1,44 @@
 import { useState } from "react";
 import { languages, isText, validCode, type LocalText } from "./language.ts";
-import type { Diagram } from "./model.ts";
-import { ui } from "./i18n.ts";
+import { model, type Device, type Diagram } from "./model.ts";
+import { local, locale, ui } from "./i18n.ts";
+
+function translated(map: Record<string, string>, key: string, text: string) {
+  const updated = { ...map };
+  if (text.trim()) updated[key] = text;
+  else delete updated[key];
+  return updated;
+}
+
+export function DeviceText({ device, change }: {
+  device: Device;
+  change: (fields: Pick<Device, "name" | "description">) => void;
+}) {
+  const { description } = device;
+  const plain = typeof description === "string";
+  const map = plain ? {} : description ?? {};
+  const key = Object.keys(map).find((k) => k.toLowerCase() === locale) ?? locale;
+  return (
+    <div className="deviceText">
+      <label>
+        {ui("Name")}
+        <input name="name" value={device.name ?? ""} placeholder={ui(model(device).name)}
+          onChange={(e) => change({ name: e.target.value.trim() ? e.target.value : undefined })} />
+      </label>
+      <label>
+        {ui("Description")}{!plain && " · " + key}
+        <textarea name="description" rows={3} value={plain ? description : map[key] ?? ""}
+          placeholder={!plain && !map[key] ? local(description) : undefined}
+          onChange={(e) => {
+            const text = e.target.value;
+            if (plain) return change({ description: text.trim() ? text : undefined });
+            const updated = translated(map, key, text);
+            change({ description: Object.keys(updated).length ? updated : undefined });
+          }} />
+      </label>
+    </div>
+  );
+}
 
 type Field = {
   name: string;
@@ -129,9 +166,7 @@ export function Translations({
   ];
   function change(key: string, text: string) {
     const copy = structuredClone(d);
-    const updated = { ...map };
-    if (text.trim()) updated[key] = text;
-    else delete updated[key];
+    const updated = translated(map, key, text);
     f.set(
       copy,
       !Object.keys(updated).length && f.optional ? undefined : updated,

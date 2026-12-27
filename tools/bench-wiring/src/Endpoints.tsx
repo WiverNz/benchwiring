@@ -41,7 +41,7 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
   const linked = new Map<string, Map<string, string>>();
   for (const a of d.devices) {
     if (isHoled(a.type) || a.type === "post") continue;
-    const group = a.id + " · " + (local(a.label) || ui(model(a).name));
+    const group = a.id + " · " + (a.name?.trim() || local(a.label) || ui(model(a).name));
     for (const p of model(a).pins) {
       const key = endpoint(a, p),
         hole = mounts.get(key);

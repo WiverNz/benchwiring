@@ -69,6 +69,8 @@ Rotation preserves all 830 socket IDs, mounts and rail segments. Printed ticks d
 
 ## JSON and language
 
+- **Code** - Each device can have a language-independent `name` and localized `description`. Neither identifies a device or changes a net, evidence, wiring comparison or measurement identity. **Test** - `Device names and multiline descriptions`. **Manual** - clear the name and check the original caption. Edit one translation and check the others after saving.
+
 - **Code** - version 1 uses the same native document for agent files, editor data and previews. Preserve case-sensitive type, instance, wire, pin and control IDs, array order, routes, optional properties, locale maps and opaque `original` through native round trips. Avoid renumbering pins even when labels repeat. **Test** - `Every catalog contact`, `Schema and catalog` and `Step layout isolates`. **Manual** - compare exported native data structurally, including step overrides. Wokwi import is a conversion.
 - **Code** - API `checked` combines schema and semantic validation. Browser import alone is a weaker gate. **Manual** - check both, including negative cases. Keep [generated references](DEVELOPMENT_GUIDE.md#checks-and-generation) synchronized. No automatic remount or coordinate normalization on import.
 - **Code** - selected language → English → first nonempty variant. Legacy strings remain strings. **Test** - `Localized display` and `PATCH preserves`. **Manual** - supply English and Russian for new prose. Fresh UI drafts have additional translation checks. The API accepts legacy content. Preserve optional languages, technical IDs and numbers. PATCH replaces arrays and merges selected localized fields. Use complete PUT after reordering.

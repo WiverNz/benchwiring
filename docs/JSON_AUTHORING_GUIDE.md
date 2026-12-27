@@ -336,6 +336,9 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | Key | Required | Value and behavior |
 |---|---|---|
 | `id` | Yes | Unique among devices. ASCII letters, digits, dot, underscore and hyphen only, one or more. No spaces or colons. |
+| `name` | No | Display name of this physical instance. A single string across languages and steps. Names may repeat. Omit or clear it to restore the usual caption. |
+| `label` | No | Localized diagram caption. The existing display rules for short labels and model or value defaults apply when the name is blank or absent. |
+| `description` | No | Multiline notes for this instance. Supply a language map. Legacy strings remain valid. Separate from catalog text. |
 | `type` | Yes | Exact catalog key below, or the special `unknown` type. Multiple instances can share one type. |
 | `x`, `y` | Both | Absolute numbers in canvas units. Negative and fractional values are allowed. Origin of the unrotated catalog box, before scaling. |
 | `rotation` | No | Clockwise degrees `0`, `90`, `180` or `270`, default `0`. Pivot is the box center. |
@@ -370,6 +373,10 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `mode` | No | Meter setting from the mode list below. The face shows off if absent. Use explicit `"off"` for a meter used only by steps. |
 | `settings` | No | Scope, meter or probe only. Object mapping catalog control IDs to nonempty intended value strings. See Instrument actions. |
 | `part`, `ports` | Only for `unknown` | `part` is descriptive text. `ports` is an array of unique nonempty strings without colons. Use only known labels, or `[]`. The renderer shows an unverified placeholder, width 248, height 70 + 26 per port, ports at (12, 56 + 26i) for zero-based index i. |
+
+In **Edit wiring**, select any device to edit **Name** and **Description**. The name appears on the canvas and schematic. The inspector and canvas tooltip show the notes. For a language map, editing the description changes only the interface language. Use **Translations** for the others. Both fields travel in `devices[]` in native JSON, file and preview API responses and snapshots. On preview PATCH send the complete devices array, including names to keep. A description map merges by language for matching IDs.
+
+Rhizo Edge's *Device Naming Conventions* suggest a location and number, then an optional alias for Hubs (`D01-HUB01 Asgard`). For Nodes, include the board code before the optional alias (`D01-N01 C3 Odin`, `D01-N02 P2 Thor`). These are examples. Bench Wiring imposes no naming pattern and never infers a board, location, connection or verification status from the text.
 
 A device ID such as `DMM` is chosen by the author. A type such as `meter` selects its pins. A wire referring to `meter:COM` fails if the meter's ID is `DMM`. Unsupported types do not automatically become placeholders in native files. The separate Wokwi importer can translate some parts, including the C3 DevKitM-1 and resistors. Native files use `devices` and `wires`, never Wokwi `parts` and `connections`.
 
@@ -502,7 +509,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 d9818361cec907b8f7ab18d0cf6b6bb88ce526025b7a1448f3bbba7307311a38 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 209a15dea81284c9dda6b7b00e469ed0cdd1959658acb90d858e94e6c312e464 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 

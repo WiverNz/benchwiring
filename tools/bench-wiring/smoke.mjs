@@ -431,6 +431,59 @@ for (const rotation of [0, 90]) {
   });
 }
 const gravity = JSON.parse(readFileSync(new URL("./fixtures/gravity-cable.json", import.meta.url)));
+const named = structuredClone(gravity);
+const unit = named.devices.find((x) => x.id === "iso");
+unit.label = { en: "Interface", ru: "Интерфейс" };
+unit.description = { en: "Original", ru: "Исходное описание", fr: "Original" };
+named.devices.find((x) => x.id === "esp").name = "D01-N01 C3 Odin";
+named.devices.find((x) => x.id === "cable").name = "Lead A";
+const captionStep = { en: "Inspect the label", ru: "Проверьте подпись" };
+named.steps = [{
+  title: captionStep, instruction: captionStep, power: "off", leads: [], completed: true,
+  expected: { en: "Interface", ru: "Интерфейс" }, stop: { en: "Missing label", ru: "Нет подписи" },
+  layout: { devices: [{ id: "iso", x: 32 }, { id: "cable", x: 142 }] },
+}];
+await reviewInBrowser(named, {
+  url, prepare,
+  async inspect(page, download) {
+    await page.getByRole("button", { name: "Edit wiring", exact: true }).first().click();
+    await page.getByLabel("Edit scope").selectOption("0");
+    const caption = (id) => page.locator(`.workspace [data-caption="${id}"]`);
+    assert.equal(await caption("esp").textContent(), "D01-N01 C3 Odin");
+    const boardName = await caption("esp").boundingBox();
+    assert.ok(boardName.x >= (await page.locator(".workspace .canvas").boundingBox()).x);
+    const board = await page.locator('.workspace [data-t="device"][data-id="board"] > g').first().boundingBox();
+    assert.ok(boardName.y + boardName.height < board.y, "Keep the name above the USB plug and board");
+    assert.equal(await caption("cable").textContent(), "Lead A");
+    assert.equal(await caption("iso").textContent(), "Interface");
+    await caption("iso").click();
+    const name = page.locator('.deviceText input[name="name"]');
+    const description = page.locator('.deviceText textarea[name="description"]');
+    assert.equal(await description.inputValue(), "Original");
+    await name.pressSequentially("Unit / 1");
+    await description.fill("Shelf 4\nLeft side");
+    assert.equal(await caption("iso").textContent(), "Unit / 1");
+    const expected = structuredClone(named);
+    const edited = expected.devices.find((x) => x.id === "iso");
+    edited.name = "Unit / 1";
+    edited.description.en = "Shelf 4\nLeft side";
+    assert.deepEqual(JSON.parse(await download("JSON")), expected);
+    assert.match((await download("SVG")).toString(), />Unit \/ 1<\/text>/);
+    const schematic = page.getByRole("button", { name: "Schematic", exact: true });
+    await schematic.click();
+    assert.match(await page.locator('svg[data-schematic] [data-part="iso"]').first().textContent(), /Unit \/ 1/);
+    await schematic.click();
+    await name.fill("");
+    assert.equal(await caption("iso").textContent(), "Interface");
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    await undo.click();
+    assert.equal(await caption("iso").textContent(), "Unit / 1");
+    await undo.click();
+    await undo.click();
+    assert.equal(await caption("iso").textContent(), "Interface");
+    console.log("Instance names, description translations, SVG, JSON and undo verified");
+  },
+});
 // Panning keeps the highlighted chain. A plain click on empty space clears it.
 for (const mode of ["edit", "guide"]) {
   const source = mode === "edit" ? gravity : JSON.parse(readFileSync(new URL("./fixtures/gpio5-boot-check.json", import.meta.url)));

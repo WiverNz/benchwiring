@@ -20,13 +20,13 @@ const papers = {
 export type Paper = keyof typeof papers;
 const titleOf = (x: Device) => {
   const label = local(x.label);
-  const name = label && label.length <= 32 ? label : ui(model(x).name);
+  const name = x.name?.trim() || (label && label.length <= 32 ? label : ui(model(x).name));
   const text = name.length + x.id.length <= 36 && !name.includes(x.id) ? x.id + " · " + name : name;
   const { volts, amps } = x.rating || {};
   if (volts || amps) return text + " · " + [amps && num(amps) + " A", volts && num(volts) + " V"].filter(Boolean).join(" ");
   if (x.type === "resistor" && x.ohms != null && !/Ω|Ом/.test(text))
     return text + " · " + (x.ohms >= 1000 ? num(x.ohms / 1000) + " kΩ" : num(x.ohms) + " Ω");
-  return x.carrier && valueText(x) ? x.id + " · " + valueText(x) : text;
+  return x.carrier && valueText(x) ? (x.name?.trim() ? text : x.id) + " · " + valueText(x) : text;
 };
 
 export default function Schematic({

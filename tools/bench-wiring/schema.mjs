@@ -149,6 +149,7 @@ const device = object(
   {
     id,
     type: { enum: [...Object.keys(catalog), "unknown"] },
+    name: { type: "string", description: "Optional display name of this instance, shared across languages and steps. Blank uses the usual caption." },
     label: localized,
     description: localized,
     x: {

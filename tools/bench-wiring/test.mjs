@@ -309,6 +309,41 @@ test("Localized display fallback and validation retain legacy strings", () => {
     assert.throws(() => checked({ ...d, title: bad }), { status: 422 });
   }
 });
+test("Device names and multiline descriptions survive v1 storage without changing wiring", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "bw-names-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const copy = structuredClone(d);
+  const first = copy.devices[0];
+  const name = "Стол 2 / A+B";
+  first.name = copy.devices[1].name = name;
+  first.description = { en: "Shelf A\nNear the window", ru: "Полка А\nУ окна" };
+  copy.devices[1].description = "Plain\ntext";
+  assert.deepEqual(importFile(JSON.parse(JSON.stringify(checked(copy)))), copy);
+  const before = snapshot(d, d.steps[0], true);
+  const after = snapshot(copy, copy.steps[0], true);
+  assert.deepEqual(checked(after).devices[0].description, first.description);
+  assert.equal(after.devices[0].name, name);
+  assert.deepEqual(compare(before, after, { layout: true }).changes, []);
+  assert.equal(wiringKey(before), wiringKey(after));
+  const a = analyze(before), b = analyze(after);
+  assert.deepEqual(b.warnings, a.warnings);
+  assert.deepEqual(b.findings, a.findings);
+  assert.deepEqual([...b.pins.keys()].map(b.net), [...a.pins.keys()].map(a.net));
+  const item = previews(dir).save(copy);
+  const reopened = previews(dir);
+  const { devices } = reopened.get(item.id).diagram;
+  assert.deepEqual(devices, copy.devices);
+  devices[0].description = { de: "Am Fenster" };
+  devices[0].name = "D01-N01 C3 Odin";
+  const result = reopened.save({ devices }, item.id, item.revision, true).diagram;
+  assert.deepEqual(result.devices[0], { ...first, name: devices[0].name, description: { ...first.description, de: "Am Fenster" } });
+  for (const bad of [{ name: 7 }, { description: ["bad"] }]) {
+    const invalid = { ...copy, devices: [{ ...first, ...bad }, ...copy.devices.slice(1)] };
+    assert.throws(() => checked(invalid));
+    assert.throws(() => importFile(invalid));
+  }
+});
+
 test("PATCH preserves language entries, including nested preview notes", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "bw-lang-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -555,7 +590,7 @@ test("Every catalog contact is addressable in snapshots and procedures", () => {
     const data = {
       ...emptyState(),
       devices: [
-        { type, id: "dut", rotation: 90, x: 5, y: -1 },
+        { type, id: "dut", rotation: 90, x: 5, y: -1, name: "Unit A", description: "Line 1\nLine 2" },
         { type: "probe", id: "P", x: 20, y: 10 },
       ],
       wires: entry.pins.map((p, i) => ({

@@ -29,7 +29,7 @@ import { Measurements } from "./Measurements.tsx";
 import { forStep, editLayout } from "./stepLayout";
 import { Endpoints } from "./Endpoints";
 import { ResultEditor } from "./ResultEditor";
-import { Translations, translationError } from "./Translations";
+import { DeviceText, Translations, translationError } from "./Translations";
 import { Findings, findingId } from "./Findings";
 import { Changes } from "./Changes";
 import { ProductionCheck } from "./ProductionCheck";
@@ -452,7 +452,7 @@ function App() {
     if (!d.devices.length) fitNow((n) => n + 1);
     if (!source && hasVariants(type)) setPicking(part.id);
   }
-  const fieldHistory = useRef<HTMLInputElement | null>(null);
+  const fieldHistory = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const positionStart = useRef<Diagram | null>(null);
   // Read-only second view. The choice is not part of the diagram.
   const [sheet, setSheet] = useState(false);
@@ -805,8 +805,8 @@ function App() {
     // A continuous typing session in one inspector field is one undo operation.
     const activeField = document.activeElement;
     const field =
-      activeField instanceof HTMLInputElement &&
-      ["text", "number"].includes(activeField.type) &&
+      ((activeField instanceof HTMLInputElement && ["text", "number"].includes(activeField.type)) ||
+        (activeField instanceof HTMLTextAreaElement && activeField.name === "description")) &&
       activeField.closest("#inspector")
         ? activeField
         : null;
@@ -1585,7 +1585,7 @@ function App() {
   const role = (w: Wire) => wireRole(graph, w).map((v) => ui(v)).join(" · ");
   const part = (x: Device) => {
     const text = local(x.label);
-    return text && text.length <= 26 ? text : ui(model(x).name);
+    return x.name?.trim() || (text && text.length <= 26 ? text : ui(model(x).name));
   };
   const path = trail && trail.order.length > 1 && (
     <div className="chain" data-chain>
@@ -1681,7 +1681,9 @@ function App() {
       <hr />
       {guide && device && (
         <p>
+          {device.name?.trim() && <strong>{device.name}</strong>}
           {device.id} · {ui(model(device).name)}
+          {device.description && <span style={{ display: "block", whiteSpace: "pre-wrap" }}>{local(device.description)}</span>}
         </p>
       )}
       {!guide && d.reviewRequired && (
@@ -3189,9 +3191,17 @@ function App() {
                   <strong>
                     {ui(model(device).name)} · {device.id}
                   </strong>
+                  {editing && <small>{ui("Name and description apply to all steps.")}</small>}
+                  <DeviceText
+                    device={device}
+                    change={(fields) => {
+                      // Edit only shared text, never copy resolved step geometry or reset progress.
+                      const devices = base.devices.map((x) => x.id === device.id ? { ...x, ...fields } : x);
+                      record({ ...base, devices });
+                    }}
+                  />
                   <p>
-                    {device.label && <strong>{local(device.label)} · </strong>}
-                    {device.description && local(device.description)}{" "}
+                    {device.label && <strong>{local(device.label)}</strong>}
                     {model(device).url && (
                       <a
                         href={model(device).url}
