@@ -502,7 +502,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 c1e824611107db2f1af57726c168055ea61e4ec43d73302b1284dd1afb6a1fc5 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 d9818361cec907b8f7ab18d0cf6b6bb88ce526025b7a1448f3bbba7307311a38 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -630,6 +630,8 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dcJackCable25` | Tensility International 10-03671 | cable | functional | None | Passive, 48 V and 7.5 A | Threaded M11 panel jack for 5.5 × 2.5 mm plugs on a flat 305 mm cable, 18 AWG, stripped and tinned ends. Red to center, black to sleeve. Panel 1.5-4.5 mm, cutout 10.9 mm. Two jacks never mate, so FC681493 and this cable need a 5.5 × 2.5 mm plug between them. |
 | `battery` | Generic AA or AAA cell | power | partial | None | 1.5 V nominal alkaline, 1.2 V NiMH | One cell, no holder. Voltage falls with use and load; a used alkaline cell can read 1.2 V or less. Never short the ends. |
 | `powerBank` | Generic USB power bank | power | partial | None | USB 5 V per port | Any model, drawn with two USB-C ports and one USB-A port. Each port is a 5 V source; draw the cable as a wire from the port to the USB port of the load. Capacity, energy, power limits, low-load cutoff and charging while in use are recorded per unit from its label, manual or a measurement, but no check uses them yet. USB Power Delivery voltages are not modeled. Never feed a port from another supply. |
+| `dfr0528` | DFRobot DFR0528 | power | partial | None | 4.5-5.5 V over Micro-USB, or one 3.7 V lithium cell | UPS HAT for the Raspberry Pi Zero, also for Pi 2, 3 and A+. Charges one 3.7 V lithium cell at up to 1.6 A and gives 5 V at up to 2 A. Battery on a PH2.0-2P socket or solder contacts, no cell included. The board controller answers on I²C at 0x10 with its own registers; a MAX17043 measures the cell. Five charge LEDs, a charge LED and a function key. The power stage gets warm. The 40-pin assignment and the socket polarity are not documented. |
+| `rechargeableBattery` | Generic Rechargeable battery, any chemistry | power | partial | None | Nominal voltage from chemistry and cells, 3.7 V while unknown | One cell or a pack with two leads. Chemistry, cells, capacity, voltages, current limits, connector, polarity, size and protection are recorded per unit or taken from a product profile. Voltages that are not recorded follow from the chemistry as typical values. The drawn voltage is the nominal one; a real battery runs from its charge end voltage down to its cut-off. |
 | `nau7802` | Adafruit 4538 (IC: Nuvoton NAU7802) | sensor | physical | Contacts VIN, AV, GND, SCL, SDA, DRDY | 2.7-5.5 V at VIN, straight to the chip. The internal regulator gives 2.4-4.5 V at AV and E+ | 24-bit ADC for strain-gauge bridges, two channels on Rev C. I²C address 0x2A, fixed: one board per bus. 10 kΩ pull-ups to VIN. E+ and AV are AVDD from the internal regulator, set by firmware: at most 10 mA for all cells together, and AVDD must not exceed VIN. Adafruit names 2.4-4.0 V for E+. E- is GND. Each input has a 51 Ω series resistor. DRDY goes high when a result is ready. -40 to +85 °C. |
 | `kit0176` | DFRobot KIT0176 (IC: HX711) | sensor | physical | None | 3.3 V or 5 V, below 20 mA. A 3 V regulator feeds the board | Kit with a 1 kg load cell, acrylic base and plates, feet and screws. The board reads the HX711 itself and answers on I²C at 0x64-0x67, set with DIP switch J1. Range 1-1000 g, deviation below ±0.2 %. CAL calibrates automatically, RST tares. SDA and SCL have 10 kΩ pull-ups to VCC, then 2N7002 level shifters to the 3 V side: at 5 V on VCC the bus is pulled to 5 V. No power-down is documented. Two mounting holes 30 mm apart. |
 | `loadCell4540` | Adafruit 4540 | sensor | functional | None | Excitation from a bridge ADC. The range is not published | Passive strain-gauge bridge for 1 kg, no amplifier: it needs a bridge ADC such as a NAU7802. Fix one end through its mounting holes and load the other in the direction of the arrow. Adafruit advises a cell for at least twice the largest load. Electrical data, holes and cable length are not published. 29 g. |
@@ -754,6 +756,8 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dcJackCable25` | Tensility 10-03671 · panel jack 5.5 × 2.5 mm | 420 × 96 | 20 × 13 | verified | `jack`, `center`, `sleeve` |
 | `battery` | Battery cell | 338 × 101 | 50.5 × 14.5 | estimated | `+`, `-` |
 | `powerBank` | USB power bank | 648 × 420 | 100 × 65 | estimated | `C1`, `C2`, `A` |
+| `dfr0528` | DFRobot DFR0528 · UPS HAT for Raspberry Pi Zero | 410 × 189 | 65 × 30 | verified | `P1`, `P2`, `SDA`, `P4`, `SCL`, `P6`, `P7`, `P8`, `P9`, `P10`, `P11`, `P12`, `P13`, `P14`, `P15`, `P16`, `P17`, `P18`, `P19`, `P20`, `P21`, `P22`, `P23`, `P24`, `P25`, `P26`, `P27`, `P28`, `P29`, `P30`, `P31`, `P32`, `P33`, `P34`, `P35`, `P36`, `P37`, `P38`, `P39`, `P40`, `USB`, `BAT+`, `BAT-`, `PAD-`, `PAD+` |
+| `rechargeableBattery` | Rechargeable battery | 480 × 252 | 60 × 40 | estimated | `+`, `-` |
 | `nau7802` | Adafruit NAU7802 #4538 | 160 × 144 | 25.4 × 22.86 | verified | `VIN`, `AV`, `GND`, `SCL`, `SDA`, `DRDY`, `B+`, `B-`, `A+`, `A-`, `E-`, `E+`, `QT1.GND`, `QT1.VIN`, `QT1.SDA`, `QT1.SCL`, `QT2.SCL`, `QT2.SDA`, `QT2.VIN`, `QT2.GND` |
 | `kit0176` | DFRobot Gravity KIT0176 | 233 × 195 | 37 × 31 | verified | `S+`, `S-`, `E-`, `E+`, `SDA`, `SCL`, `GND`, `VCC` |
 | `loadCell4540` | Adafruit load cell 1 kg #4540 | 684 × 136 | 80 × 12.7 | verified | `E+`, `E-`, `S+`, `S-` |
@@ -1667,6 +1671,53 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `powerBank` | `C1` | C1 | 634, 150 | USB-C port 1 · 5 V output, often also the charging input (source) | - |
 | `powerBank` | `C2` | C2 | 634, 220 | USB-C port 2 · 5 V output, often also the charging input (source) | - |
 | `powerBank` | `A` | A | 634, 300 | USB-A port · 5 V output (source) | - |
+| `dfr0528` | `P1` | 1 | 53, 30 | 3.3 V of the Raspberry Pi, passed through · not made by this board · Male header | - |
+| `dfr0528` | `P2` | 2 | 53, 14 | 5 V output to the Raspberry Pi header · pin inferred (source) · Male header | logic |
+| `dfr0528` | `SDA` | 3 | 69, 30 | I²C data of the board controller at 0x10 · pin inferred · Male header | - |
+| `dfr0528` | `P4` | 4 | 69, 14 | 5 V output to the Raspberry Pi header · pin inferred · Male header | logic |
+| `dfr0528` | `SCL` | 5 | 85, 30 | I²C clock of the board controller at 0x10 · pin inferred · Male header | - |
+| `dfr0528` | `P6` | 6 | 85, 14 | Return · Male header | logic |
+| `dfr0528` | `P7` | 7 | 101, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P8` | 8 | 101, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P9` | 9 | 117, 30 | Return · Male header | logic |
+| `dfr0528` | `P10` | 10 | 117, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P11` | 11 | 133, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P12` | 12 | 133, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P13` | 13 | 149, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P14` | 14 | 149, 14 | Return · Male header | logic |
+| `dfr0528` | `P15` | 15 | 165, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P16` | 16 | 165, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P17` | 17 | 181, 30 | 3.3 V of the Raspberry Pi, passed through · not made by this board · Male header | - |
+| `dfr0528` | `P18` | 18 | 181, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P19` | 19 | 197, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P20` | 20 | 197, 14 | Return · Male header | logic |
+| `dfr0528` | `P21` | 21 | 213, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P22` | 22 | 213, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P23` | 23 | 229, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P24` | 24 | 229, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P25` | 25 | 245, 30 | Return · Male header | logic |
+| `dfr0528` | `P26` | 26 | 245, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P27` | 27 | 261, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P28` | 28 | 261, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P29` | 29 | 277, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P30` | 30 | 277, 14 | Return · Male header | logic |
+| `dfr0528` | `P31` | 31 | 293, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P32` | 32 | 293, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P33` | 33 | 309, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P34` | 34 | 309, 14 | Return · Male header | logic |
+| `dfr0528` | `P35` | 35 | 325, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P36` | 36 | 325, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P37` | 37 | 341, 30 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P38` | 38 | 341, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `P39` | 39 | 357, 30 | Return · Male header | logic |
+| `dfr0528` | `P40` | 40 | 357, 14 | Raspberry Pi signal, passed through · Male header | - |
+| `dfr0528` | `USB` | USB | 277, 181 | Micro-USB · 4.5-5.5 V charging input | - |
+| `dfr0528` | `BAT+` | + | 8, 120 | PH2.0 battery socket + · polarity not documented · JST type, 2.0 mm | - |
+| `dfr0528` | `BAT-` | - | 8, 138 | PH2.0 battery socket - · polarity not documented · JST type, 2.0 mm | battery |
+| `dfr0528` | `PAD-` | - | 60, 164 | Battery solder contact - · Solder pad | battery |
+| `dfr0528` | `PAD+` | + | 79, 164 | Battery solder contact + · Solder pad | - |
+| `rechargeableBattery` | `+` | + | 472, 116 | Battery + · usually the red wire, check the plug (source) · JST type, 2.0 mm | battery |
+| `rechargeableBattery` | `-` | - | 472, 136 | Battery - · usually the black wire, check the plug · JST type, 2.0 mm | battery |
 | `nau7802` | `VIN` | VIN | 40, 128 | 2.7-5.5 V supply input | logic |
 | `nau7802` | `AV` | AV | 56, 128 | Bridge excitation output | - |
 | `nau7802` | `GND` | GND | 72, 128 | Return | logic |
@@ -1828,6 +1879,13 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `output-conflict` | error | certain | Two outputs drive one net | - |
 | `power-budget` | error | certain | The documented currents on a supply add up to more than it can give | - |
 | `power-unknown` | unknown | unknown | A supply has a documented limit, but a part on it has no recorded current | - |
+| `battery-reversed` | error | drawn | A battery is drawn or recorded with + and - swapped against its charger | - |
+| `battery-polarity` | unknown | unknown | Nobody checked the plug polarity of a battery against its charger | - |
+| `battery-facts` | unknown | unknown | Chemistry, cells or charge current of a battery on a charger are not recorded | - |
+| `battery-chemistry` | error | unknown | A charger is not made for the chemistry or number of cells of its battery | - |
+| `battery-charge-voltage` | error | unknown | A charger ends above the charge voltage of its battery | - |
+| `battery-charge-current` | risk | unknown | A charger can give more current than its battery takes | - |
+| `battery-discharge` | risk | unknown | On battery a converter gives less than its rating, because of the battery's current limit | - |
 | `usb-power-state` | risk | drawn | USB is marked on while the diagram requires power off | - |
 | `esp-inputs` | error | certain | The board has more than one active power input | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `esp-second-supply` | risk | certain | Another supply is wired to a supply pin while the USB cable is attached. Error when USB is on | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
@@ -1961,6 +2019,8 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `dcJackCable25` - A jack, not a plug: it takes a 5.5 × 2.5 mm plug and does not mate with the FC681493 socket. Red goes to the center, black to the sleeve.
 - `battery` - Measure the cell before use. Alkaline reads about 1.5 V when new, NiMH about 1.2 V.
 - `powerBank` - Generic power bank. Record the model, capacity and energy from its label. Many banks switch off at a low load, so a sleeping board may lose power.
+- `dfr0528` - Measure the battery plug polarity against the - and + print before plugging in. The 40-pin assignment is inferred from the Raspberry Pi header, not documented.
+- `rechargeableBattery` - Measure the plug polarity against the board's + and - before plugging in. Charge it only with a charger made for its chemistry and number of cells.
 - `nau7802` - VIN sets the I²C level. Use 3.3 V at VIN with a 3.3 V controller.
 - `kit0176` - Contacts after the DFRobot board drawing. Check the printing on your board.
 - `loadCell4540` - Wire colors are not documented by the maker. Verify each conductor before wiring.

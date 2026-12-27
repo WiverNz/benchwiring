@@ -79,6 +79,13 @@ export const rules: Record<string, Rule> = {
   "output-conflict": { severity: "error", about: "Two outputs drive one net" },
   "power-budget": { severity: "error", about: "The documented currents on a supply add up to more than it can give" },
   "power-unknown": { severity: "unknown", about: "A supply has a documented limit, but a part on it has no recorded current", limit: "unknown" },
+  "battery-reversed": { severity: "error", about: "A battery is drawn or recorded with + and - swapped against its charger", limit: "drawn" },
+  "battery-polarity": { severity: "unknown", about: "Nobody checked the plug polarity of a battery against its charger", limit: "unknown" },
+  "battery-facts": { severity: "unknown", about: "Chemistry, cells or charge current of a battery on a charger are not recorded", limit: "unknown" },
+  "battery-chemistry": { severity: "error", about: "A charger is not made for the chemistry or number of cells of its battery", limit: "unknown" },
+  "battery-charge-voltage": { severity: "error", about: "A charger ends above the charge voltage of its battery", limit: "unknown" },
+  "battery-charge-current": { severity: "risk", about: "A charger can give more current than its battery takes", limit: "unknown" },
+  "battery-discharge": { severity: "risk", about: "On battery a converter gives less than its rating, because of the battery's current limit", limit: "unknown" },
   "usb-power-state": { severity: "risk", about: "USB is marked on while the diagram requires power off", limit: "drawn" },
   // Controllers. Sources describe the ESP32-C3-DevKitM-1. Pins of other boards are in their modules.
   "esp-inputs": { severity: "error", about: "The board has more than one active power input", source: kit },

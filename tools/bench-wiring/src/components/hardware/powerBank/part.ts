@@ -71,9 +71,7 @@ export default definePart({
       "Jedes Modell, gezeichnet mit zwei USB-C-Buchsen und einer USB-A-Buchse. Jede Buchse ist eine 5-V-Quelle; das Kabel als Draht von der Buchse zur USB-Buchse der Last zeichnen. Kapazität, Energie, Leistungsgrenzen, Abschaltschwelle bei kleiner Last und Laden während des Betriebs werden je Gerät nach Etikett, Anleitung oder Messung erfasst, aber noch keine Prüfung nutzt sie. USB-Power-Delivery-Spannungen sind nicht modelliert. Eine Buchse nie aus einer anderen Quelle speisen.",
       "Cualquier modelo, dibujado con dos puertos USB-C y uno USB-A. Cada puerto es una fuente de 5 V; dibuja el cable como un hilo del puerto al puerto USB de la carga. La capacidad, la energía, los límites de potencia, el umbral de apagado con poca carga y la carga durante el uso se registran por unidad según su etiqueta, su manual o una medición, pero ninguna comprobación los usa todavía. No se modelan las tensiones USB Power Delivery. No alimentes nunca un puerto desde otra fuente.",
     ],
-    "Capacity": ["Ёмкость", "Kapazität", "Capacidad"],
     "Rated cell voltage": ["Номинальное напряжение элемента", "Nennspannung der Zelle", "Tensión nominal de la celda"],
-    "Energy": ["Энергия", "Energie", "Energía"],
     "Most power on one port": ["Наибольшая мощность на одном порту", "Höchste Leistung an einer Buchse", "Potencia máxima en un puerto"],
     "Most power on all ports together": ["Наибольшая мощность на всех портах вместе", "Höchste Leistung an allen Buchsen zusammen", "Potencia máxima en todos los puertos juntos"],
     "Most charging input power": ["Наибольшая мощность зарядки", "Höchste Ladeleistung", "Potencia máxima de carga"],
@@ -81,6 +79,5 @@ export default definePart({
     "Charging while in use": ["Зарядка во время работы", "Laden während des Betriebs", "Carga durante el uso"],
     "Documented by the maker": ["Указана производителем", "Vom Hersteller angegeben", "Indicada por el fabricante"],
     "Not supported by the maker": ["Не поддерживается по данным производителя", "Laut Hersteller nicht unterstützt", "No admitida según el fabricante"],
-    "Not documented": ["Не указано", "Nicht angegeben", "No indicado"],
   },
 });

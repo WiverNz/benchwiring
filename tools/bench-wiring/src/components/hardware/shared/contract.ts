@@ -1,6 +1,7 @@
 import type { ContactForm } from "./forms.ts";
 import type { Help } from "./help.ts";
 import type { Panel } from "./panel.ts";
+import type { BatterySpecs, Chemistry } from "./battery.ts";
 
 // The contract between a hardware part and the rest of the application.
 // Parts state facts and traits. Generic code asks for a trait, never for a type.
@@ -428,6 +429,17 @@ export type Part = {
   // and the highest that it can give there.
   draws?: { pin: string; ma: number; source: string }[];
   gives?: { pin: string; ma: number; source: string }[];
+  // A rechargeable battery between these contacts. `specs` reads the variant of
+  // a device, with a profile and typical values of the chemistry.
+  rechargeable?: { plus: string; minus: string; specs: (variant?: Variant) => BatterySpecs };
+  // Charges a rechargeable battery on these contacts: the chemistries and the
+  // number of cells it is made for, its charge current and, when documented,
+  // its charge end voltage. Without `volts` the chemistry gives a typical one.
+  charger?: { plus: string; minus: string; chemistries: Chemistry[]; cells: number; amps: Fact<number>; volts?: Fact<number> };
+  // A converter from the battery at `input` to a fixed voltage at `output`.
+  // Its output current on battery follows from efficiency and the current
+  // the battery can give at its cut-off voltage.
+  boost?: { input: string; output: string; volts: number; amps: Fact<number>; efficiency: Fact<number> };
   // Modbus RTU device on its RS485 pair with the settings from the factory.
   modbus?: { address: number; range: [number, number]; baud: number; rates: number[]; source: string };
   // Diode, TVS or fuse. The first contact is the positive side.

@@ -1887,6 +1887,9 @@ const uart = [["esp:J3.13", "iso:T"], ["esp:J3.14", "iso:R"], ["esp:J1.1", "iso:
 const sensor = [["iso:12V", "soil:VCC"], ["iso:GND", "soil:GND"], ["iso:A", "soil:A"], ["iso:B", "soil:B"]];
 const pumpOk = [["esp:J3.10", "p:D"], ["esp:J1.1", "p:-"], ["R:1", "p:D"], ["R:2", "esp:J1.1"]];
 const R = { R: { type: "resistor", ohms: 10000 } }, P = { p: "dfr0523" };
+// A UPS board and a rechargeable battery plugged straight into its socket.
+const ups = { u: "dfr0528" }, cell = (variant) => ({ type: "rechargeableBattery", ...(variant && { variant }) });
+const plugged = [["c:+", "u:BAT+"], ["c:-", "u:BAT-"]];
 // Turned so that both header rows cross the gap, in the middle of the board.
 const seated = (type, more = {}) => {
   const board = { id: "b", type: "bb830", x: 0, y: 0 };
@@ -1973,6 +1976,15 @@ const ruleCases = [
   ["meter-power-elsewhere", "risk", "drawn", rig({ m: { type: "meter", mode: "resistance" }, f: "float", d: "dc5", g: "leverSplice" }, [["m:VΩ", "f:1"], ["m:COM", "f:2"], ["d:+", "g:1"]], { power: "on" }), rig({ m: { type: "meter", mode: "resistance" }, f: "float" }, [["m:VΩ", "f:1"], ["m:COM", "f:2"]])],
   ["meter-sockets", "error", "drawn", rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [["m:10A", "esp:J1.2"]]), rig({ m: { type: "meter", mode: "current" }, ...esp }, [["m:10A", "esp:J3.10"], ["m:COM", "esp:J3.11"]])],
   ["meter-short", "error", "drawn", rig({ m: { type: "meter", mode: "current" }, ...esp }, [["m:10A", "esp:J1.2"], ["m:COM", "esp:J1.1"]]), rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [["m:VΩ", "esp:J1.2"], ["m:COM", "esp:J1.1"]])],
+  ["battery-reversed", "error", "drawn", rig({ ...ups, c: cell({ profile: "LA123067", polarity: "checked" }) }, [["c:+", "u:BAT-"], ["c:-", "u:BAT+"]]), rig({ ...ups, c: cell({ profile: "LA123067", polarity: "checked" }) }, plugged)],
+  ["battery-reversed", "error", "drawn", rig({ ...ups, c: cell({ profile: "LA123067", polarity: "reversed" }) }, plugged), rig({ ...ups, c: cell({ profile: "LA123067", polarity: "checked" }) }, plugged)],
+  ["battery-polarity", "unknown", "unknown", rig({ ...ups, c: cell({ profile: "LA123067" }) }, plugged), rig({ ...ups, c: cell({ profile: "LA123067", polarity: "checked" }) }, plugged)],
+  ["battery-facts", "unknown", "unknown", rig({ ...ups, c: cell() }, plugged), rig({ ...ups, c: cell({ profile: "LA123067" }) }, plugged)],
+  ["battery-chemistry", "error", "unknown", rig({ ...ups, c: cell({ chemistry: "lifepo4", cells: 1, chargeAmps: 2 }) }, plugged), rig({ ...ups, c: cell({ chemistry: "lipo", cells: 1, chargeAmps: 2 }) }, plugged)],
+  ["battery-chemistry", "error", "unknown", rig({ ...ups, c: cell({ chemistry: "lipo", cells: 2, chargeAmps: 2 }) }, plugged), rig({ ...ups, c: cell({ chemistry: "li-ion", cells: 1, chargeAmps: 2 }) }, plugged)],
+  ["battery-charge-voltage", "error", "unknown", rig({ ...ups, c: cell({ chemistry: "lipo", cells: 1, chargeVolts: 4.1, chargeAmps: 2 }) }, plugged), rig({ ...ups, c: cell({ chemistry: "lipo", cells: 1, chargeAmps: 2 }) }, plugged)],
+  ["battery-charge-current", "risk", "unknown", rig({ ...ups, c: cell({ profile: "LA123067", chargeAmps: 0.5 }) }, plugged), rig({ ...ups, c: cell({ profile: "LA123067" }) }, plugged)],
+  ["battery-discharge", "risk", "unknown", rig({ ...ups, c: cell({ profile: "LA123067" }) }, plugged), rig({ ...ups, c: cell({ profile: "LA123067", dischargeAmps: 5 }) }, plugged)],
   ["meter-current", "risk", "unknown", rig({ m: { type: "meter", mode: "current" }, ...esp }, []), rig({ m: { type: "meter", mode: "voltage" }, ...esp }, [])],
   ["ribbon-mismatch", "error", "drawn", rig({ m: "esp32s3firebeetle", c: "dvpOv2640" }, [["m:GDI", "c:FPC"]]), rig({ m: "esp32s3firebeetle", c: "dvpOv2640" }, [["m:CAM", "c:FPC"]])],
   ["ribbon-mismatch", "error", "drawn", rig({ m: "esp32s3firebeetle", ...R }, [["m:CAM", "R:1"]]), rig({ m: "esp32s3xiao", e: "xiaoSenseCamera" }, [["m:B2B", "e:B2B"]])],

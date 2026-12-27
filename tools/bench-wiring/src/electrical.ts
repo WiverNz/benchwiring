@@ -4,6 +4,7 @@ import { isSolderBoard } from "./solder.ts";
 import { collect, partOf, typesWith } from "./components/hardware/registry.ts";
 import { bodyBox, cornerBox, footprint, isPlug, position } from "./layout.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
+import { chemistries, said } from "./components/hardware/shared/battery.ts";
 import { analyze, instrument, locate, model, plugEnds, plumbing, visible, type Device, type Diagram, type Step } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
 import { hex } from "./values.ts";
@@ -324,11 +325,63 @@ export function electrical(base: Diagram, s?: Step): Check {
           report("ribbon-supply", `${socket} (${volts} V) → ${module.id}:${pin.id} (${pin.range!.join("-")} V) · The board supplies this line outside the range of the module. Check the revision of both.`, [socket, module.id + ":" + pin.id]);
       }
     }
+  // A rechargeable battery on a charger. Values carry their basis: recorded for
+  // this unit, from a product profile, or typical for the chemistry.
+  const batteries = (key: string) =>
+    others(key).filter((e, i, all) => partOf(e.device.type)?.rechargeable && all.findIndex((o) => o.device === e.device) === i);
+  // What a converter can give on battery, by output contact.
+  const onBattery = new Map<string, number>();
+  for (const x of view.devices) {
+    const c = partOf(x.type)?.charger, b = partOf(x.type)?.boost;
+    const plus = c && x.id + ":" + c.plus, minus = c && x.id + ":" + c.minus;
+    if (c && plus && minus)
+      for (const e of [...batteries(plus), ...batteries(minus)].filter((e, i, all) => all.findIndex((o) => o.device === e.device) === i)) {
+        const r = partOf(e.device.type)!.rechargeable!, s = r.specs(e.device.variant);
+        const [bp, bm] = [e.device.id + ":" + r.plus, e.device.id + ":" + r.minus];
+        if (g.net(bp) === g.net(minus) || g.net(bm) === g.net(plus)) {
+          report("battery-reversed", `${bp} → ${minus} · Battery + meets the charger's - contact. Swap the leads before power.`, [bp, minus]);
+          continue;
+        }
+        if (s.polarity?.value === "reversed")
+          report("battery-reversed", `${bp} → ${plus} · The plug of this battery is recorded as reversed against the board. Do not plug it in this way.`, [bp, plus]);
+        else if (s.polarity?.value !== "checked")
+          report("battery-polarity", `${bp} → ${plus} · Battery plugs are sold with both pin orders. Measure + and - on the plug before plugging it in.`, [bp, plus]);
+        const missing = [
+          !s.chemistry && "chemistry", !s.cells && "cells", !s.chargeAmps && "chargeAmps",
+        ].filter(Boolean);
+        if (missing.length)
+          report("battery-facts", `${e.device.id} (${missing.join(", ")}) · The charger cannot be checked against this battery. Record these values or pick a profile.`, [bp]);
+        if (s.chemistry && s.cells && (!c.chemistries.includes(s.chemistry.value) || s.cells.value !== c.cells))
+          report("battery-chemistry", `${e.device.id} (${chemistries[s.chemistry.value].name} ${s.cells.value}S) → ${x.id} (${c.chemistries.map((k) => chemistries[k].name).join(", ")} ${c.cells}S) · The charger is not made for this battery. Do not charge it here.`, [bp, plus]);
+        const ends = c.chemistries.flatMap((k) => chemistries[k].full ?? []);
+        const volts = c.volts ?? (ends.length ? { value: +(Math.max(...ends) * c.cells).toFixed(3), source: "" } : undefined);
+        if (volts && s.chargeVolts && s.chargeVolts.value < volts.value - 0.01)
+          report("battery-charge-voltage", `${x.id} (${volts.value} V${c.volts ? "" : ", typical"}) → ${e.device.id} (${said(s.chargeVolts, "V")}) · The charger ends above the charge voltage of this battery and would overcharge it.`, [bp, plus]);
+        if (s.chargeAmps && c.amps.value > s.chargeAmps.value)
+          report("battery-charge-current", `${x.id} (${c.amps.value} A) → ${e.device.id} (${said(s.chargeAmps, "A")}) · The charger can push more current than this battery takes. Check whether its charge current can be lowered.`, [bp, plus]);
+      }
+    // On battery the output takes its power from the cell at its lowest voltage.
+    if (b) {
+      const input = x.id + ":" + b.input, output = x.id + ":" + b.output;
+      for (const e of batteries(input)) {
+        const s = partOf(e.device.type)!.rechargeable!.specs(e.device.variant);
+        if (!s.cutoffVolts || !s.dischargeAmps) continue;
+        const eff = b.efficiency.value, full = b.volts * b.amps.value / (eff * s.cutoffVolts.value);
+        const ma = Math.floor((eff * s.cutoffVolts.value * s.dischargeAmps.value * 1000) / b.volts);
+        if (full > s.dischargeAmps.value) {
+          onBattery.set(output, Math.min(onBattery.get(output) ?? Infinity, ma));
+          report("battery-discharge", `${output} (${ma} mA of ${b.amps.value * 1000} mA) ← ${e.device.id} (${said(s.dischargeAmps, "A")} at ${said(s.cutoffVolts, "V")}, ${Math.round(eff * 100)} % efficiency) · On battery the output gives less than its rating, because the battery may not give the current that full output needs.`, [output, e.device.id + ":" + partOf(e.device.type)!.rechargeable!.plus]);
+        }
+      }
+    }
+  }
   // Documented currents against what a supply can give, also behind a shunt or
-  // switch. A converter starts a budget of its own.
+  // switch. A converter starts a budget of its own, on battery no more than the
+  // battery allows.
   for (const x of view.devices)
-    for (const { pin, ma } of partOf(x.type)?.gives ?? []) {
+    for (const { pin, ma: rated } of partOf(x.type)?.gives ?? []) {
       const start = x.id + ":" + pin;
+      const ma = Math.min(rated, onBattery.get(start) ?? Infinity);
       // The return side carries the same current again and may meet other grounds.
       if (at(start).some((e) => e.pin.volts === 0)) continue;
       const seen = new Set([g.net(start)]), queue = [start];

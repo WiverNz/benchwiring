@@ -44,6 +44,7 @@ src/components/hardware/
 | Variants | `choices`, optional `Chooser.tsx`, `variant` | `VariantPicker.tsx`, inspector, `model.ts`, schema |
 | Rules | `ruled`, `driver`, `bus`, `protection`, `ownRange`, `check`, `review`, `gives`, `draws`, `i2c.pullups`, `mcu.onboard`, contact `ribbon` and `line` | `model.ts`, `electrical.ts` |
 | Production | `mcu`, `needs`, `antenna`, `resistive`, `capacitive`, `idle`, `ratings` | `production.ts`, `electrical.ts`, `chain.ts` |
+| Batteries | `rechargeable`, `charger`, `boost` | `electrical.ts` |
 | Instruments | `panel`, `lens`, `help` | `controls.ts`, `Instruments.tsx`, `help.ts` |
 | Component API | `mpn`, `similar`, `interfaces`, `modes`, `open`, `examples` | `componentApi.ts` |
 | Text and sources | `texts`, `artwork`, `breakout`, `descriptor` | `messages.ts`, documentation, API |
@@ -63,6 +64,10 @@ src/components/hardware/
 `line` on a contact names the job of a signal, such as `SPI SCK`, `UART TX` or `Camera D7`. Two parts may share one GPIO only for the same job, and never for a chip select or a camera line. `mcu.onboard` lists GPIOs with an LED or button on the board. `gives` and `draws` hold documented currents in mA for the power budget. Leave them out when no document states a value: the check then asks instead of guessing. `i2c.pullups` is the resistor of each bus line on the module.
 
 `follows` on a contact names the supply contact that sets its high level, so `signal-level` can warn about a 3.3 V GPIO. `driver.reference` is the return of an isolated control input when it differs from the load return.
+
+### Batteries and chargers
+
+`rechargeable` marks a battery: its `plus` and `minus` contacts and `specs`, which reads the variant of a device through `readSpecs` in `shared/battery.ts`. Each value carries its basis: `recorded` for the unit, `profile` from a product page the device names in `profile`, or `typical` for the recorded chemistry and number of cells. A recorded value wins over the profile, the profile over typical values. `charger` names the battery contacts of a charger, the chemistries and cells it is made for, its charge current and, when documented, its charge end voltage. `boost` is a converter from the battery to a fixed output, with its rated current and efficiency. `electrical.ts` checks every battery on a charger for swapped leads, unchecked plug polarity, missing facts, chemistry and cells, charge end voltage and charge current. On battery a converter gives no more than efficiency × cut-off voltage × the battery's discharge current, and the power budget of its output uses that. The battery connector sets the contact form, so the mating rules catch a plug of another kind.
 
 ### Variants of a family
 
