@@ -110,5 +110,10 @@
   "leverSplice5": ["1","2","3","4","5"],
   "dcPanelJack25": ["jack","center","sleeve","switch"],
   "dcJackCable25": ["jack","center","sleeve"],
-  "battery": ["+","-"]
+  "battery": ["+","-"],
+  "nau7802": ["VIN","AV","GND","SCL","SDA","DRDY","B+","B-","A+","A-","E-","E+","QT1.GND","QT1.VIN","QT1.SDA","QT1.SCL","QT2.SCL","QT2.SDA","QT2.VIN","QT2.GND"],
+  "kit0176": ["E+","E-","S-","S+","VCC","GND","SCL","SDA"],
+  "loadCell4540": ["E+","E-","S+","S-"],
+  "loadCell4541": ["E+","E-","S+","S-"],
+  "tal220b": ["E+","E-","S+","S-"]
 }

@@ -2,7 +2,7 @@
 
 Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 89 unique rows including TEST-04, the ORDER rows of the Rhizo Edge purchase and the PLAN rows of the lighting. Ordered parts are not confirmed as delivered, and an ORDER row can overlap an older row of the same type. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 68 rows with 112 catalog types. Cable variants share types. MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims, like the barrel connectors and the lamp stand parts, whose models are not selected. Generic dc5, post and loose are planning aids. The remaining 21 items have no supported low-voltage wiring role.
+Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 68 rows with 117 catalog types. Cable variants share types. MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims, like the barrel connectors and the lamp stand parts, whose models are not selected. Generic dc5, post and loose are planning aids. The remaining 21 items have no supported low-voltage wiring role.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -239,6 +239,11 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `dcPanelJack25` | 28 × 12 | estimated | Typical panel socket. No drawing of FC681493 was found |
 | `dcJackCable25` | 20 × 13 | verified | Tensility drawing. Jack and nut 13 mm across, cable of 305 mm drawn shorter |
 | `battery` | 50.5 × 14.5 | estimated | IEC 60086 maximum outline, no specific brand |
+| `nau7802` | 25.4 × 22.86 | verified | Adafruit board file Rev C. STEMMA QT contacts drawn 2.54 mm instead of 1.0 mm apart |
+| `kit0176` | 31 × 37 | verified | DFRobot wiki: signal board 31 × 37 mm. The assembled kit is 120 × 100 × 30 mm. Contact positions estimated |
+| `loadCell4540` | 80 × 12.7 | verified | Adafruit product page, 80.0 × 12.7 × 12.7 mm. Cable shortened |
+| `loadCell4541` | 75 × 12.7 | verified | Adafruit diagram, 75 × 12.7 × 12.7 mm. 200 mm cable shortened |
+| `tal220b` | 55 × 12.7 | verified | TAL220B datasheet, 55 × 12.7 × 12.7 mm. 200 mm cable shortened |
 
 ## Connector facts
 
@@ -312,6 +317,14 @@ Every value names the document it was read in. A missing value is not documented
 | `leverSplice5` | Lever clamps | `1`, `2`, `3`, `4`, `5` | contacts [5](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf), maxVolts [450](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf), maxAmps [32](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf), wireMm2 [0.2 to 4](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf), stripMm [11](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf) |
 | `dcPanelJack25` | Barrel jack | `jack` | kind [5.5x2.5](https://uk.farnell.com/cliff-electronic-components/fc681493/socket-panel-dc-power-2-5mm/dp/2285055), gender [jack](https://uk.farnell.com/cliff-electronic-components/fc681493/socket-panel-dc-power-2-5mm/dp/2285055), maxAmps [5](https://uk.farnell.com/cliff-electronic-components/fc681493/socket-panel-dc-power-2-5mm/dp/2285055), maxVolts [12](https://www.tme.eu/html/EN/connector-dc-supply-socket-manufacturer-cliff/ramka_8469_EN_pelny.html) |
 | `dcJackCable25` | Barrel jack | `jack` | kind [5.5x2.5](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf), gender [jack](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf), maxVolts [48](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf), maxAmps [7.5](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf), holeMm [10.9](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf) |
+| `nau7802` | Header holes | `VIN`, `AV`, `GND`, `SCL`, `SDA`, `DRDY` | contacts [6](https://github.com/adafruit/Adafruit-NAU7802-PCB), pitchMm [2.54](https://github.com/adafruit/Adafruit-NAU7802-PCB) |
+| `nau7802` | Load cell terminal | `B+`, `B-`, `A+`, `A-`, `E-`, `E+` | contacts [6](https://github.com/adafruit/Adafruit-NAU7802-PCB), pitchMm [2.54](https://github.com/adafruit/Adafruit-NAU7802-PCB) |
+| `nau7802` | STEMMA QT | `QT1.GND`, `QT1.VIN`, `QT1.SDA`, `QT1.SCL` | kind [JST SH](https://github.com/adafruit/Adafruit-NAU7802-PCB), contacts [4](https://github.com/adafruit/Adafruit-NAU7802-PCB), pitchMm [1](https://github.com/adafruit/Adafruit-NAU7802-PCB) |
+| `nau7802` | STEMMA QT | `QT2.GND`, `QT2.VIN`, `QT2.SDA`, `QT2.SCL` | kind [JST SH](https://github.com/adafruit/Adafruit-NAU7802-PCB), contacts [4](https://github.com/adafruit/Adafruit-NAU7802-PCB), pitchMm [1](https://github.com/adafruit/Adafruit-NAU7802-PCB) |
+| `kit0176` | Gravity connector | `VCC`, `GND`, `SCL`, `SDA` |  |
+| `kit0176` | Load cell terminal | `E+`, `E-`, `S-`, `S+` |  |
+| `loadCell4541` | Load cell | `E+`, `E-`, `S+`, `S-` | contacts [4](https://cdn-shop.adafruit.com/product-files/4541/C14641+C14642+C14643+datasheet.png) |
+| `tal220b` | Load cell | `E+`, `E-`, `S+`, `S-` | contacts [4](https://cdn.sparkfun.com/assets/e/5/f/5/6/TAL220B.pdf) |
 
 ## Artwork sources
 
@@ -393,5 +406,10 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `leverSplice5` | [WAGO 221-415 data sheet, distributor copy](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf) | Transparent housing, five orange levers, common bar |
 | `dcPanelJack25` | [Farnell listing](https://uk.farnell.com/cliff-electronic-components/fc681493/socket-panel-dc-power-2-5mm/dp/2285055), [TME listing](https://www.tme.eu/html/EN/connector-dc-supply-socket-manufacturer-cliff/ramka_8469_EN_pelny.html) | Round panel socket with nut and three solder lugs. Typical outline, not a drawing of this part |
 | `dcJackCable25` | [Tensility drawing](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf), [DigiKey listing](https://www.digikey.com/en/products/detail/tensility-international-corp/10-03671/12342851) | Threaded jack with nut and a flat red and black cable to two tinned ends, cable shortened |
+| `nau7802` | [Adafruit 4538](https://www.adafruit.com/product/4538), [pinouts](https://learn.adafruit.com/adafruit-nau7802-24-bit-adc-stemma-qt-qwiic/pinouts), [board file](https://github.com/adafruit/Adafruit-NAU7802-PCB) | Outline, holes, header, terminal and connector positions from `Adafruit NAU7802 Breakout Rev C.brd`. Small parts are illustrative |
+| `kit0176` | [DFRobot KIT0176](https://www.dfrobot.com/product-2289.html), [wiki](https://wiki.dfrobot.com/kit0176), [library](https://github.com/DFRobot/DFRobot_HX711_I2C) | Signal board at its published size with terminal, Gravity connector, CAL and RST buttons and LED. Positions estimated |
+| `loadCell4540` | [Adafruit 4540](https://www.adafruit.com/product/4540) | Aluminium bar from above at true size. No holes drawn, their positions are not published. Cable shortened |
+| `loadCell4541` | [Adafruit 4541](https://www.adafruit.com/product/4541), [diagram](https://cdn-shop.adafruit.com/product-files/4541/C14641+C14642+C14643+datasheet.png) | Aluminium bar from above at true size with four M4 holes after the diagram. Cable shortened |
+| `tal220b` | [SparkFun SEN-14729](https://www.sparkfun.com/load-cell-5kg-straight-bar-tal220b.html), [TAL220B datasheet](https://cdn.sparkfun.com/assets/e/5/f/5/6/TAL220B.pdf) | Aluminium bar from above at true size, two M5 holes 40 mm apart and the gauge area after the datasheet drawing. Cable shortened |
 
 Generated with the catalog tables by `node authoring-guide.mjs --write` in tools/bench-wiring. Update the inventory mapping when equipment changes.

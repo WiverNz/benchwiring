@@ -288,7 +288,7 @@ export function Bnc({ x, y }: { x: number; y: number }) {
   );
 }
 
-type Equipment = {
+export type Equipment = {
   pins: Pin[];
   pin: (id: string) => Pin;
   some: (...ids: string[]) => Pin[];

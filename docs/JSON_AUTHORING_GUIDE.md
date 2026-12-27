@@ -502,7 +502,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 8a226e027846c09712dcc5bc7f9d0acf75d36cdd09f68c527f40e1ab2d1c1ff3 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 ef9d476f2d9ae3cb500c05fc5bd5deb66c2ddc7878cd8a4aee1d1a6be4019e9b -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -628,6 +628,11 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dcPanelJack25` | Cliff Electronic Components FC681493 | cable | functional | None | Passive, 5 A and 12 V DC by the distributors | Panel socket for a 2.5 mm center pin with a switch contact, DC-13B series. Center and sleeve are separate conductors, the switch lug is drawn apart because its connection is not documented. A 5.5 × 2.1 mm plug does not fit reliably. |
 | `dcJackCable25` | Tensility International 10-03671 | cable | functional | None | Passive, 48 V and 7.5 A | Threaded M11 panel jack for 5.5 × 2.5 mm plugs on a flat 305 mm cable, 18 AWG, stripped and tinned ends. Red to center, black to sleeve. Panel 1.5-4.5 mm, cutout 10.9 mm. Two jacks never mate, so FC681493 and this cable need a 5.5 × 2.5 mm plug between them. |
 | `battery` | Generic AA or AAA cell | power | partial | None | 1.5 V nominal alkaline, 1.2 V NiMH | One cell, no holder. Voltage falls with use and load; a used alkaline cell can read 1.2 V or less. Never short the ends. |
+| `nau7802` | Adafruit 4538 (IC: Nuvoton NAU7802) | sensor | physical | Contacts VIN, AV, GND, SCL, SDA, DRDY | 2.7-5.5 V at VIN, straight to the chip. The internal regulator gives 2.4-4.5 V at AV and E+ | 24-bit ADC for strain-gauge bridges, two channels on Rev C. I²C address 0x2A, fixed: one board per bus. 10 kΩ pull-ups to VIN. E+ and AV are AVDD from the internal regulator, set by firmware: at most 10 mA for all cells together, and AVDD must not exceed VIN. Adafruit names 2.4-4.0 V for E+. E- is GND. Each input has a 51 Ω series resistor. DRDY goes high when a result is ready. -40 to +85 °C. |
+| `kit0176` | DFRobot KIT0176 (IC: HX711) | sensor | functional | None | 3.3 V or 5 V, below 20 mA | Kit with a 1 kg load cell, acrylic base and plates, feet and screws. The board reads the HX711 itself and answers on I²C at 0x64-0x67, set with A0 and A1. Range 1-1000 g, deviation below ±0.2 %. CAL calibrates automatically, RST tares. No power-down is documented. Pull-ups, the Gravity cable order and the exact place of each contact are not published. |
+| `loadCell4540` | Adafruit 4540 | sensor | functional | None | Excitation from a bridge ADC. The range is not published | Passive strain-gauge bridge for 1 kg, no amplifier: it needs a bridge ADC such as a NAU7802. Fix one end through its mounting holes and load the other in the direction of the arrow. Adafruit advises a cell for at least twice the largest load. Electrical data, holes and cable length are not published. 29 g. |
+| `loadCell4541` | Adafruit 4541 | sensor | functional | None | Excitation from a bridge ADC. The range is not published | Passive strain-gauge bridge for 5 kg, no amplifier: it needs a bridge ADC such as a NAU7802. 1.0 ± 0.1 mV/V, output resistance 1000 ± 10 Ω after the diagram of the 1-10 kg series. Four M4 holes: two pairs 10 mm apart, 44 mm between the inner holes. Fix one end and load the other in the direction of the arrow. Adafruit advises a cell for at least twice the largest load. Cable 200 mm. |
+| `tal220b` | SparkFun SEN-14729 | sensor | physical | None | 3-10 V DC excitation | Passive strain-gauge bridge for 5 kg, no amplifier: it needs a bridge ADC such as a NAU7802 or HX711. 1.0 ± 0.1 mV/V. Input resistance 1000 ± 10 Ω, output 1090 ± 10 Ω. Safe overload 120 % of the capacity, ultimate overload 150 %. Two M5 holes 40 mm apart. Fix one end and load the other. 4 conductors, 200 mm: red excitation +, black excitation -, green signal +, white signal -. Works from -10 to +55 °C. |
 
 ### Types and canvas dimensions
 
@@ -745,6 +750,11 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dcPanelJack25` | Cliff FC681493 · DC panel socket 5.5 × 2.5 mm | 176 × 76 | 28 × 12 | estimated | `jack`, `center`, `sleeve`, `switch` |
 | `dcJackCable25` | Tensility 10-03671 · panel jack 5.5 × 2.5 mm | 420 × 96 | 20 × 13 | verified | `jack`, `center`, `sleeve` |
 | `battery` | Battery cell | 338 × 101 | 50.5 × 14.5 | estimated | `+`, `-` |
+| `nau7802` | Adafruit NAU7802 #4538 | 160 × 144 | 25.4 × 22.86 | verified | `VIN`, `AV`, `GND`, `SCL`, `SDA`, `DRDY`, `B+`, `B-`, `A+`, `A-`, `E-`, `E+`, `QT1.GND`, `QT1.VIN`, `QT1.SDA`, `QT1.SCL`, `QT2.SCL`, `QT2.SDA`, `QT2.VIN`, `QT2.GND` |
+| `kit0176` | DFRobot Gravity KIT0176 | 196 × 234 | 31 × 37 | verified | `E+`, `E-`, `S-`, `S+`, `VCC`, `GND`, `SCL`, `SDA` |
+| `loadCell4540` | Adafruit load cell 1 kg #4540 | 684 × 136 | 80 × 12.7 | verified | `E+`, `E-`, `S+`, `S-` |
+| `loadCell4541` | Adafruit load cell 5 kg #4541 | 652 × 136 | 75 × 12.7 | verified | `E+`, `E-`, `S+`, `S-` |
+| `tal220b` | SparkFun TAL220B 5 kg SEN-14729 | 526 × 136 | 55 × 12.7 | verified | `E+`, `E-`, `S+`, `S-` |
 
 ### Pin coordinates and signals
 
@@ -1644,6 +1654,46 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `dcJackCable25` | `sleeve` | sleeve | 408, 66 | Black · sleeve | - |
 | `battery` | `+` | + | 324, 51 | Positive button (source) | battery |
 | `battery` | `-` | - | 14, 51 | Negative end | battery |
+| `nau7802` | `VIN` | VIN | 40, 128 | 2.7-5.5 V supply input | logic |
+| `nau7802` | `AV` | AV | 56, 128 | Bridge excitation output | - |
+| `nau7802` | `GND` | GND | 72, 128 | Return | logic |
+| `nau7802` | `SCL` | SCL | 88, 128 | I²C clock | logic |
+| `nau7802` | `SDA` | SDA | 104, 128 | I²C data | logic |
+| `nau7802` | `DRDY` | DRDY | 120, 128 | Data ready output | - |
+| `nau7802` | `B+` | B+ | 40, 14 | Channel 2 input + | - |
+| `nau7802` | `B-` | B- | 56, 14 | Channel 2 input - | - |
+| `nau7802` | `A+` | A+ | 72, 14 | Channel 1 input + | - |
+| `nau7802` | `A-` | A- | 88, 14 | Channel 1 input - | - |
+| `nau7802` | `E-` | E- | 104, 14 | Excitation return | logic |
+| `nau7802` | `E+` | E+ | 120, 14 | Excitation output, AVDD | - |
+| `nau7802` | `QT1.GND` | GND | 10, 48 | Return · JST SH, 1.0 mm | logic |
+| `nau7802` | `QT1.VIN` | VIN | 10, 64 | 2.7-5.5 V supply input · JST SH, 1.0 mm | logic |
+| `nau7802` | `QT1.SDA` | SDA | 10, 80 | I²C data · JST SH, 1.0 mm | logic |
+| `nau7802` | `QT1.SCL` | SCL | 10, 96 | I²C clock · JST SH, 1.0 mm | logic |
+| `nau7802` | `QT2.SCL` | SCL | 150, 48 | I²C clock · JST SH, 1.0 mm | logic |
+| `nau7802` | `QT2.SDA` | SDA | 150, 64 | I²C data · JST SH, 1.0 mm | logic |
+| `nau7802` | `QT2.VIN` | VIN | 150, 80 | 2.7-5.5 V supply input · JST SH, 1.0 mm | logic |
+| `nau7802` | `QT2.GND` | GND | 150, 96 | Return · JST SH, 1.0 mm | logic |
+| `kit0176` | `E+` | E+ | 52, 14 | Red · excitation + | - |
+| `kit0176` | `E-` | E- | 82, 14 | Black · excitation - | logic |
+| `kit0176` | `S-` | S- | 112, 14 | White · signal - | - |
+| `kit0176` | `S+` | S+ | 142, 14 | Green · signal + | - |
+| `kit0176` | `VCC` | VCC | 62, 218 | 3.3-5 V supply input | logic |
+| `kit0176` | `GND` | GND | 86, 218 | Return | logic |
+| `kit0176` | `SCL` | SCL | 110, 218 | I²C clock | - |
+| `kit0176` | `SDA` | SDA | 134, 218 | I²C data | - |
+| `loadCell4540` | `E+` | E+ | 674, 23 | Red · excitation + | - |
+| `loadCell4540` | `E-` | E- | 674, 53 | Black · excitation - | - |
+| `loadCell4540` | `S+` | S+ | 674, 83 | Green · signal + | - |
+| `loadCell4540` | `S-` | S- | 674, 113 | White · signal - | - |
+| `loadCell4541` | `E+` | E+ | 642, 23 | Red · excitation + | - |
+| `loadCell4541` | `E-` | E- | 642, 53 | Black · excitation - | - |
+| `loadCell4541` | `S+` | S+ | 642, 83 | Green · signal + | - |
+| `loadCell4541` | `S-` | S- | 642, 113 | White · signal - | - |
+| `tal220b` | `E+` | E+ | 516, 23 | Red · excitation + | - |
+| `tal220b` | `E-` | E- | 516, 53 | Black · excitation - | - |
+| `tal220b` | `S+` | S+ | 516, 83 | Green · signal + | - |
+| `tal220b` | `S-` | S- | 516, 113 | White · signal - | - |
 
 ### Instrument control IDs
 
@@ -1896,6 +1946,11 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `dcPanelJack25` - Takes 5.5 × 2.5 mm plugs only, not the 5.5 × 2.1 mm plugs of the lamps. Find center, sleeve and switch lugs with a meter before soldering.
 - `dcJackCable25` - A jack, not a plug: it takes a 5.5 × 2.5 mm plug and does not mate with the FC681493 socket. Red goes to the center, black to the sleeve.
 - `battery` - Measure the cell before use. Alkaline reads about 1.5 V when new, NiMH about 1.2 V.
+- `nau7802` - VIN sets the I²C level. Use 3.3 V at VIN with a 3.3 V controller.
+- `kit0176` - Contact positions are not published. Check the printing on your board.
+- `loadCell4540` - Wire colors are not documented by the maker. Verify each conductor before wiring.
+- `loadCell4541` - Wire colors are not documented by the maker. Verify each conductor before wiring.
+- `tal220b` - Loose stripped conductors. Verify each color before wiring.
 
 <!-- catalog:end -->
 
