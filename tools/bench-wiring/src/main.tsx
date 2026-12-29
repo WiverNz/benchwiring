@@ -60,7 +60,7 @@ import {
   errorText,
 } from "./i18n.ts";
 import { languages, resolveText, type LocalText } from "./language.ts";
-import { actionDone, actionStep, applyProgress, markedBy, progress, sameButMarks, spotlight, targetExists, unmark, type Progress } from "./guide.ts";
+import { actionDone, actionStep, applyProgress, guideWires, markedBy, progress, sameButMarks, spotlight, targetExists, unmark, type Progress } from "./guide.ts";
 import { ActionCard } from "./GuidePanel";
 import { useFlag } from "./prefs.ts";
 import { ExpectedResult } from "./Expected";
@@ -826,11 +826,12 @@ function App() {
     (!d.steps.length &&
       (d.wires.some((w) => w.evidence) ||
         d.devices.some((x) => x.type === "loose")));
-  const wires = now
+  const visibleWires = now
     ? visible(d, now)
     : physicalView
       ? d.wires
       : d.wires.filter((w) => kind === "lead" || w.kind === "circuit");
+  const wires = guide && active ? guideWires(base, index, actionIndex, visibleWires) : visibleWires;
   const analysis = now ? analyze(base, now) : analyze({ ...d, wires });
   if (!guide && !editing && kind === "lead" && d.steps.length) {
     // Separate tests may reuse the same meter sockets.
@@ -2981,7 +2982,7 @@ function App() {
                             </p>
                           );
                         })}
-                      {rows(d.wires.filter((w) => w.kind === "circuit"))}
+                      {rows(wires.filter((w) => w.kind === "circuit"))}
                     </details>
                   )}
                   <small>{ui("CONNECTIONS")}</small>

@@ -2772,9 +2772,23 @@ test("Agent routes cannot replace the bench state without its precondition", asy
   assert.equal((await call("/api/state/current", "PUT", other, { "If-Match": etag })).status, 200);
 });
 
-import { actionDone, actionStep, applyProgress, guideHints, mark, markAction, markedBy, probes, progress, sameButMarks, spotlight, unmark } from "./src/guide.ts";
+import { actionDone, actionStep, applyProgress, guideHints, guideWires, mark, markAction, markedBy, probes, progress, sameButMarks, spotlight, unmark } from "./src/guide.ts";
 import { plugEnds, visible } from "./src/model.ts";
 const manual = JSON.parse(readFileSync(new URL("./fixtures/guide-actions.json", import.meta.url)));
+test("Guide reveals new circuit wires at their first named action", () => {
+  const wires = ["old", "A", "B", "other", "probe"].map((id) => ({ id, kind: id === "probe" ? "lead" : "circuit" }));
+  const steps = [{ layout: { removed: ["A", "B", "other"] } }, {
+    actions: [[], ["A"], ["B"], ["A", "B", "old", "probe"]].map((targets) => ({ targets })),
+  }];
+  const base = { devices: [], wires, steps };
+  const show = (n) => guideWires(base, 1, n, wires).map((w) => w.id);
+  assert.deepEqual(show(2), ["old", "A", "B", "other", "probe"]);
+  assert.deepEqual(show(0), ["old", "other", "probe"]);
+  assert.deepEqual(show(1), ["old", "A", "other", "probe"]);
+  assert.deepEqual(show(3), show(2));
+  assert.equal(guideWires(base, 0, 0, wires), wires);
+  assert.equal(wires.length, 5);
+});
 const alter = (f) => { const x = structuredClone(manual); f(x); return x; };
 test("A crimped cable end decides the connector, whatever the wire says", () => {
   const cable = JSON.parse(readFileSync(new URL("./fixtures/gravity-cable.json", import.meta.url)));

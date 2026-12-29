@@ -2169,6 +2169,22 @@ These are defaults for planned procedures. For photographs preserve the observed
 
 ## Actions
 
+### Reveal one wire at a time
+
+Start with the actual connections in step 1. Group related wires in a later unpowered step. Give each wire its own card so the person can see which connection to add without tracing a finished bundle. Name the colour, both endpoints and the way to attach the wire.
+
+For example, declare two circuit wires with IDs `return` and `signal`. In the preceding step put both in `layout.removed`. In the wiring step omit both from that list. Put `"targets": ["return"]` on the first action and `"targets": ["signal"]` on the second.
+
+| Action | Visible additions |
+| --- | --- |
+| Connect the return | Return only |
+| Connect the signal | Return and signal |
+| Back to the first card | Return only |
+
+The first mention of a **wire ID** in the step's action targets reveals that wire. Naming only a part or a pin cannot stage a wire. Keep both IDs out of any introduction card. Earlier connections stay visible. Highlighting is optional. Electrical checks use the complete step. For temporary probes set the action's `leads` instead.
+
+### Writing action cards
+
 An action is **one physical operation that can be done and checked alone**. Wiring, probing and instrument settings are all actions.
 
 1. One jumper, one conductor or one probe pair is one action. Never put several pairs into one text.
@@ -2183,7 +2199,7 @@ An action is **one physical operation that can be done and checked alone**. Wiri
 | `title` | No | Short name, shown as heading and in the action selector. Recommended. |
 | `expected`, `stop` | No | What should happen and when to stop. Replace the texts of the step during this action. |
 | `leads` | No | Lead wire IDs shown during this action instead of the `leads` of the step. Give each probe pair its own two leads. |
-| `targets` | No | IDs of parts, wires or contacts this action is about, such as `"tx:leg"` or `"cable-green"`. Only for the highlight, never a connection. |
+| `targets` | No | IDs of parts, wires or contacts this action is about, such as `"tx:leg"` or `"cable-green"`. Controls highlighting and when new wires appear in Guide. Does not create connections. |
 | `completed` | No | Boolean progress mark of this action. The last action, or the last open one, marks the step too. Never verification. |
 | `completableBy` | No | `"any"`, `"person"` or `"agent"`, as on the step, for this action alone. Without it the value of the step. |
 | `preview`, `min`, `max`, `unit` | No | As on the step, for the result of this action. A preview here has no `fromAction`. |
@@ -2212,7 +2228,7 @@ An action with `device` and `control` points at one control of an instrument.
 | `wire` | No | ID of an existing circuit wire or a lead shown in this action. It must touch the named device. Highlights both endpoints. |
 | `focus` | No | `"detail"` (default) or `"panel"` for initial close-up or full instrument. Both preserve the diagram viewport. |
 
-**Sequence.** Back, Next and the arrow keys walk through the actions and then to the next step. Completed marks the whole step. With several actions, Action done marks the current one and the last of them marks the step. Circuit wires appear as a complete snapshot of the step. Test leads can change with each action. Selecting a later step replays earlier scope and probe targets for display. Explicit meter socket targets persist until changed. Use `empty` when unplugging a lead. Other meter actions apply only within their own step. The current action's value overlays the baseline and earlier values. The user can preview steps out of order. Target states do not establish that any action actually occurred.
+**Sequence.** Back, Next and the arrow keys walk through the actions and then to the next step. Completed marks the whole step. With several actions, Action done marks the current one and the last of them marks the step. The first step shows its whole circuit. In later steps Guide reveals a newly added circuit wire at the first action naming its ID in `targets`. Existing and untargeted wires stay visible. Checks and comparison use the complete step. Test leads can change with each action. Selecting a later step replays earlier scope and probe targets for display. Explicit meter socket targets persist until changed. Use `empty` when unplugging a lead. Other meter actions apply only within their own step. The current action's value overlays the baseline and earlier values. The user can preview steps out of order. Target states do not establish that any action actually occurred.
 
 **DHO814.** Use `channel1` through `channel4` to show enabled channels, `ratio1` through `ratio4` for displayed probe settings and `scale1` through `scale4` for channel scale text. The physical knob is shared. Select the correct channel first. To change ratio, tap the corresponding channel label at the bottom, then Probe → Attenuation. On the separate probe, target `ratio` for the switch. Its shape is generic. Verify the actual probe. For edge triggering use `trigger` with an enabled source, instruct Trigger → Type → Edge → Source, then set `slope` and `level`. Pressing LEVEL selects the waveform midpoint. Use `single` to highlight SINGLE and preview the armed state, then `runStop` to illustrate the expected acquisition status. Set `measure` to short target text such as `Vavg 3.3 V` to annotate the display. AUTO can replace scale, timebase and trigger choices. `screen: "square"` shows an illustrative CH1 reference waveform with no calibrated timing or amplitude. Use a step preview for scaled traces.
 

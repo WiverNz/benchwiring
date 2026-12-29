@@ -1,5 +1,7 @@
 # Working with the bench as an agent
 
+**Wiring cards.** Start with the actual layout. Group related wires in a step with power removed. Give each new wire one action, name both ends and the physical connector or hole, and put the wire ID in `targets` for the first time on that action. Guide reveals it there and keeps the previous wires. Keep power-up and measurements separate. For example, target the return wire first and the signal wire second. The first card shows only the return, the next shows both. See [Reveal one wire at a time](JSON_AUTHORING_GUIDE.md#reveal-one-wire-at-a-time).
+
 One path from the recorded bench to a result a person can rely on. It needs only the local API. The [authoring guide](JSON_AUTHORING_GUIDE.md) describes the JSON itself. Both are served at `/api/docs/agent-guide` and `/api/docs/json-authoring-guide`, and `GET /api/info` links them and repeats the steps and limits below.
 
 ## What an agent must never do

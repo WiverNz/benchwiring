@@ -28,6 +28,8 @@ Planned work is in the [improvement roadmap](docs/ROADMAP_IMPROVEMENTS.md) with 
 
 ## Wiring and measurement instructions
 
+Use [one wire per action](docs/JSON_AUTHORING_GUIDE.md#reveal-one-wire-at-a-time). Start with the actual bench, group related connections in an unpowered step and name both ends in each card. First mention each new wire ID in `targets` on the action that connects it. This keeps future wires hidden and earlier connections visible.
+
 Before writing wiring or measurement instructions, read [the current bench state](http://localhost:8765/api/state/current) or its local copy at `tools/bench-wiring/diagrams/current-bench-state.json`. Use the recorded layout as the default starting point. An empty state means the wiring is unknown. Author the procedure separately. Only after the user confirms the final wiring and explicitly approves replacement may you update the permanent state with a complete step-free PUT to `/api/state/current` using the GET ETag in `If-Match`. Preserve unrelated wiring, review conflicts and never infer verification from a completed guide.
 
 Write every new diagram with English and Russian translations for all human-readable content, including instructions, actions, warnings, expected results and preview notes. Use language maps such as `{"en":"Power off","ru":"Отключите питание"}`. Keep IDs, settings, endpoints, units and numeric values unchanged. Preserve all translations when editing.

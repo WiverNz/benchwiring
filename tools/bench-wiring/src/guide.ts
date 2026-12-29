@@ -1,5 +1,6 @@
 import type { Action } from "./controls.ts";
 import { model, type Device, type Diagram, type Step } from "./model.ts";
+import { forStep } from "./stepLayout.ts";
 import { isBase } from "./layout.ts";
 
 // One action is one operation that a person does and checks alone. Everything
@@ -93,6 +94,19 @@ export function applyProgress(d: Diagram, p: Progress, by?: Marker): Diagram {
 export const sameButMarks = (a: Diagram, b: Diagram) =>
   JSON.stringify(withoutMarks(a)) === JSON.stringify(withoutMarks(b));
 const withoutMarks = ({ createdAt, updatedAt, ...d }: Diagram) => ({ ...d, steps: d.steps.map((s) => mark(s, false)) });
+
+// Only the Guide drawing is staged. Checks, comparison and the saved step
+// still use the full circuit. Derive each view from its index, never marks.
+export function guideWires(base: Diagram, index: number, action: number, wires: Diagram["wires"]) {
+  const actions = base.steps[index]?.actions;
+  if (!index || !actions || action >= actions.length - 1) return wires;
+  const later = new Set(actions.slice(action + 1).flatMap((a) => a.targets ?? []));
+  for (const a of actions.slice(0, action + 1))
+    for (const id of a.targets ?? []) later.delete(id);
+  if (!later.size) return wires;
+  for (const w of forStep(base, base.steps[index - 1]).wires) later.delete(w.id);
+  return wires.filter((w) => w.kind !== "circuit" || !later.has(w.id));
+}
 
 const owner = (key: string) => key.slice(0, key.indexOf(":"));
 export type Probe = { key: string; side: "black" | "red"; jack: string };
