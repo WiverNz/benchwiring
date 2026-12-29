@@ -1061,7 +1061,7 @@ export default function Canvas({
                           {bb && partOf(x.type)?.solder ? (
                             // The drawn pad and joint stay visible.
                             c && <circle r="3.4" fill={c} stroke="white" strokeWidth="1.2" />
-                          ) : bb ? (
+                          ) : bb && !p.contact ? (
                             <Hole color={c} />
                           ) : isPost(x.type, p) && !c && !light ? (
                             <Post />

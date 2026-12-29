@@ -236,6 +236,9 @@ export type Board = {
   dimensionsMm: number[];
   splitRails: boolean;
   columnStep: number;
+  // Orientation of the usual a-j footprint within the unrotated case.
+  stripRotation?: 270;
+  holeSummary?: string;
   print: string;
   photo: string;
 };

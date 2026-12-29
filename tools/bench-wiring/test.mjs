@@ -578,7 +578,7 @@ import { devices as equipmentCatalog, discovery } from "./schema.mjs";
 test("Every catalog contact is addressable in snapshots and procedures", () => {
   assert.equal(discovery.count, Object.keys(catalog).length);
   assert.equal(discovery.coverage.inventoryRows, 95);
-  assert.equal(discovery.coverage.representedRows, 69);
+  assert.equal(discovery.coverage.representedRows, 70);
   for (const [type, entry] of Object.entries(equipmentCatalog)) {
     assert.ok(
       entry.model &&

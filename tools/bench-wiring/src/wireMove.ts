@@ -1,6 +1,6 @@
 import { forms } from "./components/hardware/shared/forms.ts";
 import { partOf } from "./components/hardware/registry.ts";
-import { isHoled } from "./catalog.ts";
+import { isBoard, isHoled } from "./catalog.ts";
 import { inHole, isSolderBoard } from "./solder.ts";
 import { isPlug, covered } from "./layout.ts";
 import { conductor, crimped, fixedText } from "./cable.ts";
@@ -147,6 +147,7 @@ export function leadDrop(
     best = 9;
   for (const b of boards)
     for (const h of model(b).pins) {
+      if (isBoard(b.type) && h.contact) continue;
       const k = b.id + ":" + h.id,
         dist = distance(point, points.get(k)!);
       if (dist < best) {

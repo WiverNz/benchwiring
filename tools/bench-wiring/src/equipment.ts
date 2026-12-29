@@ -85,7 +85,7 @@ export const inventory: Entry[] = [
   ["ORDER-05", "dfr0457", "2"],
   ["ORDER-06", "sen0454", "1"],
   ["ORDER-07", "sen0368", "2"],
-  ["PROTO-03", null, "1", "STECKBOARD 3K5V", "Three terminal sections and five distribution sections. Rail breaks unverified."],
+  ["PROTO-03", "steckboard3k5v", "1"],
   ["CASE-03", null, "1 roll", "TESA 55224 WS", "Self-adhesive hook-and-loop mounting tape."],
   ["POWER-07", "dcJackScrew", "1", "Delock 65421"],
   ["TEST-05", null, "1", "BENNING SDT 1 020053 (STD 1)", "Socket and RCD tester, outside low-voltage diagrams."],

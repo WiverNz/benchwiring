@@ -4,6 +4,7 @@ import scope from "./scope/part.ts";
 import probe from "./probe/part.ts";
 import resistor from "./resistor/part.ts";
 import usb from "./usb/part.ts";
+import steckboard3k5v from "./steckboard3k5v/part.ts";
 import bb830 from "./bb830/part.ts";
 import prt12615 from "./prt12615/part.ts";
 import mb102 from "./mb102/part.ts";
@@ -124,7 +125,7 @@ import type { Part } from "./shared/contract.ts";
 // Library order. Add a new part here and nowhere else.
 export const registry: Part[] = [
   esp, meter, scope, probe, resistor, usb, bb830, prt12615,
-  mb102, dfr0845, gravityCable, sen0601, fit0737, dfr0523, dfr0457, ina260,
+  mb102, steckboard3k5v, dfr0845, gravityCable, sen0601, fit0737, dfr0523, dfr0457, ina260,
   sh1106, loose, dc12, dc595, dc5, dcJackScrew, terminalBlock, float,
   jumper, sen0454, tps63070, bq25185, solar, pico, xvf3800, usb3,
   usbExtension, pinHeader, leverSplice, hookLead, cableGland, diode, tvs, fuse,

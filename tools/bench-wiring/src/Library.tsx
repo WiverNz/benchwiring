@@ -2,7 +2,7 @@ import { forms } from "./components/hardware/shared/forms.ts";
 import { LiveInput } from "./LiveInput";
 import { useState } from "react";
 import { X } from "lucide-react";
-import { catalog, isBoard, isHoled, boardDefaults } from "./catalog.ts";
+import { catalog, isBoard, isHoled, breadboards, boardDefaults } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { equipment, descriptions } from "./equipment.ts";
 import { ui, technical } from "./i18n";
@@ -167,7 +167,7 @@ export function Library({
                     <br />
                     <em>{ui(e.level)}</em> · {pins.length} {ui("contacts")}
                     <small title={isHoled(type) ? undefined : pins.join(" · ")}>
-                      {isBoard(type) ? "a1-j63 · T± / B±" : isHoled(type) ? pins[0] + " … " + pins.at(-1) : pins.join(" · ")}
+                      {isBoard(type) ? breadboards[type].holeSummary ?? "a1-j63 · T± / B±" : isHoled(type) ? pins[0] + " … " + pins.at(-1) : pins.join(" · ")}
                     </small>
                   </span>
                   <span className="summary">

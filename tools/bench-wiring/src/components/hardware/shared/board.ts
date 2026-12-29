@@ -3,10 +3,12 @@ import { boardHelp } from "./boardHelp.ts";
 
 // Full-size solderless boards share 830 contact IDs. Keep the v1 BB830 pivot
 // and hole coordinates independent of the outline and of the print on the case.
-export type BoardType = "bb830" | "prt12615" | "mb102";
+export type BoardType = "bb830" | "prt12615" | "mb102" | "steckboard3k5v";
 type BoardSettings = { type: string; splitRails?: boolean };
-export const railGroup = (id: string, split: boolean) =>
-  id.slice(0, 2) + (split && Number(id.slice(2)) > 25 ? "-right" : "");
+export function railGroup(id: string, split: boolean) {
+  const match = /^(.+[+-])(\d+)$/.exec(id);
+  if (match) return match[1] + (split && Number(match[2]) > 25 ? "-right" : "");
+}
 
 type Input = {
   mpn?: string[];

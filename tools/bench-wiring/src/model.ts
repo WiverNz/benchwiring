@@ -306,7 +306,7 @@ export function rewire(w: Wire, side: string, key: string) {
 // Hole names differ between boards, so a lead is checked against its own.
 const hasHole = (d: Diagram, x: Device, hole: string) => {
   const board = d.devices.find((b) => b.id === x.mount);
-  return !!board && model(board).pins.some((p) => p.id === hole);
+  return !!board && model(board).pins.some((p) => p.id === hole && !(isBoard(board.type) && p.contact));
 };
 const point = (p: unknown) =>
   Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);

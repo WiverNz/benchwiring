@@ -342,7 +342,7 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `type` | Yes | Exact catalog key below, or the special `unknown` type. Multiple instances can share one type. |
 | `x`, `y` | Both | Absolute numbers in canvas units. Negative and fractional values are allowed. Origin of the unrotated catalog box, before scaling. |
 | `rotation` | No | Clockwise degrees `0`, `90`, `180` or `270`, default `0`. Pivot is the box center. |
-| `mount` | No | ID of an existing `bb830`, `prt12615` or `mb102`, or of a soldered board. Supported by `esp`, the controller boards below, `resistor`, `sh1106`, `post` and other parts with a header. For `gravityCable` it is the ID of a `dfr0845`. Omit for a loose device. This is not a map of pin names to holes. |
+| `mount` | No | ID of an existing `bb830`, `prt12615`, `steckboard3k5v` or `mb102`, or of a soldered board. Supported by `esp`, the controller boards below, `resistor`, `sh1106`, `post` and other parts with a header. For `gravityCable` it is the ID of a `dfr0845`. Omit for a loose device. This is not a map of pin names to holes. |
 | `usbPower` | No | Only `usb`, `usbCCable` and `usbCToC`. Recorded source state `"on"`, `"off"` or `"unknown"` (default). No sensing or control. Independent of diagram and step power instructions. ON during an OFF instruction warns. OFF removes the modeled USB source, unknown retains conservative legacy supply checks. |
 | `clipPosition` | No | Only `probe`. Local absolute contact `[x,y]` before rotation, default `[152,58]`. Drag the clip in Select mode within 100 drawing units of this default. The wire still references `clip`. The control close-up shows the standard position. |
 | `cableEnd` | No | Only `sen0601` and `sen0641`. Local `[x,y]` of the cable jacket end before rotation, default `[300,68]` for `sen0601`. Its four conductor contacts move along. |
@@ -364,7 +364,7 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 | `connector` | No | For `loose` only. One of `unknown` (default), `pin` (Dupont male), `socket` (Dupont female), `bare`, `tip` or `clip`. |
 | `evidence` | No | On `esp`, `sh1106`, `resistor` or `post`, describes all contacts with the mounting board. See evidence rules below. |
 | `reversedMarkings` | No | BB830 only, shared across steps. Boolean, default false. See the BB830 conversion rules below. |
-| `splitRails` | No | Boolean for a breadboard. True splits all four rails after contact 25. False makes them continuous. Omit for the model default, true on `prt12615` and false on `bb830` and `mb102`. |
+| `splitRails` | No | Boolean for a breadboard. True splits every rail after contact 25. False makes them continuous. Omit for the model default, true on `prt12615` and false on `bb830` and `mb102`. |
 | `ohms` | No | Nonnegative number in Ω for a resistor. Use `10000` for 10 kΩ. The editor creates 10 kΩ resistors and then asks for the value from a standard series and the `variant`, but import does not fill a missing value. An axial `resistor` draws the IEC 60062 colour code of any value with two (4 bands) or three (5 bands) significant figures from 0.1 Ω up to the white (×10⁹) multiplier, for example 10 kΩ ±5 % as brown, black, orange, gold. Other values draw no bands. |
 | `variant` | No | Chosen variant of a part family that the library lists once, as an object of the keys that family declares. The editor asks for it in a second step after placing. `battery`: `size` `AA` or `AAA` (absent draws AA). `resistor`: `tolerance` in percent (`20`, `10`, `5`, `2`, `1`, `0.5`, `0.25`, `0.1`, `0.05`; absent draws gold, ±5 %, on 4 bands and brown, ±1 %, on 5) and `bands` `4` or `5` (absent: 4 when two significant figures show the value, else 5). Example: `{"id":"R1","type":"resistor","ohms":4700,"variant":{"tolerance":5,"bands":4}}`. Omit a key while unknown. The resistor value stays in `ohms`. |
 | `farads` | No | Only `smdCapacitor`. Positive capacitance in F, such as `1e-5` for 10 µF. Omit it while nobody chose the part. |
@@ -509,7 +509,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 abbb721f34b10e37678030fee5856055cf2d6f2a3ee26f3b5b172c2424780740 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 f8712db23b96849304b2b6218d233f0dd6847c743a60122189153404b2210d50 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -532,6 +532,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `bb830` | BusBoard Prototype Systems BB830 | prototyping | physical | Continuous rails | Passive | Check rail splits. No pump current. |
 | `prt12615` | SparkFun PRT-12615 | prototyping | physical | Split rails | Passive | Split rails after SparkFun. The rail lines of the owner's board run unbroken, so check with a continuity test whether its rails are split. Printed numbers count from the right. Use physical hole IDs. |
 | `mb102` | Generic MB-102 | prototyping | physical | Continuous rails | Passive | Representative continuous rails. Check the actual print and rail breaks. |
+| `steckboard3k5v` | E-CALL FREI STECKBOARD 3K5V / EIC-406 | prototyping | physical | Continuous rails | Passive | Signal currents only. Check each rail across holes 25 and 26 with power off. Posts have no automatic link to rails, plate or earth. |
 | `dfr0845` | DFRobot DFR0845 | communication | physical | None | 3.3-5 V logic, use 3.3 V with ESP | T takes controller TX, R feeds controller RX. Both 12 V screw pairs share one isolated rail. Output up to 2 W, or external 12 V. Keep the isolated return separate. 120 Ω switch state is not modeled. No hot plug. |
 | `gravityCable` | DFRobot Gravity-4pin UART cable, supplied with DFR0845 | cable | physical | None. Plugs into `dfr0845`, `sen0368`, `sen0575` | Passive | White PH2.0 plug to four female Dupont ends. Socket position sets the function. Conductor length is illustrative. |
 | `sen0601` | DFRobot SEN0601 | sensor | functional | None | 5-30 V DC | Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU, 8N1, address 1 and 9600 baud from the factory. Assign distinct addresses separately. Verify conductor colors. |
@@ -658,6 +659,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `bb830` | BusBoard BB830 | 1056 × 332 | 165.1 × 54.6 | verified | See breadboard ranges below |
 | `prt12615` | SparkFun PRT-12615 | 1040 × 342 | 165.1 × 54.29 | verified | See breadboard ranges below |
 | `mb102` | Generic MB-102 | 1040 × 346 | 165 × 55 | estimated | See breadboard ranges below |
+| `steckboard3k5v` | FREI STECKBOARD 3K5V (EIC-406) | 1166 × 1480 | 185 × 235 | verified | See breadboard ranges below |
 | `dfr0845` | DFRobot DFR0845 | 320 × 256 | 47 × 37 | verified | `T`, `R`, `-`, `+`, `12V`, `GND`, `A`, `B`, `IN+`, `IN-` |
 | `gravityCable` | Gravity 4-pin cable | 104 × 60 | 9.9 × 6 | compact | `1`, `green`, `2`, `blue`, `3`, `black`, `4`, `red` |
 | `sen0601` | DFRobot SEN0601 | 430 × 136 | 123 × 45 | compact | `VCC`, `GND`, `A`, `B` |
@@ -2038,7 +2040,18 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 
 ## Breadboard models and physical IDs
 
-Each model has 830 contacts. Use the same ID ranges listed below for all three. A lowercase row letter and a 1-based position identify a socket. Rotation transforms its coordinates and the printed face together. **Never renumber endpoints, rail prefixes or lead holes when rotating.** A socket on another board needs that board's own instance ID even if the labels match.
+### FREI STECKBOARD 3K5V
+
+Use `steckboard3k5v` with the posts at the top at rotation 0. The [Reichelt photos](https://www.reichelt.de/de/de/shop/produkt/experimentier-steckboard_1920_500_kontakte-67681) show an E-CALL EIC-406 on a 235 x 185 mm plate. L, M and R are editor labels for the left, middle and right sections. Use the catalog coordinates for placement. The 2.54 mm pitch is fixed, gaps and post positions are photographic estimates.
+
+- Use a lowercase letter a-j, section L/M/R and number 1-64 downwards. For example `board:aM12` shares a strip with `board:eM12`, separate from `board:fM12` and `board:aR12`. A header along the numbers runs vertically. The same IDs work in `leadHoles`.
+- D1-D4 are vertical pairs from left to right, + on the left. D5 runs across the top with + above. Count 1-50 from the top or left, skipping spaces. For example `board:D2+25` and `board:D2+26` share a rail unless `splitRails` is true.
+- The [contact drawing](https://static.chipdip.ru/lib/494/DOC006494180.pdf) shows continuous bus strips, consistent with the uninterrupted markings. It covers related models. With power off verify 1-25, 25-26 and 26-50 on each rail before relying on this default. The split option affects all ten rails together. Mixed splits cannot be represented.
+- The [loose posts](https://cdn-reichelt.de/bilder/web/xxl_ws/X400%2FSTECKBOARD_3K5V_04.png?type=ProductXxl) are independent wire endpoints `Va`, `Vb`, `Vc`, `GND`. No source, earth or automatic rail link is implied. Check isolation from each other, the plate and rails. Keep pump current off the board.
+
+### Single-section boards
+
+Each of the following three models has 830 contacts. A lowercase row letter and a 1-based position identify a socket. Rotation transforms its coordinates and the printed face together. **Never renumber endpoints, rail prefixes or lead holes when rotating.** A socket on another board needs that board's own instance ID even if the labels match.
 
 | Type | Published length × width × height (mm) | Face and numbering | Default electrical rails |
 |---|---|---|---|

@@ -16,7 +16,7 @@ export function picture(type: string) {
   ) : (
     <>
       <Face d={d} contacts={m.pins} />
-      {m.pins.map((p) => (isBoard(type) || isPost(type, p)) && (
+      {m.pins.map((p) => ((isBoard(type) && !p.contact) || isPost(type, p)) && (
         <g key={p.id} transform={`translate(${p.x} ${p.y})`}>{isBoard(type) ? <Hole /> : <Post />}</g>
       ))}
     </>

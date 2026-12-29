@@ -7,7 +7,6 @@ import Ajv from "ajv";
 import {
   catalog,
   breadboards,
-  boardHoleIds,
   boardDefaults,
   isBoard,
   gravitySockets,
@@ -192,7 +191,7 @@ const device = object(
     },
     evidence,
     leadHoles: {
-      ...pair({ anyOf: [{ enum: [...boardHoleIds] }, { type: "string", pattern: "^([A-Z]{1,2}|[TB][+-])[0-9]{1,3}$" }, pair(number)] }),
+      ...pair({ anyOf: [{ enum: [...new Set(Object.keys(breadboards).flatMap(t => catalog[t].pins.filter(p => !p.contact).map(p => p.id)))] }, { type: "string", pattern: "^([A-Z]{1,2}|[TB][+-])[0-9]{1,3}$" }, pair(number)] }),
       description:
         "Resistor tips 1 and 2. Distinct breadboard hole IDs on mount, or floating [x,y] canvas positions. Set mount only when at least one tip is inserted.",
     },
@@ -204,7 +203,7 @@ const device = object(
     splitRails: {
       ...bool,
       description:
-        "Split each rail after 25. Default true for prt12615, false for bb830 and mb102.",
+        "Split each rail after 25. Default true for prt12615, false for other solderless boards.",
     },
     reversedMarkings: {
       type: "boolean",

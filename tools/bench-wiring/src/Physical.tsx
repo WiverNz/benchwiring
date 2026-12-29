@@ -16,7 +16,7 @@ import {
   isPlug,
   reservedHoles,
   physicalPins,
-  oledSeat,
+  oledSeat, firstBank, stripAngle,
   leadTips,
   setTips,
   contacts,
@@ -218,7 +218,9 @@ export function PhysicalPlacement({
   }
   if (!footprint(x).length || partOf(x.type)?.mount?.solderOnly || (x.mount && !boards.some((b) => b.id === x.mount))) return null;
   const blocked = reservedHoles(d.devices, x.id, d.wires);
-  const free = (id: string, b = board) => !blocked.has(b.id + ":" + id);
+  const holes = new Set(board && model(board).pins.filter((p) => !p.contact).map((p) => p.id));
+  const free = (id: string, b = board) => !blocked.has(b.id + ":" + id) &&
+    (b === board ? holes.has(id) : model(b).pins.some((p) => !p.contact && p.id === id));
   const across = partOf(x.type)?.mount?.across;
   // The part with its first contact in this hole, when every contact fits.
   function headerSeat(selected: Device, id: string) {
@@ -226,8 +228,7 @@ export function PhysicalPlacement({
     if (!hole || !free(id, selected) || (across && !across.rows.test(id))) return;
     const rotation =
       across
-        ? ((selected.rotation || 0) +
-            (hole.y < model(selected).h / 2 ? 90 : 270)) %
+        ? (stripAngle(selected) + (firstBank(selected, hole) ? 90 : 270)) %
           360
         : x.rotation;
     const [u, v] = position({ ...x, rotation }, footprint(x)[0]);
@@ -253,12 +254,13 @@ export function PhysicalPlacement({
   // Follow physical x, including boards whose column IDs run right to left.
   function fits(first: { id: string; y: number }, count: number) {
     if (!isBoard(board.type)) return false;
-    const top = first.y < model(board).h / 2;
+    const top = firstBank(board, first);
+    const [, prefix, number] = /^(.*?)(\d+)$/.exec(first.id)!;
     const direction =
       (top ? 1 : -1) * Math.sign(breadboards[board.type].columnStep);
     for (let i = 0; i < count; i++) {
-      const n = Number(first.id.slice(1)) + i * direction;
-      if (n < 1 || n > 63 || !free(first.id[0] + n)) return false;
+      const n = Number(number) + i * direction;
+      if (!free(prefix + n)) return false;
     }
     return true;
   }
@@ -300,6 +302,7 @@ export function PhysicalPlacement({
                   chooseBoard(e.target.value);
                   if (seated[0]) {
                     const dest = boards.find((b) => b.id === e.target.value)!;
+                    if (!free(seated[0], dest)) return;
                     const next = oledSeat(x, dest, seated[0]);
                     const holes = contacts(next, dest);
                     if (

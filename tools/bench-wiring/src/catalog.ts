@@ -22,9 +22,9 @@ export function railsSplit(board: BoardSettings) {
   return board.splitRails ?? (isBoard(board.type) && breadboards[board.type].splitRails);
 }
 export function contactGroup(board: BoardSettings, pin: Pin) {
-  if (!isBoard(board.type) || !/^[TB][+-]/.test(pin.id)) return pin.group;
-  return railGroup(pin.id, railsSplit(board));
+  return isBoard(board.type) ? railGroup(pin.id, railsSplit(board)) ?? pin.group : pin.group;
 }
+// Shared by the original 830-contact family.
 export const boardHoleIds = new Set(catalog.bb830.pins.map((p) => p.id));
 // Socket contacts of each module in position order.
 export const gravitySockets = collect("socket");

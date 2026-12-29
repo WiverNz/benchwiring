@@ -299,6 +299,40 @@ async function inspect(page, download, exported, fixture) {
   await checkImages(page, download, fixture);
 }
 
+const multiBoard = { ...empty({ en: "Multi-section board", ru: "Секционная плата" }),
+  kind: "temporary", devices: [{ type: "resistor", id: "R", x: 0, y: 0, ohms: 10000 }] };
+await reviewInBrowser(multiBoard, {
+  url, prepare,
+  async inspect(page, download) {
+    await page.getByRole("button", { name: "Add component", exact: true }).click();
+    await page.getByPlaceholder("Search components").fill("STECKBOARD 3K5V");
+    await page.locator('[data-part="steckboard3k5v"]').click();
+    const spot = await page.locator(".workspace .canvas").boundingBox();
+    await page.mouse.click(spot.x + spot.width * 0.75, spot.y + spot.height / 2);
+    await page.getByRole("button", { name: "Fit to view", exact: true }).click();
+    const board = page.locator('[data-t="device"]:has([data-board="steckboard3k5v"])');
+    const id = await board.getAttribute("data-id");
+    assert.equal(await board.locator('[data-t="pin"]').count(), 2424);
+    await page.locator('[data-t="device"][data-id="R"]').click({ force: true });
+    for (const [i, hole] of ["aM64", "fM64"].entries()) {
+      const field = page.locator('aside input[list="holes"]').nth(i);
+      await field.fill(hole);
+      await field.press("Enter");
+    }
+    await page.getByRole("button", { name: "Add wire", exact: true }).click();
+    for (const hole of ["D5+1", "eM64"]) {
+      const box = await board.locator(`[data-t="pin"][data-id="${id}:${hole}"]`).boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    }
+    const saved = JSON.parse(await download("JSON"));
+    assert.deepEqual(saved.devices.find(x => x.id === "R").leadHoles, ["aM64", "fM64"]);
+    assert.deepEqual(saved.wires.map(w => [w.from, w.to]), [[id + ":D5+1", id + ":eM64"]]);
+    // The review helper reopens and compares this edited diagram.
+    Object.assign(multiBoard, saved);
+    console.log("3K5V library, placement and jumper verified");
+  },
+});
+
 for (const type of ["bb830", "prt12615", "mb102"]) {
   const fixture = type === "bb830" ? usbFixture() : clearanceFixture(type);
   console.log(type);

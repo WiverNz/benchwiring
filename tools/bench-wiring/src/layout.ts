@@ -233,6 +233,11 @@ export function seatCable(x: Device, b: Device): Device {
 const printed = (b: Device) => (partOf(b.type)?.solder?.layout ?? "breadboard") === "breadboard";
 const key = ([x, y]: number[]) =>
   Math.round(x * 100) + "," + Math.round(y * 100);
+export const stripAngle = (b: Device) =>
+  ((b.rotation || 0) + (partOf(b.type)?.board?.stripRotation ?? 0)) % 360;
+export const firstBank = (b: Device, p: { id: string; y: number }) =>
+  partOf(b.type)?.board?.stripRotation ? /^[a-e]/.test(p.id) : p.y < model(b).h / 2;
+
 export function contacts(x: Device, b: Device) {
   if (isPlug(x)) {
     if (!hosts(x, b)) return new Map<string, string>();
@@ -250,7 +255,7 @@ export function contacts(x: Device, b: Device) {
   const rows = printed(b) ? partOf(x.type)?.mount?.inline : undefined;
   if (
     rows &&
-    ((x.rotation || 0) - (b.rotation || 0)) % 180 !== 0
+    ((x.rotation || 0) - stripAngle(b)) % 180 !== 0
   )
     return new Map<string, string>();
   if (x.leadHoles && x.mount === b.id)
@@ -262,7 +267,7 @@ export function contacts(x: Device, b: Device) {
       ),
     );
   const holes = new Map(
-    model(b).pins.map((p) => [key(position(b, p)), endpoint(b, p)]),
+    model(b).pins.filter((p) => !isBoard(b.type) || !p.contact).map((p) => [key(position(b, p)), endpoint(b, p)]),
   );
   const pairs = new Map<string, string>();
   for (const p of footprint(x)) {
@@ -343,7 +348,7 @@ export function oledSeat(x: Device, b: Device, hole: string): Device {
   const target = model(b).pins.find((p) => p.id === hole)!;
   const part = {
     ...x,
-    rotation: ((b.rotation || 0) + (target.y > model(b).h / 2 ? 180 : 0)) % 360,
+    rotation: (stripAngle(b) + (firstBank(b, target) ? 0 : 180)) % 360,
     carrier: undefined,
     mount: b.id,
     evidence: "unverified" as const,
@@ -395,7 +400,7 @@ export function snap(x: Device, devices: Device[], wires: Diagram["wires"] = [])
   }
   for (const b of devices.filter((a) => hosts(x, a))) {
     const across = printed(b) ? mount?.across : undefined;
-    if (across && ((x.rotation || 0) - (b.rotation || 0)) % 180 === 0) continue;
+    if (across && ((x.rotation || 0) - stripAngle(b)) % 180 === 0) continue;
     let best = across?.reach ?? 12,
       found: Device | undefined;
     for (const p of model(b).pins) {
