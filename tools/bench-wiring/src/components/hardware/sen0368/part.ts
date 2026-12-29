@@ -10,8 +10,8 @@ export default definePart({
     { name: "Digital output", pins: ["IO2"], note: "Two levels, liquid or no liquid.", source: "https://wiki.dfrobot.com/sen0368/docs/19133" },
   ],
   modes: [
-    { name: "Normal output", how: "Selected at IO1. The position of the jumper is not stored.", source: "https://wiki.dfrobot.com/sen0368/docs/19133" },
-    { name: "Inverted output", how: "Selected at IO1. The position of the jumper is not stored.", source: "https://wiki.dfrobot.com/sen0368/docs/19133" },
+    { name: "Normal output", how: "IO1 high selects IO2 high for liquid and low for air in the maker example. The position of the jumper is not stored.", source: "https://wiki.dfrobot.com/sen0368/docs/19134" },
+    { name: "Inverted output", how: "IO1 low selects IO2 low for liquid and high for air in the maker example. The position of the jumper is not stored.", source: "https://wiki.dfrobot.com/sen0368/docs/19134" },
   ],
   open: [
     "Voltage at IO2 for each position of the supply switch and the pull jumpers. Treat it as up to VIN.",
@@ -26,7 +26,7 @@ export default definePart({
         ["R1:2", "R2:1"], ["R2:2", "jack:-"], ["R1:2", "mcu:J3.11"], ["jack:-", "mcu:J3.12"],
       ],
       notes: [
-        { en: "30 kΩ and 10 kΩ bring 12 V down to 3 V. Measure the level at IO2 first.", ru: "30 кОм и 10 кОм понижают 12 В до 3 В. Сначала измерьте уровень на IO2." },
+        { en: "Standalone example only. Check pin allocation and both levels first. 30 kΩ and 10 kΩ bring 12 V down to 3 V. Measure the level at IO2 first.", ru: "Отдельный пример. Проверьте назначение вывода и оба уровня. 30 кОм и 10 кОм понижают 12 В до 3 В. Сначала измерьте уровень на IO2." },
       ],
     },
   ],
@@ -55,7 +55,7 @@ export default definePart({
     category: "sensor",
     level: "functional",
     supply: "5-12 V DC",
-    limitations: "One switching point, ±1.5 mm, for non-metallic walls of containers from 11 mm diameter. IO2 is the level signal, IO1 selects normal or inverted output. A slide switch marked 3V3, VOUT and VIN sets the sensor supply, two jumpers pull IO1 and IO2 up or down. The drawing does not store their positions. The level at IO2 for each position is not documented, measure it. Sensor head IP65, the adapter board is not protected.",
+    limitations: "One switching point, ±1.5 mm, for non-metallic walls of containers from 11 mm diameter. IO2 is the level signal, IO1 selects normal or inverted output. A slide switch marked 3V3, VOUT and VIN sets the sensor supply, two jumpers pull IO1 and IO2 up or down. The drawing does not store their positions. The level at IO2 for each position is not documented, measure it. Allow 500 ms for response. Increase sensitivity counterclockwise. Sensor head IP65, the adapter board is not protected.",
   },
   caption: "Liquid level through the tank wall",
   overview,
@@ -64,7 +64,7 @@ export default definePart({
   ruled: true,
   socket: ["IO2", "IO1", "GND", "VIN"],
   artwork: {
-    source: "[DFRobot wiki](https://wiki.dfrobot.com/sen0368/), [pinout](https://wiki.dfrobot.com/sen0368/docs/19133), [dimensions](https://wiki.dfrobot.com/sen0368/docs/19134)",
+    source: "[DFRobot wiki](https://wiki.dfrobot.com/sen0368/), [pinout](https://wiki.dfrobot.com/sen0368/docs/19133), [wiring, sensitivity and polarity example](https://wiki.dfrobot.com/sen0368/docs/19134)",
     detail: "White head on its adhesive plate with sensitivity knob and light, cable, lever terminals, supply switch, two jumpers and Gravity connector. The adapter is turned so that the connector points down",
   },
   texts: {

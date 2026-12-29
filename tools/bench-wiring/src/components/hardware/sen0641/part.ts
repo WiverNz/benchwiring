@@ -13,13 +13,13 @@ export default definePart({
   examples: [
     {
       title: { en: "PAR and soil sensor on one RS485 bus", ru: "Датчики PAR и почвы на одной шине RS485" },
-      parts: { iso: { type: "dfr0845" }, par: { type: "sen0641", address: 2, baud: 9600 }, soil: { type: "sen0601", address: 1, baud: 9600 } },
+      parts: { iso: { type: "dfr0845" }, par: { type: "sen0641", address: 10, baud: 9600 }, soil: { type: "sen0601", address: 1, baud: 9600 } },
       links: [
         ["iso:12V", "par:VCC"], ["iso:GND", "par:GND"], ["iso:A", "par:A"], ["iso:B", "par:B"],
         ["iso:12V", "soil:VCC"], ["iso:GND", "soil:GND"], ["iso:A", "soil:A"], ["iso:B", "soil:B"],
       ],
       notes: [
-        { en: "Write address and baud rate to each sensor alone before both share the bus.", ru: "Запишите адрес и скорость в каждый датчик отдельно, до подключения обоих к шине." },
+        { en: "Configure only the isolated PAR sensor for 9600 8N1 and a free address (10 here). Leave the working soil sensor unchanged.", ru: "Отдельно настройте только датчик PAR на 9600 8N1 и свободный адрес (здесь 10). Настройки датчика почвы не меняйте." },
       ],
     },
   ],
@@ -54,7 +54,7 @@ export default definePart({
     conductors: { VCC: "#8a5630", GND: "#161c27", A: "#f2cf2c", B: "#2b6fd6" },
   },
   artwork: {
-    source: `[DFRobot wiki](https://wiki.dfrobot.com/sen0641/), [registers](${manual}), [dimensions and wiring](https://wiki.dfrobot.com/sen0641/docs/20338)`,
+    source: `[DFRobot wiki](https://wiki.dfrobot.com/sen0641/), [DFRobot reference](https://wiki.dfrobot.com/sen0641/docs/20336), [registers](${manual}), [dimensions and wiring](https://wiki.dfrobot.com/sen0641/docs/20338)`,
     detail: "80 mm base with three outer and two 4.2 mm holes, bubble level, thumb screws, 46 mm body, cable gland, round connector between both cables",
   },
   texts: {

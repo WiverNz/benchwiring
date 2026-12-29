@@ -36,7 +36,7 @@ export default definePart({
     category: "actuator",
     level: "partial",
     supply: "5-36 V VIN, 3.3-10 V control",
-    limitations: "High-side P-channel MOSFET: it switches VIN to VOUT, GND of the load runs through. The control input drives an optocoupler, so control GND and load GND are separate on the board. The controller GND goes to the Gravity connector, not to the load terminal. High switches on. PWM up to 1 kHz. Up to 20 A by the maker, heat sink above 10 A. No freewheel diode on the board, inductive loads need one. Not the pump driver.",
+    limitations: "High-side P-channel MOSFET: it switches VIN to VOUT, GND of the load runs through. The control input drives an optocoupler, so control GND and load GND are separate on the board. The controller GND goes to the Gravity connector, not to the load terminal. High switches on. PWM up to 1 kHz. Up to 20 A by the maker, heat sink above 10 A. No freewheel diode on the board, inductive loads need one. Check PH2.0-3P orientation, default off, fuse, wire and connector ratings for peak current. Not the pump driver.",
   },
   caption: "MOSFET switch",
   overview,
@@ -45,7 +45,7 @@ export default definePart({
   ruled: true,
   driver: { input: "control", supply: "VIN", ground: "GND", reference: "signalGND", checkPath: true },
   artwork: {
-    source: "[DFRobot wiki](https://wiki.dfrobot.com/dfr0457/), [pinout, schematic V1.0 and drawing](https://wiki.dfrobot.com/dfr0457/docs/18202)",
+    source: "[DFRobot wiki](https://wiki.dfrobot.com/dfr0457/), [pinout, schematic V1.0 and drawing](https://wiki.dfrobot.com/dfr0457/docs/18202), [V1.0 circuit PDF](https://dfimg.dfrobot.com/wiki/17549/DFR0457_mosfet-power-control-module_schematics_V1.0.pdf)",
     detail: "Three-way barrier block, optocoupler, MOSFET and Gravity connector. The order of its contacts follows the D mark",
   },
   texts: {

@@ -35,6 +35,9 @@ test("Component list holds every registered type once and matches its schema", (
 test("Ownership and the four statuses follow records, not drawings", () => {
   const own = (t) => detail(t).ownership.status;
   assert.deepEqual(["esp", "cop20fs", "com20", "esp32s3xiao", "sen0575", "esp32s3firebeetle", "spiCameraGeneric"].map(own), ["owned", "ordered", "ordered", "planned", "planned", "catalog-only", "catalog-only"]);
+  for (const type of ["sen0641", "sht45", "veml7700", "ina260", "dfr0457", "sen0454", "sen0368", "dcJackScrew"]) {
+    assert.equal(own(type), "owned", type);
+  }
   const reached = (t) => Object.entries(detail(t).verification).filter(([, v]) => v.reached).map(([k]) => k);
   assert.deepEqual(reached("sen0601").includes("hardwareVerified"), true);
   for (const { type } of registry) {

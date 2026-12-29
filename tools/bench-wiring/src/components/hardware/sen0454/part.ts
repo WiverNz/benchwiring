@@ -28,14 +28,14 @@ export default definePart({
     model: "SEN0454",
     category: "sensor",
     level: "functional",
-    supply: "7-18 V DC",
-    limitations: "Relay with COM, NO and NC, drawn after the DFRobot product page: blue COM, green NO, yellow NC. The Mouser overview of 2023-01-11 swaps green and yellow. The DFRobot sheet of 2021-08-12 at DigiKey has yellow COM, blue NC and white NO. Check every wire on the delivered unit. COM is not joined to GND here. Dry and wet states and fail-safe behavior are not modeled.",
+    supply: "7-18 V DC, below 30 mA",
+    limitations: "Relay with COM, NO and NC, drawn after the DFRobot product page: blue COM, green NO, yellow NC. The Mouser overview of 2023-01-11 swaps green and yellow. The DFRobot sheet of 2021-08-12 at DigiKey has yellow COM, blue NC and white NO. Before GPIO use, verify isolation from both supply leads and check that wet, broken wire and loss of power all open the chosen loop. COM is not joined to GND here. Dry and wet states and fail-safe behavior are not modeled.",
   },
   caption: "Leak sensor",
   overview,
   through: [["COM", "NO"], ["COM", "NC"]],
   artwork: {
-    source: "[DFRobot product page](https://www.dfrobot.com/product-2316.html)",
+    source: "[DFRobot product page](https://www.dfrobot.com/product-2316.html), [Mouser overview with conflicting colors](https://www.mouser.com/pdfDocs/Product-Overview-DFRobot-SEN0454.pdf)",
     detail: "47 mm housing, two sensing pins, five stripped conductors. Relay colors after the product page, other documents differ",
   },
   texts: {

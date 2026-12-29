@@ -577,8 +577,8 @@ test("Bent resistor legs follow exact holes while the OLED rides on the board wi
 import { devices as equipmentCatalog, discovery } from "./schema.mjs";
 test("Every catalog contact is addressable in snapshots and procedures", () => {
   assert.equal(discovery.count, Object.keys(catalog).length);
-  assert.equal(discovery.coverage.inventoryRows, 89);
-  assert.equal(discovery.coverage.representedRows, 68);
+  assert.equal(discovery.coverage.inventoryRows, 95);
+  assert.equal(discovery.coverage.representedRows, 69);
   for (const [type, entry] of Object.entries(equipmentCatalog)) {
     assert.ok(
       entry.model &&

@@ -38,7 +38,7 @@ export default looseHeader(definePart({
     category: "sensor",
     level: "physical",
     supply: "3-5 V at VIN",
-    limitations: "I²C address 0x10, fixed. Two of them need separate buses or a multiplexer. Up to about 120 klux. Lux follows the human eye and does not replace a PPFD sensor. 4.7 kΩ pull-ups go to VIN. Drawn as sold since April 2022. Older units are smaller and have no STEMMA QT connectors. #5378 is the right-angle version.",
+    limitations: "I²C address 0x10, fixed. Two of them need separate buses or a multiplexer. Adjust gain and integration time for the light level. Up to about 120 klux. Lux follows the human eye and does not replace a PPFD sensor. 4.7 kΩ pull-ups go to VIN. Drawn as sold since April 2022. Older units are smaller and have no STEMMA QT connectors. #5378 is the right-angle version.",
   },
   caption: "Ambient light in lux",
   overview,
@@ -46,7 +46,7 @@ export default looseHeader(definePart({
   i2c: { addresses: [0x10], source: guide + "/pinouts", pullups: file(4700) },
   mount: { pins: (p) => p.contact === "pad", choose: true },
   artwork: {
-    source: `[Adafruit 4162](https://www.adafruit.com/product/4162), [board file](${board})`,
+    source: `[Adafruit 4162](https://www.adafruit.com/product/4162), [QT and original schematics](${guide}/downloads), [board file](${board})`,
     detail: "Outline, holes, header and connector positions from `Adafruit VEML7700 STEMMA QT.brd`, clear sensor with its window at the upper edge. Small parts are illustrative",
   },
   texts: {
