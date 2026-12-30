@@ -3,7 +3,7 @@
 These are interpretations of the current code, user workflows and constraints. They explain what a change would trade away. They do not reconstruct historical discussions. See [architecture](ARCHITECTURE.md) for implementation and [invariants](INVARIANTS.md) for review criteria.
 
 | Decision | Benefit | Cost or reason to revisit |
-|---|---|---|
+| --- | --- | --- |
 | Standalone local application | A browser and coding agents can share a bench description without running firmware, a broker or instrument drivers. | Cross-repository discovery relies on documentation and local configuration. Network sharing would require a separate security design. |
 | One versioned v1 JSON document | Humans, the visual editor and agents exchange the same state. Optional fields keep older diagrams usable. | Semantic checks and JSON Schema overlap. A breaking change needs an explicit compatibility and migration decision. |
 | Permanent diagrams are files | Direct edits, repository review and stable URLs work without an external service. | External writers can bypass revision checks. Polling has latency. Atomic replacement is per file. |

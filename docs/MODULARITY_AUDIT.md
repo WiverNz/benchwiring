@@ -7,7 +7,7 @@ Audited on December 30, 2026 at commit `0545c04325ee` using Node 24.13.0 on Wind
 Keep Bench Wiring as a single application and retain the current hardware component architecture. The highest priority is to share the rules that translate a physical connection into electrical connections. Different views of the same diagram currently disagree. In one case, the soldering report marks incompatible connectors as `verified`. Start with task A. It can ship independently of any editor changes.
 
 | Task | When to tackle it | Expected outcome |
-|---|---|---|
+| --- | --- | --- |
 | A. Connection rules | First, as a standalone fix | The analyzer, schematic and soldering report agree on connectivity |
 | B. Core dependencies | After A or independently, as a separate refactor | Geometry and contact data are available without loading validation or analysis code |
 | C. Document editing | Next time the editor changes | Editing rules can be tested without React, the DOM or a browser |
@@ -59,7 +59,7 @@ console.log(netReport(mismatch).nets[0].state)
 ```
 
 | Case | Observed at the audited commit | Acceptance criterion |
-|---|---|---|
+| --- | --- | --- |
 | `supply:+` and `soil:VCC` | The analyzer joins them. The schematic shows nets 0 and 3. The report says `open`. | One supply net. The report says `drawn`. |
 | `supply:-` and `soil:GND` | The analyzer joins them. The schematic shows nets 1 and 4. The report says `open`. | One return net, separate from the positive supply. The report says `drawn`. |
 | RS485 A and B | Each pair connects. Both rows say `drawn`. | Preserve both connections and keep A and B isolated from each other. |
@@ -80,7 +80,7 @@ Net numbers describe this run only. Tests should compare whether contacts share 
 A static scan of 547 source files found one group of four modules with cyclic dependencies. The scan covered TS and TSX files in `src` and five server-side MJS files. It followed local value imports and re-exports, excluding type-only imports, dynamic loading and Vite glob imports. The audit found no startup failure.
 
 | Dependency | Reason |
-|---|---|
+| --- | --- |
 | [model.ts](../tools/bench-wiring/src/model.ts) → [guide.ts](../tools/bench-wiring/src/guide.ts), [layout.ts](../tools/bench-wiring/src/layout.ts), [solder.ts](../tools/bench-wiring/src/solder.ts) | Action validation, placement, soldering checks and net analysis |
 | guide, layout, solder → model | All three call `model(d)` to resolve a device instance. Layout and solder also use `endpoint`. |
 | guide → layout | The `isBase` predicate |

@@ -13,7 +13,7 @@ The editor represents 101 inventory rows with a catalog of 143 types. Cable and 
 Physical sizes and their basis are listed below. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed mount contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.
 
 | Inventory | Model | Owned | Type | Level | Physical representation | Terminal status | JSON | Limitations |
-|---|---|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | MCU-01 | [Espressif ESP32-C3-DevKitM-1-N4X](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) | 2 | `esp` | physical | reference / breadboard | Documented layout | Yes | Use one input. Check strap pins. GPIO5 reserved for pump control. |
 | PROTO-01 | [BusBoard Prototype Systems BB830](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf) | 1 | `bb830` | physical | reference | Documented layout | Yes | Check rail splits. No pump current. |
 | SENSOR-01 | [DFRobot SEN0601](https://wiki.dfrobot.com/sen0601/) | 3 | `sen0601` | functional | schematic | Functional labels | Yes | Four stripped conductors at the end of its own 2 m cable. Connect them to screw terminals directly. Modbus RTU, 8N1, address 1 and 9600 baud from the factory. Assign distinct addresses separately. Verify conductor colors. |
@@ -145,7 +145,7 @@ No compatible cell, solar plug adapter, rated pump harness, separate power inhib
 The catalog keeps the product number of a board apart from the chip it carries. `model` is the board and `ic` the chip. Both are searchable. The type IDs `bq25185` and `tps63070` stay as they are, because saved diagrams use them.
 
 | Type | Breakout board | IC on it | 3.3 V output |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `bq25185` | [Adafruit #6091](https://www.adafruit.com/product/6091) | [TI BQ25185](https://www.ti.com/product/BQ25185), linear charger with power path | No. `LOAD` is limited to 4.5 V and can fall to 3.0 V with a nearly empty cell. Add a regulator for a 3.3 V rail |
 | `tps63070` | [SparkFun COM-15208](https://www.sparkfun.com/sparkfun-buck-boost-converter.html) | [TI TPS63070](https://www.ti.com/product/TPS63070), buck-boost converter | Yes. `OUT` is regulated to 3.3 V, 5 V or a custom value by the [switch](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all), from a 3 to 16 V input |
 
@@ -156,7 +156,7 @@ The chip alone does not identify a board. Adafruit also sells the bq25185 [with 
 Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the compact ones is drawn at that scale, so parts can be compared by eye. `verified` follows a maker's drawing or specification. `estimated` follows a photo or a typical part and needs a ruler before any mechanical use. `compact` is deliberately not to scale. Cables are shortened everywhere.
 
 | Type | Real size, mm | Basis | Source or reason |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `esp` | 25.4 × 38.91 | verified | Espressif dimension drawing V1 |
 | `meter` | 90 × 187 | compact | Reduced by design |
 | `scope` | 265 × 161 | compact | Reduced by design |
@@ -306,7 +306,7 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 Every value names the document it was read in. A missing value is not documented and must not be assumed. The DFRobot cable and the Adafruit jack publish no current rating. Sources for the Pomona 3782 lead disagree on its voltage, so none is stored.
 
 | Type | Connector | Contacts | Documented values |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `esp` | Header J1 | `J1.1`, `J1.15` | contacts [15](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `esp` | Header J3 | `J3.1`, `J3.15` | contacts [15](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `dfr0845` | Gravity socket | `T`, `R`, `-`, `+` | kind [PH2.0](https://wiki.dfrobot.com/dfr0845/), contacts [4](https://www.dfrobot.com/product-2392.html) |
@@ -384,111 +384,111 @@ Every value names the document it was read in. A missing value is not documented
 | `kit0176` | Load cell terminal | `S+`, `S-`, `E-`, `E+` | contacts [4](https://dfimg.dfrobot.com/wiki/21077/KIT0176_weight-sensing-kit_schematics_v1.pdf) |
 | `loadCell4541` | Load cell | `E+`, `E-`, `S+`, `S-` | contacts [4](https://cdn-shop.adafruit.com/product-files/4541/C14641+C14642+C14643+datasheet.png) |
 | `tal220b` | Load cell | `E+`, `E-`, `S+`, `S-` | contacts [4](https://cdn.sparkfun.com/assets/e/5/f/5/6/TAL220B.pdf) |
-| `grovePico` | Pico1 | `Pico1.1`, `Pico1.2`, `Pico1.3`, `Pico1.4`, `Pico1.5`, `Pico1.6`, `Pico1.7`, `Pico1.8`, `Pico1.9`, `Pico1.10`, `Pico1.11`, `Pico1.12`, `Pico1.13`, `Pico1.14`, `Pico1.15`, `Pico1.16`, `Pico1.17`, `Pico1.18`, `Pico1.19`, `Pico1.20` |  |
-| `grovePico` | Pico21 | `Pico21.1`, `Pico21.2`, `Pico21.3`, `Pico21.4`, `Pico21.5`, `Pico21.6`, `Pico21.7`, `Pico21.8`, `Pico21.9`, `Pico21.10`, `Pico21.11`, `Pico21.12`, `Pico21.13`, `Pico21.14`, `Pico21.15`, `Pico21.16`, `Pico21.17`, `Pico21.18`, `Pico21.19`, `Pico21.20` |  |
-| `grovePico` | UART0 | `UART0.1`, `UART0.2`, `UART0.3`, `UART0.4` |  |
-| `grovePico` | UART1 | `UART1.1`, `UART1.2`, `UART1.3`, `UART1.4` |  |
-| `grovePico` | I2C0 | `I2C0.1`, `I2C0.2`, `I2C0.3`, `I2C0.4` |  |
-| `grovePico` | I2C1 | `I2C1.1`, `I2C1.2`, `I2C1.3`, `I2C1.4` |  |
-| `grovePico` | D16 | `D16.1`, `D16.2`, `D16.3`, `D16.4` |  |
-| `grovePico` | D18 | `D18.1`, `D18.2`, `D18.3`, `D18.4` |  |
-| `grovePico` | D20 | `D20.1`, `D20.2`, `D20.3`, `D20.4` |  |
-| `grovePico` | A0 | `A0.1`, `A0.3`, `A0.4` |  |
-| `grovePico` | A1 | `A1.1`, `A1.3`, `A1.4` |  |
-| `grovePico` | A2 | `A2.1`, `A2.2`, `A2.3`, `A2.4` |  |
-| `grovePico` | J14 SPI | `J14.1`, `J14.2`, `J14.3`, `J14.4`, `J14.5`, `J14.6` |  |
-| `grovePico` | SWD | `SWD.1`, `SWD.2`, `SWD.3` |  |
-| `dfr0848` | P4 | `P4.1`, `P4.2`, `P4.3`, `P4.4`, `P4.5`, `P4.6`, `P4.7`, `P4.8`, `P4.9`, `P4.10`, `P4.11`, `P4.12`, `P4.13`, `P4.14`, `P4.15`, `P4.16`, `P4.17`, `P4.18`, `P4.19`, `P4.20` |  |
-| `dfr0848` | P5 | `P5.1`, `P5.2`, `P5.3`, `P5.4`, `P5.5`, `P5.6`, `P5.7`, `P5.8`, `P5.9`, `P5.10`, `P5.11`, `P5.12`, `P5.13`, `P5.14`, `P5.15`, `P5.16`, `P5.17`, `P5.18`, `P5.19`, `P5.20` |  |
-| `dfr0848` | P6 | `P6.1`, `P6.2`, `P6.3`, `P6.4`, `P6.5`, `P6.6`, `P6.7`, `P6.8`, `P6.9`, `P6.10`, `P6.11`, `P6.12`, `P6.13`, `P6.14`, `P6.15`, `P6.16`, `P6.17`, `P6.18`, `P6.19`, `P6.20` |  |
-| `dfr0848` | P7 | `P7.1`, `P7.2`, `P7.3`, `P7.4`, `P7.5`, `P7.6`, `P7.7`, `P7.8`, `P7.9`, `P7.10`, `P7.11`, `P7.12`, `P7.13`, `P7.14`, `P7.15`, `P7.16`, `P7.17`, `P7.18`, `P7.19`, `P7.20` |  |
-| `dfr0848` | P1 | `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13` |  |
-| `dfr0848` | P2 | `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13` |  |
-| `dfr0848` | P3 | `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13` |  |
-| `dfr0848` | P8 | `P8.1`, `P8.2`, `P8.3` |  |
-| `dfr0848` | P9 | `P9.1`, `P9.2`, `P9.3` |  |
-| `dfr0848` | P10 | `P10.1`, `P10.2`, `P10.3` |  |
-| `dfr0848` | P14 | `P14.1`, `P14.2`, `P14.3`, `P14.4` |  |
-| `dfr0848` | P24 | `P24.1`, `P24.2`, `P24.3`, `P24.4` |  |
-| `dfr0848` | P12 | `P12.1`, `P12.2`, `P12.3`, `P12.4`, `P12.5`, `P12.6` |  |
-| `dfr0848` | P13 | `P13.1`, `P13.2`, `P13.3`, `P13.4`, `P13.5`, `P13.6` |  |
-| `dfr0848` | P19 | `P19.1`, `P19.2`, `P19.3`, `P19.4` |  |
-| `dfr0848` | P20 | `P20.1`, `P20.2`, `P20.3`, `P20.4` |  |
-| `dfr0848` | P21 | `P21.1`, `P21.2`, `P21.3`, `P21.4` |  |
-| `dfr0848` | P23 | `P23.1`, `P23.2`, `P23.3`, `P23.4` |  |
-| `dfr0848` | P15 | `P15.1`, `P15.2`, `P15.3`, `P15.4` |  |
-| `dfr0848` | P16 | `P16.1`, `P16.2`, `P16.3`, `P16.4` |  |
-| `dfr0848` | P22 | `P22.1`, `P22.2`, `P22.3`, `P22.4` |  |
-| `dfr0848` | P17 | `P17.1`, `P17.2`, `P17.3`, `P17.4` |  |
-| `dfr0848` | P18 | `P18.1`, `P18.2` |  |
-| `dfr0848` | P11 | `P11.2`, `P11.3`, `P11.4`, `P11.5`, `P11.6`, `P11.7`, `P11.8`, `P11.9`, `P11.10`, `P11.11`, `P11.12`, `P11.13`, `P11.14`, `P11.15`, `P11.16`, `P11.17`, `P11.18` |  |
-| `dfr0924` | P3 | `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13`, `P3.14`, `P3.15`, `P3.16`, `P3.17`, `P3.18`, `P3.19`, `P3.20` |  |
-| `dfr0924` | P1 | `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13`, `P1.14`, `P1.15`, `P1.16`, `P1.17`, `P1.18`, `P1.19`, `P1.20` |  |
-| `dfr0924` | J1 | `J1.1`, `J1.2` |  |
-| `dfr0924` | J3 | `J3.1`, `J3.2`, `J3.3`, `J3.4`, `J3.5`, `J3.6`, `J3.7`, `J3.8`, `J3.9`, `J3.10` |  |
-| `dfr0924` | J4 | `J4.1`, `J4.2`, `J4.3`, `J4.4`, `J4.5`, `J4.6`, `J4.7`, `J4.8`, `J4.9`, `J4.10` |  |
-| `dfr0924` | J5 | `J5.1`, `J5.2`, `J5.3`, `J5.4`, `J5.5`, `J5.6`, `J5.7`, `J5.8`, `J5.9`, `J5.10` |  |
-| `dfr0924` | J6 | `J6.1`, `J6.2`, `J6.3`, `J6.4`, `J6.5`, `J6.6`, `J6.7`, `J6.8`, `J6.9`, `J6.10` |  |
-| `dfr0924` | P2 | `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13`, `P2.14`, `P2.15`, `P2.16`, `P2.17`, `P2.18` |  |
-| `groveXiao` | XIAO.L | `XIAO.L.1`, `XIAO.L.2`, `XIAO.L.3`, `XIAO.L.4`, `XIAO.L.5`, `XIAO.L.6`, `XIAO.L.7` |  |
-| `groveXiao` | XIAO.R | `XIAO.R.1`, `XIAO.R.2`, `XIAO.R.3`, `XIAO.R.4`, `XIAO.R.5`, `XIAO.R.6`, `XIAO.R.7` |  |
-| `groveXiao` | J1 | `J1.1`, `J1.2`, `J1.3`, `J1.4` |  |
-| `groveXiao` | J2 | `J2.1`, `J2.2`, `J2.3`, `J2.4` |  |
-| `groveXiao` | J3 | `J3.1`, `J3.2`, `J3.3`, `J3.4` |  |
-| `groveXiao` | J4 | `J4.1`, `J4.2`, `J4.3`, `J4.4` |  |
-| `groveXiao` | J5 | `J5.1`, `J5.2`, `J5.3`, `J5.4` |  |
-| `groveXiao` | J6 | `J6.1`, `J6.2`, `J6.3`, `J6.4` |  |
-| `groveXiao` | J7 | `J7.1`, `J7.2`, `J7.3`, `J7.4` |  |
-| `groveXiao` | J8 | `J8.1`, `J8.2`, `J8.3`, `J8.4` |  |
-| `groveXiao` | J9 | `J9.1`, `J9.2` |  |
-| `xiaoExpansion` | XIAO.L | `XIAO.L.1`, `XIAO.L.2`, `XIAO.L.3`, `XIAO.L.4`, `XIAO.L.5`, `XIAO.L.6`, `XIAO.L.7` |  |
-| `xiaoExpansion` | XIAO.R | `XIAO.R.1`, `XIAO.R.2`, `XIAO.R.3`, `XIAO.R.4`, `XIAO.R.5`, `XIAO.R.6`, `XIAO.R.7` |  |
-| `xiaoExpansion` | J2 | `J2.1`, `J2.2` |  |
-| `xiaoExpansion` | J10 | `J10.1`, `J10.2`, `J10.3`, `J10.4`, `J10.5`, `J10.6`, `J10.7` |  |
-| `xiaoExpansion` | J11 | `J11.1`, `J11.2`, `J11.3`, `J11.4`, `J11.5`, `J11.6`, `J11.7` |  |
-| `xiaoExpansion` | J1 | `J1.1`, `J1.2`, `J1.3`, `J1.4` |  |
-| `xiaoExpansion` | J4 | `J4.1`, `J4.2`, `J4.3`, `J4.4` |  |
-| `xiaoExpansion` | J5 | `J5.1`, `J5.3`, `J5.4` |  |
-| `xiaoExpansion` | J6 | `J6.1`, `J6.2`, `J6.3`, `J6.4` |  |
-| `xiaoExpansion` | J7 | `J7.1`, `J7.2`, `J7.3`, `J7.4`, `J7.5`, `J7.6`, `J7.7`, `J7.8` |  |
-| `max17048` | Pads | `VIN`, `BAT`, `GND`, `SCL`, `SDA`, `INT`, `QStart` |  |
-| `max17048` | QT1 | `QT1.1`, `QT1.2`, `QT1.3`, `QT1.4` |  |
-| `max17048` | QT2 | `QT2.1`, `QT2.2`, `QT2.3`, `QT2.4` |  |
-| `max17048` | BAT1 | `BAT1.1`, `BAT1.2` |  |
-| `max17048` | BAT2 | `BAT2.1`, `BAT2.2` |  |
-| `pca9548` | Pads | `VIN`, `GND`, `SDA`, `SCL`, `RST` |  |
-| `pca9548` | IN | `IN.1`, `IN.2`, `IN.3`, `IN.4` |  |
-| `pca9548` | QT0 | `QT0.1`, `QT0.2`, `QT0.3`, `QT0.4` |  |
-| `pca9548` | QT1 | `QT1.1`, `QT1.2`, `QT1.3`, `QT1.4` |  |
-| `pca9548` | QT2 | `QT2.1`, `QT2.2`, `QT2.3`, `QT2.4` |  |
-| `pca9548` | QT3 | `QT3.1`, `QT3.2`, `QT3.3`, `QT3.4` |  |
-| `pca9548` | QT4 | `QT4.1`, `QT4.2`, `QT4.3`, `QT4.4` |  |
-| `pca9548` | QT5 | `QT5.1`, `QT5.2`, `QT5.3`, `QT5.4` |  |
-| `pca9548` | QT6 | `QT6.1`, `QT6.2`, `QT6.3`, `QT6.4` |  |
-| `pca9548` | QT7 | `QT7.1`, `QT7.2`, `QT7.3`, `QT7.4` |  |
-| `sbcBuck02` | Block | `VIN`, `GND`, `OUT` |  |
-| `zy12pdg` | Pads | `TRIG`, `CC2`, `CC1`, `GND`, `VBUS` |  |
-| `zy12pdn` | Port | `USB`, `OUT+`, `GND` |  |
-| `qtCable` | A JST-SH | `A.1`, `A.2`, `A.3`, `A.4` |  |
-| `qtCable` | B JST-SH | `B.1`, `B.2`, `B.3`, `B.4` |  |
-| `qtMale` | A JST-SH | `A.1`, `A.2`, `A.3`, `A.4` |  |
-| `qtMale` | B male | `B.1`, `B.2`, `B.3`, `B.4` |  |
-| `debugMale` | A JST-SH | `A.1`, `A.2`, `A.3` |  |
-| `debugMale` | B male | `B.1`, `B.2`, `B.3` |  |
-| `debugFemale` | A JST-SH | `A.1`, `A.2`, `A.3` |  |
-| `debugFemale` | B female | `B.1`, `B.2`, `B.3` |  |
-| `litze4` | A wire | `A.1`, `A.2`, `A.3`, `A.4` |  |
-| `litze4` | B wire | `B.1`, `B.2`, `B.3`, `B.4` |  |
-| `delock83043` | A USB-C | `A.1` |  |
-| `delock83043` | B USB-C | `B.1` |  |
-| `dfr0095` | Port | `GND`, `VCC`, `D` |  |
+| `grovePico` | Pico1 | `Pico1.1`, `Pico1.2`, `Pico1.3`, `Pico1.4`, `Pico1.5`, `Pico1.6`, `Pico1.7`, `Pico1.8`, `Pico1.9`, `Pico1.10`, `Pico1.11`, `Pico1.12`, `Pico1.13`, `Pico1.14`, `Pico1.15`, `Pico1.16`, `Pico1.17`, `Pico1.18`, `Pico1.19`, `Pico1.20` | - |
+| `grovePico` | Pico21 | `Pico21.1`, `Pico21.2`, `Pico21.3`, `Pico21.4`, `Pico21.5`, `Pico21.6`, `Pico21.7`, `Pico21.8`, `Pico21.9`, `Pico21.10`, `Pico21.11`, `Pico21.12`, `Pico21.13`, `Pico21.14`, `Pico21.15`, `Pico21.16`, `Pico21.17`, `Pico21.18`, `Pico21.19`, `Pico21.20` | - |
+| `grovePico` | UART0 | `UART0.1`, `UART0.2`, `UART0.3`, `UART0.4` | - |
+| `grovePico` | UART1 | `UART1.1`, `UART1.2`, `UART1.3`, `UART1.4` | - |
+| `grovePico` | I2C0 | `I2C0.1`, `I2C0.2`, `I2C0.3`, `I2C0.4` | - |
+| `grovePico` | I2C1 | `I2C1.1`, `I2C1.2`, `I2C1.3`, `I2C1.4` | - |
+| `grovePico` | D16 | `D16.1`, `D16.2`, `D16.3`, `D16.4` | - |
+| `grovePico` | D18 | `D18.1`, `D18.2`, `D18.3`, `D18.4` | - |
+| `grovePico` | D20 | `D20.1`, `D20.2`, `D20.3`, `D20.4` | - |
+| `grovePico` | A0 | `A0.1`, `A0.3`, `A0.4` | - |
+| `grovePico` | A1 | `A1.1`, `A1.3`, `A1.4` | - |
+| `grovePico` | A2 | `A2.1`, `A2.2`, `A2.3`, `A2.4` | - |
+| `grovePico` | J14 SPI | `J14.1`, `J14.2`, `J14.3`, `J14.4`, `J14.5`, `J14.6` | - |
+| `grovePico` | SWD | `SWD.1`, `SWD.2`, `SWD.3` | - |
+| `dfr0848` | P4 | `P4.1`, `P4.2`, `P4.3`, `P4.4`, `P4.5`, `P4.6`, `P4.7`, `P4.8`, `P4.9`, `P4.10`, `P4.11`, `P4.12`, `P4.13`, `P4.14`, `P4.15`, `P4.16`, `P4.17`, `P4.18`, `P4.19`, `P4.20` | - |
+| `dfr0848` | P5 | `P5.1`, `P5.2`, `P5.3`, `P5.4`, `P5.5`, `P5.6`, `P5.7`, `P5.8`, `P5.9`, `P5.10`, `P5.11`, `P5.12`, `P5.13`, `P5.14`, `P5.15`, `P5.16`, `P5.17`, `P5.18`, `P5.19`, `P5.20` | - |
+| `dfr0848` | P6 | `P6.1`, `P6.2`, `P6.3`, `P6.4`, `P6.5`, `P6.6`, `P6.7`, `P6.8`, `P6.9`, `P6.10`, `P6.11`, `P6.12`, `P6.13`, `P6.14`, `P6.15`, `P6.16`, `P6.17`, `P6.18`, `P6.19`, `P6.20` | - |
+| `dfr0848` | P7 | `P7.1`, `P7.2`, `P7.3`, `P7.4`, `P7.5`, `P7.6`, `P7.7`, `P7.8`, `P7.9`, `P7.10`, `P7.11`, `P7.12`, `P7.13`, `P7.14`, `P7.15`, `P7.16`, `P7.17`, `P7.18`, `P7.19`, `P7.20` | - |
+| `dfr0848` | P1 | `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13` | - |
+| `dfr0848` | P2 | `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13` | - |
+| `dfr0848` | P3 | `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13` | - |
+| `dfr0848` | P8 | `P8.1`, `P8.2`, `P8.3` | - |
+| `dfr0848` | P9 | `P9.1`, `P9.2`, `P9.3` | - |
+| `dfr0848` | P10 | `P10.1`, `P10.2`, `P10.3` | - |
+| `dfr0848` | P14 | `P14.1`, `P14.2`, `P14.3`, `P14.4` | - |
+| `dfr0848` | P24 | `P24.1`, `P24.2`, `P24.3`, `P24.4` | - |
+| `dfr0848` | P12 | `P12.1`, `P12.2`, `P12.3`, `P12.4`, `P12.5`, `P12.6` | - |
+| `dfr0848` | P13 | `P13.1`, `P13.2`, `P13.3`, `P13.4`, `P13.5`, `P13.6` | - |
+| `dfr0848` | P19 | `P19.1`, `P19.2`, `P19.3`, `P19.4` | - |
+| `dfr0848` | P20 | `P20.1`, `P20.2`, `P20.3`, `P20.4` | - |
+| `dfr0848` | P21 | `P21.1`, `P21.2`, `P21.3`, `P21.4` | - |
+| `dfr0848` | P23 | `P23.1`, `P23.2`, `P23.3`, `P23.4` | - |
+| `dfr0848` | P15 | `P15.1`, `P15.2`, `P15.3`, `P15.4` | - |
+| `dfr0848` | P16 | `P16.1`, `P16.2`, `P16.3`, `P16.4` | - |
+| `dfr0848` | P22 | `P22.1`, `P22.2`, `P22.3`, `P22.4` | - |
+| `dfr0848` | P17 | `P17.1`, `P17.2`, `P17.3`, `P17.4` | - |
+| `dfr0848` | P18 | `P18.1`, `P18.2` | - |
+| `dfr0848` | P11 | `P11.2`, `P11.3`, `P11.4`, `P11.5`, `P11.6`, `P11.7`, `P11.8`, `P11.9`, `P11.10`, `P11.11`, `P11.12`, `P11.13`, `P11.14`, `P11.15`, `P11.16`, `P11.17`, `P11.18` | - |
+| `dfr0924` | P3 | `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13`, `P3.14`, `P3.15`, `P3.16`, `P3.17`, `P3.18`, `P3.19`, `P3.20` | - |
+| `dfr0924` | P1 | `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13`, `P1.14`, `P1.15`, `P1.16`, `P1.17`, `P1.18`, `P1.19`, `P1.20` | - |
+| `dfr0924` | J1 | `J1.1`, `J1.2` | - |
+| `dfr0924` | J3 | `J3.1`, `J3.2`, `J3.3`, `J3.4`, `J3.5`, `J3.6`, `J3.7`, `J3.8`, `J3.9`, `J3.10` | - |
+| `dfr0924` | J4 | `J4.1`, `J4.2`, `J4.3`, `J4.4`, `J4.5`, `J4.6`, `J4.7`, `J4.8`, `J4.9`, `J4.10` | - |
+| `dfr0924` | J5 | `J5.1`, `J5.2`, `J5.3`, `J5.4`, `J5.5`, `J5.6`, `J5.7`, `J5.8`, `J5.9`, `J5.10` | - |
+| `dfr0924` | J6 | `J6.1`, `J6.2`, `J6.3`, `J6.4`, `J6.5`, `J6.6`, `J6.7`, `J6.8`, `J6.9`, `J6.10` | - |
+| `dfr0924` | P2 | `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13`, `P2.14`, `P2.15`, `P2.16`, `P2.17`, `P2.18` | - |
+| `groveXiao` | XIAO.L | `XIAO.L.1`, `XIAO.L.2`, `XIAO.L.3`, `XIAO.L.4`, `XIAO.L.5`, `XIAO.L.6`, `XIAO.L.7` | - |
+| `groveXiao` | XIAO.R | `XIAO.R.1`, `XIAO.R.2`, `XIAO.R.3`, `XIAO.R.4`, `XIAO.R.5`, `XIAO.R.6`, `XIAO.R.7` | - |
+| `groveXiao` | J1 | `J1.1`, `J1.2`, `J1.3`, `J1.4` | - |
+| `groveXiao` | J2 | `J2.1`, `J2.2`, `J2.3`, `J2.4` | - |
+| `groveXiao` | J3 | `J3.1`, `J3.2`, `J3.3`, `J3.4` | - |
+| `groveXiao` | J4 | `J4.1`, `J4.2`, `J4.3`, `J4.4` | - |
+| `groveXiao` | J5 | `J5.1`, `J5.2`, `J5.3`, `J5.4` | - |
+| `groveXiao` | J6 | `J6.1`, `J6.2`, `J6.3`, `J6.4` | - |
+| `groveXiao` | J7 | `J7.1`, `J7.2`, `J7.3`, `J7.4` | - |
+| `groveXiao` | J8 | `J8.1`, `J8.2`, `J8.3`, `J8.4` | - |
+| `groveXiao` | J9 | `J9.1`, `J9.2` | - |
+| `xiaoExpansion` | XIAO.L | `XIAO.L.1`, `XIAO.L.2`, `XIAO.L.3`, `XIAO.L.4`, `XIAO.L.5`, `XIAO.L.6`, `XIAO.L.7` | - |
+| `xiaoExpansion` | XIAO.R | `XIAO.R.1`, `XIAO.R.2`, `XIAO.R.3`, `XIAO.R.4`, `XIAO.R.5`, `XIAO.R.6`, `XIAO.R.7` | - |
+| `xiaoExpansion` | J2 | `J2.1`, `J2.2` | - |
+| `xiaoExpansion` | J10 | `J10.1`, `J10.2`, `J10.3`, `J10.4`, `J10.5`, `J10.6`, `J10.7` | - |
+| `xiaoExpansion` | J11 | `J11.1`, `J11.2`, `J11.3`, `J11.4`, `J11.5`, `J11.6`, `J11.7` | - |
+| `xiaoExpansion` | J1 | `J1.1`, `J1.2`, `J1.3`, `J1.4` | - |
+| `xiaoExpansion` | J4 | `J4.1`, `J4.2`, `J4.3`, `J4.4` | - |
+| `xiaoExpansion` | J5 | `J5.1`, `J5.3`, `J5.4` | - |
+| `xiaoExpansion` | J6 | `J6.1`, `J6.2`, `J6.3`, `J6.4` | - |
+| `xiaoExpansion` | J7 | `J7.1`, `J7.2`, `J7.3`, `J7.4`, `J7.5`, `J7.6`, `J7.7`, `J7.8` | - |
+| `max17048` | Pads | `VIN`, `BAT`, `GND`, `SCL`, `SDA`, `INT`, `QStart` | - |
+| `max17048` | QT1 | `QT1.1`, `QT1.2`, `QT1.3`, `QT1.4` | - |
+| `max17048` | QT2 | `QT2.1`, `QT2.2`, `QT2.3`, `QT2.4` | - |
+| `max17048` | BAT1 | `BAT1.1`, `BAT1.2` | - |
+| `max17048` | BAT2 | `BAT2.1`, `BAT2.2` | - |
+| `pca9548` | Pads | `VIN`, `GND`, `SDA`, `SCL`, `RST` | - |
+| `pca9548` | IN | `IN.1`, `IN.2`, `IN.3`, `IN.4` | - |
+| `pca9548` | QT0 | `QT0.1`, `QT0.2`, `QT0.3`, `QT0.4` | - |
+| `pca9548` | QT1 | `QT1.1`, `QT1.2`, `QT1.3`, `QT1.4` | - |
+| `pca9548` | QT2 | `QT2.1`, `QT2.2`, `QT2.3`, `QT2.4` | - |
+| `pca9548` | QT3 | `QT3.1`, `QT3.2`, `QT3.3`, `QT3.4` | - |
+| `pca9548` | QT4 | `QT4.1`, `QT4.2`, `QT4.3`, `QT4.4` | - |
+| `pca9548` | QT5 | `QT5.1`, `QT5.2`, `QT5.3`, `QT5.4` | - |
+| `pca9548` | QT6 | `QT6.1`, `QT6.2`, `QT6.3`, `QT6.4` | - |
+| `pca9548` | QT7 | `QT7.1`, `QT7.2`, `QT7.3`, `QT7.4` | - |
+| `sbcBuck02` | Block | `VIN`, `GND`, `OUT` | - |
+| `zy12pdg` | Pads | `TRIG`, `CC2`, `CC1`, `GND`, `VBUS` | - |
+| `zy12pdn` | Port | `USB`, `OUT+`, `GND` | - |
+| `qtCable` | A JST-SH | `A.1`, `A.2`, `A.3`, `A.4` | - |
+| `qtCable` | B JST-SH | `B.1`, `B.2`, `B.3`, `B.4` | - |
+| `qtMale` | A JST-SH | `A.1`, `A.2`, `A.3`, `A.4` | - |
+| `qtMale` | B male | `B.1`, `B.2`, `B.3`, `B.4` | - |
+| `debugMale` | A JST-SH | `A.1`, `A.2`, `A.3` | - |
+| `debugMale` | B male | `B.1`, `B.2`, `B.3` | - |
+| `debugFemale` | A JST-SH | `A.1`, `A.2`, `A.3` | - |
+| `debugFemale` | B female | `B.1`, `B.2`, `B.3` | - |
+| `litze4` | A wire | `A.1`, `A.2`, `A.3`, `A.4` | - |
+| `litze4` | B wire | `B.1`, `B.2`, `B.3`, `B.4` | - |
+| `delock83043` | A USB-C | `A.1` | - |
+| `delock83043` | B USB-C | `B.1` | - |
+| `dfr0095` | Port | `GND`, `VCC`, `D` | - |
 
 ## Artwork sources
 
 Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silhouette, connector type and contact order follow these manufacturer images. Small components and colors are decorative.
 
 | Type | Reference | Drawn detail |
-|---|---|---|
+| --- | --- | --- |
 | `steckboard3k5v` | [Reichelt top view](https://cdn-reichelt.de/bilder/web/xxl_ws/X400%2FSTECKBOARD_3K5V_01.png?type=ProductXxl), [loose posts](https://cdn-reichelt.de/bilder/web/xxl_ws/X400%2FSTECKBOARD_3K5V_04.png?type=ProductXxl), [E-CALL catalogue](https://www.ecall-elec.com/customer/ecall-elec/upload/CATALOGUE-new.pdf#page=6), [contact drawing, related EIC-406 listing](https://static.chipdip.ru/lib/494/DOC006494180.pdf) | Three terminal blocks, five distribution blocks and four removable posts on a black baseplate. |
 | `dfr0845` | [Dimension drawing](https://dfimg.dfrobot.com/wiki/17659/DFR0845_gravity-activate-isolated-rs485-to-uart-module_dimension_V1.0.pdf), [schematic](https://dfimg.dfrobot.com/wiki/17659/DFR0845_gravity-activate-isolated-rs485-to-uart-module_schematics_V1.0.pdf), [wiki](https://wiki.dfrobot.com/dfr0845/) | 47 × 37 mm board, six screws, Gravity UART socket, 120 Ω switch. Socket pitch is enlarged for selection. The switch position is not represented |
 | `gravityCable` | [Product packing list](https://www.dfrobot.com/product-2392.html), [connection diagram](https://dfimg.dfrobot.com/enshop/image/data/DFR0845/Connection-Diagram_0x0.png.webp), owner photo of 2026-12-18 | White 4-pin plug, green, blue, black and red conductors, four female Dupont housings |
@@ -498,7 +498,7 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `dfr0457` | [DFRobot wiki](https://wiki.dfrobot.com/dfr0457/), [pinout, schematic V1.0 and drawing](https://wiki.dfrobot.com/dfr0457/docs/18202), [V1.0 circuit PDF](https://dfimg.dfrobot.com/wiki/17549/DFR0457_mosfet-power-control-module_schematics_V1.0.pdf) | Three-way barrier block, optocoupler, MOSFET and Gravity connector. The order of its contacts follows the D mark |
 | `ina260` | [Adafruit pinout](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts), [schematic and PCB](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/downloads), [board file](https://github.com/adafruit/Adafruit-INA260-PCB) | Terminal block and eight header holes. Header positions from the board file |
 | `dc12` | [Seeed product page](https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html), [datasheet](https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf) | White EU wall adapter, 1.5 m cable, 5.5 × 2.1 × 10 mm plug |
-| `dc595` | [GlobTek specification](https://www.globtek.com/_0/TR9CB3000LCP-N(R6B%29/o) | Desktop brick, C14 inlet, ferrite, 5.5 × 2.5 × 11 mm center-positive plug. Drawn from text, no photo |
+| `dc595` | [GlobTek specification](https://www.globtek.com/_0/TR9CB3000LCP-N%28R6B%29/o) | Desktop brick, C14 inlet, ferrite, 5.5 × 2.5 × 11 mm center-positive plug. Drawn from text, no photo |
 | `dcJackScrew` | [Adafruit 368](https://www.adafruit.com/product/368) | Female jack, ribbed body, two green screw terminals |
 | `float` | [Standex LS03 series datasheet, distributor copy](https://www.triopak.fi/files/product/Meder/MLS31A-PP.pdf) | M16 stem, nut, hinged float and two stripped leads |
 | `sen0454` | [DFRobot product page](https://www.dfrobot.com/product-2316.html), [Mouser overview with conflicting colors](https://www.mouser.com/pdfDocs/Product-Overview-DFRobot-SEN0454.pdf) | 47 mm housing, two sensing pins, five stripped conductors. Relay colors after the product page, other documents differ |

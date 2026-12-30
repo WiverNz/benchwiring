@@ -23,6 +23,10 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check executable script modes
+        working-directory: .
+        run: bash scripts/script-modes.sh
+
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -30,6 +34,7 @@ jobs:
           cache-dependency-path: tools/bench-wiring/package-lock.json
 
       - run: npm ci
+      - run: npm run lint:md
       - run: npm test
       - run: npm run check:docs
       - run: npm run build

@@ -5,7 +5,7 @@ Bench Wiring plans a permanent prototype on a soldered board. It shows both side
 ## Boards
 
 | Type | Board | Holes | Copper | Source |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | `perfboard` | Generic perfboard, entered size | 2.54 mm pitch, count entered | Every pad alone, plated through | [BusBoard PAD1](https://www.busboard.com/documents/datasheets/BPS-DAT-(PAD1)-Datasheet.pdf), [PAD3U](https://static.datasheets.com/doc/27440630-busboard-pad3u-ds.pdf) |
 | `permaProtoHalf` | Adafruit Perma-Proto half-size, 1609 | 30 columns, 420 holes, 1.2 mm | Strips a-e and f-j per column, four rails over the full length | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-PCB) |
 | `permaProtoFull` | Adafruit Perma-Proto full-size, 1606 | 60 columns, 840 holes, 1.2 mm | The same | The same |
@@ -42,7 +42,7 @@ In a recorded bench state a joint counts for continuity only with evidence `veri
 Optional fields in diagram version 1. Files without them mean the same as before.
 
 | Field | On | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `outline: [80, 50]` | `perfboard`, `stripboard` | Width and height in mm |
 | `holes: [31, 19]` | `perfboard`, `stripboard` | Columns and rows |
 | `joints: [{"hole": "C7", "evidence": "observed"}]` | Soldered board | Solder joints. `evidence` is optional |
@@ -64,7 +64,7 @@ Coordinates always belong to the component side. The solder side is the same boa
 A module sits on a soldered board only when the maker's board file gives the place of its header. The screw terminals and connectors of these modules do not fit the 2.54 mm grid and stay above it.
 
 | Module | Header | Board file |
-|---|---|---|
+| --- | --- | --- |
 | `ina260` | 8 holes in one row. The last two repeat VIN+ and VIN- | [Adafruit-INA260-PCB](https://github.com/adafruit/Adafruit-INA260-PCB) |
 | `tps63070` | 7 holes in one row | [sparkfun/Buck-Boost](https://github.com/sparkfun/Buck-Boost) |
 | `bq25185` | Two rows of 6 holes, 25.4 mm apart | [Adafruit-bq25185-Charger-Breakout-PCB](https://github.com/adafruit/Adafruit-bq25185-Charger-Breakout-PCB) |
@@ -76,7 +76,7 @@ The right row of the `bq25185` has 0.8 mm holes in that file. A square 0.64 mm p
 `rp2350w`, `rp2350wBare`, `esp32c6firebeetle`, `esp32c6xiao` and `esp32c6devkitlipo` fit the perfboard and the Perma-Proto boards where the board is large enough. Select **In female headers, removable** and the part list names the strips to solder. The headers are part of the seat and need no `socketStrip`. The Pico 2 W without headers, the XIAO and the FireBeetle come without male headers. Soldered straight onto the board they need none. For female headers, solder male ones first and select **Headers are soldered**.
 
 | Board | Female headers | Between the rows |
-|---|---|---|
+| --- | --- | --- |
 | `rp2350w` | 2 of 20 contacts | 17.78 mm |
 | `esp32c6firebeetle` | 1 of 18 and 1 of 14 | 22.86 mm, measured in the maker's drawing. Try your headers first |
 | `esp32c6xiao` | 2 of 7 | 15.24 mm |

@@ -9,6 +9,7 @@
     "browser:install": "playwright install --only-shell chromium",
     "test:browser": "npm run build && node smoke.mjs",
     "check:docs": "node check-docs.mjs",
+    "lint:md": "node lint-markdown.mjs",
     "review:photo": "node review-photo.mjs"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "@types/react-dom": "^19.3.0",
     "fflate": "^0.8.3",
     "lucide-react": "^1.92.0",
+    "markdownlint": "0.42.2",
     "playwright": "1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

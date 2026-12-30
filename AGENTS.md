@@ -5,6 +5,18 @@
 - Never write an em dash (U+2014) or an en dash (U+2013). Use the short ASCII hyphen (-) instead, also in ranges such as `5-30 V` and `a-e`. This applies to code, comments, UI strings, documentation, examples and generated references in every language. Preserve mathematical symbols, identifiers and imported user data.
 - Never write curly double quotes (U+201C, U+201D) or German low quotes (U+201E). Use the straight ASCII quote (") instead, escaped as `\"` inside JSON and code strings.
 
+## Markdown
+
+- Follow the repository's `.markdownlint.json` in the editor and on the command line. Use a single space on each side of table pipes, including the separator row (`| --- | --- |`, MD060). Fix every affected row in each file you edit.
+- Leave at most one blank line between blocks (MD012). Use descriptive links or angle brackets around URLs (MD034). Keep headings unique across the file (MD024) and omit trailing periods and colons (MD026).
+- Run `npm run lint:md` from `tools/bench-wiring` before reporting Markdown changes. For generated tables fix the generator, regenerate the files and run `node check-docs.mjs`.
+- Enable the tracked pre-commit hook once per clone with `git config --local core.hooksPath .githooks`. It checks whole staged Markdown files. Review and stage corrections yourself.
+
+## Executable scripts
+
+- Track shell, Python and PowerShell scripts (`*.sh`, `*.py`, `*.ps1`) and Git hooks under `.githooks/` with Git mode `100755`. Windows usually has `core.fileMode=false`. Use `git add --chmod=+x -- PATH` for a new script and check the mode with `git ls-files --stage -- PATH`.
+- The pre-commit hook repairs script modes in the index without staging working tree edits. CI runs `bash scripts/script-modes.sh` from the repository root. Use `bash scripts/script-modes.sh --fix` to repair the index manually.
+
 ## Development
 
 - Before changing a subsystem, read its [architecture](docs/ARCHITECTURE.md), [invariants](docs/INVARIANTS.md) and [change recipe](docs/DEVELOPMENT_GUIDE.md). Inspect the actual code and tests. Identify affected contracts and regression risks. Consult [decisions](docs/DECISIONS.md) when changing a boundary.

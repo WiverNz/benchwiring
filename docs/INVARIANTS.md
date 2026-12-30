@@ -5,7 +5,7 @@ Treat these as review criteria. **Code** describes the present guard or behavior
 ## Electrical model
 
 | Rule | Code | Test or manual check |
-|---|---|---|
+| --- | --- | --- |
 | A hole is a specific contact even if another hole shares its net. Each breadboard column has separate a-e and f-j strips. | Groups of `src/components/hardware/shared/board.ts` scoped per device in `src/model.ts`. T+, T-, B+, B- each span 1-50. Default split after 25 on `prt12615`, continuous on `bb830` and the representative `mb102`. Explicit `splitRails` overrides all four. Printed gaps every five are visual. | **Test** `breadboard paths`, `mounted contacts`. **Manual** establish the real board variant. |
 | Artwork overlap, a wire crossing, carrier and bends cannot create contacts. | `src/layout.ts` resolves exact seats only for a declared mount. Fixed headers fail as a unit. OLED `carrier` moves with a board without seating its header. Occupancy counts even excluded contacts. Handheld meter leads (`handheld` in `src/model.ts`) touch instead of occupying. | **Test** `OLED occupies`, `Manual mounts`, `Layout review`. **Manual** inspect mechanical access and collisions. |
 | Each resistor terminal reaches only its own tip. No implicit short through the body. | `leadHoles` index 0 corresponds to pin 1, index 1 to pin 2. Strings reference holes on the same board. An absolute point creates no board contact even at a hole center. `leadVia` does not affect nets. | **Test** `Independent axial tips`, `mounted contacts`. **Manual** check available lead length. |
@@ -18,7 +18,6 @@ Treat these as review criteria. **Code** describes the present guard or behavior
 | Chain highlighting, wire labels and Tidy are reading aids. They never change or imply continuity. | `src/chain.ts` ignores evidence and is not used by `analyze`. `tidy` may change only `x`, `y` and `via`. | **Test** `Signal chain`, `Tidy changes`. |
 | Resizing a drawing keeps published contact positions of parts that a cable mounts on. | `dfr0845` socket contacts and the default `sen0601` lead ends are fixed. | **Test** `Resized parts`. |
 | A conductor of a fixed cable is one wire that starts under the jacket. | The `tail` trait and `fixedEnd` in `src/cable.ts`. The editor allows one circuit wire per conductor and only its far end moves. Meter and probe leads may still touch it. Files with more wires stay valid. `cableEnd` moves contacts but never nets. | **Test** `Sensor cable`, `sensor conductor`. |
-
 | A finding never claims more than its links prove. | `locate` in `src/model.ts` gives `certain` only if every link involved is `verified`. Rules on absence, firmware or missing data have a lower limit in `src/ruleset.ts`. The as-drawn run in `src/electrical.ts` never changes `net`, `warnings` or `requiredNets` results. | **Test** `certain only`, `old warning`. |
 | A hole of a soldered board joins nothing without a joint. Perfboard holes are separate. | `held` and `soldered` in `src/solder.ts`, used by `analyze` and `drawn`. Overlap is never a connection. | **Test** `Neighbouring perfboard holes`, `A lead joins the copper`. |
 | A cut or mounting hole only separates copper, exactly where it is. | `pieces` in `src/copper.ts`, used by `analyze` and `drawn`. A recorded cut counts once verified. | **Test** `A cut separates exactly`, `Cuts need real neighbours`. |
@@ -47,7 +46,7 @@ Treat these as review criteria. **Code** describes the present guard or behavior
 `conducts`, `looseEnd` and connector checks in `src/model.ts` determine eligibility. Internal catalog groups remain independent of this decision.
 
 | Recorded fact | Effect on joins |
-|---|---|
+| --- | --- |
 | `verified` | Author asserts an electrical check. Eligible for a valid seated contact or compatible connected wire. |
 | `observed`, `inferred`, `unverified` | Reserve physical space, exclude the link from continuity. |
 | Evidence absent | Legacy proposed topology in ordinary diagrams. Excluded in `current-state`. `asProcedure` makes omitted evidence explicit for state wires and mounts before changing kind. |
@@ -78,7 +77,7 @@ Rotation preserves all 830 socket IDs, mounts and rail segments. Printed ticks d
 ## Persistence and security
 
 | Boundary | Code | Verification |
-|---|---|---|
+| --- | --- | --- |
 | Measurements | A record holds only what its author entered plus server metadata. Starting a series keeps a copy of its source revision, and an older revision is accepted only if that copy exists and differs from the current one in progress marks and dates alone. The record keeps the older revision and its copy. It is written once, refers to an exact stored revision and never changes a diagram, evidence, completion or the bench state. Expected values are not prefilled and no verdict is derived. | **Test** `Measurements keep`, `Measurements refuse`, `Only real wiring`. **Manual** compare the entered value with the instrument. |
 | Expected and measured | Expected data is dashed and labeled as expected, measured data is labeled as measured. A comparison is recomputed for display, gives a reason when it is impossible and is never stored as a verdict. | **Test** `Expected limits`, `expected trace`. |
 | Imported evidence | Images are accepted by content, never SVG or HTML. Captures must match the limits recorded by the capture tool, keep true extremes and drop serial numbers, host names and paths. The importer reads files and never contacts an instrument. | **Test** `Images are checked`, `Scope captures`, `imported capture`. **Manual** assign each channel to the contact it really touched. |

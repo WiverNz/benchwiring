@@ -5,7 +5,7 @@ Bench Wiring plans a custom board around a bare ESP32-C3 module. It does not des
 ## Three different things
 
 | | Development board | Production module | Complete PCB assembly |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Example | ESP32-C3-DevKitM-1-N4X, type `esp` | ESP32-C3-MINI-1-N4X, type `esp32c3mini1` | Your own board with module, supply, connectors and protection |
 | Contacts | Pin headers for a breadboard | SMD pads for soldering | Connectors for the product |
 | Supply | USB, 5V or 3V3 pin, regulator on board | 3.0 to 3.6 V at one pad, supply of 500 mA or more | Designed for the product |
@@ -18,7 +18,7 @@ The DevKitM-1-N4X carries a MINI-1 module. Its chip and GPIO numbers stay the sa
 ## Module candidates
 
 | | ESP32-C3-MINI-1-N4X | ESP32-C3-WROOM-02-N4 |
-|---|---|---|
+| --- | --- | --- |
 | Datasheet | [v2.3, 2026-12-11](https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf) | [v1.7, 2026-03-05](https://documentation.espressif.com/esp32-c3-wroom-02_datasheet_en.pdf) |
 | Status | Marked as recommended | Listed without any mark |
 | Chip revision | v1.1 | v0.4 |
@@ -50,13 +50,13 @@ Parts on an outline use the ordinary wires and nets. Between two parts on the sa
 **Production check** in the side panel and `POST /api/diagnostics/production` compare the drawing with the module documentation.
 
 | Level | Meaning |
-|---|---|
+| --- | --- |
 | Required | The maker demands it, or the typical circuit always shows it |
 | Design-dependent | Depends on supply, housing, market and service. A person decides |
 | Optional | Useful, the module works without it |
 
 | State | Meaning |
-|---|---|
+| --- | --- |
 | In the drawing | A fitting part is connected. Its distance to the pad and its quality are unknown |
 | Value missing or too low | The part is there, but nobody chose it fully |
 | Not drawn | Nothing suitable is connected |

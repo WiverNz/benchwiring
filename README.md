@@ -1,3 +1,4 @@
+<!-- markdownlint-disable MD033 MD041 -->
 <p align="center">
   <img src="preview.png" alt="Bench Wiring preview" />
 </p>
@@ -16,6 +17,8 @@ Bench Wiring is a local visual editor for electronics workbenches. Record which 
     <td><a href="docs/images/diagram.png"><img src="docs/images/diagram.png" alt="BB830 with ESP32 at left, resistor in the middle, OLED at right and two scope probes below" /></a></td>
   </tr>
 </table>
+
+<!-- markdownlint-enable MD033 MD041 -->
 
 Follow the purple and white jumpers from the breadboard to the probe tips. The drawing separates the cables so you can follow each channel back to the oscilloscope. Open either image for a closer look. The layout shows the bench as it was in the photo. The saved layout records reported connections. It cannot confirm continuity or tell you whether the bench is powered.
 

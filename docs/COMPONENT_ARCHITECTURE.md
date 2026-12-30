@@ -32,7 +32,7 @@ src/components/hardware/
 `definePart` in `shared/contract.ts` is typed and documented. A part states facts and traits. Generic code asks for the trait and never for the type.
 
 | Group | Fields | Used by |
-|---|---|---|
+| --- | --- | --- |
 | Identity | `type`, `name`, `url`, `note`, `about`, `caption`, `section`, `hint`, `overview` | Library, inspector, API, generated tables |
 | Geometry | `grid` or `box`, `k`, `art`, `size`, `scale`, `pose`, `variant`, `board` | `layout.ts`, Canvas, size tables |
 | Contacts | `terminals` or `pins`, `ports` | Nets, wires, connector facts |
@@ -126,7 +126,7 @@ Edit its folder, then regenerate the reference tables. Contact IDs are saved in 
 ## Effect
 
 | Change | Before | Now |
-|---|---|---|
+| --- | --- | --- |
 | Look of SEN0601 | `EquipmentArt.tsx`, shared by 29 devices | `sen0601/Face.tsx` |
 | Its size or cable | `catalog.ts` in two tables | `sen0601/part.ts` |
 | Its name, limits or translation | `catalog.ts`, `equipment.ts`, `messages.ts` | `sen0601/part.ts` |

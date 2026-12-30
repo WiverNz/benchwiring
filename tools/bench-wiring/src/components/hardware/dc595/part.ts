@@ -30,7 +30,7 @@ export default definePart({
   ruled: true,
   feed: true,
   artwork: {
-    source: "[GlobTek specification](https://www.globtek.com/_0/TR9CB3000LCP-N(R6B%29/o)",
+    source: "[GlobTek specification](https://www.globtek.com/_0/TR9CB3000LCP-N%28R6B%29/o)",
     detail: "Desktop brick, C14 inlet, ferrite, 5.5 × 2.5 × 11 mm center-positive plug. Drawn from text, no photo",
   },
   texts: {

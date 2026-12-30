@@ -55,7 +55,7 @@ Nothing here was measured on real hardware.
 - **The relay colors contradict each other:**
 
 | Document | COM | NO | NC |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | DFRobot product page, used here | blue | green | yellow |
 | Mouser overview, 2023-01-11 | blue | yellow | green |
 | DFRobot sheet at DigiKey, 2021-08-12 | yellow | white | blue |
@@ -85,7 +85,7 @@ Nothing here was measured on real hardware.
 ## Headers, terminals and wire
 
 | Part | Type | Documented | Check on delivery |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [Adafruit 5583](https://www.adafruit.com/product/5583) | `socketStrip`, `ways: 20` | Two separate 20-pin strips per pack, 2.54 mm. Use `socketed: true` on the Pico | Fit in 1.2 mm holes |
 | [Sullins PRPC040SAAN-RC](https://www.digikey.com/en/products/detail/sullins-connector-solutions/PRPC040SAAN-RC/2775214) | `pinHeader`, `ways: 40` or less | 5.84 mm mating side, 3.05 mm tail, 2.50 mm insulator, 3 A per contact | - |
 | [Würth 6912109100xx](https://www.we-online.com/en/components/products/TBL_2_54_2109_HORIZONTAL_ENTRY_69121091000X) | `terminal254`, `ways: 2`, `3` or `4` | 2.54 mm, 30-18 AWG, 6 A, 150 V, 0.15 Nm | The maker asks for 1.3 mm holes, the 1606 has 1.2 mm. Try one before soldering |
@@ -116,7 +116,7 @@ Placeholders without contacts for 25 mm poles. No product is selected. Only the 
 Compared contact by contact. No definition had to change.
 
 | Board | Type | Compared with | Check on delivery |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Pico 2 WH SC1634 | `rp2350w` | [Data sheet](https://datasheets.raspberrypi.com/picow/pico-2-w-datasheet.pdf), 21 x 51 mm and 40 pins | Order of the debug connector, which is derived and not printed |
 | DFR1075 | `esp32c6firebeetle` | [Schematic V1.1](https://dfimg.dfrobot.com/wiki/20576/DFR1075_firebeetle-esp32-c6-microcontroller_schematics_v1.zip), headers P1, P2 and GDI | Revision, V1.0 was not readable as text. Headers come loose |
 | Olimex ESP32-C6-DevKit-Lipo | `esp32c6devkitlipo` | [Board file revision B](https://github.com/OLIMEX/ESP32-C6-DevKit-Lipo/tree/main/HARDWARE/ESP32-C6-DevKit-Lipo.Rev.B) of 2025-10-17, EXT1, EXT2, UEXT and battery | Revision printed on the board |
@@ -127,7 +127,7 @@ Compared contact by contact. No definition had to change.
 Read on 2026-12-21. Numbers of other parts come from their own sections or module sources.
 
 | Type | Number | Read in |
-|---|---|---|
+| --- | --- | --- |
 | `pico` | PP907, PP966 without probes | [Farnell](https://jp.farnell.com/en-JP/pico-technology/pp907/oscilloscope-pc-25mhz-with-awg/dp/2365426) and [dataTec](https://datatec.eu/de/en/pico-pp907-usb-oszilloskope) listings. The current [Pico data sheet](https://www.picotech.com/download/datasheets/picoscope-2000-series-data-sheet-en.pdf) orders by name and calls the second one 2205A-D2 |
 | `xvf3800` | 114993701 | [Seeed product sheet](https://files.seeedstudio.com/Bazaar/product_pdf/114993701.pdf) of the version with case |
 | `probe` | PVP3150 | [DHO800 user guide](https://rigoltechnologies.com/wp-content/uploads/2026/07/DHO800_UserGuide_EN.pdf), accessories of the DHO814 |

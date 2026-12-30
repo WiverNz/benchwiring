@@ -45,7 +45,7 @@ curl -fsS http://127.0.0.1:8765/api/catalog/components/sht45 |
 ```
 
 | Question | Field |
-|---|---|
+| --- | --- |
 | Which contact do I wire? | `pins.list[].id`, used as `deviceId:pinId`. `name` is the print on the part and can differ or repeat |
 | What is a contact for? | `role`, explained in `pins.roles`, with `signal`, `gpio`, `domain` |
 | Do voltages fit? | `supplyRange`, `logicVolts`, `highLevelFollows`, `electrical.limits` |
@@ -83,7 +83,7 @@ If the service does not answer, say so. Do not guess pins.
 ## Six steps
 
 | Step | Request | Result |
-|---|---|---|
+| --- | --- | --- |
 | 1. Inspect | `GET /api/info`, `/api/state/current`, `/api/catalog/components`, `/api/catalog/components/{type}`, `/api/schema` | Recorded wiring with its ETag, valid types and pins |
 | 2. Propose | `POST /api/proposals` with `{"diagram": ..., "step": n, "assembly": true}` | A preview link, the changes from the bench and the findings in one response |
 | 3. Check | Read `electrical`, `layout` and `coverage` in that response | Errors to fix, questions to ask, gaps to report |
@@ -102,7 +102,7 @@ Copy the parts and wires you keep, then change `kind` to `temporary`. Give every
 `POST /api/proposals` takes a complete native diagram. `step` counts from 1 and selects the guide step to compare. Leave it out for a diagram without steps. With `"assembly": true` a second preview holds the steps from the recorded bench to the proposal.
 
 | Field | Content |
-|---|---|
+| --- | --- |
 | `preview` | `browserUrl` for the user, `apiUrl` and `revision` for later edits |
 | `against`, `changes`, `renamed`, `power` | Revision of the bench record and each physical difference |
 | `electrical` | Findings and coverage for every step, as in [the electrical check](JSON_AUTHORING_GUIDE.md#check-the-wiring-electrically) |

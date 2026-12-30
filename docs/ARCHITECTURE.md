@@ -44,7 +44,6 @@ flowchart LR
 
 **Tests** - `Every catalog contact`, `mounted contacts`, `Independent axial tips`, `OLED occupies`, `Recorded USB state` and `Layout review`. A screenshot is still needed for occlusion, artwork and readability.
 
-
 ### Reading aids
 
 - `size` of a part ties each drawing to millimeters. `art` maps a face's own drawing grid to local coordinates, so a face can be resized without touching its paths. `extent` and `worldBox` in `src/layout.ts` include a body that reaches past the v1 box. Selection, fit, names and layout review use them.
@@ -166,7 +165,7 @@ While building, `vite.config.mjs` renders every face through `src/pictures.tsx` 
 `server.mjs` serves the Vite build and handles routing, headers, request limits, status codes and the permanent store. `previews.mjs` owns the preview store and shared SHA-256, file read and atomic replacement helpers. `App` polls about every 1.6 seconds using the file index and conditional preview reads. A clean view can refresh. A dirty view warns on conflicting revisions. Changes made while a save is running stay in the document and remain unsaved. Unexpected server errors go to the log, at most once a minute each. SIGTERM and SIGINT stop the server after open requests.
 
 | Advertised path | Methods | Contract |
-|---|---|---|
+| --- | --- | --- |
 | `/api/info` | GET | Discovery, limits, capabilities and links |
 | `/api/schema` | GET | Native schema |
 | `/api/catalog` | GET | Devices, equipment and connector conventions |

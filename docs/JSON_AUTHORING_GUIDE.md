@@ -71,11 +71,15 @@ Here are two alternative **wire objects** for the same exposed j16 → j31 conta
 
 Good for a shallow green arc visible below the two contacts, with two bends and about 286 units of wire in projection.
 
-    {"id":"green","kind":"circuit","from":"board:j16","to":"board:j31","color":"#18ad69","via":[[310,645],[458,645]],"evidence":"observed"}
+```jsonc
+{"id":"green","kind":"circuit","from":"board:j16","to":"board:j31","color":"#18ad69","via":[[310,645],[458,645]],"evidence":"observed"}
+```
 
 Bad unless the photos actually show a loop past both ends of the board.
 
-    {"id":"green","kind":"circuit","from":"board:j16","to":"board:j31","color":"#18ad69","via":[[-240,594],[-240,1150],[1296,1150],[1296,594]],"evidence":"observed"}
+```jsonc
+{"id":"green","kind":"circuit","from":"board:j16","to":"board:j31","color":"#18ad69","via":[[-240,594],[-240,1150],[1296,1150],[1296,594]],"evidence":"observed"}
+```
 
 The second object is structurally valid but draws 3,944 units and expands both axes. Preserve endpoints and evidence while correcting the route. If a bend or endpoint is off the photo, do not extrapolate to an arbitrary distant point.
 
@@ -104,7 +108,7 @@ See Example 11 for the full importable reference. Its [Chromium screenshot](phot
 Use one diagram with shared wiring and measurement data. For new work, supply both `en` and `ru` in each field below that you include. Add `de`, `es` or further language tags such as `fr` and `pt-BR` when translations are available. For example, `"title":{"en":"Check GPIO5","ru":"Проверьте GPIO5","es":"Compruebe GPIO5"}`. Use nonblank strings, one per tag. Tags follow the application's language pattern and must pass JavaScript Intl.getCanonicalLocales. Do not duplicate a tag with different capitalization. Never fill gaps by labelling copied English text as Russian.
 
 | Object | Localized fields |
-|---|---|
+| --- | --- |
 | Diagram | Required `title`, `verification` and each item of `warnings`. Optional `description`. |
 | Device | Optional `label` and `description`. |
 | Wire | Optional `label`. |
@@ -311,7 +315,7 @@ The root is a single object. All keys and IDs are case-sensitive. "Text" in the 
 ### Root fields
 
 | Key | Required | Value and behavior |
-|---|---|---|
+| --- | --- | --- |
 | `kind` | No | Root category, one of `"current-state"`, `"walkthrough"`, `"temporary"`. Legacy diagrams may omit it. The storage route determines permanence. Preview writes normalize an explicit kind to temporary. Only the reserved slot is canonical. |
 | `derivedFrom` | No | Nonempty source reference such as `/diagrams/gpio5-boot-check`. This is informational and may point to an expired preview. |
 | `createdAt` | No | UTC timestamp set by the server on the first save and kept afterwards. Supplied values are ignored. A permanent copy of a preview gets its own date. Files saved before this field existed have none. |
@@ -334,7 +338,7 @@ The filename is external to the JSON. For local saves use a slug matching `^[a-z
 ### Device objects
 
 | Key | Required | Value and behavior |
-|---|---|---|
+| --- | --- | --- |
 | `id` | Yes | Unique among devices. ASCII letters, digits, dot, underscore and hyphen only, one or more. No spaces or colons. |
 | `name` | No | Display name of this physical instance. A single string across languages and steps. Names may repeat. Omit or clear it to restore the usual caption. |
 | `label` | No | Localized diagram caption. The existing display rules for short labels and model or value defaults apply when the name is blank or absent. |
@@ -384,7 +388,9 @@ A device ID such as `DMM` is chosen by the author. A type such as `meter` select
 
 **Verified by me** adds `"placementConfirmed": true` to an individual wire and displays a purple diamond. **Remove my confirmation** clears it. Missing or false means no confirmation. It is independent of `evidence` and never changes continuity analysis. For example, a user can confirm the placement of a wire previously recorded from a photo while electrical continuity remains unknown.
 
-    {"id":"green","kind":"circuit","from":"board:j6","to":"board:j21","color":"#16a34a","evidence":"observed","placementConfirmed":true}
+```jsonc
+{"id":"green","kind":"circuit","from":"board:j6","to":"board:j21","color":"#16a34a","evidence":"observed","placementConfirmed":true}
+```
 
 Never set this flag from images, software checks or generated instructions. Preserve it on unchanged connections. Clear it on either endpoint change, including detaching, and downgrade stale electrical evidence. Color changes and routing bends alone do not change contacts. A step that overrides an endpoint does not inherit the original placement confirmation. When editing raw JSON or sending API replacements, the author is responsible for clearing stale claims.
 
@@ -401,7 +407,7 @@ The blue 1.3-inch `sh1106` artwork follows the [ETT module drawing](https://www.
 ### Wire objects
 
 | Key | Required | Value and behavior |
-|---|---|---|
+| --- | --- | --- |
 | `id` | Yes | Unique among wires. Same allowed characters as device IDs. Keep this stable when editing steps. |
 | `from`, `to` | Both | Two distinct existing endpoints. Direction controls route order, not conductivity. |
 | `kind` | Yes | `"circuit"` for permanent wiring, `"lead"` for temporary connections. |
@@ -421,7 +427,7 @@ Conducting wires join endpoints only. Bends, crossings, overlapping artwork and 
 Catalog pins can carry `contact`, which names the drawn attachment.
 
 | `contact` | Physical attachment |
-|---|---|
+| --- | --- |
 | `screw` | Wire entry of a screw terminal. The clamping screw is behind it. |
 | `lead` | Stripped end of one conductor that belongs to the device cable. |
 | `pad` | Solder pad or plated header hole. |
@@ -470,7 +476,7 @@ The editor adds the plug, four conductors and four loose ends together. Drag the
 ### Step objects
 
 | Key | Required | Value and behavior |
-|---|---|---|
+| --- | --- | --- |
 | `title` | Yes | Short text heading. Order comes from the array. |
 | `power` | Yes | `"off"` or `"on"` for the circuit under test. Name other supplies and their states in the instructions. |
 | `instruction` | Yes | Text explaining what to disconnect, connect, configure and observe. |
@@ -522,7 +528,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 - `unsupported` - No native device type. Do not invent endpoints.
 
 | Type | Manufacturer and model | Category | Level | Breadboard support | Supply | Limits |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `esp` | Espressif ESP32-C3-DevKitM-1-N4X | controller | physical | Contacts J1.1, J1.2, J1.3, J1.4, J1.5, J1.6, J1.7, J1.8, J1.9, J1.10, J1.11, J1.12, J1.13, J1.14, J1.15, J3.1, J3.2, J3.3, J3.4, J3.5, J3.6, J3.7, J3.8, J3.9, J3.10, J3.11, J3.12, J3.13, J3.14, J3.15 | 3.3 V logic. USB, 5V or 3V3 supply. | Use one input. Check strap pins. GPIO5 reserved for pump control. |
 | `meter` | PeakTech P 4390 | measurement | physical | None | Battery | Use COM and the mode-specific socket. No powered resistance tests. |
 | `scope` | RIGOL DHO814 | measurement | physical | None | Bench instrument | Primary. BNC shells share protective earth. Low voltage only. No rear LAN or USB controls. |
@@ -670,7 +676,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 ### Types and canvas dimensions
 
 | Type | Model | Box (W × H) | Real size, mm | Size basis | Valid pin IDs |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | `esp` | ESP32-C3-DevKitM-1-N4X | 246 × 420 | 25.4 × 38.91 | verified | `J1.1`, `J1.2`, `J1.3`, `J1.4`, `J1.5`, `J1.6`, `J1.7`, `J1.8`, `J1.9`, `J1.10`, `J1.11`, `J1.12`, `J1.13`, `J1.14`, `J1.15`, `J3.1`, `J3.2`, `J3.3`, `J3.4`, `J3.5`, `J3.6`, `J3.7`, `J3.8`, `J3.9`, `J3.10`, `J3.11`, `J3.12`, `J3.13`, `J3.14`, `J3.15`, `USB` |
 | `meter` | PeakTech P4390 | 216 × 344 | 90 × 187 | compact | `10A`, `mA`, `COM`, `VΩ` |
 | `scope` | RIGOL DHO814 | 328 × 206 | 265 × 161 | compact | `CH1`, `CH2`, `CH3`, `CH4`, `COMP`, `GND` |
@@ -708,7 +714,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `pinHeader` | 4-pin male header | 64 × 73 | 10.16 × 11.5 | estimated | `1a`, `1b`, `2a`, `2b`, `3a`, `3b`, `4a`, `4b` |
 | `leverSplice` | WAGO 221-413 | 118 × 117 | 18.7 × 18.6 | verified | `1`, `2`, `3` |
 | `hookLead` | Banana to hook test lead | 640 × 64 | 40 × 9 | estimated | `banana`, `hook` |
-| `cableGland` | Adam Tech CG-P-M16 | 195 × 139 | 31 × 22 | estimated |  |
+| `cableGland` | Adam Tech CG-P-M16 | 195 × 139 | 31 × 22 | estimated | - |
 | `diode` | Axial diode | 128 × 32 | 4.65 × 2.35 | verified | `K`, `A` |
 | `tvs` | Axial TVS diode | 128 × 32 | 6.4 × 3.24 | verified | `K`, `A` |
 | `fuse` | Inline fuse holder 5 × 20 mm | 380 × 76 | 40 × 12 | estimated | `1`, `2` |
@@ -721,7 +727,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `esp32c6devkitlipo` | Olimex ESP32-C6-DevKit-Lipo | 160 × 280 | 25.4 × 44.45 | verified | `EXT1.1`, `EXT1.2`, `EXT1.3`, `EXT1.4`, `EXT1.5`, `EXT1.6`, `EXT1.7`, `EXT1.8`, `EXT1.9`, `EXT1.10`, `EXT1.11`, `EXT2.1`, `EXT2.2`, `EXT2.3`, `EXT2.4`, `EXT2.5`, `EXT2.6`, `EXT2.7`, `EXT2.8`, `EXT2.9`, `EXT2.10`, `EXT2.11`, `UEXT1.1`, `UEXT1.2`, `UEXT1.3`, `UEXT1.4`, `UEXT1.5`, `UEXT1.6`, `UEXT1.7`, `UEXT1.8`, `UEXT1.9`, `UEXT1.10`, `BAT1.1`, `BAT1.2`, `USB-UART1`, `USB-JTAG1` |
 | `usbCCable` | USB 2.0 A → USB-C | 148 × 44 | 38 × 17 | estimated | `USB` |
 | `usbCToC` | USB 2.0 C → USB-C | 148 × 44 | 38 × 17 | estimated | `USB` |
-| `pcbOutline` | Custom PCB outline | 1200 × 800 | 60 × 40 | pcb |  |
+| `pcbOutline` | Custom PCB outline | 1200 × 800 | 60 × 40 | pcb | - |
 | `esp32c3mini1` | ESP32-C3-MINI-1-N4X | 264 × 332 | 13.2 × 16.6 | pcb | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `37`, `38`, `39`, `40`, `41`, `42`, `43`, `44`, `45`, `46`, `47`, `48`, `49`, `50`, `51`, `52`, `53` |
 | `esp32c3wroom02` | ESP32-C3-WROOM-02-N4 | 380 × 400 | 18 × 20 | pcb | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19` |
 | `ldo33` | 3.3 V regulator | 84 × 80 | 2.9 × 1.6 | pcb | `VIN`, `GND`, `EN`, `VOUT` |
@@ -756,10 +762,10 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dcPlug` | DC male plug 5.5 × 2.1 mm | 176 × 64 | 28 × 10 | estimated | `plug`, `center`, `sleeve` |
 | `dcJack` | DC female socket 5.5 × 2.1 mm | 176 × 64 | 28 × 10 | estimated | `jack`, `center`, `sleeve` |
 | `dcPlugScrew` | DC male to screw terminal | 284 × 88 | 45 × 14 | estimated | `plug`, `center`, `sleeve` |
-| `lampClamp` | Desk clamp for a 25 mm pole | 378 × 504 | 60 × 80 | estimated |  |
-| `lampPole` | Support pole, 25 mm | 1890 × 158 | 300 × 25 | estimated |  |
-| `poleElbow` | Pole connector, 90 degrees | 346 × 346 | 55 × 55 | estimated |  |
-| `lampClip` | Lamp clip for a pole | 202 × 303 | 32 × 48 | estimated |  |
+| `lampClamp` | Desk clamp for a 25 mm pole | 378 × 504 | 60 × 80 | estimated | - |
+| `lampPole` | Support pole, 25 mm | 1890 × 158 | 300 × 25 | estimated | - |
+| `poleElbow` | Pole connector, 90 degrees | 346 × 346 | 55 × 55 | estimated | - |
+| `lampClip` | Lamp clip for a pole | 202 × 303 | 32 × 48 | estimated | - |
 | `sen0575` | DFRobot Gravity SEN0575 | 640 × 420 | 118 × 59 | verified | `SDA`, `SCL`, `GND`, `VCC` |
 | `esp32s3firebeetle` | DFRobot FireBeetle 2 ESP32-S3 | 160 × 378 | 25.4 × 60 | verified | `P4.18`, `P4.17`, `P4.16`, `P4.15`, `P4.14`, `P4.13`, `P4.12`, `P4.11`, `P4.10`, `P4.9`, `P4.8`, `P4.7`, `P4.6`, `P4.5`, `P4.4`, `P4.3`, `P4.2`, `P4.1`, `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13`, `P3.14`, `BAT+`, `BAT-`, `CAM`, `GDI`, `USB` |
 | `esp32s3xiao` | Seeed Studio XIAO ESP32-S3 | 112 × 132 | 17.8 × 21 | verified | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `14`, `13`, `12`, `11`, `10`, `9`, `8`, `BAT+`, `BAT-`, `B.MTDI`, `B.MTDO`, `B.EN`, `B.GND`, `B.MTMS`, `B.MTCK`, `B.D-`, `B.D+`, `B2B`, `USB` |
@@ -820,7 +826,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 Only the pin ID goes after the colon. Coordinates and domains are catalog data for planning. A dash means no domain is declared. Module contacts are drawn on their connector in the order shown by manufacturer images. The order of loose leads is arbitrary. Check the markings on the actual unit.
 
 | Type | Pin ID | Label | Local (u, v) | Signal | Domain |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | `esp` | `J1.1` | GND | 15, 42 | Logic GND | logic |
 | `esp` | `J1.2` | 3V3 | 15, 66 | 3.3 V rail | logic |
 | `esp` | `J1.3` | 3V3 | 15, 90 | 3.3 V rail | logic |
@@ -2502,7 +2508,7 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 ### Instrument control IDs
 
 | Type | Control ID | Target | Allowed value strings |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `meter` | `display` | LCD · expected reading | Free text |
 | `meter` | `hold` | Hold / Light | Free text |
 | `meter` | `duty` | Hz / Duty | Free text |
@@ -2584,7 +2590,7 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 Returned by `POST /api/diagnostics/electrical` and shown under Electrical check. Severity can change with the case, as the text says. Highest certainty is what the rule can reach when every link involved is electrically verified.
 
 | Code | Severity | Highest certainty | Finds | Source |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | `mount-misaligned` | error | certain | A mounted part does not line up with its holes | - |
 | `hole-conflict` | error | certain | Two leads use one breadboard hole | - |
 | `blocked-hole` | error | certain | A lead uses a hole covered by the controller board or its plug | - |
@@ -2592,12 +2598,12 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `inserted-pin` | error | certain | A wire ends on a pin that is already inserted | - |
 | `connector-fit` | risk | drawn | A wire goes to a hole, pad, JST or FPC connector and its end is not stated | - |
 | `headers-missing` | risk | drawn | A board that comes without soldered headers is plugged in and nobody recorded that they were soldered | - |
-| `antenna-near` | note | drawn | A part stands in the free space recommended around a controller antenna | [link](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/pcb-layout-design.html) |
+| `antenna-near` | note | drawn | A part stands in the free space recommended around a controller antenna | [antenna-near reference](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/pcb-layout-design.html) |
 | `connector-gender` | error | certain | A Dupont end does not fit its contact | - |
 | `barrel-mismatch` | error | certain | Barrel plug and jack differ or a single wire uses a barrel contact | - |
 | `ribbon-mismatch` | error | certain | A flat FPC cable or board-to-board plug goes to a socket of another kind, or a single wire uses such a connector | - |
 | `ribbon-supply` | risk | unknown | The socket puts a voltage on a ribbon line outside the documented range of the module | - |
-| `usb-plug` | error | certain | A USB plug does not fit the port of a controller board | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `usb-plug` | error | certain | A USB plug does not fit the port of a controller board | [usb-plug reference](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `joint-missing` | risk | drawn | A lead or wire is in a hole of a soldered board without a joint | - |
 | `solder-short` | error | certain | Two nets that the intended circuit keeps apart are joined on a soldered board | - |
 | `bridge-gap` | error | drawn | A solder bridge is drawn between holes that are not neighbours | - |
@@ -2627,39 +2633,39 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 | `battery-charge-current` | risk | unknown | A charger can give more current than its battery takes | - |
 | `battery-discharge` | risk | unknown | On battery a converter gives less than its rating, because of the battery's current limit | - |
 | `usb-power-state` | risk | drawn | USB is marked on while the diagram requires power off | - |
-| `esp-inputs` | error | certain | The board has more than one active power input | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
-| `esp-second-supply` | risk | certain | Another supply is wired to a supply pin while the USB cable is attached. Error when USB is on | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `esp-inputs` | error | certain | The board has more than one active power input | [esp-inputs reference](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `esp-second-supply` | risk | certain | Another supply is wired to a supply pin while the USB cable is attached. Error when USB is on | [esp-second-supply reference](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
 | `supply-direction` | risk | certain | A supply contact is used against the direction its maker states, or while it has no voltage | - |
 | `usb-charge-only` | note | drawn | A USB cable without data lines is attached to a controller | - |
-| `gpio-joined` | risk | unknown | Two GPIOs are joined. Firmware decides whether both drive | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
+| `gpio-joined` | risk | unknown | Two GPIOs are joined. Firmware decides whether both drive | [gpio-joined reference](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
 | `gpio-shared` | error | certain | One GPIO has two jobs that exclude each other, for example a camera line and a pump control | - |
 | `gpio-onboard` | note | drawn | A GPIO also serves an LED or button of the controller board | - |
-| `strap-low` | risk | certain | A pin that selects the boot mode is pulled low at reset. Which one matters depends on the chip | [link](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/boot-mode-selection.html) |
-| `strap-load` | risk | unknown | A pin that selects the boot mode is wired to another part | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
-| `native-usb` | risk | unknown | A native USB pin is used. It belongs to USB-JTAG until firmware changes them | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
-| `nc-pad` | risk | drawn | A pad that the module maker marks as not connected is wired | [link](https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf) |
-| `protection-reversed` | error | certain | A diode or unidirectional TVS conducts in normal operation, or blocks the supply it feeds | [link](https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf) |
+| `strap-low` | risk | certain | A pin that selects the boot mode is pulled low at reset. Which one matters depends on the chip | [strap-low reference](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/boot-mode-selection.html) |
+| `strap-load` | risk | unknown | A pin that selects the boot mode is wired to another part | [strap-load reference](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `native-usb` | risk | unknown | A native USB pin is used. It belongs to USB-JTAG until firmware changes them | [native-usb reference](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
+| `nc-pad` | risk | drawn | A pad that the module maker marks as not connected is wired | [nc-pad reference](https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf) |
+| `protection-reversed` | error | certain | A diode or unidirectional TVS conducts in normal operation, or blocks the supply it feeds | [protection-reversed reference](https://assets.rs-online.com/v1698969091/Datasheets/fe1de7e418d9e2aa1e78ce0f2b832763.pdf) |
 | `rating-exceeded` | error | certain | The voltage across a diode, TVS or fuse is above its entered rating | - |
 | `rating-unknown` | unknown | unknown | A connected diode, TVS or fuse has no entered rating | - |
 | `address-conflict` | error | certain | Two parts on one I²C or RS485 bus have the same address | - |
 | `address-unknown` | unknown | unknown | Two parts on one bus share the address from the factory and nobody recorded another one | - |
 | `baud-mismatch` | error | certain | Two RS485 devices on one bus have different recorded baud rates | - |
 | `baud-unknown` | unknown | unknown | Two RS485 devices on one bus differ in baud rate unless somebody changed the factory setting | - |
-| `pullup-strong` | risk | drawn | The pull-ups of all parts on an I²C bus together are stronger than the 3 mA that a standard output can sink | [link](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) |
-| `pullup-unknown` | unknown | unknown | No pull-up is recorded on an I²C bus | [link](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) |
+| `pullup-strong` | risk | drawn | The pull-ups of all parts on an I²C bus together are stronger than the 3 mA that a standard output can sink | [pullup-strong reference](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) |
+| `pullup-unknown` | unknown | unknown | No pull-up is recorded on an I²C bus | [pullup-unknown reference](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) |
 | `factory-jumper` | risk | unknown | A contact is wired against a jumper that is closed when the board is delivered | - |
-| `logic-supply` | error | certain | DFR0845 logic runs above 3.3 V with 3.3 V UART pins | [link](https://wiki.dfrobot.com/dfr0845/) |
-| `uart-swapped` | risk | unknown | DFR0845 T is on U0RXD or R is on U0TXD. Firmware can move UART pins | [link](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
-| `uart-direction` | unknown | unknown | Firmware must send on the GPIO at T and receive on the GPIO at R | [link](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
-| `bus-swapped` | error | certain | RS485 A of one part meets B of another | [link](https://wiki.dfrobot.com/dfr0845/) |
-| `bus-short` | error | certain | RS485 A and B of one part are joined | [link](https://wiki.dfrobot.com/dfr0845/) |
+| `logic-supply` | error | certain | DFR0845 logic runs above 3.3 V with 3.3 V UART pins | [logic-supply reference](https://wiki.dfrobot.com/dfr0845/) |
+| `uart-swapped` | risk | unknown | DFR0845 T is on U0RXD or R is on U0TXD. Firmware can move UART pins | [uart-swapped reference](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html) |
+| `uart-direction` | unknown | unknown | Firmware must send on the GPIO at T and receive on the GPIO at R | [uart-direction reference](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html) |
+| `bus-swapped` | error | certain | RS485 A of one part meets B of another | [bus-swapped reference](https://wiki.dfrobot.com/dfr0845/) |
+| `bus-short` | error | certain | RS485 A and B of one part are joined | [bus-short reference](https://wiki.dfrobot.com/dfr0845/) |
 | `bus-open` | risk | drawn | Only one of the two RS485 lines is connected | - |
-| `bus-reference` | risk | drawn | Sensor and transceiver have no common ground on the bus side | [link](https://wiki.dfrobot.com/dfr0845/) |
-| `sensor-supply` | risk | drawn | A sensor is on the bus without a drawn supply | [link](https://wiki.dfrobot.com/sen0601/) |
-| `sensor-ground` | error | certain | Sensor ground is on the logic side of the isolated transceiver | [link](https://wiki.dfrobot.com/dfr0845/) |
-| `dual-feed` | note | certain | External and internal 12 V feed the same DFR0845 rail through its diode | [link](https://wiki.dfrobot.com/dfr0845/) |
-| `termination-unknown` | unknown | unknown | Position of the 120 Ω switch is not stored | [link](https://wiki.dfrobot.com/dfr0845/) |
-| `pump-supply` | error | certain | DFR0523 supply is outside 5 to 6 V | [link](https://wiki.dfrobot.com/dfr0523/) |
+| `bus-reference` | risk | drawn | Sensor and transceiver have no common ground on the bus side | [bus-reference reference](https://wiki.dfrobot.com/dfr0845/) |
+| `sensor-supply` | risk | drawn | A sensor is on the bus without a drawn supply | [sensor-supply reference](https://wiki.dfrobot.com/sen0601/) |
+| `sensor-ground` | error | certain | Sensor ground is on the logic side of the isolated transceiver | [sensor-ground reference](https://wiki.dfrobot.com/dfr0845/) |
+| `dual-feed` | note | certain | External and internal 12 V feed the same DFR0845 rail through its diode | [dual-feed reference](https://wiki.dfrobot.com/dfr0845/) |
+| `termination-unknown` | unknown | unknown | Position of the 120 Ω switch is not stored | [termination-unknown reference](https://wiki.dfrobot.com/dfr0845/) |
+| `pump-supply` | error | certain | DFR0523 supply is outside 5 to 6 V | [pump-supply reference](https://wiki.dfrobot.com/dfr0523/) |
 | `pump-path` | error | certain | Pump or load current runs through a breadboard, jumper or the controller | - |
 | `control-floating` | risk | drawn | A driver input on a GPIO has no pull-down, so its level at reset is open | - |
 | `control-open` | risk | drawn | A supplied driver has no drawn control signal or pull-down | - |
@@ -2789,7 +2795,7 @@ Use `steckboard3k5v` with the posts at the top at rotation 0. The [Reichelt phot
 Each of the following three models has 830 contacts. A lowercase row letter and a 1-based position identify a socket. Rotation transforms its coordinates and the printed face together. **Never renumber endpoints, rail prefixes or lead holes when rotating.** A socket on another board needs that board's own instance ID even if the labels match.
 
 | Type | Published length × width × height (mm) | Face and numbering | Default electrical rails |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `bb830` | 165.1 × 54.6 × 8.5 | [BusBoard drawing, page 2](https://www.busboard.com/documents/datasheets/BPS-DAT-%28BB830%29-Datasheet.pdf#page=2) and [top photo](https://www.busboard.com/images/products/BPS-BB830_Top.jpg). Readable view has A-J on the right, 63 at the left, 1 at the right. Only 1 and multiples of five through 60 are printed. Red + above black − on each edge. | Four continuous conductors of 50 contacts. |
 | `prt12615` | 165.1 × 54.29 × 9.68 | [SparkFun specifications](https://www.sparkfun.com/breadboard-full-size-bare.html) and [top photo](https://www.sparkfun.com/media/catalog/product/1/2/12615-02.jpg). A-J on the left. The right letters and lower scale face the opposite reader. Red + and blue −. | Each of the four conductors breaks at the middle, giving eight segments of 25. |
 | `mb102` | 165 × 55 × 10 | [Representative MB-102 photo and dimensions](https://images.100y.com.tw/pdf_file/26-MB-102.pdf). Lowercase a-j at both ends. With rotation 270 the lettering is upright, position 1 at the top. In local landscape coordinates 1 is on the right. Both scales mark 1 and multiples of five through 60. Red + and blue −. | Four continuous 50-contact conductors in this profile. Verify the specimen. |
@@ -2809,7 +2815,7 @@ Each of the following three models has 830 contacts. A lowercase row letter and 
 `bb830` has 830 contacts. Use the formulas below to enumerate every valid pin ID. Do not write brackets, leading zeroes, spaces or literal range notation in an endpoint.
 
 | Location | Pin ID rule | Local x | Local y |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Upper strip | One lowercase letter `a` through `e` followed by 1 through 63 | 32 + 16(n − 1) | a 78, b 94, c 110, d 126, e 142 |
 | Lower strip | One lowercase letter `f` through `j` followed by 1 through 63 | 32 + 16(n − 1) | f 190, g 206, h 222, i 238, j 254 |
 | Top rails | `T+` or `T-` followed by 1 through 50 | Rail formula below | T+ 20, T- 36 |
@@ -2838,7 +2844,7 @@ Use `"reversedMarkings":true,"rotation":180` on the board. The alternate physica
 **Mechanical clearance.** The ESP pivot and all 30 electrical header pins stay fixed. For the BB830 placement above:
 
 | Occupancy or clearance | Hole IDs |
-|---|---|
+| --- | --- |
 | Inserted header pins | b44-b58 and i44-i58 |
 | PCB interior | c through h at 44-58 |
 | Antenna overhang | d through g at 41-43 |
@@ -2853,7 +2859,7 @@ For other placements use the inverse pin transform on each hole center. The cata
 Canvas x increases rightward and y downward. Given the catalog width W, height H, pin coordinates (u,v), and instance (x,y), compute the center `C = (x + W/2, y + H/2)`. Set `q = (u − W/2, v − H/2)`. Rotate q using the table. The world pin position is `C + scale × rotated(q)`. Scale is 2/3 for `esp` and 1 for every other type. The ESP reference box scales to 164 × 280 before rotation. Its pivot uses 246 × 420. Artwork and clearance extend beyond that box.
 
 | Rotation | Rotated vector for (a,b) |
-|---|---|
+| --- | --- |
 | 0 | (a,b) |
 | 90 | (−b,a) |
 | 180 | (−a,−b) |
@@ -2877,13 +2883,14 @@ Let the board origin be (X,Y). The breadboard examples use (0,360).
 - **Other controller boards**. `rp2350w` (`rp2350wBare` has the same places), `esp32c6firebeetle`, `esp32c6xiao` and `esp32c6devkitlipo` are drawn at scale 1. At 90° the first contact lies in the upper half and at 270° in the lower half. For a BB830 at (X, Y) with the first contact in column 30, use x = X + dx and y = Y + dy from the table. Shift x by 16 units per column. Choose the seat with a free hole beside every pin, as the editor does.
 
 | Type | First contact | Upper row at 90° | dx, dy | Lower row at 270° | dx, dy |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | `rp2350w` | `1` | b, c or d30 | 278, -11 for b | g, h or i30 | 582, -11 for g |
 | `esp32c6firebeetle` | `P2.1` | b30 | 300, -23 | i30 | 532, -23 |
 | `esp32c6xiao` | `1` | b, c, d or e30 | 392, 76 for b | f, g, h or i30 | 488, 76 for f |
 | `esp32c6devkitlipo` | `EXT1.1` | b30 | 444, 26 | i30 | 388, 26 |
 
   Each next row letter adds 16 to dy. Battery, UEXT, GDI, debug and underside contacts are not inserted. They have their own connector, named after the signal in the table above. A wire without a stated end on a JST, FPC or bare contact raises `connector-fit`, a Dupont end that does not fit `connector-gender`. Solder the wires of the XIAO underside pads before the board is seated. `rp2350w` is the Pico 2 WH with factory headers, `rp2350wBare` the Pico 2 W without them. Both take the Micro-B cable `usb`, the three ESP32-C6 boards `usbCCable` or `usbCToC`. Any other USB plug on their port raises `usb-plug`.
+
 - **Resistor without explicit holes**. The default shape has tips seven pitches apart (112 units). This is only the legacy geometry when no explicit tips are given. At 270° terminal 1 is left, terminal 2 right. For terminal 1 at world (U,V), use `x = U + 35`, `y = V − 60`. At h44, (U,V) = (720,582), giving (755,522). Terminal 2 lands at h51. At 0° terminal 1 is the upper lead. To place it at (U,V) use `x = U − 21`, `y = V − 4`. Check the center gap before assuming which row the other lead reaches.
 - **Independent axial leads** (SparkFun COM-10969, PROTO-02). For a horizontal resistor above h21 and h25 on a BB830 named `board` at (0,360), use this device object within `devices`: `{"id":"R1","type":"resistor","ohms":10000,"x":363,"y":490,"rotation":270,"mount":"board","leadHoles":["h21","h25"],"leadVia":[[[352,550]],[[416,550]]],"evidence":"unverified"}`. Body center is (x + 21, y + 60). The short axial stubs end at local (21,34) and (21,86), then each lead passes through its bends and ends at its tip. For one floating tip use `"leadHoles":["h21",[427,571]]`. For two floating tips use `"leadHoles":[[352,582],[427,571]]` and omit `mount`. Coordinates alone never seat a lead, even over a hole. Each inserted terminal joins only its own strip under the usual evidence rules. The resistor never shorts the two terminals internally.
 - Select the body in Edit wiring. Drag numbered tips to available holes on one board or release in empty space. Teal midpoints add bends, white nodes move them, double-click removes one. Blank hole fields leave that tip free. Moving or rotating the body preserves explicit tips and bends. Moving the carrier transforms the attached assembly. Changing a seat resets mount evidence to unverified. A path over ten board pitches including bends triggers an advisory. This is a drawing heuristic, not a measured length or a guaranteed fit. No automatic shortening or relocation.
@@ -2896,7 +2903,7 @@ Let the board origin be (X,Y). The breadboard examples use (0,360).
 For the common placement in the examples, follow the path across the strip before choosing each wire endpoint.
 
 | Target | Inserted contact | Free hole or jumper route |
-|---|---|---|
+| --- | --- | --- |
 | GPIO5 | `esp:J3.10` at i30 | j30 → g44. R1 terminal 1 is at h44. IO5 test post can use j44. |
 | Pull-down return | `esp:J3.12` at i28 | j28 → g51. R1 terminal 2 is at h51. |
 | Meter reference | `esp:J3.15` at i25 | COM post at j25 |
@@ -2942,7 +2949,7 @@ An action is **one physical operation that can be done and checked alone**. Wiri
 5. When something is plugged together, name both connectors, for example a female Dupont end onto the male end of a jumper.
 
 | Key | Required | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `instruction` | Yes | The operation in one or two sentences. Put prerequisites before it. |
 | `title` | No | Short name, shown as heading and in the action selector. Recommended. |
 | `expected`, `stop` | No | What should happen and when to stop. Replace the texts of the step during this action. |
@@ -2968,7 +2975,7 @@ Use the exact **Instrument control IDs** table above. A device's optional `setti
 An action with `device` and `control` points at one control of an instrument.
 
 | Key | Required | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `device` | With `control` | Exact instance ID of a scope, probe or meter. |
 | `control` | With `device` | One case-sensitive control ID for that device. Use `CH1` for the BNC, `channel1` for the physical key, `ratio1` for the bottom touchscreen channel label and `scale1` for the shared vertical knob targeting CH1. |
 | `instruction` | Yes | Nonempty text stating the physical operation and what to confirm. Put prerequisites before actions. |
@@ -2995,7 +3002,7 @@ Both kinds accept optional nonempty `note` text for settling, provenance or assu
 Use `kind: "meter"` and the step's existing `meter` instance ID. Choose one `dial` matching the step `mode` and every selector action. The pointer uses this detent throughout the step. The reading appears only at the specified stage. Before that stage the canvas LCD keeps the mode and adds `Expected ≈` the reading with its pass criterion. With `range` the criterion reads `OK min-max · else STOP`. `continuity` adds `OK: tone · silence = STOP` and `noTone` adds `OK: no tone · steady tone = STOP`. These are illustrations; `expected` and `stop` stay authoritative. Include the active black COM lead and the correct red lead together. For a display-only illustration both may be absent. Do not mix active red sockets.
 
 | Step mode | Preview dial | Numeric unit | Red socket |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `voltage` | `dc` or `ac` | `V` or `mV` | `VΩ` |
 | `resistance` | `ohms` | `Ω`, `kΩ`, `MΩ` | `VΩ` |
 | `continuity` | `continuity` | `Ω`, or `V` with `function: "diode"` | `VΩ` |
@@ -3019,7 +3026,7 @@ The optional `trigger` object requires `source` (visible channel number 1-4), `l
 Each channel requires integer `channel` from 1 to 4, positive `vDiv` in volts per division and `wave` from the table. Optional `zeroDiv` places 0 V in divisions above the bottom of the eight-division grid (default 2). Optional `label` annotates the trace, with up to ten characters shown on the instrument. Optional `color` is six-digit hex with #. Defaults follow the physical channel colors. Optional `range: [minV,maxV]` shades a horizontal voltage band. Times are seconds relative to the trigger. `low` and `high` are volts, with high greater than low for two-level traces.
 
 | Wave | Required data and timing |
-|---|---|
+| --- | --- |
 | `low`, `high` | Only the corresponding level is required. Flat over the whole view. |
 | `rising`, `falling` | Both levels. Instant transition at `start`, default 0. |
 | `ramp` | Both levels and positive `duration` for a linear rise. On the trigger channel the ramp crosses the trigger level at zero by default. |
@@ -3062,7 +3069,7 @@ The analyzer can flag misaligned mounts, occupied holes, missing required nets, 
 ## Troubleshooting a generated diagram
 
 | Message or symptom | What to check first |
-|---|---|
+| --- | --- |
 | Invalid version or metadata | Numeric version, nonempty title and verification strings, lowercase power and warnings array. |
 | Invalid or duplicate device | Separate the instance ID from the catalog type. Check for duplicate IDs and quoted coordinates. |
 | Invalid wire or endpoint | Verify both instance IDs, exact pin spellings and case. Check for a duplicate wire ID or identical endpoints. |
@@ -3089,7 +3096,6 @@ For the backup `pico`, use A or B with a probe BNC. GND represents common shell 
 ## Complete importable examples
 
 Each fenced block below contains a separate complete document. Copy the contents without the fence. The common board placement is proposed, not physically verified. Colors identify routes, not guaranteed wire insulation.
-
 
 ### Example 1 · GPIO5 pull-down on BB830
 
@@ -4183,7 +4189,6 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
 }
 ```
 
-
 ### Example 7 · Visual OLED placement, loose Dupont end and estimated resistor leads
 
 This is an illustrative placement. The OLED generates its normal module verification warning. The drawn cable and estimated legs establish no electrical continuity.
@@ -4302,7 +4307,6 @@ J1.5 GPIO3 is SDA and J1.4 GPIO2 is SCL. Leave GPIO5 for the pump. The module ma
   "steps": []
 }
 ```
-
 
 ### Example 11 · Fictional photo reconstruction
 

@@ -6,11 +6,16 @@ Use the [architecture map](ARCHITECTURE.md) and [invariants](INVARIANTS.md) to t
 
 Run from `tools/bench-wiring` with Node 24. Install locked dependencies with `npm ci` when needed. Use a disposable working copy if installation would disturb another environment.
 
+Enable the [pre-commit hook](../.githooks/pre-commit) once per clone with `git config --local core.hooksPath .githooks` from the repository root. Install dependencies in `tools/bench-wiring` first. The hook reads the staged versions of Markdown files and leaves unstaged edits alone. Changing the [lint configuration](../.markdownlint.json) checks all Markdown in the index.
+
+The hook also sets Git mode `100755` on tracked shell, Python and PowerShell scripts and files in `.githooks/`. It preserves each staged file's contents. From the repository root, run `bash scripts/script-modes.sh` to repeat the CI check or append `--fix` to correct the index. On Windows use Git Bash.
+
 | Command | When to use |
-|---|---|
+| --- | --- |
 | `node --test --test-name-pattern='mounted contacts' test.mjs` | Focus a model change. Substitute fragments from the table below. |
 | `npm test` | Run `test.mjs` and the `*.test.mjs` files of the hardware modules when shared logic changes. It imports TypeScript directly and uses local fixtures. |
 | `npm run build` | Type-check and build the actual client. Node model tests do not compile the React UI. |
+| `npm run lint:md` | Check all tracked and new non-ignored Markdown files with the same rules as the hook and CI. |
 | `node check-docs.mjs` | Check generated content, examples, local documentation links, module paths and literal UI keys. |
 | `node check-docs.mjs --live` | Also compare advertised methods and the served schema, catalog and guide with the checkout using read-only requests to localhost:8765. Rebuild stale servers first. |
 
@@ -31,7 +36,7 @@ The checker verifies literal keys and links, not the meaning of prose, dynamic t
 Paths below are relative to the application directory. Test fragments refer to `test.mjs` and, for a single device, to `part.test.mjs` in its module. Update the linked architecture or invariants if the contract changes.
 
 | Change | Implementation and review checklist | Focused verification and documentation |
-|---|---|---|
+| --- | --- | --- |
 | 1. Add hardware | Create one folder in `src/components/hardware/` and one entry in `src/components/hardware/registry.ts`. Follow [Add a device](COMPONENT_ARCHITECTURE.md#add-a-device). Do not edit Canvas, Library, the electrical engine or `src/messages.ts` for a device. A missing trait belongs in the contract first. Declare a `mount` only with evidence. | `Hardware`, `Every catalog contact`, plus two instances in the browser. Review API capabilities, run `node src/components/hardware/published.mjs --write` and regenerate catalog and coverage. |
 | 2. Change pins | Edit `terminals` or `pins` of the module. Contact IDs are saved in diagrams, so add but never rename or remove. Check groups, domains, numeric volts, sources and signal prefixes used in warnings. Trace other effects through `src/layout.ts` and `src/model.ts`. | `Published contacts`, `Every catalog contact`, `breadboard paths`, `Supply compatibility`. Add a negative net assertion and review the standalone pin reference. |
 | 3. Improve artwork | Edit only `Face.tsx` or `Panel.tsx` of the module, with the helpers in `src/components/hardware/shared/drawing.tsx`. Position connectors from the pins it receives, never from copied numbers. Moving a contact keeps nets but leaves stored `via` bends behind, so check affected examples. Keep `size` and `artwork` in `part.ts` true. Keep transparent hit areas aligned through rotation and scale. Use self-contained SVG. A change in `shared` affects many parts. | `Photo reference` and `Drawn contacts` plus library thumbnail, canvas, close-up and offline SVG inspection. Update geometry notes if the model changed. |

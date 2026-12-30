@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+bash scripts/script-modes.sh --fix
+
+# Leave commits without Markdown independent of the development toolchain.
+if git diff --cached --quiet --diff-filter=ACMR -- '*.md' '.markdownlint.json'; then
+  exit 0
+fi
+exec node tools/bench-wiring/lint-markdown.mjs --staged

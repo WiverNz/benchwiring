@@ -13,7 +13,7 @@ Small tasks that each leave a working feature. Order follows practical value for
 ## What already exists
 
 | Need | Present today | Missing |
-|---|---|---|
+| --- | --- | --- |
 | Measurements | Expected meter and scope previews, `min` and `max`, stop text, step check marks, creation and save dates | Any place for a real value, image or trace |
 | Rule checking | Coded findings with severity, certainty and source for nets, supplies, ESP32 pins, RS485, pump drivers and instruments. Coverage of unknowns, reviewed exclusions and `POST /api/diagnostics/electrical` | Rules for the remaining catalog parts, current ratings |
 | Comparison | Differences to the recorded bench or another draft, numbered marks on the diagram, a generated assembly guide, revisions, one rolling backup and step deltas | Choosing an older revision to compare with |
@@ -24,7 +24,7 @@ Small tasks that each leave a working feature. Order follows practical value for
 ## Ideas taken from other tools
 
 | Tool | Useful idea | Decision |
-|---|---|---|
+| --- | --- | --- |
 | [KiCad 9 schematic editor](https://docs.kicad.org/9.0/en/eeschema/eeschema.html) | Typed pins with a conflict map, severity per rule, excluded markers, net navigator. [Command line ERC](https://docs.kicad.org/9.0/en/cli/cli.html) with severity filter and exit code | Codes, severity, exclusions and an API result. No symbol editor or layout |
 | [Wokwi](https://docs.wokwi.com/wokwi-ci/cli-usage) | `lint` for a diagram, scripted [pin expectations](https://docs.wokwi.com/wokwi-ci/automation-scenarios), [logic traces](https://docs.wokwi.com/guides/logic-analyzer) as files | Checks and captures for real hardware. No simulation, because a simulated value must never look measured |
 | [Fritzing](https://github.com/fritzing/fritzing-app/wiki/2.1-Part-file-format) | One part file with connectors shared by breadboard and schematic views | One model with two views. No PCB view |
@@ -37,7 +37,7 @@ Small tasks that each leave a working feature. Order follows practical value for
 Answers the M10 question that blocks work today: what was actually measured, on which wiring, and when.
 
 | Task | Result | Depends on | Status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [BW1-001](issues/M1/001-measurements-manual.md) | Record manual measurements | - | done |
 | [BW1-002](issues/M1/002-measurements-attachments.md) | Attach photos and screenshots | BW1-001 | done |
 | [BW1-003](issues/M1/003-rigol-import.md) | Import DHO814 captures | BW1-001 | done |
@@ -49,7 +49,7 @@ Answers the M10 question that blocks work today: what was actually measured, on 
 Catches a wrong T/R, supply or ground before power is applied, and says what is unknown.
 
 | Task | Result | Depends on | Status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [BW2-001](issues/M2/001-erc-findings.md) | Structured findings | - | done |
 | [BW2-002](issues/M2/002-erc-esp32.md) | ESP32 pin rules | BW2-001 | done |
 | [BW2-003](issues/M2/003-erc-rs485.md) | RS485 and sensor rules | BW2-001 | done |
@@ -61,7 +61,7 @@ Catches a wrong T/R, supply or ground before power is applied, and says what is 
 Turns a proposal into an ordered list of changes against the recorded bench.
 
 | Task | Result | Depends on | Status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [BW3-001](issues/M3/001-diff-engine.md) | Diagram comparison engine | - | done |
 | [BW3-002](issues/M3/002-diff-view.md) | Show changes on the diagram | BW3-001 | done |
 | [BW3-003](issues/M3/003-assembly-guide.md) | Ordered assembly guide | BW3-001, BW2-001 | done |
@@ -71,7 +71,7 @@ Turns a proposal into an ordered list of changes against the recorded bench.
 Shows the same nets without physical clutter. Read-only.
 
 | Task | Result | Depends on | Status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [BW4-001](issues/M4/001-schematic-view.md) | Read-only schematic | - | done |
 | [BW4-002](issues/M4/002-schematic-export.md) | Schematic export | BW4-001 | done |
 
@@ -80,7 +80,7 @@ Shows the same nets without physical clutter. Read-only.
 Adds the parts needed to assemble M10 with documented data only.
 
 | Task | Result | Depends on | Status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [BW5-001](issues/M5/001-connector-facts.md) | Connector facts | - | done |
 | [BW5-002](issues/M5/002-connector-parts.md) | Headers, splices and test leads | BW5-001 | done |
 | [BW5-003](issues/M5/003-protection-parts.md) | Protection parts | BW5-001, BW2-001 | done |
@@ -90,7 +90,7 @@ Adds the parts needed to assemble M10 with documented data only.
 Lets Claude Code and Codex do the above through the API with clear boundaries.
 
 | Task | Result | Depends on | Status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [BW6-001](issues/M6/001-agent-guide.md) | Agent guide and discovery | BW1-001, BW2-001 | done |
 | [BW6-002](issues/M6/002-agent-proposals.md) | Proposal round trip | BW3-001, BW3-003, BW6-001 | done |
 
@@ -99,7 +99,7 @@ Lets Claude Code and Codex do the above through the API with clear boundaries.
 Turns a working breadboard into a permanent prototype. The design is in [soldered boards](SOLDERED_BOARDS.md).
 
 | Task | Result | Depends on | Status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [BW7-001](issues/M7/001-model.md) | Soldered boards and joints | - | done |
 | [BW7-002](issues/M7/002-sides.md) | Component side and solder side | BW7-001 | done |
 | [BW7-003](issues/M7/003-checks.md) | Checks for soldered boards | BW7-001 | done |
