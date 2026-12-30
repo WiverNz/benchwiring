@@ -500,7 +500,7 @@ function App() {
         const f = await api("");
         if (!live) return;
         list((prev) => (JSON.stringify(prev) === JSON.stringify(f) ? prev : f));
-        if (temporary) {
+        if (temporary && id) {
           const response = await fetch("/api/diagrams/" + id, {
             headers: { "If-None-Match": '"' + rev + '"' },
           });
@@ -554,24 +554,38 @@ function App() {
       window.removeEventListener("beforeunload", warn);
     };
   }, [id, rev, dirty, temporary]);
-  async function save(copy = false) {
+  function newDiagram(preview: boolean) {
+    if (!discard()) return;
+    manager.current?.close();
+    expire("");
+    install({
+      ...empty({ en: "New diagram", ru: "Новая схема" }),
+      kind: preview ? "temporary" : "walkthrough",
+    }, "new", "", preview);
+    fresh.current = true;
+  }
+  const savingDocument = useRef(false);
+  async function save(mode: "save" | "copy" | "preview" = "save") {
+    if (!loaded || savingDocument.current) return;
     const missing = translationError(base, fresh.current);
     if (missing) return alert(missing);
-    const slug =
-      copy || !id
-        ? prompt(
-            ui("Filename without .json"),
-            resolveText(d.title)
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, "-"),
-          )
-        : id;
-    if (!slug) return;
+    const copy = mode === "copy";
+    const createPreview = mode === "preview" || (temporary && !id && !copy);
+    const keepTemporary = createPreview || (temporary && !copy);
+    let slug = id;
+    if (!keepTemporary && (copy || !id)) {
+      const proposed = resolveText(d.title).toLowerCase().replace(/[^a-z0-9_-]+/g, "-")
+        .replace(/^[-_]+|[-_]+$/g, "").slice(0, 81);
+      const input = prompt(ui("Filename without .json"), proposed);
+      if (input === null) return;
+      slug = input.trim().replace(/\.json$/i, "").toLowerCase();
+      if (!/^[a-z0-9][a-z0-9_-]{0,80}$/.test(slug))
+        return alert("Use 1-81 Latin letters, digits, underscores or hyphens. Start with a letter or digit.");
+    }
     const opened = installs.current;
-    if (!/^[a-z0-9][a-z0-9_-]{0,80}$/.test(slug))
-      return alert("Use lowercase letters, numbers, underscores and hyphens.");
+    savingDocument.current = true;
     try {
-      if (isCurrent && !copy) {
+      if (isCurrent && mode === "save") {
         if (!confirm(ui("Replace current state? A backup will be kept.")))
           return;
         const { diagram, revision } = await currentRequest(base, rev);
@@ -585,21 +599,23 @@ function App() {
         alert("");
         return;
       }
-      if (slug === currentSlug)
+      if (!keepTemporary && slug === currentSlug)
         return alert("Reserved name. Use Set as current state.");
-      const keepTemporary = temporary && !copy;
       const prepare = (data: Diagram): Diagram =>
-        !keepTemporary && data.kind && data.kind !== "walkthrough"
-          ? {
-              ...asProcedure(data),
-              kind: "walkthrough",
-              createdAt: undefined,
-              updatedAt: undefined,
-              derivedFrom: undefined,
-            }
-          : data;
+        createPreview
+          ? { ...asProcedure(data), kind: "temporary", createdAt: undefined, updatedAt: undefined }
+          : !keepTemporary && data.kind && data.kind !== "walkthrough"
+            ? {
+                ...asProcedure(data),
+                kind: "walkthrough",
+                createdAt: undefined,
+                updatedAt: undefined,
+                derivedFrom: undefined,
+              }
+            : data;
       if (
         temporary &&
+        id &&
         copy &&
         !confirm(
           ui(
@@ -609,15 +625,21 @@ function App() {
         )
       )
         return;
-      const r = await api((keepTemporary ? "/diagrams/" : "/files/") + slug, {
-        method: "PUT",
+      const path = createPreview ? "/diagrams" : (keepTemporary ? "/diagrams/" : "/files/") + slug;
+      const r = await api(path, {
+        method: createPreview ? "POST" : "PUT",
         headers: {
           "Content-Type": "application/json",
-          "If-Match": copy || !id ? "new" : rev,
+          ...(!createPreview && { "If-Match": copy || !id ? "new" : rev }),
         },
         body: JSON.stringify(prepare(base)),
       });
       if (installs.current !== opened) return;
+      if (createPreview) {
+        slug = r.id;
+        expire(r.expiresAt);
+        setPreviews(items => [r, ...items.filter(item => item.id !== slug)]);
+      }
       name(slug);
       stamp(r.revision);
       setTemporary(keepTemporary);
@@ -641,6 +663,8 @@ function App() {
       );
     } catch (e) {
       alert(String(e));
+    } finally {
+      savingDocument.current = false;
     }
   }
   function edit(p: Partial<Diagram>, stepChanges?: Partial<Step>) {
@@ -1980,16 +2004,12 @@ function App() {
           className="diagrams"
           aria-label={ui("Diagram")}
           title={guide || temporary ? local(d.title) : id || local(d.title)}
-          value={temporary ? "@" + id : id}
+          value={temporary && id ? "@" + id : id}
           onChange={(e) => {
-            if (e.target.value === "!") {
-              if (discard()) {
-                install({
-                  ...empty({ en: "New diagram", ru: "Новая схема" }),
-                  kind: "walkthrough",
-                });
-                fresh.current = true;
-              }
+            if (e.target.value === "!" || e.target.value === "!temporary") {
+              newDiagram(e.target.value === "!temporary");
+            } else if (e.target.value === "!copy") {
+              void save("preview");
             } else if (discard()) {
               skip.current = true;
               const value = e.target.value;
@@ -2022,10 +2042,12 @@ function App() {
           <option value="!">{ui("＋ New diagram")}</option>
 
           <optgroup label={ui("Temporary diagrams")}>
+            <option value="!temporary">{ui("＋ New temporary diagram")}</option>
+            <option value="!copy" disabled={!loaded}>{ui("Save temporary copy")}</option>
             {!temporary && !previews.length && (
               <option disabled>{ui("No active previews.")}</option>
             )}
-            {temporary && !previews.some((p) => p.id === id) && (
+            {temporary && !!id && !previews.some((p) => p.id === id) && (
               <option value={"@" + id}>{marker}{done}{local(d.title)}</option>
             )}
             {previews.map((p) => {
@@ -2095,7 +2117,7 @@ function App() {
         <button
           title={ui(temporary ? "Save permanently" : "Save as")}
           aria-label={ui(temporary ? "Save permanently" : "Save as")}
-          onClick={() => save(true)}
+          onClick={() => save("copy")}
         >
           <SaveAll />
           {temporary ? ui("Save permanently") : ui("Save as")}
@@ -2233,6 +2255,14 @@ function App() {
             {ui("Close")}
           </button>
         </div>
+        <div className="line" style={{ flexWrap: "wrap" }}>
+          <button onClick={() => newDiagram(true)}>{ui("＋ New temporary diagram")}</button>
+          <button disabled={!loaded} onClick={() => {
+            manager.current?.close();
+            void save("preview");
+          }}>{ui("Save temporary copy")}</button>
+        </div>
+        <p>{ui("Temporary copies expire seven days after creation.")}</p>
         <h2>{ui("Permanent diagrams")}</h2>
         {savedFiles.map((f) => {
           const open = !temporary && f.slug === id;

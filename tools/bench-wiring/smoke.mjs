@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { reviewInBrowser } from "./browser-review.mjs";
 import { clearanceFixture, usbFixture } from "./clearance-fixture.mjs";
 import { empty } from "./src/model.ts";
+import { contacts, footprint, position, snap, worldBox } from "./src/layout.ts";
 import { catalog } from "./src/catalog.ts";
 import { registry } from "./src/components/hardware/registry.ts";
 import { overviewFor } from "./src/help.ts";
@@ -15,7 +16,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { measurements } from "./measurements.mjs";
 import { assembly } from "./src/assembly.ts";
-import { revision as hashOf } from "./previews.mjs";
+import { previews, ttl, revision as hashOf } from "./previews.mjs";
 
 
 const url = "http://localhost/diagrams/smoke";
@@ -50,6 +51,118 @@ async function prepare(page) {
     return route.abort();
   });
 }
+
+// Exercise the real preview store in isolation. Never send a write to the bench.
+async function checkTemporarySave() {
+  const browser = await chromium.launch();
+  const dir = mkdtempSync(tmpdir() + "/bw-preview-");
+  try {
+    const store = previews(dir);
+    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+    await prepare(page);
+    const permanent = "/api/files/frei-steckboard-3k5v";
+    let saved, updates = 0;
+    await page.route("**/*", route => {
+      const req = route.request(), path = new URL(req.url()).pathname;
+      if (path.startsWith("/preview/") || path === "/diagrams/frei-steckboard-3k5v")
+        return route.fulfill({ path: fileURLToPath(new URL("./dist/index.html", import.meta.url)) });
+      if (path === "/api" && saved) return route.fulfill({ json: { "frei-steckboard-3k5v": "2" } });
+      if (path === permanent) {
+        if (req.method() === "PUT") {
+          assert.equal(req.headers()["if-match"], "new");
+          saved = req.postDataJSON();
+        }
+        return route.fulfill({ json: { revision: "2", diagram: saved } });
+      }
+      if (!path.startsWith("/api/diagrams")) return route.fallback();
+      const id = path.split("/")[3];
+      const metadata = item => ({
+        id: item.id, revision: item.revision, title: item.diagram.title,
+        createdAt: item.diagram.createdAt, updatedAt: item.diagram.updatedAt,
+        expiresAt: new Date(item.created + ttl).toISOString(),
+      });
+      if (req.method() === "GET") {
+        if (!id) return route.fulfill({ json: store.list().map(metadata) });
+        const item = store.get(id);
+        const headers = { etag: '"' + item.revision + '"', expires: new Date(item.created + ttl).toUTCString() };
+        return req.headers()["if-none-match"] === headers.etag
+          ? route.fulfill({ status: 304, headers })
+          : route.fulfill({ json: item.diagram, headers });
+      }
+      assert.equal(req.method(), id ? "PUT" : "POST");
+      const item = store.save(req.postDataJSON(), id, req.headers()["if-match"]);
+      if (id) updates++;
+      return route.fulfill({ json: metadata(item), status: id ? 200 : 201 });
+    });
+    page.on("dialog", dialog => dialog.accept(dialog.type() === "prompt" ? "FREI-STECKBOARD-3K5V" : undefined));
+    await page.goto(url);
+    const picker = page.locator("header .diagrams");
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    await page.locator("header .diagrams option[value=smoke]").waitFor({ state: "attached" });
+    await picker.selectOption("!temporary");
+    assert.equal(store.list().length, 0);
+    await save.click();
+    await page.waitForURL("**/preview/*");
+    const id = new URL(page.url()).pathname.split("/")[2];
+    const original = store.get(id);
+    assert.equal(original.diagram.kind, "temporary");
+    assert.equal(original.diagram.steps.length, 0);
+    await page.getByLabel("Edit scope", { exact: true }).selectOption("new");
+    await Promise.all([page.waitForResponse(r => r.request().method() === "PUT"), save.click()]);
+    assert.equal(updates, 1);
+    assert.equal(store.get(id).created, original.created);
+    assert.equal(store.get(id).diagram.steps.length, 1);
+    await page.reload();
+    await page.locator(".guidePanel .instruction").waitFor();
+    await page.getByRole("button", { name: "Save permanently" }).click();
+    await page.waitForURL("**/diagrams/frei-steckboard-3k5v");
+    assert.equal(saved.kind, "walkthrough");
+    assert.deepEqual(saved.steps, store.get(id).diagram.steps);
+    await page.locator("header .lang").selectOption("ru");
+    await page.locator("header button[aria-haspopup=dialog]").filter({ hasText: "Схемы" }).first().click();
+    await page.getByRole("button", { name: "Сохранить временную копию" }).click();
+    await page.waitForURL("**/preview/*");
+    assert.ok(!page.url().endsWith(id));
+    assert.equal(store.list().length, 2);
+    console.log("Temporary drafts, guide updates, reload, uppercase Save As and separate copies verified");
+  } finally {
+    await browser.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+await checkTemporarySave();
+
+// A controller can sit well away from the center of a multi-section board.
+const captionFixture = { ...empty({ en: "Controller captions", ru: "Подписи" }),
+  kind: "temporary", devices: [] };
+for (const rotation of [0, 90, 180, 270]) {
+  const board = { id: "board" + rotation, type: "steckboard3k5v", rotation,
+    x: rotation % 180 ? 1800 : 0, y: rotation >= 180 ? 1800 : 0 };
+  const pico = { id: "ctrl" + rotation, type: "rp2350w", x: 0, y: 0, rotation };
+  const [dx, dy] = position(pico, footprint(pico)[0]);
+  const [x, y] = position(board, catalog[board.type].pins.find(p => p.id === "bM5"));
+  const mounted = snap({ ...pico, x: x - dx, y: y - dy }, [board]);
+  assert.equal(contacts(mounted, board).size, 40);
+  captionFixture.devices.push(board, mounted);
+}
+await reviewInBrowser(captionFixture, {
+  url, prepare,
+  async inspect(page, download) {
+    const svg = (await download("SVG")).toString();
+    for (const device of captionFixture.devices.filter(d => d.mount)) {
+      const { l, r, t } = worldBox(device);
+      const points = await page.evaluate(({ svg, id }) => {
+        const exported = new DOMParser().parseFromString(svg, "image/svg+xml");
+        return [document.querySelector(".workspace"), exported].map(root => {
+          const label = root.querySelector(`[data-caption="${id}"]`);
+          return [Number(label.getAttribute("x")), Number(label.getAttribute("y"))];
+        });
+      }, { svg, id: device.id });
+      for (const point of points) assert.deepEqual(point, [(l + r) / 2, t - 12]);
+    }
+    console.log("Mounted controller captions verified at all four rotations in canvas and SVG");
+  },
+});
 
 async function checkAppearance(page) {
   await page.emulateMedia({ colorScheme: "light" });

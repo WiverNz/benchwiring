@@ -98,8 +98,6 @@ type Drag = {
   independent: boolean;
   moved?: boolean;
 };
-// The name of a seated controller stands left of it in the center gap.
-const labelGap = (x: Device) => (model(x).h * scale(x)) / 2 + 93;
 const depth = (x: Device) =>
   isBase(x.type) ? 0 : isPlug(x) ? 2 : 1;
 // Square routes get small rounded corners, so a lane change is easy to follow.
@@ -891,9 +889,12 @@ export default function Canvas({
                 sel = x.id === selected;
               const [cx, cy] = center(x);
               const board = scene.devices.find((a) => a.id === x.mount);
-              const horizontal = board && !((board.rotation || 0) % 180);
-              const seated =
-                horizontal && (isDevBoard(x.type) || x.type === "resistor");
+              // Only a single horizontal trench has a name lane at the host's center.
+              const centerLane = board && !partOf(board.type)?.board?.stripRotation &&
+                !((board.rotation || 0) % 180);
+              const controller = board && isDevBoard(x.type);
+              const beside = centerLane && controller && over.r - over.l > over.b - over.t;
+              const seated = beside || (centerLane && x.type === "resistor");
               const left =
                 post &&
                 x.rotation !== 180 &&
@@ -913,9 +914,13 @@ export default function Canvas({
                     : valueText(x)
                       ? x.id + " · " + valueText(x)
                       : [ui(m.name), settingText(x)].filter(Boolean).join(" · "));
-              const spot = post || x.mount ? undefined : nameSpot(x, wiredAt(x));
               // At the left edge a USB plug can fill the gap beside the controller.
-              const tight = seated && isDevBoard(x.type) && cx - board.x < labelGap(x) + 97;
+              const tight = beside && over.l - worldBox(board).l < 190;
+              const spot = beside && !tight
+                ? { x: over.l - 12, y: (over.t + over.b) / 2 + 5, anchor: "end" as const }
+                : post || (x.mount && (!controller || tight))
+                  ? undefined
+                  : nameSpot(x, wiredAt(x));
               const showCaption = !partOf(x.type)?.unnamed && !(isPlug(x) && x.mount) &&
                 !(post && !x.mount) && !(x.type === "resistor" && label.length > 32) && !tight;
               return (
@@ -1106,18 +1111,14 @@ export default function Canvas({
                       x={
                         post
                           ? cx + (left ? -12 : 12)
-                          : seated && isDevBoard(x.type)
-                            ? cx - (tight ? 0 : labelGap(x))
-                            : spot?.x ?? (over.l + over.r) / 2
+                          : spot?.x ?? (over.l + over.r) / 2
                       }
                       y={
                         tight
                           ? worldBox(board).t - 20
-                          : seated
-                            ? center(board)[1] + 5
-                            : post
-                              ? cy + (x.rotation === 180 ? 17 : -9)
-                              : spot?.y ?? over.t - 4
+                          : post
+                            ? cy + (x.rotation === 180 ? 17 : -9)
+                            : spot?.y ?? (seated ? center(board)[1] + 5 : over.t - 4)
                       }
                       textAnchor={post ? (left ? "end" : "start") : (spot?.anchor ?? "middle")}
                       stroke="#122537"
