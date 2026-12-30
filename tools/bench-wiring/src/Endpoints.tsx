@@ -1,3 +1,4 @@
+import { gpioOf } from "./components/hardware/shared/contract.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { isHoled } from "./catalog.ts";
 import { analyze, model, endpoint, type Diagram, type Wire } from "./model.ts";
@@ -51,7 +52,7 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
       const name =
         a.id +
         " · " +
-        (p.signal.match(/^GPIO\d+/)?.[0] || p.label) +
+        (gpioOf(p) || p.label) +
         (p.label !== p.id ? " (" + p.id + ")" : "");
       if (!hole) {
         add(group, key, name + " · " + technical(p.signal));
@@ -59,7 +60,7 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
       }
       const root = net(key);
       if (!linked.has(root)) linked.set(root, new Map());
-      const label = p.signal.match(/^GPIO\d+/)?.[0] || p.label;
+      const label = gpioOf(p) || p.label;
       linked.get(root)!.set(a.id + ":" + label, a.id + " · " + label);
       for (const k of free.get(strip(hole)) || [])
         add(group, k, name + " → " + k);
@@ -77,8 +78,8 @@ export function endpointGroups(d: Diagram, visible: Wire[], wire: Wire) {
         ([k, h]) => k !== p.id + ":leg" && strip(h) === strip(hole),
       );
     const details =
-      nearby && pins.get(nearby[0])?.signal.startsWith("GPIO")
-        ? nearby[0] + " " + pins.get(nearby[0])!.signal.split(" ")[0]
+      nearby && gpioOf(pins.get(nearby[0]))
+        ? nearby[0] + " " + gpioOf(pins.get(nearby[0]))
         : names && [...names.values()].join(" / ");
     points.set(key, [p.id, hole, details].filter(Boolean).join(" · "));
   }

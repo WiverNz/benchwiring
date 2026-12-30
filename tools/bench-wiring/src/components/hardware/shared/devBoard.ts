@@ -1,5 +1,5 @@
 import type { ContactForm } from "./forms.ts";
-import { definePart, pin, unitsPerMm, type Interface, type Part, type PartInput, type Pin } from "./contract.ts";
+import { definePart, gpioOf, pin, unitsPerMm, type Interface, type Part, type PartInput, type Pin } from "./contract.ts";
 import { entry, type Entry, type Help } from "./help.ts";
 import { even } from "./solderBoard.ts";
 
@@ -40,7 +40,7 @@ export const plugSpace = { w: 64, reach: 78 };
 const rail = (volts: number, group: string): Partial<Pin> => ({ volts, group, domain: "logic" });
 function contact(id: string, label: string, kind: Kind, x: number, y: number, functions: Record<number, string>, form: ContactForm, port?: boolean): Pin {
   const [signal, attrs]: [string, Partial<Pin>?] =
-    typeof kind === "number" ? [`GPIO${kind} · 3.3 V ${functions[kind] ?? "I/O"}`, { group: "GPIO" + kind, domain: "logic", dir: "io" }]
+    typeof kind === "number" ? [`GPIO${kind} · 3.3 V ${functions[kind] ?? "I/O"}`, { gpio: kind, group: "GPIO" + kind, domain: "logic", dir: "io" }]
     : Array.isArray(kind) ? kind
     : kind === "GND" ? ["Logic GND", rail(0, "GND")]
     : kind === "3V3" ? ["3.3 V rail", rail(3.3, "3V3")]
@@ -155,7 +155,7 @@ export const devBoardHelp = (source: string, more: Record<string, Entry> = {}): 
     if (pin.signal.startsWith("Not connected")) return "nc";
     if (pin.signal.startsWith("Battery")) return "battery";
     if (pin.volts !== undefined) return pin.volts ? "rail" : "GND";
-    return pin.signal.includes("strap") ? "strap" : pin.signal.startsWith("GPIO") ? "gpio" : "rail";
+    return pin.signal.includes("strap") ? "strap" : gpioOf(pin) ? "gpio" : "rail";
   },
 });
 

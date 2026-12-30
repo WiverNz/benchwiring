@@ -1,9 +1,11 @@
+import { gpioOf } from "./components/hardware/shared/contract.ts";
+import { connectionPairs } from "./connections.ts";
 import { isHoled, contactGroup, splices, type Pin } from "./catalog.ts";
 import { pieces } from "./copper.ts";
 import { collect, partOf } from "./components/hardware/registry.ts";
 import { contacts } from "./layout.ts";
 import { held, soldered, type Accept } from "./solder.ts";
-import { endpoint, model, ribbonLines, type Device, type Diagram, type Wire } from "./model.ts";
+import { endpoint, model, type Device, type Diagram, type Wire } from "./model.ts";
 
 // Everything here follows the drawing, including links nobody has verified.
 // It helps the eye. analyze() in model.ts remains the only continuity check.
@@ -13,7 +15,8 @@ const names = collect("roles");
 export function pinRole(type: string, p: Pin) {
   const own = names[type]?.[p.id];
   if (own) return own;
-  if (p.signal.startsWith("GPIO")) return p.signal.match(/^GPIO\d+/)![0];
+  const gpio = gpioOf(p);
+  if (gpio) return gpio;
   if (p.volts === 0) return "GND";
   if (p.volts !== undefined) return p.id === "USB" ? "USB" : p.volts + " V";
   return "";
@@ -51,8 +54,7 @@ export function drawn(d: Diagram, wires: Wire[], apart: string[] = [], accept?: 
     [w.from, w.to].find((k) => !meters.has(k.split(":")[0])) ?? w.from;
   const isLead = (w: Wire) => [w.from, w.to].some((k) => meters.has(k.split(":")[0]));
   for (const w of wires) if (!isLead(w) && soldered(d.devices, w, accept)) {
-    link(w.from, w.to, w.id);
-    for (const [a, b] of ribbonLines(w, pins.get(w.from)?.pin, pins.get(w.to)?.pin)) link(a, b, w.id);
+    for (const [a, b] of connectionPairs(w, pins.get(w.from)?.pin, pins.get(w.to)?.pin)) link(a, b, w.id);
   }
   const nets = new Map<string, number>();
   const members: string[][] = [];
@@ -69,7 +71,14 @@ export function drawn(d: Diagram, wires: Wire[], apart: string[] = [], accept?: 
         }
     members.push(list);
   }
-  return { d, wires, edges, pins, nets, members, metered, isLead };
+  // One cable can participate in several nets. Use its actual graph edges
+  // so rejected connections cannot supply evidence for a net.
+  const wireIds = (n: number) => {
+    const ids = new Set<string>();
+    for (const k of members[n]) for (const e of edges.get(k) ?? []) if (e.wire) ids.add(e.wire);
+    return ids;
+  };
+  return { d, wires, edges, pins, nets, members, metered, isLead, wireIds };
 }
 const passive = (type: string) =>
   isHoled(type) || splices.includes(type);
@@ -189,7 +198,7 @@ export function chain(g: Drawn, start: { device?: string; pins?: string[] }): Ch
         members;
     }
     if (used === members)
-      for (const w of g.wires) if (!g.isLead(w) && g.nets.get(w.from) === net) wires.add(w.id);
+      for (const id of g.wireIds(net)) wires.add(id);
     const wired = new Set(g.wires.flatMap((w) => (wires.has(w.id) ? [w.from, w.to] : [])));
     for (const k of used) {
       const e = g.pins.get(k);
@@ -204,9 +213,8 @@ export function chain(g: Drawn, start: { device?: string; pins?: string[] }): Ch
       if (!e) continue;
       for (const [a, b] of [
         ...(through[e.device.type] || []),
-        ...(e.pin.connector ? [[e.pin.id, "+"], [e.pin.id, "-"]] : []),
-        ...(model(e.device).pins.some((p) => p.connector) && !e.pin.connector
-          ? model(e.device).pins.filter((p) => p.connector).map((p) => [e.pin.id, p.id])
+        ...model(e.device).pins.flatMap(p => p.connector
+          ? [[p.id, p.connector.center], [p.id, p.connector.sleeve]]
           : []),
       ]) {
         const other = a === e.pin.id ? b : b === e.pin.id ? a : undefined;

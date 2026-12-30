@@ -1,5 +1,6 @@
 import type { Action } from "./controls.ts";
-import { model, type Device, type Diagram, type Step } from "./model.ts";
+import { model } from "./contacts.ts";
+import type { Device, Diagram, Step } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
 import { isBase } from "./layout.ts";
 

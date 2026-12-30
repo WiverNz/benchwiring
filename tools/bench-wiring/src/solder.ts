@@ -1,7 +1,10 @@
+import { inHole } from "./connections.ts";
+export { inHole };
 import { drillsOf, padless } from "./copper.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { center, contacts, coords, footprint, localPoint, position, reservedHoles, scale, worldBox } from "./layout.ts";
-import { endpoint, model, type Device, type Diagram, type Evidence, type Wire } from "./model.ts";
+import { endpoint, model } from "./contacts.ts";
+import type { Device, Diagram, Evidence, Wire } from "./model.ts";
 
 // Boards that parts are soldered to. A hole joins nothing by itself: a lead
 // needs a joint there, and a wire needs one at each end. A bridge is solder.
@@ -39,9 +42,6 @@ export const soldered = (devices: Device[], w: Wire, accept?: Accept) =>
     ? !noCopper(boardOf(devices, w.from), w) && [w.from, w.to].every((k) => { const b = boardOf(devices, k); return !b || !padless(b, k.slice(b.id.length + 1), accept); })
     : [w.from, w.to].every((k) => held(devices, k, accept)));
 const noCopper = (b: Device | undefined, w: Wire) => partOf(b?.type)?.solder?.copper === "bottom" && w.side !== "bottom";
-// A wire on the solder side lies on the pads and leaves the holes free.
-export const inHole = (w: Pick<Wire, "side" | "link">) => w.side !== "bottom" && w.link !== "bridge";
-
 // The solder side is the board turned over like a page: columns run the other
 // way, rows stay. Coordinates, names and JSON always mean the component side.
 export const sideX = (width: number, x: number, bottom: boolean) => (bottom ? width - x : x);

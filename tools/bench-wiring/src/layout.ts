@@ -1,8 +1,9 @@
 import { oppositeMarking, isBoard, isHoled, gravitySockets, cableTails, plugKind, socketKind } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { drilledHoles } from "./copper.ts";
-import { inHole } from "./solder.ts";
-import { model, endpoint, type Device, type Diagram } from "./model.ts";
+import { inHole } from "./connections.ts";
+import { model, endpoint } from "./contacts.ts";
+import type { Device, Diagram } from "./model.ts";
 export const scale = (x: Device) => partOf(x.type)?.scale ?? 1;
 // The keyed cable that goes into a module socket instead of a board.
 export const isPlug = (x?: Device) => !!partOf(x?.type)?.cable;

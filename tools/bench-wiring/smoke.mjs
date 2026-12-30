@@ -394,6 +394,15 @@ await reviewInBrowser(flow, {
       assert.equal(await part.locator("[data-contact]").count(), catalog[d.type].pins.length, d.type);
       assert.ok(await part.locator("path, rect, circle").count() > 20, "Generic drawing " + d.type);
     }
+    // A selected supply wire reaches the sensor through the two-pole adapter.
+    const [x, y] = await page.locator('.workspace [data-t="wire"][data-id="plus"] path').first().evaluate(path => {
+      const p = path.getPointAtLength(path.getTotalLength() * 0.4).matrixTransform(path.getScreenCTM());
+      return [p.x, p.y];
+    });
+    await page.mouse.click(x, y);
+    for (const id of ["plus", "mate", "brown"])
+      await page.locator(`.workspace [data-t="wire"][data-id="${id}"] path[stroke="#44f5cc"]`).first().waitFor({ state: "attached" });
+    await page.keyboard.press("Escape");
     // Move one stripped lead from the block to the free 5V screw, then undo.
     await page.locator('.plug[data-t="pin"][data-id="splice:4a"]').hover();
     await page.mouse.down();
@@ -1765,6 +1774,12 @@ async function checkKeys(page, fixture) {
     assert.equal(await done.isChecked(), false);
   };
   await steps.waitFor();
+  // This fixture starts larger than the viewport. Wait for ResizeObserver
+  // to fit it before comparing transforms across keyboard focus changes.
+  await page.waitForFunction(() => {
+    const matrix = document.querySelector(".workspace [data-viewport] > g")?.getCTM();
+    return matrix && (matrix.e !== 0 || matrix.f !== 0 || matrix.a !== 1);
+  });
   const dimensions = await canvas.boundingBox();
   const original = await view();
   await canvas.click({ position: { x: 8, y: 8 } });

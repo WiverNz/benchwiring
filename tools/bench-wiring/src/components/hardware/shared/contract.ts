@@ -12,6 +12,8 @@ export type Pin = {
   x: number;
   y: number;
   signal: string;
+  // Controller pin number, independent of the display text.
+  gpio?: number;
   group?: string;
   volts?: number;
   domain?: string;
@@ -53,6 +55,10 @@ export type Pin = {
   // "SPI MOSI" or "Camera D2". Lines of a bus have the same name on every part.
   line?: string;
 };
+// Older definitions encode the number in the signal prefix.
+export const gpioOf = (p?: Pin) =>
+  p?.gpio === undefined ? p?.signal.match(/^GPIO\d+/)?.[0] : "GPIO" + p.gpio;
+
 export type Choice = {
   key: string;
   label: string;

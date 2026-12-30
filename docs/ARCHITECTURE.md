@@ -28,7 +28,7 @@ flowchart LR
 
 `src/stepLayout.ts` resolves each step from shared devices and wires. `forStep` applies ID-based overrides, clears optional fields marked `null`, removes specified circuit wires, appends step-local wires and resolves power and meter mode. `visible` in `src/model.ts` then includes circuit wires and the step's named leads. Shared editing can display all leads together, including mutually exclusive tests. `editLayout` computes the delta back to the shared layout. Device creation belongs to shared editing. A step can add wires without changing the shared wiring.
 
-`App.edit` routes a change to the shared document or the active step. `commit` skips identical documents, checks structural edits, handles affected action references and incompatible previews, records history, clears redo and resets progress. Changes affecting a procedure can set `reviewRequired`. Text drafts have a separate path. Inspector inputs can group continuous typing into one undo. `historyStep` restores document snapshots, not the viewport. `install` resets history and tools and opens the first incomplete step at its first action. Fully completed guides start at step 1. Checking a step does not advance the guide. Dirty tracking compares serialized data against the baseline. Import starts an unsaved draft with no destination slug.
+`src/editing.ts` prepares document changes without React. `editPatch` routes changes to the shared document or one step. `prepareEdit` skips identical documents, cleans up action references and validates structural changes. An incompatible preview returns a request for a decision. App asks the user and retries with the approved step indices before applying any changes. `remember` and `travel` manage undo and redo snapshots. App owns focus, progress synchronization, the saved baseline and revision. Changes affecting a procedure can set `reviewRequired`. Text drafts have a separate path. Inspector inputs can group continuous typing into one undo. `historyStep` restores document snapshots, not the viewport. `install` resets history and tools and opens the first incomplete step at its first action. Fully completed guides start at step 1. Checking a step does not advance the guide. Dirty tracking compares serialized data against the baseline. Import starts an unsaved draft with no destination slug.
 
 `DeviceText` in `src/Translations.tsx` edits the optional instance name and the existing localized description. The properties panel updates the shared device by ID through `record`, preserving step overrides, progress, evidence and review status. These fields are display data. Canvas and Schematic prefer a nonblank name and keep the original label and model available.
 
@@ -72,6 +72,8 @@ Canvas tracks the active drag, draws a temporary scene and resolves the drop on 
 
 ## Electrical analysis
 
+`src/contacts.ts` resolves device variants and endpoint IDs directly from the registry. Geometry, guides and soldering use this lookup and import document types only. Layout and soldering share the `inHole` rule from `src/connections.ts`. These modules can load without loading the analyzer. `src/modularity.test.mjs` checks the import boundaries.
+
 `analyze` in `src/model.ts` returns a net lookup, pin map, physical mount map and warnings. The order matters.
 
 1. Index pins and join internal groups scoped to the device. Apply rail splits and USB source metadata. Resolve occupied holes independently of evidence.
@@ -85,7 +87,7 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 ### Findings
 
-Ribbon connectors follow the barrel connectors: `ribbonLines` in `src/model.ts` pairs the equal lines of plug and socket, and `analyze`, `drawn` and the canvas use that one function. So camera signals reach the GPIO nets of the board, and the GPIO, address, supply and pull-up rules need no knowledge of cameras.
+`connectionPairs` in `src/connections.ts` gives `analyze` and `drawn` the same edges for ordinary wires, barrel connectors and ribbons. A compatible barrel pair links center to center and sleeve to sleeve. The port link keeps the cable selectable. Incompatible connectors add no edges. The schematic looks up wire IDs on each net, including individual conductors of a multi-line connector. `ribbonLines` pairs lines by name and remains available to the canvas through `src/model.ts`. So camera signals reach the GPIO nets of the board, and the GPIO, address, supply and pull-up rules need no knowledge of cameras.
 
 `src/ruleset.ts` holds every rule code with severity, highest certainty and source. `analyze` raises its findings together with the unchanged `warnings` text, and `locate` adds contacts, wires and certainty. `electrical` in `src/electrical.ts` runs `analyze` twice, on the diagram and on a copy whose recorded links all count as made. The second run and the rules for ESP32, RS485 and pump drivers use that copy, so a mistake on an untested link is found but never called certain. There is no second connection model. Pin facts (`dir`, `range`, `bus`) live in `src/catalog.ts`. Rules of a single device live in its module as `check`, which runs inside `analyze`, and `review`, which adds findings about the drawn wiring. `driver`, `bus` and `protection` select the shared rules for output stages, RS485 parts and diodes or fuses.
 

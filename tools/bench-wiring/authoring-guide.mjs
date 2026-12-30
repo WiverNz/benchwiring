@@ -52,6 +52,8 @@ const hash = createHash("sha256").update(
 );
 for (const file of [
   "model",
+  "contacts",
+  "connections",
   "layout",
   "controls",
   "outputs",

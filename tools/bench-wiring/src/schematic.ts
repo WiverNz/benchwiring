@@ -278,7 +278,8 @@ export function schematic(
 
   const nets = new Map<number, SheetNet>();
   for (const n of members.keys()) {
-    const own = joined.filter((w) => !g.isLead(w) && net(w.from) === n);
+    const ids = g.wireIds(n);
+    const own = joined.filter(w => ids.has(w.id));
     const mounted = d.devices.filter((x) => {
       const host = d.devices.find((b) => b.id === x.mount);
       return host && [...contacts(x, host).keys()].some((k) => net(k) === n);

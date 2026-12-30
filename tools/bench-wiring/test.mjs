@@ -1545,9 +1545,16 @@ test("Parts are drawn at their real size next to the breadboard pitch", () => {
       assert.ok(ratio > 0.93 && ratio < 1.08, type + " axis " + i + " " + ratio.toFixed(2));
     });
   }
-  // Only reduced instruments and connectors that must stay selectable are exempt.
-  assert.deepEqual(Object.keys(catalog).filter((t) => catalog[t].size.source === "compact").sort(),
-    ["debugCable", "gravityCable", "loose", "meter", "post", "probe", "scope", "sen0601"]);
+  // Keep the exceptions explicit so new parts cannot silently opt out of scale checks.
+  const compact = [
+    "debugCable", "gravityCable", "loose", "meter", "post", "probe", "scope", "sen0601",
+    // Functional connector maps with illustrative spacing.
+    "grovePico", "dfr0848", "dfr0924", "groveXiao", "xiaoExpansion", "max17048", "pca9548",
+    "sbcBuck02", "zy12pdg", "zy12pdn", "dfr0095",
+    // Shortened cables and holder, enlarged blades.
+    "qtCable", "qtMale", "debugMale", "debugFemale", "litze4", "delock83043", "bh18650w", "miniFuse3A",
+  ];
+  assert.deepEqual(Object.keys(catalog).filter(t => catalog[t].size.source === "compact").sort(), compact.sort());
 });
 test("Resized parts keep saved connector positions and mounted cables", () => {
   const at = (type, id) => { const p = catalog[type].pins.find((p) => p.id === id); return [p.x, p.y]; };

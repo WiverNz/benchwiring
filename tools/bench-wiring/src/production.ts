@@ -1,3 +1,4 @@
+import { gpioOf } from "./components/hardware/shared/contract.ts";
 import { isHoled } from "./catalog.ts";
 import { drawn } from "./chain.ts";
 import { partOf } from "./components/hardware/registry.ts";
@@ -82,7 +83,6 @@ function context(d: Diagram, step: Step | undefined, x: Device, part: Part): Nee
   };
 }
 
-const gpio = (signal: string, label: string) => signal.match(/^GPIO\d+/)?.[0] ?? (["EN", "RST"].includes(label) ? "EN" : undefined);
 // External contacts and the controller pin each of them reaches. Supporting
 // parts are left out, because the check above covers them.
 function assignments(d: Diagram, step?: Step) {
@@ -95,7 +95,7 @@ function assignments(d: Diagram, step?: Step) {
   for (const o of view.devices) kinds.set(o.type, [...(kinds.get(o.type) ?? []), o.id]);
   const found = new Map<string, { name: string; contact: string; port: string }>();
   for (const pin of model(x).pins) {
-    const port = gpio(pin.signal, pin.label);
+    const port = gpioOf(pin) ?? (["EN", "RST"].includes(pin.label) ? "EN" : undefined);
     if (!port) continue;
     for (const e of through(beside(x.id + ":" + pin.id, x.id), x.id)) {
       const { part, device } = e;

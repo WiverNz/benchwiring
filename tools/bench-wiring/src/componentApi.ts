@@ -1,3 +1,4 @@
+import { gpioOf } from "./components/hardware/shared/contract.ts";
 import { documents, facts } from "./components/hardware/shared/documents.ts";
 import { breadboards, isHoled, plugKind, socketKind } from "./catalog.ts";
 import { isDevBoard, partOf, registry, typesWith } from "./components/hardware/registry.ts";
@@ -31,7 +32,6 @@ export const evidence = {
 
 // ---- Interfaces ----
 
-const gpioOf = (p: Pin) => p.signal.match(/^GPIO(\d+)/)?.[1];
 const spoken: [name: string, test: (p: Pin) => boolean][] = [
   ["GPIO", (p) => !!gpioOf(p)],
   ["I2C", (p) => /I²C|I2C/.test(p.signal)],
@@ -105,7 +105,7 @@ function contact(part: Part, p: Pin, seats: Set<string>, lang: Language, meaning
     aliases: unique([alias, p.label !== p.id ? p.label : undefined].filter((s) => s !== undefined && s !== p.id)),
     role: meaning(p),
     signal: say(p.signal, lang),
-    gpio: gpioOf(p) === undefined ? undefined : Number(gpioOf(p)),
+    gpio: gpioOf(p) === undefined ? undefined : Number(gpioOf(p)!.slice(4)),
     volts: p.volts,
     supplyRange: p.range,
     logicVolts: gpioOf(p) === undefined ? undefined : 3.3,

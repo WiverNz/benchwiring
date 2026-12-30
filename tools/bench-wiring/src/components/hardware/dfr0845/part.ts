@@ -1,4 +1,4 @@
-import { definePart, dfrobot, from, ret } from "../shared/contract.ts";
+import { definePart, dfrobot, from, gpioOf, ret } from "../shared/contract.ts";
 import { overview } from "./overview.ts";
 
 const dfrWiki = from("https://wiki.dfrobot.com/dfr0845/");
@@ -62,7 +62,7 @@ export default definePart({
     if (
       volts("+").some((v) => v > 3.3) &&
       // Both UART lines have pull-ups to the module supply.
-      ["T", "R"].some((t) => at(key(t)).some((p) => p.signal.startsWith("GPIO")))
+      ["T", "R"].some((t) => at(key(t)).some((p) => gpioOf(p)))
     )
       warn("logic-supply", "Use 3.3 V at DFR0845 + with 3.3 V UART pins.", ["+"], true);
   },

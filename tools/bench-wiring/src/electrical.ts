@@ -1,3 +1,4 @@
+import { gpioOf } from "./components/hardware/shared/contract.ts";
 import { actionStep } from "./guide.ts";
 import { isBoard, type Pin } from "./catalog.ts";
 import { isSolderBoard } from "./solder.ts";
@@ -11,7 +12,6 @@ import { hex } from "./values.ts";
 import { rules, type Exclusion, type Finding } from "./ruleset.ts";
 
 type Entry = { key: string; pin: Pin; device: Device };
-const gpioOf = (p: Pin) => p.signal.match(/^GPIO\d+/)?.[0];
 
 // The drawing with every recorded link counted as made. It finds mistakes on
 // links nobody has tested. It never satisfies a required net in analyze().

@@ -1,3 +1,4 @@
+import { deviceText, editPatch, prepareEdit, remember, travel } from "./editing.ts";
 import { blocked, mod, Navigation, Shortcuts } from "./Shortcuts";
 import { VariantPicker, hasVariants } from "./VariantPicker";
 import { Appearance, useAppearance } from "./Appearance";
@@ -26,7 +27,7 @@ import { Sparkles, PanelRightOpen,
 import { helpFor, overviewFor } from "./help.ts";
 import { ComponentHelp } from "./ComponentHelp";
 import { Measurements } from "./Measurements.tsx";
-import { forStep, editLayout } from "./stepLayout";
+import { forStep } from "./stepLayout";
 import { Endpoints } from "./Endpoints";
 import { ResultEditor } from "./ResultEditor";
 import { DeviceText, Translations, translationError } from "./Translations";
@@ -60,11 +61,11 @@ import {
   errorText,
 } from "./i18n.ts";
 import { languages, resolveText, type LocalText } from "./language.ts";
-import { actionDone, actionStep, applyProgress, guideWires, markedBy, progress, sameButMarks, spotlight, targetExists, unmark, type Progress } from "./guide.ts";
+import { actionDone, actionStep, applyProgress, guideWires, markedBy, progress, sameButMarks, spotlight, type Progress } from "./guide.ts";
 import { ActionCard } from "./GuidePanel";
 import { useFlag } from "./prefs.ts";
 import { ExpectedResult } from "./Expected";
-import { activeOutput, outputDevice, checkOutput } from "./outputs.ts";
+import { activeOutput, outputDevice } from "./outputs.ts";
 import { PanelEditor, Lens, panelState } from "./Instruments";
 import { control } from "./controls.ts";
 import { useMemo, useEffect, useRef, useState } from "react";
@@ -643,13 +644,7 @@ function App() {
     }
   }
   function edit(p: Partial<Diagram>, stepChanges?: Partial<Step>) {
-    if (!editing) {
-      commit(p);
-      return;
-    }
-    const view = { ...d, ...p };
-    const changed = editLayout(base, view, { ...editing, ...stepChanges });
-    commit({ steps: base.steps.map((s, i) => (i === index ? changed : s)) });
+    commit(editPatch(base, p, editing ? index : -1, stepChanges));
   }
   // The first action nobody marked yet, where someone who follows the guide is.
   const firstOpen = (data: Diagram): [number, number] => {
@@ -733,73 +728,25 @@ function App() {
     record(next);
   }
   function commit(p: Partial<Diagram>, textOnly = false) {
-    const next = { ...base, ...p };
-    if (JSON.stringify(next) === JSON.stringify(base)) return false;
-    if (!textOnly && (p.wires || p.steps || p.devices)) {
-      try {
-        next.steps = next.steps.map((s, i) => {
-          const resolved = forStep(next, s);
-          if (s.actions && (p.wires || p.devices || s !== base.steps[i]))
-            s = {
-              ...s,
-              actions: s.actions.map((a) => {
-                // References to something that is gone go with it.
-                const kept = (key: "targets" | "leads", list: string[]) => list.length !== a[key]!.length && { [key]: list };
-                a = {
-                  ...a,
-                  ...(a.targets && kept("targets", a.targets.filter((t) => targetExists(resolved, t)))),
-                  ...(a.leads && kept("leads", a.leads.filter((l) => resolved.wires.some((w) => w.id === l)))),
-                };
-                if (
-                  !a.wire ||
-                  resolved.wires.some(
-                    (w) =>
-                      w.id === a.wire &&
-                      [w.from, w.to].some((k) => k.startsWith(a.device + ":")),
-                  )
-                )
-                  return a;
-                const { wire, ...rest } = a;
-                return rest;
-              }),
-            };
-          if (s.preview)
-            try {
-              checkOutput(resolved, s);
-            } catch (e) {
-              if (
-                !confirm(
-                  errorText(String(e)).replace(
-                    resolveText(s.title),
-                    local(s.title),
-                  ) +
-                    " " +
-                    ui("Remove incompatible preview?"),
-                )
-              )
-                throw e;
-              const { preview, ...rest } = s;
-              return rest;
-            }
-          return s;
-        });
-        validate(next);
-      } catch (e) {
-        alert(String(e));
-        return false;
-      }
+    const remove = new Set<number>();
+    let result = prepareEdit(base, p, textOnly, remove);
+    while (result.kind === "preview") {
+      const title = result.step.title;
+      const message = errorText(result.error).replace(resolveText(title), local(title));
+      if (!confirm(message + " " + ui("Remove incompatible preview?"))) return false;
+      remove.add(result.index);
+      result = prepareEdit(base, p, textOnly, remove);
     }
-    if (
-      !textOnly &&
-      next.steps.length &&
-      (p.wires || p.devices || p.steps || p.power)
-    )
-      next.reviewRequired = true;
-    // A changed procedure invalidates the previous checklist.
-    next.steps = next.steps.map(unmark);
-    record(next);
+    if (result.kind === "invalid") alert(result.error);
+    if (result.kind !== "ready") return false;
+    record(result.next);
     actionGo(0);
     return true;
+  }
+  function applyHistory(state: ReturnType<typeof remember>) {
+    back(state.past);
+    forward(state.future);
+    update(state.base);
   }
   function record(next: Diagram) {
     // A continuous typing session in one inspector field is one undo operation.
@@ -810,11 +757,8 @@ function App() {
       activeField.closest("#inspector")
         ? activeField
         : null;
-    if (!field || fieldHistory.current !== field)
-      back([...past.slice(-59), base]);
+    applyHistory(remember({ past, base, future }, next, !!field && fieldHistory.current === field));
     fieldHistory.current = field;
-    forward([]);
-    update(next);
   }
   const step = guide && d.steps[index] ? actionStep(d.steps[index], actionIndex) : undefined;
   const output = activeOutput(step, actionIndex);
@@ -1367,18 +1311,12 @@ function App() {
   }
   function historyStep(redo: boolean) {
     startTool();
-    const stack = redo ? future : past;
-    if (!stack.length) return;
+    const state = travel({ past, base, future }, redo);
+    if (!state) return;
     notify(redo ? "Redo" : "Undo");
-    if (redo) {
-      forward(stack.slice(0, -1));
-      back([...past, base]);
-    } else {
-      back(stack.slice(0, -1));
-      forward([...future, base]);
-    }
-    const next = stack.at(-1)!;
-    update(next);
+    fieldHistory.current = null;
+    applyHistory(state);
+    const next = state.base;
     jump(Math.max(0, Math.min(index, next.steps.length - 1)));
     actionGo(0);
     select(["", ""]);
@@ -3196,9 +3134,7 @@ function App() {
                   <DeviceText
                     device={device}
                     change={(fields) => {
-                      // Edit only shared text, never copy resolved step geometry or reset progress.
-                      const devices = base.devices.map((x) => x.id === device.id ? { ...x, ...fields } : x);
-                      record({ ...base, devices });
+                      record(deviceText(base, device.id, fields));
                     }}
                   />
                   <p>

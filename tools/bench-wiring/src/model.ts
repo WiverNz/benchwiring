@@ -1,3 +1,8 @@
+import { gpioOf } from "./components/hardware/shared/contract.ts";
+import { connectionPairs } from "./connections.ts";
+export { ribbonLines } from "./connections.ts";
+import { model, endpoint } from "./contacts.ts";
+export { model, endpoint };
 import { pieces, validCuts, validDrills, type Cut } from "./copper.ts";
 import { checkSolder, held, inHole, isSolderBoard, sizeLimit, soldered, type Joint } from "./solder.ts";
 import { actionStep, targetExists } from "./guide.ts";
@@ -18,7 +23,6 @@ import {
   cableTails,
   rated,
   splices,
-  type Model,
   type Pin,
   isBoard,
   isHoled,
@@ -172,25 +176,6 @@ export type Diagram = {
   exclusions?: Exclusion[];
   original?: unknown;
 };
-export function model(d: Device): Model {
-  if (d.type === "unknown")
-    return {
-      name: d.part || "Unknown",
-      w: 248,
-      h: 70 + 26 * d.ports!.length,
-      note: "Unmapped Wokwi terminals. Verify before wiring.",
-      pins: d.ports!.map((id, i) => ({
-        id,
-        label: id,
-        signal: "Unverified",
-        x: 12,
-        y: 56 + i * 26,
-      })),
-    };
-  const part = partOf(d.type)!;
-  return part.variant?.(d) ?? part.model;
-}
-export const endpoint = (d: Device, p: Pin) => d.id + ":" + p.id;
 function check(value: unknown, message: string): asserts value {
   if (!value) throw Error(message);
 }
@@ -664,7 +649,7 @@ export function importFile(raw: any) {
       const pin = catalog.esp.pins.find(
         (p) =>
           p.label === label ||
-          (/^\d+$/.test(port) && p.signal.startsWith("GPIO" + port + " ")),
+          (/^\d+$/.test(port) && gpioOf(p) === "GPIO" + port),
       );
       if (pin) {
         if (["GND", "3V3", "5V"].includes(label))
@@ -736,15 +721,6 @@ export const visible = (d: Diagram, s?: Step) =>
 export const plumbing = (type?: string) =>
   isHoled(type) || splices.includes(type!) || !!partOf(type)?.plumbing;
 export const instrument = (type?: string) => !!partOf(type)?.instrument;
-// What a mated ribbon joins: contact groups of both parts, line by line. Empty
-// when the ends do not belong together.
-export function ribbonLines(w: Wire, from?: Pin, to?: Pin): [string, string][] {
-  const [a, b] = [from?.ribbon, to?.ribbon];
-  if (!a || !b || a.kind !== b.kind || a.gender === b.gender) return [];
-  const far = new Map(b.lines.map(([line, group]) => [line, group]));
-  const [x, y] = [w.from, w.to].map((k) => k.split(":")[0]);
-  return a.lines.flatMap(([line, group]) => (group && far.get(line) ? [[x + "#" + group, y + "#" + far.get(line)] as [string, string]] : []));
-}
 // Places a message on the drawing. `whole` takes every part on the nets of the
 // given contacts instead of these contacts alone.
 export function locate(
@@ -800,21 +776,9 @@ export function analyze(base: Diagram, s?: Step) {
   function join(a: string, b: string) {
     roots.set(net(a), net(b));
   }
-  const mated = (w: Wire) => {
-    const a = pins.get(w.from)?.connector,
-      b = pins.get(w.to)?.connector;
-    return !!a && !!b && a.kind === b.kind && a.gender !== b.gender;
-  };
+  const pairs = new Map<Wire, [string, string][]>();
   function connect(w: Wire) {
-    join(w.from, w.to);
-    for (const [a, b] of ribbonLines(w, pins.get(w.from), pins.get(w.to))) join(a, b);
-    if (!mated(w)) return;
-    for (const pole of ["center", "sleeve"] as const) {
-      const [a, b] = [w.from, w.to].map(
-        (k) => k.split(":")[0] + ":" + pins.get(k)!.connector![pole],
-      );
-      join(a, b);
-    }
+    for (const [a, b] of pairs.get(w)!) join(a, b);
   }
   const warnings = new Set(d.warnings);
   // Contacts are resolved at the end, when every join is known.
@@ -933,7 +897,9 @@ export function analyze(base: Diagram, s?: Step) {
     }
     // A barrel plug carries two conductors, so it only joins a matching jack.
     const ends = [pins.get(w.from)?.connector, pins.get(w.to)?.connector];
-    if (ends.some(Boolean) && !mated(w)) {
+    const links = connectionPairs(w, pins.get(w.from), pins.get(w.to));
+    pairs.set(w, links);
+    if (ends.some(Boolean) && !links.length) {
       warn(
         "barrel-mismatch",
         w.from +
@@ -951,7 +917,7 @@ export function analyze(base: Diagram, s?: Step) {
     }
     // A ribbon carries many conductors, so it only joins its own socket.
     const flat = [pins.get(w.from)?.ribbon, pins.get(w.to)?.ribbon];
-    if (flat.some(Boolean) && !ribbonLines(w, pins.get(w.from), pins.get(w.to)).length) {
+    if (flat.some(Boolean) && !links.length) {
       warn(
         "ribbon-mismatch",
         w.from + " ↔ " + w.to + " · " +
@@ -1087,7 +1053,7 @@ export function analyze(base: Diagram, s?: Step) {
         here,
         true,
       );
-    if (ps.some((p) => p.signal.startsWith("GPIO")) && v.some((n) => n > 3.3))
+    if (ps.some(gpioOf) && v.some((n) => n > 3.3))
       warn(
         "gpio-overvoltage",
         "Overvoltage on a 3.3 V GPIO. Disconnect " + Math.max(...v) + " V.",

@@ -48,6 +48,7 @@ const pins = headers.flatMap((row, i) =>
           : "GPIO" + gpio + " · 3.3 V " + (fn[gpio] || "I/O"),
       label,
       {
+        ...(volts === undefined && label !== "RST" && { gpio: Number(gpio) }),
         group: volts === undefined ? undefined : label,
         volts,
         domain: "logic",

@@ -19,7 +19,7 @@ export function modulePad(label: string): [signal: string, attrs: Partial<Pin>] 
   if (label === "EN") return ["Enable · must not float", { domain: "logic", dir: "in" }];
   if (label === "NC") return ["Not connected inside", {}];
   const gpio = { TXD: 21, RXD: 20 }[label] ?? Number(label.slice(2));
-  return [`GPIO${gpio} · 3.3 V ${extra[gpio] || "I/O"}`, { domain: "logic", dir: "io" }];
+  return [`GPIO${gpio} · 3.3 V ${extra[gpio] || "I/O"}`, { gpio, domain: "logic", dir: "io" }];
 }
 
 const found = (list: Neighbor[]): NeedResult => (list.length ? { status: "drawn", contacts: list.map((e) => e.key) } : "open");
