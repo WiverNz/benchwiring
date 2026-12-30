@@ -122,6 +122,28 @@ import debugCable from "./debugCable/part.ts";
 import dcJackCable25 from "./dcJackCable25/part.ts";
 import type { Part } from "./shared/contract.ts";
 
+import penglin from "./penglin/part.ts";
+import grovePico from "./grovePico/part.ts";
+import dfr0848 from "./dfr0848/part.ts";
+import dfr0924 from "./dfr0924/part.ts";
+import groveXiao from "./groveXiao/part.ts";
+import xiaoExpansion from "./xiaoExpansion/part.ts";
+import max17048 from "./max17048/part.ts";
+import pca9548 from "./pca9548/part.ts";
+import sbcBuck02 from "./sbcBuck02/part.ts";
+import zy12pdg from "./zy12pdg/part.ts";
+import zy12pdn from "./zy12pdn/part.ts";
+import qtCable from "./qtCable/part.ts";
+import qtMale from "./qtMale/part.ts";
+import debugMale from "./debugMale/part.ts";
+import debugFemale from "./debugFemale/part.ts";
+import litze4 from "./litze4/part.ts";
+import delock83043 from "./delock83043/part.ts";
+import dfr0095 from "./dfr0095/part.ts";
+import neoPixel24 from "./neoPixel24/part.ts";
+import bh18650w from "./bh18650w/part.ts";
+import miniFuse3A from "./miniFuse3A/part.ts";
+
 // Library order. Add a new part here and nowhere else.
 export const registry: Part[] = [
   esp, meter, scope, probe, resistor, usb, bb830, prt12615,
@@ -140,9 +162,9 @@ export const registry: Part[] = [
   // Sensors, lighting and barrel connectors of the Rhizo Edge purchase.
   sen0641, sht45, veml7700, sen0368, cop20fs, com20, dcPlug, dcJack, dcPlugScrew,
   lampClamp, lampPole, poleElbow, lampClip,
-  // Weather sensors planned for Rhizo Edge, not bought yet.
+  // Weather sensors.
   sen0575,
-  // ESP32-S3 boards and cameras. Nothing here is bought.
+  // ESP32-S3 boards and cameras.
   esp32s3firebeetle, esp32s3xiao, xiaoSenseCamera,
   arducamMini2mp, spiCameraGeneric, arducamMega3mp, arducamMega5mp, ov5640Breakout, olimexOv2640,
   dvpOv2640, dvpOv3660, dvpOv5640, dvpGc2145,
@@ -155,8 +177,12 @@ export const registry: Part[] = [
   powerBank,
   // UPS board and a generic lithium cell for it.
   dfr0528, rechargeableBattery,
-  // Weighing parts planned for Rhizo Edge, not bought yet.
+  // Weighing parts.
   nau7802, kit0176, loadCell4540, loadCell4541, tal220b,
+  grovePico, dfr0848, dfr0924, groveXiao, xiaoExpansion,
+  max17048, pca9548, sbcBuck02, zy12pdg, zy12pdn,
+  qtCable, qtMale, debugMale, debugFemale, litze4,
+  delock83043, dfr0095, neoPixel24, bh18650w, miniFuse3A, penglin,
 ];
 const byType = new Map(registry.map((p) => [p.type, p]));
 if (byType.size !== registry.length) throw Error("A hardware type is registered twice");

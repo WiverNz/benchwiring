@@ -1,3 +1,4 @@
+import { pd } from "../shared/output.ts";
 import { definePart, from, ret } from "../shared/contract.ts";
 import { overview } from "./overview.ts";
 
@@ -6,7 +7,7 @@ const guide = "https://learn.adafruit.com/adafruit-husb238-usb-type-c-power-deli
 const pinouts = guide + "/pinouts";
 const page = from(product);
 
-export default definePart({
+const part = definePart({
   type: "husb238",
   mpn: ["5807"],
   interfaces: [
@@ -67,3 +68,5 @@ export default definePart({
     "Terminal block": ["Клеммник", "Klemmenblock", "Bloque de bornes"],
   },
 });
+
+export default pd(part, ["+", "V+"], [5, 9, 12, 15, 18, 20]);

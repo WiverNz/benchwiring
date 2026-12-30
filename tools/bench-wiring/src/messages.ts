@@ -3,6 +3,7 @@ import { registry } from "./components/hardware/registry.ts";
 // English keys followed by Russian, German and Spanish. Physical panel markings stay verbatim.
 // Text of a single hardware part belongs to `texts` in its module.
 const common: Record<string, [string, string, string]> = {
+  "Ordered - not received": ["Заказано - не получено", "Bestellt - nicht erhalten", "Pedido - sin recibir"],
   "Keyboard shortcuts": ["Горячие клавиши", "Tastenkürzel", "Atajos de teclado"],
   "Canvas": ["Холст", "Zeichenfläche", "Lienzo"],
   "General": ["Общие", "Allgemein", "General"],

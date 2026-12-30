@@ -1,15 +1,38 @@
+import { documents } from "./components/hardware/shared/documents.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
 import { LiveInput } from "./LiveInput";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { catalog, isBoard, isHoled, breadboards, boardDefaults } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
-import { equipment, descriptions } from "./equipment.ts";
+import { equipment, inventory, descriptions } from "./equipment.ts";
 import { ui, technical } from "./i18n";
 import { Face } from "./Faces";
 import { Instrument } from "./Instruments";
 import { model, type Device } from "./model";
 import { extent } from "./layout.ts";
+
+const orders = (type: string) => inventory.filter(([, t, quantity]) => t === type && quantity.includes("ordered"));
+
+function References({ type }: { type: string }) {
+  const part = partOf(type);
+  if (!part) return null;
+  const links = documents(part).filter(link => link.url !== part.model.url);
+  return links.length ? <details>
+    <summary>{ui("Documentation ↗")} · {links.length}</summary>
+    {links.map(({ title, url }) => <div key={url}>
+      <a href={url} target="_blank" rel="noreferrer">{title}</a>
+    </div>)}
+  </details> : null;
+}
+
+function Availability({ type }: { type: string }) {
+  return orders(type).map(([id, , quantity, item]) => (
+    <small key={id}>
+      {ui("Ordered - not received")} · {quantity.replace(/ ordered$/, "")}{item && " · " + item}
+    </small>
+  ));
+}
 
 const sections: Record<string, string> = {
   controller: "Microcontrollers",
@@ -95,6 +118,8 @@ export function Library({
       e = equipment[type],
       group = sections[category(type)];
     const terms = [
+      ...(partOf(type)?.mpn ?? []),
+      ...orders(type).map(([, , , item]) => item),
       descriptions[type],
       ui(descriptions[type] || ""),
       type,
@@ -165,6 +190,7 @@ export function Library({
                     <br />
                     {boardAndChip(type) || ui(e.manufacturer) + " · " + ui(e.model)}
                     <br />
+                    <Availability type={type} />
                     <em>{ui(e.level)}</em> · {pins.length} {ui("contacts")}
                     <small title={isHoled(type) ? undefined : pins.join(" · ")}>
                       {isBoard(type) ? breadboards[type].holeSummary ?? "a1-j63 · T± / B±" : isHoled(type) ? pins[0] + " … " + pins.at(-1) : pins.join(" · ")}
@@ -235,6 +261,8 @@ export function PartProperties({
           )}
         </small>
       )}
+      <Availability type={device.type} />
+      <References type={device.type} />
       {partOf(device.type)?.hint && <small>{ui(partOf(device.type)!.hint!)}</small>}
       <details>
         <summary>

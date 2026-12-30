@@ -12,7 +12,7 @@ export default definePart({
     "The color code gives the conductors, not the polarity of a supply. Mark the polarity yourself.",
   ],
   name: "Tensility 10-03671 · panel jack 5.5 × 2.5 mm",
-  url: listing,
+  url: "https://www.tensility.com/products/10-03671",
   note: "A jack, not a plug: it takes a 5.5 × 2.5 mm plug and does not mate with the FC681493 socket. Red goes to the center, black to the sleeve.",
   grid: [420, 96],
   terminals: [

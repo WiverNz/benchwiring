@@ -1,3 +1,4 @@
+import { pd } from "../shared/output.ts";
 import { definePart, from, ret } from "../shared/contract.ts";
 import { overview } from "./overview.ts";
 
@@ -6,7 +7,7 @@ const guide = "https://learn.adafruit.com/adafruit-usb-type-c-power-delivery-swi
 const pinouts = guide + "/pinouts";
 const page = from(pinouts);
 
-export default definePart({
+const part = definePart({
   type: "husb238Switch",
   mpn: ["5991"],
   interfaces: [
@@ -18,7 +19,7 @@ export default definePart({
     { name: "Current", how: "ISet jumper closed requests 1.25 A, cut requests 3.25 A.", source: pinouts },
   ],
   open: [
-    "The order number was ordered without a confirmed variant. Compare the board with the product page.",
+    "Ordered as #5991. Confirm the fitted IC and current jumper on arrival.",
     "The product page names the HUSB238 and also a HUSB328 E-Marker variant with 5 A. The guide gives 1.25 A or 3.25 A by jumper.",
     "Pad positions are not documented. The drawing places them for clarity.",
   ],
@@ -73,3 +74,5 @@ export default definePart({
     "USB-C PD trigger, DIP switch": ["Триггер USB-C PD, DIP-переключатель", "USB-C-PD-Trigger, DIP-Schalter", "Disparador USB-C PD, interruptor DIP"],
   },
 });
+
+export default pd(part, ["+"], [5, 9, 12, 15, 18, 20]);

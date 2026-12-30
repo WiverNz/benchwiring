@@ -1,7 +1,8 @@
+import { outputs } from "../shared/output.ts";
 import { definePart, ret } from "../shared/contract.ts";
 import { overview } from "./overview.ts";
 
-export default definePart({
+const part = definePart({
   type: "tps63070",
   mpn: ["COM-15208"],
   modes: [
@@ -61,3 +62,7 @@ export default definePart({
     "Power good · open drain": ["Питание в норме · открытый сток", "Power Good · Open Drain", "Alimentación correcta · drenador abierto"],
   },
 });
+
+export default outputs(part, [[{
+  key: "vout", label: "VOUT", optional: true, number: { min: 2.5, max: 9, step: 0.01, unit: "V" },
+}, ["OUT", "OUT2"]]]);

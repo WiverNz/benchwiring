@@ -7,7 +7,7 @@ export default definePart({
   type: "leverSplice",
   mpn: ["221-413"],
   name: "WAGO 221-413",
-  url: "https://www.wago.com/global/p/221-413_995-012",
+  url: "https://www.wago.com/global/p/221-413",
   note: "All three clamps are joined. Strip 11 mm and pull each wire gently.",
   grid: [118, 117],
   terminals: [1, 2, 3].map((n): Terminal => [String(n), 22 + (n - 1) * 37, 106, "port", "Lever clamp", { group: "link" }]),

@@ -577,8 +577,8 @@ test("Bent resistor legs follow exact holes while the OLED rides on the board wi
 import { devices as equipmentCatalog, discovery } from "./schema.mjs";
 test("Every catalog contact is addressable in snapshots and procedures", () => {
   assert.equal(discovery.count, Object.keys(catalog).length);
-  assert.equal(discovery.coverage.inventoryRows, 95);
-  assert.equal(discovery.coverage.representedRows, 70);
+  assert.equal(discovery.coverage.inventoryRows, 119);
+  assert.equal(discovery.coverage.representedRows, 101);
   for (const [type, entry] of Object.entries(equipmentCatalog)) {
     assert.ok(
       entry.model &&
@@ -1364,7 +1364,8 @@ test("Drawn contacts keep legacy IDs, stay inside the part and can be clicked se
   for (const [type, m] of Object.entries(catalog)) {
     if (!m.pins.some((p) => p.contact)) continue;
     for (const [i, p] of m.pins.entries()) {
-      assert.ok(p.contact, type + ":" + p.id);
+      // A breadboard can mix grouped holes with external terminals.
+      assert.ok(p.contact || (isBoard(type) && p.group), type + ":" + p.id);
       assert.ok(p.x >= 7 && p.x <= m.w - 7 && p.y >= 7 && p.y <= m.h - 7, type + ":" + p.id);
       for (const q of m.pins.slice(i + 1))
         // One breadboard pitch, as for neighbouring holes.
@@ -2469,7 +2470,7 @@ test("Protection parts report reversed polarity and never assume a rating", () =
   for (const [type, rating] of [["diode", { volts: 0 }], ["diode", { bidirectional: true }], ["tvs", { watts: 600 }], ["fuse", { amps: "1" }]])
     assert.throws(() => checked(guard(type, "d:+", "d:-", rating)), type);
   assert.throws(() => checked(rig({ r: { type: "resistor", rating: { volts: 5 } } }, [])));
-  assert.deepEqual(rated, ["diode", "tvs", "fuse", "ldo33", "smdFuse", "smdDiode", "smdTvs", "bladeFuseHolder"]);
+  assert.deepEqual(rated, ["diode", "tvs", "fuse", "ldo33", "smdFuse", "smdDiode", "smdTvs", "bladeFuseHolder", "miniFuse3A"]);
   // A changed rating is another bench, an absent one keeps old records valid.
   assert.notEqual(wiringKey(fused({ amps: 1 })), wiringKey(fused({ amps: 2 })));
   assert.deepEqual(compare(fused({ amps: 1 }), fused({ amps: 2 })).changes.map((c) => c.change), ["settings"]);

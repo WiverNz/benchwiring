@@ -509,7 +509,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 f8712db23b96849304b2b6218d233f0dd6847c743a60122189153404b2210d50 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 c14b11ad1eda4f3984b7bb7645c9378b8081b55fba030d228f9415c53ed8eb35 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -597,7 +597,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `permaProtoHat` | Adafruit 2310 | prototyping | physical | Solder joints | Passive | Rows, columns and header contacts are named here and not printed. Pads of the optional EEPROM are not drawn. Signals take 3.3 V only. |
 | `socketStrip` | Generic 2.54 mm female header, 4 contacts | cable | physical | Soldered boards only, Contacts 1a, 2a, 3a, 4a | Passive | Set 20 ways for one strip of Adafruit 5583, two of them carry a Pico. Takes male pins and Dupont plugs. Not for pump current. |
 | `terminal508` | Generic 2-way screw terminal, 5.08 mm, not selected | cable | functional | Soldered boards only, Contacts P1, P2 | Passive, rating of the actual part | Pins are two holes apart on a 2.54 mm board. Each way joins its solder pin and its wire. |
-| `terminal350` | Generic 2-way screw terminal, 3.50 mm, not selected | cable | functional | Soldered boards only, Contacts P1, P2 | Passive, rating of the actual part | The pitch does not fit a 2.54 mm board. Choose a 5.08 mm terminal or solder wires to it. |
+| `terminal350` | Generic 2-way screw terminal, 3.50 mm, DG381 or Phoenix Contact 5442248 | cable | functional | Soldered boards only, Contacts P1, P2 | Passive, rating of the actual part | The pitch does not fit a 2.54 mm board. Choose a 5.08 mm terminal or solder wires to it. |
 | `terminal254` | Würth Elektronik WR-TBL 2109, 691210910002 / 003 / 004 | cable | physical | Soldered boards only, Contacts 1a, 2a | Passive, 6 A and 150 V per contact by the maker | 2, 3 or 4 ways at 2.54 mm. 30-18 AWG, M1.6 screw, 0.15 Nm. Each way joins its solder pin and its wire, neighbours stay separate. Pins are 3.5 mm long. The board and its strips limit the current further. |
 | `sen0641` | DFRobot SEN0641 | sensor | functional | None | 5-30 V DC, below 10 mA | PPFD from 0 to 2500 µmol/(m²·s) between 400 and 700 nm. Modbus RTU, 8N1. PPFD in register 0x0000, address in 0x07D0, baud code 0, 1 or 2 in 0x07D1. Factory setting is address 1 at 4800 baud, a SEN0601 starts at 9600. A 20 cm cable with a round 4-pin connector is followed by a 70 cm adapter cable with stripped ends. Take off the white cap to measure. |
 | `sht45` | Adafruit 5665 (IC: Sensirion SHT45) | sensor | physical | Contacts VIN, 3Vo, GND, SCL, SDA | 3-5 V at VIN. The bare SHT45 chip takes 1.08-3.6 V, here it runs from the 3.3 V regulator | I²C address 0x44, fixed. Avoid INA260 with A1 alone at 0x44. Two of them need separate buses or a multiplexer. 10 kΩ pull-ups go to VIN. Shipped with a loose header. Both STEMMA QT connectors and the header are the same nets. |
@@ -631,10 +631,10 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `usbCBreakout` | Adafruit 4090 | cable | physical | None | VBUS of the upstream port, 5 V | Downstream USB-C receptacle with eight pads at 2.54 mm: CC2, SBU1, D+, D-, CC1, SBU2, VBUS, GND. 5.1 kΩ from CC1 and CC2 to GND ask the host for 5 V and up to 1.5 A, whether it gives that depends on the host. No regulator, fuse or Power Delivery. Horizontal variant, other variants have other order numbers. |
 | `breadPower` | Joy-IT SBC-POW-BB | power | partial | None | 6-12 V at the DC jack, or 5 V over USB-A or Micro-USB | Breadboard supply, at most 700 mA. Each rail side gives 0, 3.3 or 5 V. 3.3 V, 5 V and GND also on pins. With the jack in use the USB-A port can feed another device. Seating on the breadboard, polarity of the jack and protections are not documented, so the drawing does not mount it. For dry rooms only. |
 | `sbcBuck04` | Joy-IT SBC-Buck04-5V | power | functional | None | 10-40 V DC in, at most 3.5 A | Step-down converter with a fixed 5 V output, up to 6 A and 30 W. IP64 housing with three leads of about 150 mm: red input +, yellow output +, black common for input and output. Not adjustable. Protection circuits not documented. |
-| `bladeFuseHolder` | IMAXX H7120 | passive | functional | None | Passive | Inline holder for mini blade fuses, to be checked on the part. Standard ATO fuses such as Littelfuse 0297003.WXT do not fit. Enter the rating of the inserted fuse. Wire size and breaking capacity are not checked. |
+| `bladeFuseHolder` | IMAXX H7120 | passive | functional | None | Passive | Inline holder for mini blade fuses, to be checked on the part. Littelfuse 0297003.WXT is a MINI fuse. Check holder fit. Enter the rating of the inserted fuse. Wire size and breaking capacity are not checked. |
 | `leverSplice2` | WAGO 221-412 | cable | physical | None | Passive | Joins two stripped wires. Solid and stranded wires from 0.2 to 4 mm², fine-stranded from 0.14 mm². 450 V and 32 A by IEC/EN 60664-1. |
 | `leverSplice5` | WAGO 221-415 | cable | physical | None | Passive | Joins five stripped wires. Solid and stranded wires from 0.2 to 4 mm², fine-stranded from 0.14 mm². 450 V and 32 A by IEC/EN 60664-1. |
-| `dcPanelJack25` | Cliff Electronic Components FC681493 | cable | functional | None | Passive, 5 A and 12 V DC by the distributors | Panel socket for a 2.5 mm center pin with a switch contact, DC-13B series. Center and sleeve are separate conductors, the switch lug is drawn apart because its connection is not documented. A 5.5 × 2.1 mm plug does not fit reliably. |
+| `dcPanelJack25` | Cliff Electronic Components FC681493 | cable | functional | None | Passive, 5 A and 12 V DC per Cliff | Cliff DC13B issue 4, bottom view. Lug 1 center, lug 3 sleeve. Lug 2 connects to 3 with the plug removed. Set plug state explicitly. Unknown leaves lug 2 isolated. Plug 5.5 × 2.5 mm. |
 | `dcJackCable25` | Tensility International 10-03671 | cable | functional | None | Passive, 48 V and 7.5 A | Threaded M11 panel jack for 5.5 × 2.5 mm plugs on a flat 305 mm cable, 18 AWG, stripped and tinned ends. Red to center, black to sleeve. Panel 1.5-4.5 mm, cutout 10.9 mm. Two jacks never mate, so FC681493 and this cable need a 5.5 × 2.5 mm plug between them. |
 | `battery` | Generic AA or AAA cell | power | partial | None | 1.5 V nominal alkaline, 1.2 V NiMH | One cell, no holder. Voltage falls with use and load; a used alkaline cell can read 1.2 V or less. Never short the ends. |
 | `powerBank` | Generic USB power bank | power | partial | None | USB 5 V per port | Any model, drawn with two USB-C ports and one USB-A port. Each port is a 5 V source; draw the cable as a wire from the port to the USB port of the load. Capacity, energy, power limits, low-load cutoff and charging while in use are recorded per unit from its label, manual or a measurement, but no check uses them yet. USB Power Delivery voltages are not modeled. Never feed a port from another supply. |
@@ -645,6 +645,27 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `loadCell4540` | Adafruit 4540 | sensor | functional | None | Excitation from a bridge ADC. The range is not published | Passive strain-gauge bridge for 1 kg, no amplifier: it needs a bridge ADC such as a NAU7802. Fix one end through its mounting holes and load the other in the direction of the arrow. Adafruit advises a cell for at least twice the largest load. Electrical data, holes and cable length are not published. 29 g. |
 | `loadCell4541` | Adafruit 4541 | sensor | functional | None | Excitation from a bridge ADC. The range is not published | Passive strain-gauge bridge for 5 kg, no amplifier: it needs a bridge ADC such as a NAU7802. 1.0 ± 0.1 mV/V, output resistance 1000 ± 10 Ω after the diagram of the 1-10 kg series. Four M4 holes: two pairs 10 mm apart, 44 mm between the inner holes. Fix one end and load the other in the direction of the arrow. Adafruit advises a cell for at least twice the largest load. Cable 200 mm. |
 | `tal220b` | SparkFun SEN-14729 | sensor | physical | None | 3-10 V DC excitation | Passive strain-gauge bridge for 5 kg, no amplifier: it needs a bridge ADC such as a NAU7802 or HX711. 1.0 ± 0.1 mV/V. Input resistance 1000 ± 10 Ω, output 1090 ± 10 Ω. Safe overload 120 % of the capacity, ultimate overload 150 %. Two M5 holes 40 mm apart. Fix one end and load the other. 4 conductors, 200 mm: red excitation +, black excitation -, green signal +, white signal -. Works from -10 to +55 °C. |
+| `grovePico` | Seeed 103100142 Grove Shield for Pi Pico | prototyping | partial | None | Pico 3V3 or VBUS selected by SW1 | V1.0. Pico1 starts at pin 1, Pico21 at pin 21. J14 shares UART1 pins. A0 and A1 pin 2 are NC and omitted electrically. Analog and SPI ports use 3V3. Check SWD alignment on Pico 2. Wire the host explicitly. |
+| `dfr0848` | DFRobot DFR0848 Gravity Pico | prototyping | partial | None | PH2.0 VIN 3.3-5.5 V via diode to VSYS. Ports 3.3 V | Schematic V3.0.0. P4-P7 pass through the Pico pins. P1-P3 digital and P8-P10 analog share power and return by column. SPI rows follow MISO, SCK, SS, MOSI, GND, VCC. GDI follows the V3 schematic where the wiki differs. P11 pin 1 has no net shown and is omitted. No automatic stacking or diode simulation. |
+| `dfr0924` | DFRobot DFR0924 Pico terminal block | prototyping | partial | None | J1 7-24 V DC, 5 V regulator on VSYS | J3-J6 follow V1.0.0 numbering. The 5 V outputs share VSYS, not VBUS. Do not feed VSYS from another source. Indicator loads, switching and regulator startup are not simulated. |
+| `groveXiao` | Seeed 103020312 Grove Base for XIAO | prototyping | partial | None | 3.3 V Grove, USB 5 V, single 3.7 V Li-ion cell | V1.2 schematic. Verify PMIC revision and battery polarity. Map D labels on the chosen XIAO before wiring. J9 battery switch and charger not simulated. Socket rows in header order. |
+| `xiaoExpansion` | Seeed 103030356 XIAO Expansion Board | prototyping | partial | None | 3.3 V Grove, USB 5 V, single LiPo | V1.0. Headers in schematic order. OLED and RTC share D4/D5. Button D1, buzzer D3, SD D2 and D8-D10. Confirm host support and battery orientation. Onboard peripherals and charge management are not simulated. |
+| `max17048` | Adafruit MAX17048 #5580 fuel gauge | sensor | functional | None | VIN 3-5 V logic, one 3.7 V nominal Li-ion or LiPo cell | 0x36. Battery powers the gauge. Both battery JST ports and BAT share the cell. Verify polarity before plugging in. Not a charger or protection circuit. INT pulls up to VIN. QStart is a reset input. |
+| `pca9548` | Adafruit PCA9548 #5626 I²C multiplexer | sensor | functional | None | 3-5 V, Vlogic selects VIN or 3.3 V (500 mA total) | 0x70-0x77 via A0-A2. RST active low. VIN is marked V+. Upstream has 10 kΩ pull-ups. Each downstream channel requires its own pull-ups. Static snapshot of one selected channel or all off. Signal routing only. No level translator simulation, firmware switching or multi-channel masks. |
+| `sbcBuck02` | Joy-IT SBC-Buck02 DEBO DCDC DOWN 6 | power | functional | None | 9-35 V DC in, 5 V DC out, max 5 A / 25 W | Screw terminals from top to bottom in the manual. Common return. Check temperature and wire ratings. Output shown at nominal voltage, not a startup simulation. |
+| `zy12pdg` | Joy-IT DEBO USB-PD 4 COM-ZY12PDG | power | functional | None | USB PD up to 20 V, 5 A, 100 W | Five solder pads in the manual order. VBUS and GND are the negotiated supply pair. No separate regulated output. TRIG logic level unconfirmed. Keep CC lines off GPIO. |
+| `zy12pdn` | Joy-IT DEBO USB-PD 3 COM-ZY12PDN | power | functional | None | USB-C PD up to 20 V, 5 A, 100 W | Button selects a requested profile. Use marked output pads. Do not feed PD voltages to ordinary USB loads. USB-A footprint data pads omitted. |
+| `qtCable` | Adafruit 4210 STEMMA QT 100 mm | cable | functional | None | Passive | Black GND, red VIN, blue SDA and yellow SCL. No level conversion. |
+| `qtMale` | Adafruit 4209 STEMMA QT to male 150 mm | cable | functional | None | Passive | Black GND, red VIN, blue SDA and yellow SCL. Check logic voltage. |
+| `debugMale` | Adafruit 6375 JST-SH debug male 200 mm | cable | functional | None | Passive | Pico debug order: white SWCLK/TX, red GND, black SWDIO/RX. Check UART direction at both ends. Red is ground. |
+| `debugFemale` | Adafruit 6376 JST-SH debug female 200 mm | cable | functional | None | Passive | Pico debug order: white SWCLK/TX, red GND, black SWDIO/RX. Check UART direction at both ends. Red is ground. |
+| `litze4` | DONAU LITZE SWGNRTBL2 4 x 0.50 mm² 10 m | cable | functional | None | Passive | Logical conductor order only. Check insulation and current before use. |
+| `delock83043` | Delock 83043 USB-C 5 A 0.5 m | cable | functional | None | Passive | E-marked cable. Whole USB plugs only. No fixed source voltage, individual CC or data pins or automatic PD negotiation. |
+| `dfr0095` | DFRobot DFR0095 | actuator | functional | None | 3-5 V DC | Active high. PH2.0 signal names, not socket orientation. No optical or carrier simulation. |
+| `neoPixel24` | Adafruit 1586 | lighting | functional | None | 5 V DC | One contact per function. Use a level shifter for 3.3 V data at 5 V supply. Share ground. Size supply and wiring for all pixels. |
+| `bh18650w` | MPD BH-18650-W | power | functional | None | Passive | Protected button-top 18650 only. Connect a separate cell model. Check polarity, length and lead ratings. |
+| `miniFuse3A` | Littelfuse / FK1 0297003.WXT / FK1 3A | passive | functional | None | 3 A, Littelfuse 297 MINI 32 V DC | Intact fuse only. Confirm FK1 voltage and holder fit. H7120 already includes its inserted fuse in the diagram. |
+| `penglin` | Penglin Long Pins | cable | functional | Contacts 1a, 2a, 3a, 4a, 5a, 6a, 7a, 8a, 9a, 10a, 11a, 12a, 13a, 14a, 15a, 16a, 17a, 18a, 19a, 20a, 21a, 22a, 23a, 24a, 25a, 26a, 27a, 28a, 29a, 30a, 31a, 32a, 33a, 34a, 35a, 36a, 37a, 38a, 39a, 40a | Passive | Set 1-40 ways. Verify insertion depth and socket fit. No current rating assumed. |
 
 ### Types and canvas dimensions
 
@@ -772,6 +793,27 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `loadCell4540` | Adafruit load cell 1 kg #4540 | 684 × 136 | 80 × 12.7 | verified | `E+`, `E-`, `S+`, `S-` |
 | `loadCell4541` | Adafruit load cell 5 kg #4541 | 652 × 136 | 75 × 12.7 | verified | `E+`, `E-`, `S+`, `S-` |
 | `tal220b` | SparkFun TAL220B 5 kg SEN-14729 | 526 × 136 | 55 × 12.7 | verified | `E+`, `E-`, `S+`, `S-` |
+| `grovePico` | Seeed 103100142 Grove Shield for Pi Pico | 608 × 777 | 97 × 123 | compact | `Pico1.1`, `Pico1.2`, `Pico1.3`, `Pico1.4`, `Pico1.5`, `Pico1.6`, `Pico1.7`, `Pico1.8`, `Pico1.9`, `Pico1.10`, `Pico1.11`, `Pico1.12`, `Pico1.13`, `Pico1.14`, `Pico1.15`, `Pico1.16`, `Pico1.17`, `Pico1.18`, `Pico1.19`, `Pico1.20`, `Pico21.1`, `Pico21.2`, `Pico21.3`, `Pico21.4`, `Pico21.5`, `Pico21.6`, `Pico21.7`, `Pico21.8`, `Pico21.9`, `Pico21.10`, `Pico21.11`, `Pico21.12`, `Pico21.13`, `Pico21.14`, `Pico21.15`, `Pico21.16`, `Pico21.17`, `Pico21.18`, `Pico21.19`, `Pico21.20`, `UART0.1`, `UART0.2`, `UART0.3`, `UART0.4`, `UART1.1`, `UART1.2`, `UART1.3`, `UART1.4`, `I2C0.1`, `I2C0.2`, `I2C0.3`, `I2C0.4`, `I2C1.1`, `I2C1.2`, `I2C1.3`, `I2C1.4`, `D16.1`, `D16.2`, `D16.3`, `D16.4`, `D18.1`, `D18.2`, `D18.3`, `D18.4`, `D20.1`, `D20.2`, `D20.3`, `D20.4`, `A0.1`, `A0.3`, `A0.4`, `A1.1`, `A1.3`, `A1.4`, `A2.1`, `A2.2`, `A2.3`, `A2.4`, `J14.1`, `J14.2`, `J14.3`, `J14.4`, `J14.5`, `J14.6`, `SWD.1`, `SWD.2`, `SWD.3` |
+| `dfr0848` | DFRobot DFR0848 Gravity Pico | 608 × 1307 | 97 × 207 | compact | `P4.1`, `P4.2`, `P4.3`, `P4.4`, `P4.5`, `P4.6`, `P4.7`, `P4.8`, `P4.9`, `P4.10`, `P4.11`, `P4.12`, `P4.13`, `P4.14`, `P4.15`, `P4.16`, `P4.17`, `P4.18`, `P4.19`, `P4.20`, `P5.1`, `P5.2`, `P5.3`, `P5.4`, `P5.5`, `P5.6`, `P5.7`, `P5.8`, `P5.9`, `P5.10`, `P5.11`, `P5.12`, `P5.13`, `P5.14`, `P5.15`, `P5.16`, `P5.17`, `P5.18`, `P5.19`, `P5.20`, `P6.1`, `P6.2`, `P6.3`, `P6.4`, `P6.5`, `P6.6`, `P6.7`, `P6.8`, `P6.9`, `P6.10`, `P6.11`, `P6.12`, `P6.13`, `P6.14`, `P6.15`, `P6.16`, `P6.17`, `P6.18`, `P6.19`, `P6.20`, `P7.1`, `P7.2`, `P7.3`, `P7.4`, `P7.5`, `P7.6`, `P7.7`, `P7.8`, `P7.9`, `P7.10`, `P7.11`, `P7.12`, `P7.13`, `P7.14`, `P7.15`, `P7.16`, `P7.17`, `P7.18`, `P7.19`, `P7.20`, `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13`, `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13`, `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13`, `P8.1`, `P8.2`, `P8.3`, `P9.1`, `P9.2`, `P9.3`, `P10.1`, `P10.2`, `P10.3`, `P14.1`, `P14.2`, `P14.3`, `P14.4`, `P24.1`, `P24.2`, `P24.3`, `P24.4`, `P12.1`, `P12.2`, `P12.3`, `P12.4`, `P12.5`, `P12.6`, `P13.1`, `P13.2`, `P13.3`, `P13.4`, `P13.5`, `P13.6`, `P19.1`, `P19.2`, `P19.3`, `P19.4`, `P20.1`, `P20.2`, `P20.3`, `P20.4`, `P21.1`, `P21.2`, `P21.3`, `P21.4`, `P23.1`, `P23.2`, `P23.3`, `P23.4`, `P15.1`, `P15.2`, `P15.3`, `P15.4`, `P16.1`, `P16.2`, `P16.3`, `P16.4`, `P22.1`, `P22.2`, `P22.3`, `P22.4`, `P17.1`, `P17.2`, `P17.3`, `P17.4`, `P18.1`, `P18.2`, `P11.2`, `P11.3`, `P11.4`, `P11.5`, `P11.6`, `P11.7`, `P11.8`, `P11.9`, `P11.10`, `P11.11`, `P11.12`, `P11.13`, `P11.14`, `P11.15`, `P11.16`, `P11.17`, `P11.18` |
+| `dfr0924` | DFRobot DFR0924 Pico terminal block | 608 × 459 | 97 × 73 | compact | `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13`, `P3.14`, `P3.15`, `P3.16`, `P3.17`, `P3.18`, `P3.19`, `P3.20`, `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13`, `P1.14`, `P1.15`, `P1.16`, `P1.17`, `P1.18`, `P1.19`, `P1.20`, `J1.1`, `J1.2`, `J3.1`, `J3.2`, `J3.3`, `J3.4`, `J3.5`, `J3.6`, `J3.7`, `J3.8`, `J3.9`, `J3.10`, `J4.1`, `J4.2`, `J4.3`, `J4.4`, `J4.5`, `J4.6`, `J4.7`, `J4.8`, `J4.9`, `J4.10`, `J5.1`, `J5.2`, `J5.3`, `J5.4`, `J5.5`, `J5.6`, `J5.7`, `J5.8`, `J5.9`, `J5.10`, `J6.1`, `J6.2`, `J6.3`, `J6.4`, `J6.5`, `J6.6`, `J6.7`, `J6.8`, `J6.9`, `J6.10`, `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13`, `P2.14`, `P2.15`, `P2.16`, `P2.17`, `P2.18` |
+| `groveXiao` | Seeed 103020312 Grove Base for XIAO | 257 × 618 | 41 × 98 | compact | `XIAO.L.1`, `XIAO.L.2`, `XIAO.L.3`, `XIAO.L.4`, `XIAO.L.5`, `XIAO.L.6`, `XIAO.L.7`, `XIAO.R.1`, `XIAO.R.2`, `XIAO.R.3`, `XIAO.R.4`, `XIAO.R.5`, `XIAO.R.6`, `XIAO.R.7`, `J1.1`, `J1.2`, `J1.3`, `J1.4`, `J2.1`, `J2.2`, `J2.3`, `J2.4`, `J3.1`, `J3.2`, `J3.3`, `J3.4`, `J4.1`, `J4.2`, `J4.3`, `J4.4`, `J5.1`, `J5.2`, `J5.3`, `J5.4`, `J6.1`, `J6.2`, `J6.3`, `J6.4`, `J7.1`, `J7.2`, `J7.3`, `J7.4`, `J8.1`, `J8.2`, `J8.3`, `J8.4`, `J9.1`, `J9.2` |
+| `xiaoExpansion` | Seeed 103030356 XIAO Expansion Board | 284 × 565 | 45 × 90 | compact | `XIAO.L.1`, `XIAO.L.2`, `XIAO.L.3`, `XIAO.L.4`, `XIAO.L.5`, `XIAO.L.6`, `XIAO.L.7`, `XIAO.R.1`, `XIAO.R.2`, `XIAO.R.3`, `XIAO.R.4`, `XIAO.R.5`, `XIAO.R.6`, `XIAO.R.7`, `J2.1`, `J2.2`, `J10.1`, `J10.2`, `J10.3`, `J10.4`, `J10.5`, `J10.6`, `J10.7`, `J11.1`, `J11.2`, `J11.3`, `J11.4`, `J11.5`, `J11.6`, `J11.7`, `J1.1`, `J1.2`, `J1.3`, `J1.4`, `J4.1`, `J4.2`, `J4.3`, `J4.4`, `J5.1`, `J5.3`, `J5.4`, `J6.1`, `J6.2`, `J6.3`, `J6.4`, `J7.1`, `J7.2`, `J7.3`, `J7.4`, `J7.5`, `J7.6`, `J7.7`, `J7.8` |
+| `max17048` | Adafruit MAX17048 #5580 fuel gauge | 257 × 300 | 41 × 48 | compact | `VIN`, `BAT`, `GND`, `SCL`, `SDA`, `INT`, `QStart`, `QT1.1`, `QT1.2`, `QT1.3`, `QT1.4`, `QT2.1`, `QT2.2`, `QT2.3`, `QT2.4`, `BAT1.1`, `BAT1.2`, `BAT2.1`, `BAT2.2` |
+| `pca9548` | Adafruit PCA9548 #5626 I²C multiplexer | 212 × 565 | 34 × 90 | compact | `VIN`, `GND`, `SDA`, `SCL`, `RST`, `IN.1`, `IN.2`, `IN.3`, `IN.4`, `QT0.1`, `QT0.2`, `QT0.3`, `QT0.4`, `QT1.1`, `QT1.2`, `QT1.3`, `QT1.4`, `QT2.1`, `QT2.2`, `QT2.3`, `QT2.4`, `QT3.1`, `QT3.2`, `QT3.3`, `QT3.4`, `QT4.1`, `QT4.2`, `QT4.3`, `QT4.4`, `QT5.1`, `QT5.2`, `QT5.3`, `QT5.4`, `QT6.1`, `QT6.2`, `QT6.3`, `QT6.4`, `QT7.1`, `QT7.2`, `QT7.3`, `QT7.4` |
+| `sbcBuck02` | Joy-IT SBC-Buck02 DEBO DCDC DOWN 6 | 212 × 88 | 34 × 14 | compact | `VIN`, `GND`, `OUT` |
+| `zy12pdg` | Joy-IT DEBO USB-PD 4 COM-ZY12PDG | 212 × 88 | 34 × 14 | compact | `TRIG`, `CC2`, `CC1`, `GND`, `VBUS` |
+| `zy12pdn` | Joy-IT DEBO USB-PD 3 COM-ZY12PDN | 212 × 88 | 34 × 14 | compact | `USB`, `OUT+`, `GND` |
+| `qtCable` | Adafruit 4210 STEMMA QT 100 mm | 260 × 143 | 41 × 23 | compact | `A.1`, `A.2`, `A.3`, `A.4`, `B.1`, `B.2`, `B.3`, `B.4` |
+| `qtMale` | Adafruit 4209 STEMMA QT to male 150 mm | 260 × 143 | 41 × 23 | compact | `A.1`, `A.2`, `A.3`, `A.4`, `B.1`, `B.2`, `B.3`, `B.4` |
+| `debugMale` | Adafruit 6375 JST-SH debug male 200 mm | 260 × 119 | 41 × 19 | compact | `A.1`, `A.2`, `A.3`, `B.1`, `B.2`, `B.3` |
+| `debugFemale` | Adafruit 6376 JST-SH debug female 200 mm | 260 × 119 | 41 × 19 | compact | `A.1`, `A.2`, `A.3`, `B.1`, `B.2`, `B.3` |
+| `litze4` | DONAU LITZE SWGNRTBL2 4 x 0.50 mm² 10 m | 260 × 143 | 41 × 23 | compact | `A.1`, `A.2`, `A.3`, `A.4`, `B.1`, `B.2`, `B.3`, `B.4` |
+| `delock83043` | Delock 83043 USB-C 5 A 0.5 m | 260 × 71 | 41 × 11 | compact | `A.1`, `B.1` |
+| `dfr0095` | DFRobot DFR0095 Gravity IR transmitter | 212 × 88 | 34 × 14 | compact | `GND`, `VCC`, `D` |
+| `neoPixel24` | Adafruit NeoPixel Ring 24 #1586 | 412 × 412 | 65.5 × 65.5 | verified | `5V`, `GND`, `DIN`, `DOUT` |
+| `bh18650w` | MPD BH-18650-W | 400 × 120 | 64 × 19 | compact | `cell+`, `cell-`, `+`, `-` |
+| `miniFuse3A` | MINI 3 A · Littelfuse 0297003.WXT / FK1 3A | 84 × 100 | 13 × 16 | compact | `1`, `2` |
+| `penglin` | Penglin Long Pins · 40 × 2.54 mm | 640 × 73 | 101.6 × 11.5 | estimated | `1a`, `1b`, `2a`, `2b`, `3a`, `3b`, `4a`, `4b`, `5a`, `5b`, `6a`, `6b`, `7a`, `7b`, `8a`, `8b`, `9a`, `9b`, `10a`, `10b`, `11a`, `11b`, `12a`, `12b`, `13a`, `13b`, `14a`, `14b`, `15a`, `15b`, `16a`, `16b`, `17a`, `17b`, `18a`, `18b`, `19a`, `19b`, `20a`, `20b`, `21a`, `21b`, `22a`, `22b`, `23a`, `23b`, `24a`, `24b`, `25a`, `25b`, `26a`, `26b`, `27a`, `27b`, `28a`, `28b`, `29a`, `29b`, `30a`, `30b`, `31a`, `31b`, `32a`, `32b`, `33a`, `33b`, `34a`, `34b`, `35a`, `35b`, `36a`, `36b`, `37a`, `37b`, `38a`, `38b`, `39a`, `39b`, `40a`, `40b` |
 
 ### Pin coordinates and signals
 
@@ -1767,6 +1809,695 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `tal220b` | `E-` | E- | 516, 53 | Black · excitation - | - |
 | `tal220b` | `S+` | S+ | 516, 83 | Green · signal + | - |
 | `tal220b` | `S-` | S- | 516, 113 | White · signal - | - |
+| `grovePico` | `Pico1.1` | GP0 | 74, 69 | GP0 | - |
+| `grovePico` | `Pico1.2` | GP1 | 101, 69 | GP1 | - |
+| `grovePico` | `Pico1.3` | GND | 128, 69 | GND | logic |
+| `grovePico` | `Pico1.4` | GP2 | 155, 69 | GP2 | - |
+| `grovePico` | `Pico1.5` | GP3 | 182, 69 | GP3 | - |
+| `grovePico` | `Pico1.6` | GP4 | 209, 69 | GP4 | - |
+| `grovePico` | `Pico1.7` | GP5 | 236, 69 | GP5 | - |
+| `grovePico` | `Pico1.8` | GND | 263, 69 | GND | logic |
+| `grovePico` | `Pico1.9` | GP6 | 290, 69 | GP6 | - |
+| `grovePico` | `Pico1.10` | GP7 | 317, 69 | GP7 | - |
+| `grovePico` | `Pico1.11` | GP8 | 344, 69 | GP8 | - |
+| `grovePico` | `Pico1.12` | GP9 | 371, 69 | GP9 | - |
+| `grovePico` | `Pico1.13` | GND | 398, 69 | GND | logic |
+| `grovePico` | `Pico1.14` | GP10 | 425, 69 | GP10 | - |
+| `grovePico` | `Pico1.15` | GP11 | 452, 69 | GP11 | - |
+| `grovePico` | `Pico1.16` | GP12 | 479, 69 | GP12 | - |
+| `grovePico` | `Pico1.17` | GP13 | 506, 69 | GP13 | - |
+| `grovePico` | `Pico1.18` | GND | 533, 69 | GND | logic |
+| `grovePico` | `Pico1.19` | GP14 | 560, 69 | GP14 | - |
+| `grovePico` | `Pico1.20` | GP15 | 587, 69 | GP15 | - |
+| `grovePico` | `Pico21.1` | GP16 | 74, 122 | GP16 | - |
+| `grovePico` | `Pico21.2` | GP17 | 101, 122 | GP17 | - |
+| `grovePico` | `Pico21.3` | GND | 128, 122 | GND | logic |
+| `grovePico` | `Pico21.4` | GP18 | 155, 122 | GP18 | - |
+| `grovePico` | `Pico21.5` | GP19 | 182, 122 | GP19 | - |
+| `grovePico` | `Pico21.6` | GP20 | 209, 122 | GP20 | - |
+| `grovePico` | `Pico21.7` | GP21 | 236, 122 | GP21 | - |
+| `grovePico` | `Pico21.8` | GND | 263, 122 | GND | logic |
+| `grovePico` | `Pico21.9` | GP22 | 290, 122 | GP22 | - |
+| `grovePico` | `Pico21.10` | RUN | 317, 122 | RUN | - |
+| `grovePico` | `Pico21.11` | GP26 | 344, 122 | GP26 | - |
+| `grovePico` | `Pico21.12` | GP27 | 371, 122 | GP27 | - |
+| `grovePico` | `Pico21.13` | AGND | 398, 122 | AGND | - |
+| `grovePico` | `Pico21.14` | GP28 | 425, 122 | GP28 | - |
+| `grovePico` | `Pico21.15` | VREF | 452, 122 | VREF | - |
+| `grovePico` | `Pico21.16` | 3V3 | 479, 122 | 3V3 | - |
+| `grovePico` | `Pico21.17` | EN | 506, 122 | EN | - |
+| `grovePico` | `Pico21.18` | GND | 533, 122 | GND | logic |
+| `grovePico` | `Pico21.19` | VSYS | 560, 122 | VSYS | - |
+| `grovePico` | `Pico21.20` | VBUS | 587, 122 | VBUS | - |
+| `grovePico` | `UART0.1` | GP1 | 74, 175 | GP1 | - |
+| `grovePico` | `UART0.2` | GP0 | 101, 175 | GP0 | - |
+| `grovePico` | `UART0.3` | VCC | 128, 175 | VCC | - |
+| `grovePico` | `UART0.4` | GND | 155, 175 | GND | logic |
+| `grovePico` | `UART1.1` | GP5 | 74, 228 | GP5 | - |
+| `grovePico` | `UART1.2` | GP4 | 101, 228 | GP4 | - |
+| `grovePico` | `UART1.3` | VCC | 128, 228 | VCC | - |
+| `grovePico` | `UART1.4` | GND | 155, 228 | GND | logic |
+| `grovePico` | `I2C0.1` | GP9 | 74, 281 | GP9 | - |
+| `grovePico` | `I2C0.2` | GP8 | 101, 281 | GP8 | - |
+| `grovePico` | `I2C0.3` | VCC | 128, 281 | VCC | - |
+| `grovePico` | `I2C0.4` | GND | 155, 281 | GND | logic |
+| `grovePico` | `I2C1.1` | GP7 | 74, 334 | GP7 | - |
+| `grovePico` | `I2C1.2` | GP6 | 101, 334 | GP6 | - |
+| `grovePico` | `I2C1.3` | VCC | 128, 334 | VCC | - |
+| `grovePico` | `I2C1.4` | GND | 155, 334 | GND | logic |
+| `grovePico` | `D16.1` | GP16 | 74, 387 | GP16 | - |
+| `grovePico` | `D16.2` | GP17 | 101, 387 | GP17 | - |
+| `grovePico` | `D16.3` | VCC | 128, 387 | VCC | - |
+| `grovePico` | `D16.4` | GND | 155, 387 | GND | logic |
+| `grovePico` | `D18.1` | GP18 | 74, 440 | GP18 | - |
+| `grovePico` | `D18.2` | GP19 | 101, 440 | GP19 | - |
+| `grovePico` | `D18.3` | VCC | 128, 440 | VCC | - |
+| `grovePico` | `D18.4` | GND | 155, 440 | GND | logic |
+| `grovePico` | `D20.1` | GP20 | 74, 493 | GP20 | - |
+| `grovePico` | `D20.2` | GP21 | 101, 493 | GP21 | - |
+| `grovePico` | `D20.3` | VCC | 128, 493 | VCC | - |
+| `grovePico` | `D20.4` | GND | 155, 493 | GND | logic |
+| `grovePico` | `A0.1` | GP26 | 74, 546 | GP26 | - |
+| `grovePico` | `A0.3` | 3V3 | 128, 546 | 3V3 | - |
+| `grovePico` | `A0.4` | GND | 155, 546 | GND | logic |
+| `grovePico` | `A1.1` | GP27 | 74, 599 | GP27 | - |
+| `grovePico` | `A1.3` | 3V3 | 128, 599 | 3V3 | - |
+| `grovePico` | `A1.4` | GND | 155, 599 | GND | logic |
+| `grovePico` | `A2.1` | GP28 | 74, 652 | GP28 | - |
+| `grovePico` | `A2.2` | GP27 | 101, 652 | GP27 | - |
+| `grovePico` | `A2.3` | 3V3 | 128, 652 | 3V3 | - |
+| `grovePico` | `A2.4` | GND | 155, 652 | GND | logic |
+| `grovePico` | `J14.1` | GND | 74, 705 | GND | logic |
+| `grovePico` | `J14.2` | 3V3 | 101, 705 | 3V3 | - |
+| `grovePico` | `J14.3` | GP5 | 128, 705 | GP5 | - |
+| `grovePico` | `J14.4` | GP4 | 155, 705 | GP4 | - |
+| `grovePico` | `J14.5` | GP3 | 182, 705 | GP3 | - |
+| `grovePico` | `J14.6` | GP2 | 209, 705 | GP2 | - |
+| `grovePico` | `SWD.1` | SWCLK | 74, 758 | SWCLK | - |
+| `grovePico` | `SWD.2` | GND | 101, 758 | GND | logic |
+| `grovePico` | `SWD.3` | SWDIO | 128, 758 | SWDIO | - |
+| `dfr0848` | `P4.1` | GP0 | 74, 69 | GP0 | - |
+| `dfr0848` | `P4.2` | GP1 | 101, 69 | GP1 | - |
+| `dfr0848` | `P4.3` | GND | 128, 69 | GND | logic |
+| `dfr0848` | `P4.4` | GP2 | 155, 69 | GP2 | - |
+| `dfr0848` | `P4.5` | GP3 | 182, 69 | GP3 | - |
+| `dfr0848` | `P4.6` | GP4 | 209, 69 | GP4 | - |
+| `dfr0848` | `P4.7` | GP5 | 236, 69 | GP5 | - |
+| `dfr0848` | `P4.8` | GND | 263, 69 | GND | logic |
+| `dfr0848` | `P4.9` | GP6 | 290, 69 | GP6 | - |
+| `dfr0848` | `P4.10` | GP7 | 317, 69 | GP7 | - |
+| `dfr0848` | `P4.11` | GP8 | 344, 69 | GP8 | - |
+| `dfr0848` | `P4.12` | GP9 | 371, 69 | GP9 | - |
+| `dfr0848` | `P4.13` | GND | 398, 69 | GND | logic |
+| `dfr0848` | `P4.14` | GP10 | 425, 69 | GP10 | - |
+| `dfr0848` | `P4.15` | GP11 | 452, 69 | GP11 | - |
+| `dfr0848` | `P4.16` | GP12 | 479, 69 | GP12 | - |
+| `dfr0848` | `P4.17` | GP13 | 506, 69 | GP13 | - |
+| `dfr0848` | `P4.18` | GND | 533, 69 | GND | logic |
+| `dfr0848` | `P4.19` | GP14 | 560, 69 | GP14 | - |
+| `dfr0848` | `P4.20` | GP15 | 587, 69 | GP15 | - |
+| `dfr0848` | `P5.1` | GP0 | 74, 122 | GP0 | - |
+| `dfr0848` | `P5.2` | GP1 | 101, 122 | GP1 | - |
+| `dfr0848` | `P5.3` | GND | 128, 122 | GND | logic |
+| `dfr0848` | `P5.4` | GP2 | 155, 122 | GP2 | - |
+| `dfr0848` | `P5.5` | GP3 | 182, 122 | GP3 | - |
+| `dfr0848` | `P5.6` | GP4 | 209, 122 | GP4 | - |
+| `dfr0848` | `P5.7` | GP5 | 236, 122 | GP5 | - |
+| `dfr0848` | `P5.8` | GND | 263, 122 | GND | logic |
+| `dfr0848` | `P5.9` | GP6 | 290, 122 | GP6 | - |
+| `dfr0848` | `P5.10` | GP7 | 317, 122 | GP7 | - |
+| `dfr0848` | `P5.11` | GP8 | 344, 122 | GP8 | - |
+| `dfr0848` | `P5.12` | GP9 | 371, 122 | GP9 | - |
+| `dfr0848` | `P5.13` | GND | 398, 122 | GND | logic |
+| `dfr0848` | `P5.14` | GP10 | 425, 122 | GP10 | - |
+| `dfr0848` | `P5.15` | GP11 | 452, 122 | GP11 | - |
+| `dfr0848` | `P5.16` | GP12 | 479, 122 | GP12 | - |
+| `dfr0848` | `P5.17` | GP13 | 506, 122 | GP13 | - |
+| `dfr0848` | `P5.18` | GND | 533, 122 | GND | logic |
+| `dfr0848` | `P5.19` | GP14 | 560, 122 | GP14 | - |
+| `dfr0848` | `P5.20` | GP15 | 587, 122 | GP15 | - |
+| `dfr0848` | `P6.1` | VBUS | 74, 175 | VBUS | - |
+| `dfr0848` | `P6.2` | VSYS | 101, 175 | VSYS | - |
+| `dfr0848` | `P6.3` | GND | 128, 175 | GND | logic |
+| `dfr0848` | `P6.4` | EN | 155, 175 | EN | - |
+| `dfr0848` | `P6.5` | 3V3 | 182, 175 | 3V3 | - |
+| `dfr0848` | `P6.6` | VREF | 209, 175 | VREF | - |
+| `dfr0848` | `P6.7` | GP28 | 236, 175 | GP28 | - |
+| `dfr0848` | `P6.8` | AGND | 263, 175 | AGND | analog |
+| `dfr0848` | `P6.9` | GP27 | 290, 175 | GP27 | - |
+| `dfr0848` | `P6.10` | GP26 | 317, 175 | GP26 | - |
+| `dfr0848` | `P6.11` | RUN | 344, 175 | RUN | - |
+| `dfr0848` | `P6.12` | GP22 | 371, 175 | GP22 | - |
+| `dfr0848` | `P6.13` | GND | 398, 175 | GND | logic |
+| `dfr0848` | `P6.14` | GP21 | 425, 175 | GP21 | - |
+| `dfr0848` | `P6.15` | GP20 | 452, 175 | GP20 | - |
+| `dfr0848` | `P6.16` | GP19 | 479, 175 | GP19 | - |
+| `dfr0848` | `P6.17` | GP18 | 506, 175 | GP18 | - |
+| `dfr0848` | `P6.18` | GND | 533, 175 | GND | logic |
+| `dfr0848` | `P6.19` | GP17 | 560, 175 | GP17 | - |
+| `dfr0848` | `P6.20` | GP16 | 587, 175 | GP16 | - |
+| `dfr0848` | `P7.1` | VBUS | 74, 228 | VBUS | - |
+| `dfr0848` | `P7.2` | VSYS | 101, 228 | VSYS | - |
+| `dfr0848` | `P7.3` | GND | 128, 228 | GND | logic |
+| `dfr0848` | `P7.4` | EN | 155, 228 | EN | - |
+| `dfr0848` | `P7.5` | 3V3 | 182, 228 | 3V3 | - |
+| `dfr0848` | `P7.6` | VREF | 209, 228 | VREF | - |
+| `dfr0848` | `P7.7` | GP28 | 236, 228 | GP28 | - |
+| `dfr0848` | `P7.8` | AGND | 263, 228 | AGND | analog |
+| `dfr0848` | `P7.9` | GP27 | 290, 228 | GP27 | - |
+| `dfr0848` | `P7.10` | GP26 | 317, 228 | GP26 | - |
+| `dfr0848` | `P7.11` | RUN | 344, 228 | RUN | - |
+| `dfr0848` | `P7.12` | GP22 | 371, 228 | GP22 | - |
+| `dfr0848` | `P7.13` | GND | 398, 228 | GND | logic |
+| `dfr0848` | `P7.14` | GP21 | 425, 228 | GP21 | - |
+| `dfr0848` | `P7.15` | GP20 | 452, 228 | GP20 | - |
+| `dfr0848` | `P7.16` | GP19 | 479, 228 | GP19 | - |
+| `dfr0848` | `P7.17` | GP18 | 506, 228 | GP18 | - |
+| `dfr0848` | `P7.18` | GND | 533, 228 | GND | logic |
+| `dfr0848` | `P7.19` | GP17 | 560, 228 | GP17 | - |
+| `dfr0848` | `P7.20` | GP16 | 587, 228 | GP16 | - |
+| `dfr0848` | `P1.1` | GP2 | 74, 281 | GP2 | - |
+| `dfr0848` | `P1.2` | GP3 | 101, 281 | GP3 | - |
+| `dfr0848` | `P1.3` | GP12 | 128, 281 | GP12 | - |
+| `dfr0848` | `P1.4` | GP13 | 155, 281 | GP13 | - |
+| `dfr0848` | `P1.5` | GP14 | 182, 281 | GP14 | - |
+| `dfr0848` | `P1.6` | GP15 | 209, 281 | GP15 | - |
+| `dfr0848` | `P1.7` | GP16 | 236, 281 | GP16 | - |
+| `dfr0848` | `P1.8` | GP17 | 263, 281 | GP17 | - |
+| `dfr0848` | `P1.9` | GP18 | 290, 281 | GP18 | - |
+| `dfr0848` | `P1.10` | GP19 | 317, 281 | GP19 | - |
+| `dfr0848` | `P1.11` | GP20 | 344, 281 | GP20 | - |
+| `dfr0848` | `P1.12` | GP21 | 371, 281 | GP21 | - |
+| `dfr0848` | `P1.13` | GP22 | 398, 281 | GP22 | - |
+| `dfr0848` | `P2.1` | 3V3 | 74, 334 | 3V3 | - |
+| `dfr0848` | `P2.2` | 3V3 | 101, 334 | 3V3 | - |
+| `dfr0848` | `P2.3` | 3V3 | 128, 334 | 3V3 | - |
+| `dfr0848` | `P2.4` | 3V3 | 155, 334 | 3V3 | - |
+| `dfr0848` | `P2.5` | 3V3 | 182, 334 | 3V3 | - |
+| `dfr0848` | `P2.6` | 3V3 | 209, 334 | 3V3 | - |
+| `dfr0848` | `P2.7` | 3V3 | 236, 334 | 3V3 | - |
+| `dfr0848` | `P2.8` | 3V3 | 263, 334 | 3V3 | - |
+| `dfr0848` | `P2.9` | 3V3 | 290, 334 | 3V3 | - |
+| `dfr0848` | `P2.10` | 3V3 | 317, 334 | 3V3 | - |
+| `dfr0848` | `P2.11` | 3V3 | 344, 334 | 3V3 | - |
+| `dfr0848` | `P2.12` | 3V3 | 371, 334 | 3V3 | - |
+| `dfr0848` | `P2.13` | 3V3 | 398, 334 | 3V3 | - |
+| `dfr0848` | `P3.1` | GND | 74, 387 | GND | logic |
+| `dfr0848` | `P3.2` | GND | 101, 387 | GND | logic |
+| `dfr0848` | `P3.3` | GND | 128, 387 | GND | logic |
+| `dfr0848` | `P3.4` | GND | 155, 387 | GND | logic |
+| `dfr0848` | `P3.5` | GND | 182, 387 | GND | logic |
+| `dfr0848` | `P3.6` | GND | 209, 387 | GND | logic |
+| `dfr0848` | `P3.7` | GND | 236, 387 | GND | logic |
+| `dfr0848` | `P3.8` | GND | 263, 387 | GND | logic |
+| `dfr0848` | `P3.9` | GND | 290, 387 | GND | logic |
+| `dfr0848` | `P3.10` | GND | 317, 387 | GND | logic |
+| `dfr0848` | `P3.11` | GND | 344, 387 | GND | logic |
+| `dfr0848` | `P3.12` | GND | 371, 387 | GND | logic |
+| `dfr0848` | `P3.13` | GND | 398, 387 | GND | logic |
+| `dfr0848` | `P8.1` | GP26 | 74, 440 | GP26 | - |
+| `dfr0848` | `P8.2` | GP27 | 101, 440 | GP27 | - |
+| `dfr0848` | `P8.3` | GP28 | 128, 440 | GP28 | - |
+| `dfr0848` | `P9.1` | 3V3 | 74, 493 | 3V3 | - |
+| `dfr0848` | `P9.2` | 3V3 | 101, 493 | 3V3 | - |
+| `dfr0848` | `P9.3` | 3V3 | 128, 493 | 3V3 | - |
+| `dfr0848` | `P10.1` | GND | 74, 546 | GND | logic |
+| `dfr0848` | `P10.2` | GND | 101, 546 | GND | logic |
+| `dfr0848` | `P10.3` | GND | 128, 546 | GND | logic |
+| `dfr0848` | `P14.1` | GP1 | 74, 599 | GP1 | - |
+| `dfr0848` | `P14.2` | GP0 | 101, 599 | GP0 | - |
+| `dfr0848` | `P14.3` | GND | 128, 599 | GND | logic |
+| `dfr0848` | `P14.4` | 3V3 | 155, 599 | 3V3 | - |
+| `dfr0848` | `P24.1` | GP9 | 74, 652 | GP9 | - |
+| `dfr0848` | `P24.2` | GP8 | 101, 652 | GP8 | - |
+| `dfr0848` | `P24.3` | GND | 128, 652 | GND | logic |
+| `dfr0848` | `P24.4` | 3V3 | 155, 652 | 3V3 | - |
+| `dfr0848` | `P12.1` | GP16 | 74, 705 | GP16 | - |
+| `dfr0848` | `P12.2` | GP18 | 101, 705 | GP18 | - |
+| `dfr0848` | `P12.3` | GP17 | 128, 705 | GP17 | - |
+| `dfr0848` | `P12.4` | GP19 | 155, 705 | GP19 | - |
+| `dfr0848` | `P12.5` | GND | 182, 705 | GND | logic |
+| `dfr0848` | `P12.6` | 3V3 | 209, 705 | 3V3 | - |
+| `dfr0848` | `P13.1` | GP12 | 74, 758 | GP12 | - |
+| `dfr0848` | `P13.2` | GP14 | 101, 758 | GP14 | - |
+| `dfr0848` | `P13.3` | GP13 | 128, 758 | GP13 | - |
+| `dfr0848` | `P13.4` | GP15 | 155, 758 | GP15 | - |
+| `dfr0848` | `P13.5` | GND | 182, 758 | GND | logic |
+| `dfr0848` | `P13.6` | 3V3 | 209, 758 | 3V3 | - |
+| `dfr0848` | `P19.1` | GP5 | 74, 811 | GP5 | - |
+| `dfr0848` | `P19.2` | GP5 | 101, 811 | GP5 | - |
+| `dfr0848` | `P19.3` | GP5 | 128, 811 | GP5 | - |
+| `dfr0848` | `P19.4` | GP5 | 155, 811 | GP5 | - |
+| `dfr0848` | `P20.1` | GP4 | 74, 864 | GP4 | - |
+| `dfr0848` | `P20.2` | GP4 | 101, 864 | GP4 | - |
+| `dfr0848` | `P20.3` | GP4 | 128, 864 | GP4 | - |
+| `dfr0848` | `P20.4` | GP4 | 155, 864 | GP4 | - |
+| `dfr0848` | `P21.1` | 3V3 | 74, 917 | 3V3 | - |
+| `dfr0848` | `P21.2` | 3V3 | 101, 917 | 3V3 | - |
+| `dfr0848` | `P21.3` | 3V3 | 128, 917 | 3V3 | - |
+| `dfr0848` | `P21.4` | 3V3 | 155, 917 | 3V3 | - |
+| `dfr0848` | `P23.1` | GND | 74, 970 | GND | logic |
+| `dfr0848` | `P23.2` | GND | 101, 970 | GND | logic |
+| `dfr0848` | `P23.3` | GND | 128, 970 | GND | logic |
+| `dfr0848` | `P23.4` | GND | 155, 970 | GND | logic |
+| `dfr0848` | `P15.1` | GP27 | 74, 1023 | GP27 | - |
+| `dfr0848` | `P15.2` | GP27 | 101, 1023 | GP27 | - |
+| `dfr0848` | `P15.3` | GP27 | 128, 1023 | GP27 | - |
+| `dfr0848` | `P15.4` | GP27 | 155, 1023 | GP27 | - |
+| `dfr0848` | `P16.1` | GP26 | 74, 1076 | GP26 | - |
+| `dfr0848` | `P16.2` | GP26 | 101, 1076 | GP26 | - |
+| `dfr0848` | `P16.3` | GP26 | 128, 1076 | GP26 | - |
+| `dfr0848` | `P16.4` | GP26 | 155, 1076 | GP26 | - |
+| `dfr0848` | `P22.1` | 3V3 | 74, 1129 | 3V3 | - |
+| `dfr0848` | `P22.2` | 3V3 | 101, 1129 | 3V3 | - |
+| `dfr0848` | `P22.3` | 3V3 | 128, 1129 | 3V3 | - |
+| `dfr0848` | `P22.4` | 3V3 | 155, 1129 | 3V3 | - |
+| `dfr0848` | `P17.1` | GND | 74, 1182 | GND | logic |
+| `dfr0848` | `P17.2` | GND | 101, 1182 | GND | logic |
+| `dfr0848` | `P17.3` | GND | 128, 1182 | GND | logic |
+| `dfr0848` | `P17.4` | GND | 155, 1182 | GND | logic |
+| `dfr0848` | `P18.1` | VIN | 74, 1235 | VIN | - |
+| `dfr0848` | `P18.2` | GND | 101, 1235 | GND | logic |
+| `dfr0848` | `P11.2` | GP22 | 101, 1288 | GP22 | - |
+| `dfr0848` | `P11.3` | GP21 | 128, 1288 | GP21 | - |
+| `dfr0848` | `P11.4` | GP20 | 155, 1288 | GP20 | - |
+| `dfr0848` | `P11.5` | GP4 | 182, 1288 | GP4 | - |
+| `dfr0848` | `P11.6` | GP5 | 209, 1288 | GP5 | - |
+| `dfr0848` | `P11.7` | GP11 | 236, 1288 | GP11 | - |
+| `dfr0848` | `P11.8` | GP10 | 263, 1288 | GP10 | - |
+| `dfr0848` | `P11.9` | GP7 | 290, 1288 | GP7 | - |
+| `dfr0848` | `P11.10` | GP17 | 317, 1288 | GP17 | - |
+| `dfr0848` | `P11.11` | GP6 | 344, 1288 | GP6 | - |
+| `dfr0848` | `P11.12` | GP3 | 371, 1288 | GP3 | - |
+| `dfr0848` | `P11.13` | GP16 | 398, 1288 | GP16 | - |
+| `dfr0848` | `P11.14` | GP19 | 425, 1288 | GP19 | - |
+| `dfr0848` | `P11.15` | GP18 | 452, 1288 | GP18 | - |
+| `dfr0848` | `P11.16` | GND | 479, 1288 | GND | logic |
+| `dfr0848` | `P11.17` | GP2 | 506, 1288 | GP2 | - |
+| `dfr0848` | `P11.18` | 3V3 | 533, 1288 | 3V3 | - |
+| `dfr0924` | `P3.1` | GP0 | 74, 69 | GP0 | - |
+| `dfr0924` | `P3.2` | GP1 | 101, 69 | GP1 | - |
+| `dfr0924` | `P3.3` | GND | 128, 69 | GND | logic |
+| `dfr0924` | `P3.4` | GP2 | 155, 69 | GP2 | - |
+| `dfr0924` | `P3.5` | GP3 | 182, 69 | GP3 | - |
+| `dfr0924` | `P3.6` | GP4 | 209, 69 | GP4 | - |
+| `dfr0924` | `P3.7` | GP5 | 236, 69 | GP5 | - |
+| `dfr0924` | `P3.8` | GND | 263, 69 | GND | logic |
+| `dfr0924` | `P3.9` | GP6 | 290, 69 | GP6 | - |
+| `dfr0924` | `P3.10` | GP7 | 317, 69 | GP7 | - |
+| `dfr0924` | `P3.11` | GP8 | 344, 69 | GP8 | - |
+| `dfr0924` | `P3.12` | GP9 | 371, 69 | GP9 | - |
+| `dfr0924` | `P3.13` | GND | 398, 69 | GND | logic |
+| `dfr0924` | `P3.14` | GP10 | 425, 69 | GP10 | - |
+| `dfr0924` | `P3.15` | GP11 | 452, 69 | GP11 | - |
+| `dfr0924` | `P3.16` | GP12 | 479, 69 | GP12 | - |
+| `dfr0924` | `P3.17` | GP13 | 506, 69 | GP13 | - |
+| `dfr0924` | `P3.18` | GND | 533, 69 | GND | logic |
+| `dfr0924` | `P3.19` | GP14 | 560, 69 | GP14 | - |
+| `dfr0924` | `P3.20` | GP15 | 587, 69 | GP15 | - |
+| `dfr0924` | `P1.1` | VBUS | 74, 122 | VBUS | - |
+| `dfr0924` | `P1.2` | VSYS | 101, 122 | VSYS | - |
+| `dfr0924` | `P1.3` | GND | 128, 122 | GND | logic |
+| `dfr0924` | `P1.4` | EN | 155, 122 | EN | - |
+| `dfr0924` | `P1.5` | 3V3 | 182, 122 | 3V3 | - |
+| `dfr0924` | `P1.6` | VREF | 209, 122 | VREF | - |
+| `dfr0924` | `P1.7` | GP28 | 236, 122 | GP28 | - |
+| `dfr0924` | `P1.8` | AGND | 263, 122 | AGND | analog |
+| `dfr0924` | `P1.9` | GP27 | 290, 122 | GP27 | - |
+| `dfr0924` | `P1.10` | GP26 | 317, 122 | GP26 | - |
+| `dfr0924` | `P1.11` | RUN | 344, 122 | RUN | - |
+| `dfr0924` | `P1.12` | GP22 | 371, 122 | GP22 | - |
+| `dfr0924` | `P1.13` | GND | 398, 122 | GND | logic |
+| `dfr0924` | `P1.14` | GP21 | 425, 122 | GP21 | - |
+| `dfr0924` | `P1.15` | GP20 | 452, 122 | GP20 | - |
+| `dfr0924` | `P1.16` | GP19 | 479, 122 | GP19 | - |
+| `dfr0924` | `P1.17` | GP18 | 506, 122 | GP18 | - |
+| `dfr0924` | `P1.18` | GND | 533, 122 | GND | logic |
+| `dfr0924` | `P1.19` | GP17 | 560, 122 | GP17 | - |
+| `dfr0924` | `P1.20` | GP16 | 587, 122 | GP16 | - |
+| `dfr0924` | `J1.1` | VIN | 74, 175 | VIN | - |
+| `dfr0924` | `J1.2` | GND | 101, 175 | GND | logic |
+| `dfr0924` | `J3.1` | 5V | 74, 228 | 5V | - |
+| `dfr0924` | `J3.2` | GND | 101, 228 | GND | logic |
+| `dfr0924` | `J3.3` | GP0 | 128, 228 | GP0 | - |
+| `dfr0924` | `J3.4` | GP1 | 155, 228 | GP1 | - |
+| `dfr0924` | `J3.5` | GP2 | 182, 228 | GP2 | - |
+| `dfr0924` | `J3.6` | GP3 | 209, 228 | GP3 | - |
+| `dfr0924` | `J3.7` | GP4 | 236, 228 | GP4 | - |
+| `dfr0924` | `J3.8` | GP5 | 263, 228 | GP5 | - |
+| `dfr0924` | `J3.9` | GP6 | 290, 228 | GP6 | - |
+| `dfr0924` | `J3.10` | GP7 | 317, 228 | GP7 | - |
+| `dfr0924` | `J4.1` | 5V | 74, 281 | 5V | - |
+| `dfr0924` | `J4.2` | GND | 101, 281 | GND | logic |
+| `dfr0924` | `J4.3` | GP8 | 128, 281 | GP8 | - |
+| `dfr0924` | `J4.4` | GP9 | 155, 281 | GP9 | - |
+| `dfr0924` | `J4.5` | GP10 | 182, 281 | GP10 | - |
+| `dfr0924` | `J4.6` | GP11 | 209, 281 | GP11 | - |
+| `dfr0924` | `J4.7` | GP12 | 236, 281 | GP12 | - |
+| `dfr0924` | `J4.8` | GP13 | 263, 281 | GP13 | - |
+| `dfr0924` | `J4.9` | GP14 | 290, 281 | GP14 | - |
+| `dfr0924` | `J4.10` | GP15 | 317, 281 | GP15 | - |
+| `dfr0924` | `J5.1` | 3V3 | 74, 334 | 3V3 | - |
+| `dfr0924` | `J5.2` | GND | 101, 334 | GND | logic |
+| `dfr0924` | `J5.3` | GP16 | 128, 334 | GP16 | - |
+| `dfr0924` | `J5.4` | GP17 | 155, 334 | GP17 | - |
+| `dfr0924` | `J5.5` | GP18 | 182, 334 | GP18 | - |
+| `dfr0924` | `J5.6` | GP19 | 209, 334 | GP19 | - |
+| `dfr0924` | `J5.7` | GP20 | 236, 334 | GP20 | - |
+| `dfr0924` | `J5.8` | GP21 | 263, 334 | GP21 | - |
+| `dfr0924` | `J5.9` | GP22 | 290, 334 | GP22 | - |
+| `dfr0924` | `J5.10` | RUN | 317, 334 | RUN | - |
+| `dfr0924` | `J6.1` | 3V3 | 74, 387 | 3V3 | - |
+| `dfr0924` | `J6.2` | GND | 101, 387 | GND | logic |
+| `dfr0924` | `J6.3` | GP26 | 128, 387 | GP26 | - |
+| `dfr0924` | `J6.4` | GP27 | 155, 387 | GP27 | - |
+| `dfr0924` | `J6.5` | GP28 | 182, 387 | GP28 | - |
+| `dfr0924` | `J6.6` | AGND | 209, 387 | AGND | analog |
+| `dfr0924` | `J6.7` | VREF | 236, 387 | VREF | - |
+| `dfr0924` | `J6.8` | EN | 263, 387 | EN | - |
+| `dfr0924` | `J6.9` | VSYS | 290, 387 | VSYS | - |
+| `dfr0924` | `J6.10` | VBUS | 317, 387 | VBUS | - |
+| `dfr0924` | `P2.1` | GP20 | 74, 440 | GP20 | - |
+| `dfr0924` | `P2.2` | GP19 | 101, 440 | GP19 | - |
+| `dfr0924` | `P2.3` | GP18 | 128, 440 | GP18 | - |
+| `dfr0924` | `P2.4` | GP16 | 155, 440 | GP16 | - |
+| `dfr0924` | `P2.5` | GP8 | 182, 440 | GP8 | - |
+| `dfr0924` | `P2.6` | GP9 | 209, 440 | GP9 | - |
+| `dfr0924` | `P2.7` | GP15 | 236, 440 | GP15 | - |
+| `dfr0924` | `P2.8` | GP14 | 263, 440 | GP14 | - |
+| `dfr0924` | `P2.9` | GP2 | 290, 440 | GP2 | - |
+| `dfr0924` | `P2.10` | GP5 | 317, 440 | GP5 | - |
+| `dfr0924` | `P2.11` | GP17 | 344, 440 | GP17 | - |
+| `dfr0924` | `P2.12` | GP13 | 371, 440 | GP13 | - |
+| `dfr0924` | `P2.13` | GP4 | 398, 440 | GP4 | - |
+| `dfr0924` | `P2.14` | GP7 | 425, 440 | GP7 | - |
+| `dfr0924` | `P2.15` | GP6 | 452, 440 | GP6 | - |
+| `dfr0924` | `P2.16` | GND | 479, 440 | GND | logic |
+| `dfr0924` | `P2.17` | GP12 | 506, 440 | GP12 | - |
+| `dfr0924` | `P2.18` | 3V3 | 533, 440 | 3V3 | - |
+| `groveXiao` | `XIAO.L.1` | D0 | 74, 69 | D0 | - |
+| `groveXiao` | `XIAO.L.2` | D1 | 101, 69 | D1 | - |
+| `groveXiao` | `XIAO.L.3` | D2 | 128, 69 | D2 | - |
+| `groveXiao` | `XIAO.L.4` | D3 | 155, 69 | D3 | - |
+| `groveXiao` | `XIAO.L.5` | D4 | 182, 69 | D4 | - |
+| `groveXiao` | `XIAO.L.6` | D5 | 209, 69 | D5 | - |
+| `groveXiao` | `XIAO.L.7` | D6 | 236, 69 | D6 | - |
+| `groveXiao` | `XIAO.R.1` | VBUS | 74, 122 | VBUS | - |
+| `groveXiao` | `XIAO.R.2` | GND | 101, 122 | GND | logic |
+| `groveXiao` | `XIAO.R.3` | 3V3 | 128, 122 | 3V3 | - |
+| `groveXiao` | `XIAO.R.4` | D10 | 155, 122 | D10 | - |
+| `groveXiao` | `XIAO.R.5` | D9 | 182, 122 | D9 | - |
+| `groveXiao` | `XIAO.R.6` | D8 | 209, 122 | D8 | - |
+| `groveXiao` | `XIAO.R.7` | D7 | 236, 122 | D7 | - |
+| `groveXiao` | `J1.1` | D0 | 74, 175 | D0 | - |
+| `groveXiao` | `J1.2` | D1 | 101, 175 | D1 | - |
+| `groveXiao` | `J1.3` | 3V3 | 128, 175 | 3V3 | - |
+| `groveXiao` | `J1.4` | GND | 155, 175 | GND | logic |
+| `groveXiao` | `J2.1` | D1 | 74, 228 | D1 | - |
+| `groveXiao` | `J2.2` | D2 | 101, 228 | D2 | - |
+| `groveXiao` | `J2.3` | 3V3 | 128, 228 | 3V3 | - |
+| `groveXiao` | `J2.4` | GND | 155, 228 | GND | logic |
+| `groveXiao` | `J3.1` | D2 | 74, 281 | D2 | - |
+| `groveXiao` | `J3.2` | D3 | 101, 281 | D3 | - |
+| `groveXiao` | `J3.3` | 3V3 | 128, 281 | 3V3 | - |
+| `groveXiao` | `J3.4` | GND | 155, 281 | GND | logic |
+| `groveXiao` | `J4.1` | D5 | 74, 334 | D5 | - |
+| `groveXiao` | `J4.2` | D4 | 101, 334 | D4 | - |
+| `groveXiao` | `J4.3` | 3V3 | 128, 334 | 3V3 | - |
+| `groveXiao` | `J4.4` | GND | 155, 334 | GND | logic |
+| `groveXiao` | `J5.1` | D5 | 74, 387 | D5 | - |
+| `groveXiao` | `J5.2` | D4 | 101, 387 | D4 | - |
+| `groveXiao` | `J5.3` | 3V3 | 128, 387 | 3V3 | - |
+| `groveXiao` | `J5.4` | GND | 155, 387 | GND | logic |
+| `groveXiao` | `J6.1` | D7 | 74, 440 | D7 | - |
+| `groveXiao` | `J6.2` | D6 | 101, 440 | D6 | - |
+| `groveXiao` | `J6.3` | 3V3 | 128, 440 | 3V3 | - |
+| `groveXiao` | `J6.4` | GND | 155, 440 | GND | logic |
+| `groveXiao` | `J7.1` | D8 | 74, 493 | D8 | - |
+| `groveXiao` | `J7.2` | D9 | 101, 493 | D9 | - |
+| `groveXiao` | `J7.3` | 3V3 | 128, 493 | 3V3 | - |
+| `groveXiao` | `J7.4` | GND | 155, 493 | GND | logic |
+| `groveXiao` | `J8.1` | D9 | 74, 546 | D9 | - |
+| `groveXiao` | `J8.2` | D10 | 101, 546 | D10 | - |
+| `groveXiao` | `J8.3` | 3V3 | 128, 546 | 3V3 | - |
+| `groveXiao` | `J8.4` | GND | 155, 546 | GND | logic |
+| `groveXiao` | `J9.1` | BAT+ | 74, 599 | BAT+ | - |
+| `groveXiao` | `J9.2` | GND | 101, 599 | GND | logic |
+| `xiaoExpansion` | `XIAO.L.1` | D0 | 74, 69 | D0 | - |
+| `xiaoExpansion` | `XIAO.L.2` | D1 | 101, 69 | D1 | - |
+| `xiaoExpansion` | `XIAO.L.3` | D2 | 128, 69 | D2 | - |
+| `xiaoExpansion` | `XIAO.L.4` | D3 | 155, 69 | D3 | - |
+| `xiaoExpansion` | `XIAO.L.5` | D4 | 182, 69 | D4 | - |
+| `xiaoExpansion` | `XIAO.L.6` | D5 | 209, 69 | D5 | - |
+| `xiaoExpansion` | `XIAO.L.7` | D6 | 236, 69 | D6 | - |
+| `xiaoExpansion` | `XIAO.R.1` | VBUS | 74, 122 | VBUS | - |
+| `xiaoExpansion` | `XIAO.R.2` | GND | 101, 122 | GND | logic |
+| `xiaoExpansion` | `XIAO.R.3` | 3V3 | 128, 122 | 3V3 | - |
+| `xiaoExpansion` | `XIAO.R.4` | D10 | 155, 122 | D10 | - |
+| `xiaoExpansion` | `XIAO.R.5` | D9 | 182, 122 | D9 | - |
+| `xiaoExpansion` | `XIAO.R.6` | D8 | 209, 122 | D8 | - |
+| `xiaoExpansion` | `XIAO.R.7` | D7 | 236, 122 | D7 | - |
+| `xiaoExpansion` | `J2.1` | BAT+ | 74, 175 | BAT+ | - |
+| `xiaoExpansion` | `J2.2` | GND | 101, 175 | GND | logic |
+| `xiaoExpansion` | `J10.1` | D0 | 74, 228 | D0 | - |
+| `xiaoExpansion` | `J10.2` | D1 | 101, 228 | D1 | - |
+| `xiaoExpansion` | `J10.3` | D2 | 128, 228 | D2 | - |
+| `xiaoExpansion` | `J10.4` | D3 | 155, 228 | D3 | - |
+| `xiaoExpansion` | `J10.5` | D4 | 182, 228 | D4 | - |
+| `xiaoExpansion` | `J10.6` | D5 | 209, 228 | D5 | - |
+| `xiaoExpansion` | `J10.7` | D6 | 236, 228 | D6 | - |
+| `xiaoExpansion` | `J11.1` | VBUS | 74, 281 | VBUS | - |
+| `xiaoExpansion` | `J11.2` | GND | 101, 281 | GND | logic |
+| `xiaoExpansion` | `J11.3` | 3V3 | 128, 281 | 3V3 | - |
+| `xiaoExpansion` | `J11.4` | D10 | 155, 281 | D10 | - |
+| `xiaoExpansion` | `J11.5` | D9 | 182, 281 | D9 | - |
+| `xiaoExpansion` | `J11.6` | D8 | 209, 281 | D8 | - |
+| `xiaoExpansion` | `J11.7` | D7 | 236, 281 | D7 | - |
+| `xiaoExpansion` | `J1.1` | D5 | 74, 334 | D5 | - |
+| `xiaoExpansion` | `J1.2` | D4 | 101, 334 | D4 | - |
+| `xiaoExpansion` | `J1.3` | 3V3 | 128, 334 | 3V3 | - |
+| `xiaoExpansion` | `J1.4` | GND | 155, 334 | GND | logic |
+| `xiaoExpansion` | `J4.1` | D5 | 74, 387 | D5 | - |
+| `xiaoExpansion` | `J4.2` | D4 | 101, 387 | D4 | - |
+| `xiaoExpansion` | `J4.3` | 3V3 | 128, 387 | 3V3 | - |
+| `xiaoExpansion` | `J4.4` | GND | 155, 387 | GND | logic |
+| `xiaoExpansion` | `J5.1` | D0 | 74, 440 | D0 | - |
+| `xiaoExpansion` | `J5.3` | 3V3 | 128, 440 | 3V3 | - |
+| `xiaoExpansion` | `J5.4` | GND | 155, 440 | GND | logic |
+| `xiaoExpansion` | `J6.1` | D7 | 74, 493 | D7 | - |
+| `xiaoExpansion` | `J6.2` | D6 | 101, 493 | D6 | - |
+| `xiaoExpansion` | `J6.3` | 3V3 | 128, 493 | 3V3 | - |
+| `xiaoExpansion` | `J6.4` | GND | 155, 493 | GND | logic |
+| `xiaoExpansion` | `J7.1` | SWCLK | 74, 546 | SWCLK | - |
+| `xiaoExpansion` | `J7.2` | SWDIO | 101, 546 | SWDIO | - |
+| `xiaoExpansion` | `J7.3` | 3V3 | 128, 546 | 3V3 | - |
+| `xiaoExpansion` | `J7.4` | GND | 155, 546 | GND | logic |
+| `xiaoExpansion` | `J7.5` | GND | 182, 546 | GND | logic |
+| `xiaoExpansion` | `J7.6` | BOOST | 209, 546 | BOOST | - |
+| `xiaoExpansion` | `J7.7` | D6 | 236, 546 | D6 | - |
+| `xiaoExpansion` | `J7.8` | D7 | 263, 546 | D7 | - |
+| `max17048` | `VIN` | VIN | 74, 69 | VIN | - |
+| `max17048` | `BAT` | BAT | 101, 69 | BAT | - |
+| `max17048` | `GND` | GND | 128, 69 | GND | logic |
+| `max17048` | `SCL` | SCL | 155, 69 | SCL | - |
+| `max17048` | `SDA` | SDA | 182, 69 | SDA | - |
+| `max17048` | `INT` | INT | 209, 69 | INT | - |
+| `max17048` | `QStart` | QStart | 236, 69 | QStart | - |
+| `max17048` | `QT1.1` | GND | 74, 122 | GND · JST SH, 1.0 mm | logic |
+| `max17048` | `QT1.2` | VIN | 101, 122 | VIN · JST SH, 1.0 mm | - |
+| `max17048` | `QT1.3` | SDA | 128, 122 | SDA · JST SH, 1.0 mm | - |
+| `max17048` | `QT1.4` | SCL | 155, 122 | SCL · JST SH, 1.0 mm | - |
+| `max17048` | `QT2.1` | GND | 74, 175 | GND · JST SH, 1.0 mm | logic |
+| `max17048` | `QT2.2` | VIN | 101, 175 | VIN · JST SH, 1.0 mm | - |
+| `max17048` | `QT2.3` | SDA | 128, 175 | SDA · JST SH, 1.0 mm | - |
+| `max17048` | `QT2.4` | SCL | 155, 175 | SCL · JST SH, 1.0 mm | - |
+| `max17048` | `BAT1.1` | BAT | 74, 228 | BAT · JST type, 2.0 mm | - |
+| `max17048` | `BAT1.2` | GND | 101, 228 | GND · JST type, 2.0 mm | logic |
+| `max17048` | `BAT2.1` | BAT | 74, 281 | BAT · JST type, 2.0 mm | - |
+| `max17048` | `BAT2.2` | GND | 101, 281 | GND · JST type, 2.0 mm | logic |
+| `pca9548` | `VIN` | VIN | 74, 69 | VIN | - |
+| `pca9548` | `GND` | GND | 101, 69 | GND | logic |
+| `pca9548` | `SDA` | SDA | 128, 69 | SDA | - |
+| `pca9548` | `SCL` | SCL | 155, 69 | SCL | - |
+| `pca9548` | `RST` | RST | 182, 69 | RST | - |
+| `pca9548` | `IN.1` | GND | 74, 122 | GND · JST SH, 1.0 mm | logic |
+| `pca9548` | `IN.2` | VIN | 101, 122 | VIN · JST SH, 1.0 mm | - |
+| `pca9548` | `IN.3` | SDA | 128, 122 | SDA · JST SH, 1.0 mm | - |
+| `pca9548` | `IN.4` | SCL | 155, 122 | SCL · JST SH, 1.0 mm | - |
+| `pca9548` | `QT0.1` | GND | 74, 175 | GND · JST SH, 1.0 mm | logic |
+| `pca9548` | `QT0.2` | VQ | 101, 175 | VQ · JST SH, 1.0 mm | - |
+| `pca9548` | `QT0.3` | SD0 | 128, 175 | SD0 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT0.4` | SC0 | 155, 175 | SC0 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT1.1` | GND | 74, 228 | GND · JST SH, 1.0 mm | logic |
+| `pca9548` | `QT1.2` | VQ | 101, 228 | VQ · JST SH, 1.0 mm | - |
+| `pca9548` | `QT1.3` | SD1 | 128, 228 | SD1 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT1.4` | SC1 | 155, 228 | SC1 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT2.1` | GND | 74, 281 | GND · JST SH, 1.0 mm | logic |
+| `pca9548` | `QT2.2` | VQ | 101, 281 | VQ · JST SH, 1.0 mm | - |
+| `pca9548` | `QT2.3` | SD2 | 128, 281 | SD2 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT2.4` | SC2 | 155, 281 | SC2 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT3.1` | GND | 74, 334 | GND · JST SH, 1.0 mm | logic |
+| `pca9548` | `QT3.2` | VQ | 101, 334 | VQ · JST SH, 1.0 mm | - |
+| `pca9548` | `QT3.3` | SD3 | 128, 334 | SD3 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT3.4` | SC3 | 155, 334 | SC3 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT4.1` | GND | 74, 387 | GND · JST SH, 1.0 mm | logic |
+| `pca9548` | `QT4.2` | VQ | 101, 387 | VQ · JST SH, 1.0 mm | - |
+| `pca9548` | `QT4.3` | SD4 | 128, 387 | SD4 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT4.4` | SC4 | 155, 387 | SC4 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT5.1` | GND | 74, 440 | GND · JST SH, 1.0 mm | logic |
+| `pca9548` | `QT5.2` | VQ | 101, 440 | VQ · JST SH, 1.0 mm | - |
+| `pca9548` | `QT5.3` | SD5 | 128, 440 | SD5 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT5.4` | SC5 | 155, 440 | SC5 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT6.1` | GND | 74, 493 | GND · JST SH, 1.0 mm | logic |
+| `pca9548` | `QT6.2` | VQ | 101, 493 | VQ · JST SH, 1.0 mm | - |
+| `pca9548` | `QT6.3` | SD6 | 128, 493 | SD6 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT6.4` | SC6 | 155, 493 | SC6 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT7.1` | GND | 74, 546 | GND · JST SH, 1.0 mm | logic |
+| `pca9548` | `QT7.2` | VQ | 101, 546 | VQ · JST SH, 1.0 mm | - |
+| `pca9548` | `QT7.3` | SD7 | 128, 546 | SD7 · JST SH, 1.0 mm | - |
+| `pca9548` | `QT7.4` | SC7 | 155, 546 | SC7 · JST SH, 1.0 mm | - |
+| `sbcBuck02` | `VIN` | VIN | 74, 69 | VIN | - |
+| `sbcBuck02` | `GND` | GND | 101, 69 | GND | logic |
+| `sbcBuck02` | `OUT` | OUT | 128, 69 | OUT (source) | - |
+| `zy12pdg` | `TRIG` | TRIG | 74, 69 | TRIG | - |
+| `zy12pdg` | `CC2` | CC2 | 101, 69 | CC2 | - |
+| `zy12pdg` | `CC1` | CC1 | 128, 69 | CC1 | - |
+| `zy12pdg` | `GND` | GND | 155, 69 | GND | logic |
+| `zy12pdg` | `VBUS` | VBUS | 182, 69 | VBUS | - |
+| `zy12pdn` | `USB` | USB | 74, 69 | USB | - |
+| `zy12pdn` | `OUT+` | OUT+ | 101, 69 | OUT+ | - |
+| `zy12pdn` | `GND` | GND | 128, 69 | GND | logic |
+| `qtCable` | `A.1` | GND | 12, 49 | GND · JST SH, 1.0 mm | - |
+| `qtCable` | `A.2` | VIN | 12, 73 | VIN · JST SH, 1.0 mm | - |
+| `qtCable` | `A.3` | SDA | 12, 97 | SDA · JST SH, 1.0 mm | - |
+| `qtCable` | `A.4` | SCL | 12, 121 | SCL · JST SH, 1.0 mm | - |
+| `qtCable` | `B.1` | GND | 248, 49 | GND · JST SH, 1.0 mm | - |
+| `qtCable` | `B.2` | VIN | 248, 73 | VIN · JST SH, 1.0 mm | - |
+| `qtCable` | `B.3` | SDA | 248, 97 | SDA · JST SH, 1.0 mm | - |
+| `qtCable` | `B.4` | SCL | 248, 121 | SCL · JST SH, 1.0 mm | - |
+| `qtMale` | `A.1` | GND | 12, 49 | GND · JST SH, 1.0 mm | - |
+| `qtMale` | `A.2` | VIN | 12, 73 | VIN · JST SH, 1.0 mm | - |
+| `qtMale` | `A.3` | SDA | 12, 97 | SDA · JST SH, 1.0 mm | - |
+| `qtMale` | `A.4` | SCL | 12, 121 | SCL · JST SH, 1.0 mm | - |
+| `qtMale` | `B.1` | GND | 248, 49 | GND | - |
+| `qtMale` | `B.2` | VIN | 248, 73 | VIN | - |
+| `qtMale` | `B.3` | SDA | 248, 97 | SDA | - |
+| `qtMale` | `B.4` | SCL | 248, 121 | SCL | - |
+| `debugMale` | `A.1` | CLK/TX | 12, 49 | CLK/TX · JST SH, 1.0 mm | - |
+| `debugMale` | `A.2` | GND | 12, 73 | GND · JST SH, 1.0 mm | - |
+| `debugMale` | `A.3` | DIO/RX | 12, 97 | DIO/RX · JST SH, 1.0 mm | - |
+| `debugMale` | `B.1` | CLK/TX | 248, 49 | CLK/TX | - |
+| `debugMale` | `B.2` | GND | 248, 73 | GND | - |
+| `debugMale` | `B.3` | DIO/RX | 248, 97 | DIO/RX | - |
+| `debugFemale` | `A.1` | CLK/TX | 12, 49 | CLK/TX · JST SH, 1.0 mm | - |
+| `debugFemale` | `A.2` | GND | 12, 73 | GND · JST SH, 1.0 mm | - |
+| `debugFemale` | `A.3` | DIO/RX | 12, 97 | DIO/RX · JST SH, 1.0 mm | - |
+| `debugFemale` | `B.1` | CLK/TX | 248, 49 | CLK/TX | - |
+| `debugFemale` | `B.2` | GND | 248, 73 | GND | - |
+| `debugFemale` | `B.3` | DIO/RX | 248, 97 | DIO/RX | - |
+| `litze4` | `A.1` | Black | 12, 49 | Black | - |
+| `litze4` | `A.2` | Green | 12, 73 | Green | - |
+| `litze4` | `A.3` | Red | 12, 97 | Red | - |
+| `litze4` | `A.4` | Blue | 12, 121 | Blue | - |
+| `litze4` | `B.1` | Black | 248, 49 | Black | - |
+| `litze4` | `B.2` | Green | 248, 73 | Green | - |
+| `litze4` | `B.3` | Red | 248, 97 | Red | - |
+| `litze4` | `B.4` | Blue | 248, 121 | Blue | - |
+| `delock83043` | `A.1` | USB | 12, 49 | USB | - |
+| `delock83043` | `B.1` | USB | 248, 49 | USB | - |
+| `dfr0095` | `GND` | GND | 74, 69 | GND · JST type, 2.0 mm | logic |
+| `dfr0095` | `VCC` | VCC | 101, 69 | VCC · JST type, 2.0 mm | - |
+| `dfr0095` | `D` | D | 128, 69 | D · JST type, 2.0 mm | - |
+| `neoPixel24` | `5V` | 5V | 206, 45 | Supply | - |
+| `neoPixel24` | `GND` | GND | 206, 367 | Return | logic |
+| `neoPixel24` | `DIN` | DIN | 45, 206 | Data input | - |
+| `neoPixel24` | `DOUT` | DOUT | 367, 206 | Data output | - |
+| `bh18650w` | `cell+` | cell+ | 330, 60 | Positive cell contact | - |
+| `bh18650w` | `cell-` | cell- | 55, 60 | Negative cell contact | - |
+| `bh18650w` | `+` | + | 390, 34 | Positive lead | - |
+| `bh18650w` | `-` | - | 390, 86 | Negative lead | - |
+| `miniFuse3A` | `1` | 1 | 18, 89 | Blade | - |
+| `miniFuse3A` | `2` | 2 | 66, 89 | Blade | - |
+| `penglin` | `1a` | 1a | 8, 65 | Lower pin end | - |
+| `penglin` | `1b` | 1b | 8, 8 | Upper pin end | - |
+| `penglin` | `2a` | 2a | 24, 65 | Lower pin end | - |
+| `penglin` | `2b` | 2b | 24, 8 | Upper pin end | - |
+| `penglin` | `3a` | 3a | 40, 65 | Lower pin end | - |
+| `penglin` | `3b` | 3b | 40, 8 | Upper pin end | - |
+| `penglin` | `4a` | 4a | 56, 65 | Lower pin end | - |
+| `penglin` | `4b` | 4b | 56, 8 | Upper pin end | - |
+| `penglin` | `5a` | 5a | 72, 65 | Lower pin end | - |
+| `penglin` | `5b` | 5b | 72, 8 | Upper pin end | - |
+| `penglin` | `6a` | 6a | 88, 65 | Lower pin end | - |
+| `penglin` | `6b` | 6b | 88, 8 | Upper pin end | - |
+| `penglin` | `7a` | 7a | 104, 65 | Lower pin end | - |
+| `penglin` | `7b` | 7b | 104, 8 | Upper pin end | - |
+| `penglin` | `8a` | 8a | 120, 65 | Lower pin end | - |
+| `penglin` | `8b` | 8b | 120, 8 | Upper pin end | - |
+| `penglin` | `9a` | 9a | 136, 65 | Lower pin end | - |
+| `penglin` | `9b` | 9b | 136, 8 | Upper pin end | - |
+| `penglin` | `10a` | 10a | 152, 65 | Lower pin end | - |
+| `penglin` | `10b` | 10b | 152, 8 | Upper pin end | - |
+| `penglin` | `11a` | 11a | 168, 65 | Lower pin end | - |
+| `penglin` | `11b` | 11b | 168, 8 | Upper pin end | - |
+| `penglin` | `12a` | 12a | 184, 65 | Lower pin end | - |
+| `penglin` | `12b` | 12b | 184, 8 | Upper pin end | - |
+| `penglin` | `13a` | 13a | 200, 65 | Lower pin end | - |
+| `penglin` | `13b` | 13b | 200, 8 | Upper pin end | - |
+| `penglin` | `14a` | 14a | 216, 65 | Lower pin end | - |
+| `penglin` | `14b` | 14b | 216, 8 | Upper pin end | - |
+| `penglin` | `15a` | 15a | 232, 65 | Lower pin end | - |
+| `penglin` | `15b` | 15b | 232, 8 | Upper pin end | - |
+| `penglin` | `16a` | 16a | 248, 65 | Lower pin end | - |
+| `penglin` | `16b` | 16b | 248, 8 | Upper pin end | - |
+| `penglin` | `17a` | 17a | 264, 65 | Lower pin end | - |
+| `penglin` | `17b` | 17b | 264, 8 | Upper pin end | - |
+| `penglin` | `18a` | 18a | 280, 65 | Lower pin end | - |
+| `penglin` | `18b` | 18b | 280, 8 | Upper pin end | - |
+| `penglin` | `19a` | 19a | 296, 65 | Lower pin end | - |
+| `penglin` | `19b` | 19b | 296, 8 | Upper pin end | - |
+| `penglin` | `20a` | 20a | 312, 65 | Lower pin end | - |
+| `penglin` | `20b` | 20b | 312, 8 | Upper pin end | - |
+| `penglin` | `21a` | 21a | 328, 65 | Lower pin end | - |
+| `penglin` | `21b` | 21b | 328, 8 | Upper pin end | - |
+| `penglin` | `22a` | 22a | 344, 65 | Lower pin end | - |
+| `penglin` | `22b` | 22b | 344, 8 | Upper pin end | - |
+| `penglin` | `23a` | 23a | 360, 65 | Lower pin end | - |
+| `penglin` | `23b` | 23b | 360, 8 | Upper pin end | - |
+| `penglin` | `24a` | 24a | 376, 65 | Lower pin end | - |
+| `penglin` | `24b` | 24b | 376, 8 | Upper pin end | - |
+| `penglin` | `25a` | 25a | 392, 65 | Lower pin end | - |
+| `penglin` | `25b` | 25b | 392, 8 | Upper pin end | - |
+| `penglin` | `26a` | 26a | 408, 65 | Lower pin end | - |
+| `penglin` | `26b` | 26b | 408, 8 | Upper pin end | - |
+| `penglin` | `27a` | 27a | 424, 65 | Lower pin end | - |
+| `penglin` | `27b` | 27b | 424, 8 | Upper pin end | - |
+| `penglin` | `28a` | 28a | 440, 65 | Lower pin end | - |
+| `penglin` | `28b` | 28b | 440, 8 | Upper pin end | - |
+| `penglin` | `29a` | 29a | 456, 65 | Lower pin end | - |
+| `penglin` | `29b` | 29b | 456, 8 | Upper pin end | - |
+| `penglin` | `30a` | 30a | 472, 65 | Lower pin end | - |
+| `penglin` | `30b` | 30b | 472, 8 | Upper pin end | - |
+| `penglin` | `31a` | 31a | 488, 65 | Lower pin end | - |
+| `penglin` | `31b` | 31b | 488, 8 | Upper pin end | - |
+| `penglin` | `32a` | 32a | 504, 65 | Lower pin end | - |
+| `penglin` | `32b` | 32b | 504, 8 | Upper pin end | - |
+| `penglin` | `33a` | 33a | 520, 65 | Lower pin end | - |
+| `penglin` | `33b` | 33b | 520, 8 | Upper pin end | - |
+| `penglin` | `34a` | 34a | 536, 65 | Lower pin end | - |
+| `penglin` | `34b` | 34b | 536, 8 | Upper pin end | - |
+| `penglin` | `35a` | 35a | 552, 65 | Lower pin end | - |
+| `penglin` | `35b` | 35b | 552, 8 | Upper pin end | - |
+| `penglin` | `36a` | 36a | 568, 65 | Lower pin end | - |
+| `penglin` | `36b` | 36b | 568, 8 | Upper pin end | - |
+| `penglin` | `37a` | 37a | 584, 65 | Lower pin end | - |
+| `penglin` | `37b` | 37b | 584, 8 | Upper pin end | - |
+| `penglin` | `38a` | 38a | 600, 65 | Lower pin end | - |
+| `penglin` | `38b` | 38b | 600, 8 | Upper pin end | - |
+| `penglin` | `39a` | 39a | 616, 65 | Lower pin end | - |
+| `penglin` | `39b` | 39b | 616, 8 | Upper pin end | - |
+| `penglin` | `40a` | 40a | 632, 65 | Lower pin end | - |
+| `penglin` | `40b` | 40b | 632, 8 | Upper pin end | - |
 
 ### Instrument control IDs
 
@@ -2035,6 +2766,10 @@ Returned by `POST /api/diagnostics/electrical` and shown under Electrical check.
 - `loadCell4540` - Wire colors are not documented by the maker. Verify each conductor before wiring.
 - `loadCell4541` - Wire colors are not documented by the maker. Verify each conductor before wiring.
 - `tal220b` - Loose stripped conductors. Verify each color before wiring.
+- `neoPixel24` - Contact order follows manufacturer images. Verify labels and polarity on your unit.
+- `bh18650w` - Contact order follows manufacturer images. Verify labels and polarity on your unit.
+- `miniFuse3A` - Contact order follows manufacturer images. Verify labels and polarity on your unit.
+- `penglin` - Contact order follows manufacturer images. Verify labels and polarity on your unit.
 
 <!-- catalog:end -->
 

@@ -299,6 +299,39 @@ async function inspect(page, download, exported, fixture) {
   await checkImages(page, download, fixture);
 }
 
+const december = { ...empty({ en: "Gauge connection", ru: "Подключение индикатора" }),
+  kind: "temporary", devices: [{ type: "max17048", id: "gauge", x: 0, y: 0 }] };
+await reviewInBrowser(december, {
+  url, prepare,
+  async inspect(page, download) {
+    await page.getByRole("button", { name: "Add component", exact: true }).click();
+    const search = page.getByPlaceholder("Search components");
+    for (const [sku, type] of [["Penglin", "penglin"], ["113991115", "esp32s3xiao"], ["5626", "pca9548"], ["4210", "qtCable"]]) {
+      await search.fill(sku);
+      const item = page.locator(`[data-part="${type}"]`);
+      assert.match(await item.innerText(), /Ordered - not received/);
+      if (sku === "113991115") assert.match(await item.innerText(), /backordered/);
+    }
+    await page.locator('[data-part="qtCable"]').click();
+    const spot = await page.locator(".workspace .canvas").boundingBox();
+    await page.mouse.click(spot.x + spot.width * 0.85, spot.y + spot.height / 2);
+    await page.getByRole("button", { name: "Fit to view", exact: true }).click();
+    const cable = page.locator('[data-t="device"]:not([data-id="gauge"])');
+    const id = await cable.getAttribute("data-id");
+    assert.equal(await cable.locator('[data-t="pin"]').count(), 8);
+    await page.getByRole("button", { name: "Add wire", exact: true }).click();
+    const ends = [id + ":A.3", "gauge:QT1.3"];
+    for (const end of ends) {
+      const box = await page.locator(`[data-t="device"] [data-t="pin"][data-id="${end}"]`).boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    }
+    const saved = JSON.parse(await download("JSON"));
+    assert.deepEqual(saved.wires.map(w => [w.from, w.to]), [ends]);
+    Object.assign(december, saved);
+    console.log("Order search, QT placement and gauge connection verified");
+  },
+});
+
 const multiBoard = { ...empty({ en: "Multi-section board", ru: "Секционная плата" }),
   kind: "temporary", devices: [{ type: "resistor", id: "R", x: 0, y: 0, ohms: 10000 }] };
 await reviewInBrowser(multiBoard, {
@@ -1014,6 +1047,8 @@ await reviewInBrowser({ ...empty({ en: "Library", ru: "Каталог" }), kind:
       await card.click();
       const spot = await page.locator(".workspace .canvas").boundingBox();
       await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
+      const variant = page.locator(`dialog.variantPicker[data-type="${type}"]`);
+      if (await variant.isVisible()) await variant.getByRole("button", { name: "Keep as placed" }).click();
       const placed = page.locator(`.workspace [data-t="device"][data-id="${type}1"]`);
       assert.ok((await placed.locator("title").first().textContent()).includes(chip));
       assert.ok((await page.locator("aside [data-ic]").textContent()).includes(chip));

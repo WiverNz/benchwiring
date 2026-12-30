@@ -1,3 +1,4 @@
+import { outputs } from "../shared/output.ts";
 import { definePart, from, ret } from "../shared/contract.ts";
 import { overview } from "./overview.ts";
 
@@ -5,7 +6,7 @@ const product = "https://joy-it.net/en/products/SBC-POW-BB";
 const manual = "https://joy-it.net/files/files/Produkte/SBC-POW-BB/SBC-POW-BB_Manual.pdf";
 const data = from(manual);
 
-export default definePart({
+const part = definePart({
   type: "breadPower",
   mpn: ["SBC-POW-BB"],
   open: [
@@ -64,3 +65,8 @@ export default definePart({
     "DC jack": ["Гнездо DC", "DC-Buchse", "Toma DC"],
   },
 });
+
+export default outputs(part, [
+  [{ key: "sideA", label: "Rail A (V)", values: ["Off", 3.3, 5], optional: true }, ["A+"]],
+  [{ key: "sideB", label: "Rail B (V)", values: ["Off", 3.3, 5], optional: true }, ["B+"]],
+]);

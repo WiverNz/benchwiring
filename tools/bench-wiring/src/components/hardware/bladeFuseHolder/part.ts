@@ -1,7 +1,7 @@
 import { definePart } from "../shared/contract.ts";
 import { overview } from "./overview.ts";
 
-const listing = "https://uk.rs-online.com/web/p/fuse-holders/2884496";
+const listing = "https://www.reichelt.de/de/de/shop/produkt/kfz_sicherungshalter_minioto_32_v-229115";
 
 export default definePart({
   type: "bladeFuseHolder",
@@ -25,7 +25,7 @@ export default definePart({
     category: "passive",
     level: "functional",
     supply: "Passive",
-    limitations: "Inline holder for mini blade fuses, to be checked on the part. Standard ATO fuses such as Littelfuse 0297003.WXT do not fit. Enter the rating of the inserted fuse. Wire size and breaking capacity are not checked.",
+    limitations: "Inline holder for mini blade fuses, to be checked on the part. Littelfuse 0297003.WXT is a MINI fuse. Check holder fit. Enter the rating of the inserted fuse. Wire size and breaking capacity are not checked.",
   },
   caption: "Mini blade fuse in a supply line",
   overview,

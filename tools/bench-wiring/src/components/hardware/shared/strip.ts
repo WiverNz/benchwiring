@@ -1,4 +1,4 @@
-import type { Model, Part } from "./contract.ts";
+import type { Model, Part, Terminal } from "./contract.ts";
 
 // A header or socket strip in another length. Contacts keep their IDs, way 1 of
 // the drawn part is the pattern for all others.
@@ -23,3 +23,8 @@ export function strip(part: Part, ways: number | undefined, name: string): Model
   }
   return made.get(key)!;
 }
+
+export const headerPins = (count: number) => Array.from({ length: count }, (_, i) => i + 1).flatMap((n): Terminal[] => [
+    [n + "a", 8 + (n - 1) * 16, 65, "port", "Lower pin end", { group: "way" + n }],
+    [n + "b", 8 + (n - 1) * 16, 8, "port", "Upper pin end", { group: "way" + n }],
+  ]);

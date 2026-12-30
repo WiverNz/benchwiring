@@ -1,8 +1,8 @@
 # Rhizo Edge hardware coverage
 
-Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has 95 unique rows including TEST-04, the ORDER rows of the Rhizo Edge purchase and the PLAN rows of the lighting. Ordered parts are not confirmed as delivered, and an ORDER row can overlap an older row of the same type. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.
+The consolidated inventory and later orders contain 119 rows. Ordered parts are awaiting delivery. An order can add to previously owned stock. The Sense camera expansion is included in its kit. Inventory does not establish what is wired.
 
-Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to 70 rows with 122 catalog types. Cable variants share types. MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims, like the barrel connectors and the lamp stand parts, whose models are not selected. Generic dc5, post and loose are planning aids. The remaining 25 items have no supported low-voltage wiring role.
+The editor represents 101 inventory rows with a catalog of 143 types. Cable and terminal variants can share a model. The other 18 rows have no device model. See the reasons below.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -78,37 +78,61 @@ Physical sizes and their basis are listed below. Reference means documented cont
 | ORDER-19 | [Seeed Studio XIAO ESP32C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) | 1 ordered | `esp32c6xiao` | physical | reference / breadboard | Documented layout | Yes | Shipped without headers. They must be soldered before it fits a board. Use one input, 5V is joined to USB and has no voltage on battery power. An external 5 V source needs a diode. GPIO3 and GPIO14 switch the antenna and are on no pin. BAT, JTAG, EN and BOOT are solder pads on the underside, drawn as seen through the board. Solder their wires before the board is seated. BAT- is the pad near D8. |
 | PLAN-01 | [Secret Jardin COP20FS](https://www.secretjardin.com/bulbs-power-supplies/) | 2 ordered | `cop20fs` | partial | schematic | Partial, check unit | Yes | EAN 5425030267455. Full spectrum, 2.85 µmol/J, 53 µmol/s, IP65, 0-40 °C. Dimming by switching the 24 V supply at 100 Hz to 3 kHz, never by more voltage or a constant-current driver. The socket size follows from the plug of the maker's supply. Neither the diagram nor a check shows brightness. |
 | PLAN-02 | [Ordered as COM20R1](https://www.secretjardin.com/bulbs-power-supplies/) | 2 ordered | `com20` | partial | schematic | Partial, check unit | Yes | EAN 5425030266762. Low-voltage side only, the mains side is a closed adapter and has no contacts here. Not dimmable: switch or dim after it, between supply and lamp. Comes with pole clips for 16-25 mm. Its label in a maker picture reads COM20 R1.00, shops also list COM20R1. Compare the label of the delivered unit. |
+| ORDER-20 | [DFRobot DFR0975 with camera](https://wiki.dfrobot.com/dfr0975/) | 1 ordered | `esp32s3firebeetle` | physical | reference / breadboard | Documented layout | Yes | Module ESP32-S3-WROOM-1-N16R8 with 16 MB flash and 8 MB PSRAM. The camera takes GPIO4 to GPIO8, GPIO39 to GPIO42, GPIO45, GPIO46 and GPIO48 and shares GPIO1 and GPIO2 with SDA and SCL. GPIO35 to GPIO37 serve the PSRAM and are on no pin. VCC carries 5 V on USB and the battery voltage without it, 5 V fed there does not charge the cell. GPIO0 and GPIO3 are read at reset, D13 drives the LED and D14 the button. Versions without a camera (4 MB) and with an external antenna (-U) exist. Headers are packed loose. Battery polarity must be measured. |
+| ORDER-21 | [Seeed 113991115 XIAO ESP32-S3 Sense (backordered)](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) | 1 ordered | `esp32s3xiao` | physical | reference / breadboard | Documented layout | Yes | 8 MB flash and 8 MB PSRAM. Needs its external antenna, none is on the board. Eleven GPIOs on the headers, D2 is GPIO3 and read at reset. Pins take 3.6 V at most. 5V is joined to USB and has no voltage on battery power. No reverse polarity protection at the BAT pads. JTAG, EN, USB and BAT are pads on the underside, drawn as seen through the board. The XIAO ESP32-S3 Plus is another board and does not take the camera board. Headers are packed loose. |
+| ORDER-21-CAM | [113991115 Sense expansion (backordered)](https://wiki.seeedstudio.com/xiao_esp32s3_camera_usage/) | included in ordered kit | `xiaoSenseCamera` | physical | reference | Documented layout | Yes | Part of the XIAO ESP32-S3 Sense, order number 113991115. Takes OV2640, OV3660 and OV5640 modules with a 24-contact cable. The card shares SPI with D8, D9 and D10 and has pull-ups there. GPIO21 also drives the LED of the XIAO. Raises deep-sleep current to milliamperes. Together 15 mm high, so plan the space above a breadboard. |
+| ORDER-22 | [DFRobot SEN0575](https://wiki.dfrobot.com/sen0575/) | 1 ordered | `sen0575` | functional | schematic | Functional labels | Yes | Counts bucket tips, it does not see drops: light rain shows only once the bucket fills. I²C at the fixed address 0x1D, one gauge per bus. Cumulative rainfall in 1/10000 mm, tips and working minutes as counters, rainfall of the last 1-24 hours. The bucket size in mm per tip is writable: the library default is 0.2794, never write 0. The adapter has 10 kΩ pull-ups to its supply, so give it 3.3 V beside a 3.3 V controller. It is not waterproof. -40 to 85 °C. |
+| ORDER-23 | [Arducam B0400 (backordered)](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-SPI-Camera/) | 1 ordered | `arducamMega3mp` | functional | schematic | Functional labels | Yes | 3 megapixels with a fixed focus, field of view 68.75°. Pictures stay in the camera until they are read. Works on boards without a camera interface, also on the ESP32-C3. Made for single pictures, not for video. |
 | ORDER-24 | Weller WE1010 | 1 ordered | - | unsupported | - | - | No | Soldering station, no electrical interface. |
 | ORDER-25 | Weller ET T0054104699 | 1 set ordered | - | unsupported | - | - | No | Soldering tips, no electrical interface. |
-| ORDER-26 | Joy-IT DEBO USB-PD 4 | 1 ordered | - | unsupported | - | - | No | USB-PD trigger. No maker document names this model, so no contacts are drawn. Identify it on delivery. |
-| ORDER-27 | Joy-IT DEBO USB-PD 3 | 1 ordered | - | unsupported | - | - | No | USB-PD trigger with USB-C input. No maker document names this model, so no contacts are drawn. Identify it on delivery. |
+| ORDER-26 | [DEBO USB-PD 4](https://joy-it.net/en/products/COM-ZY12PDG) | 1 ordered | `zy12pdg` | functional | schematic | Functional labels | Yes | Five solder pads in the manual order. VBUS and GND are the negotiated supply pair. No separate regulated output. TRIG logic level unconfirmed. Keep CC lines off GPIO. |
+| ORDER-27 | [DEBO USB-PD 3](https://joy-it.net/en/products/COM-ZY12PDN) | 1 ordered | `zy12pdn` | functional | schematic | Functional labels | Yes | Button selects a requested profile. Use marked output pads. Do not feed PD voltages to ordinary USB loads. USB-A footprint data pads omitted. |
 | ORDER-28 | [Ordered as Joy-IT DEBO BREAD POWER](https://joy-it.net/en/products/SBC-POW-BB) | 2 ordered | `breadPower` | partial | schematic | Partial, check unit | Yes | Breadboard supply, at most 700 mA. Each rail side gives 0, 3.3 or 5 V. 3.3 V, 5 V and GND also on pins. With the jack in use the USB-A port can feed another device. Seating on the breadboard, polarity of the jack and protections are not documented, so the drawing does not mount it. For dry rooms only. |
-| ORDER-29 | Joy-IT DEBO DCDC DOWN 6 | 1 ordered | - | unsupported | - | - | No | Step-down converter. No maker document names this model, so no contacts are drawn. Identify it on delivery. |
-| ORDER-30 | [Ordered as Joy-IT SBC-BUCK4](https://joy-it.net/en/products/SBC-Buck04-5V) | 1 ordered | `sbcBuck04` | functional | schematic | Functional labels | Yes | Step-down converter with a fixed 5 V output, up to 6 A and 30 W. IP64 housing with three leads of about 150 mm: red input +, yellow output +, black common for input and output. Not adjustable. Protection circuits not documented. |
-| ORDER-31 | [Cliff Electronic Components FC681493](https://uk.farnell.com/cliff-electronic-components/fc681493/socket-panel-dc-power-2-5mm/dp/2285055) | 2 ordered | `dcPanelJack25` | functional | schematic | Functional labels | Yes | Panel socket for a 2.5 mm center pin with a switch contact, DC-13B series. Center and sleeve are separate conductors, the switch lug is drawn apart because its connection is not documented. A 5.5 × 2.1 mm plug does not fit reliably. |
-| ORDER-32 | DG381 3,5-2, check the current rating | 4 ordered | `terminal350` | functional | schematic / breadboard | Functional labels | Yes | The pitch does not fit a 2.54 mm board. Choose a 5.08 mm terminal or solder wires to it. |
-| ORDER-33 | [WAGO 221-412](https://www.wago.com/global/p/221-412) | 15 ordered | `leverSplice2` | physical | reference | Documented layout | Yes | Joins two stripped wires. Solid and stranded wires from 0.2 to 4 mm², fine-stranded from 0.14 mm². 450 V and 32 A by IEC/EN 60664-1. |
+| ORDER-29 | [DEBO DCDC DOWN 6](https://joy-it.net/files/files/Produkte/SBC-BUCK02/SBC-Buck02_Manual_2023-09-15.pdf) | 1 ordered | `sbcBuck02` | functional | schematic | Functional labels | Yes | Screw terminals from top to bottom in the manual. Common return. Check temperature and wire ratings. Output shown at nominal voltage, not a startup simulation. |
+| ORDER-30 | [JOY-IT SBC BUCK4](https://joy-it.net/en/products/SBC-Buck04-5V) | 1 ordered | `sbcBuck04` | functional | schematic | Functional labels | Yes | Step-down converter with a fixed 5 V output, up to 6 A and 30 W. IP64 housing with three leads of about 150 mm: red input +, yellow output +, black common for input and output. Not adjustable. Protection circuits not documented. |
+| ORDER-31 | [Cliff Electronic Components FC681493](https://www.cliffuk.co.uk/products/dcconnectors/FC681492.pdf) | 2 ordered | `dcPanelJack25` | functional | schematic | Functional labels | Yes | Cliff DC13B issue 4, bottom view. Lug 1 center, lug 3 sleeve. Lug 2 connects to 3 with the plug removed. Set plug state explicitly. Unknown leaves lug 2 isolated. Plug 5.5 × 2.5 mm. |
+| ORDER-32 | [DG381 3,5-2, check the current rating](https://www.phoenixcontact.com/en-us/products/printed-circuit-board-terminal-bc-350x9-2-gn-5442248) | 4 ordered | `terminal350` | functional | schematic / breadboard | Functional labels | Yes | The pitch does not fit a 2.54 mm board. Choose a 5.08 mm terminal or solder wires to it. |
+| ORDER-33 | [WAGO 221-412 (10 DigiKey + 5 Reichelt)](https://www.wago.com/global/p/221-412) | 15 ordered | `leverSplice2` | physical | reference | Documented layout | Yes | Joins two stripped wires. Solid and stranded wires from 0.2 to 4 mm², fine-stranded from 0.14 mm². 450 V and 32 A by IEC/EN 60664-1. |
 | ORDER-34 | [WAGO 221-415](https://www.wago.com/global/p/221-415) | 2 ordered | `leverSplice5` | physical | reference | Documented layout | Yes | Joins five stripped wires. Solid and stranded wires from 0.2 to 4 mm², fine-stranded from 0.14 mm². 450 V and 32 A by IEC/EN 60664-1. |
-| ORDER-35 | Stranded wire 4 × 0.50 mm², black, green, red, blue | 10 m ordered | - | unsupported | - | - | No | Wire, not a device. Choose it as the conductor of a wire. |
-| ORDER-36 | [Delock 83043, 5 A, 0.5 m](https://www.usb.org/sites/default/files/USB%20Type-C%20Spec%20R2.0%20-%20August%202019.pdf) | 1 ordered | `usbCToC` | functional | schematic | Functional labels | Yes | Whole cable to device. USB 2.0 data and 5 V. The host gives 5 V only to a board with 5.1 kΩ on its CC contacts. No higher USB Power Delivery voltage is modeled. Confirm data support. No individual USB pins. |
-| ORDER-37 | [IMAXX H7120](https://uk.rs-online.com/web/p/fuse-holders/2884496) | 2 ordered | `bladeFuseHolder` | functional | schematic | Functional labels | Yes | Inline holder for mini blade fuses, to be checked on the part. Standard ATO fuses such as Littelfuse 0297003.WXT do not fit. Enter the rating of the inserted fuse. Wire size and breaking capacity are not checked. |
-| ORDER-38 | FK1 mini blade fuse 3 A | 5 ordered | - | unsupported | - | - | No | Fuse for the H7120 holder. Enter its rating on the holder. |
+| ORDER-35 | [LITZE SWGNRTBL2](https://www.reichelt.de/de/de/shop/produkt/kupferlitze_isoliert_10_m_4_x_0_50_mm_sw_gn_rt_bl-280308) | 10 m ordered | `litze4` | functional | schematic | Functional labels | Yes | Logical conductor order only. Check insulation and current before use. |
+| ORDER-36 | [Delock 83043](https://gzhls.at/blob/ldb/7/8/f/4/1c6d5c72168e6dbd8b03455248ebd1c7834d.pdf) | 1 ordered | `delock83043` | functional | schematic | Functional labels | Yes | E-marked cable. Whole USB plugs only. No fixed source voltage, individual CC or data pins or automatic PD negotiation. |
+| ORDER-37 | [IMAXX H7120](https://www.reichelt.de/de/de/shop/produkt/kfz_sicherungshalter_minioto_32_v-229115) | 2 ordered | `bladeFuseHolder` | functional | schematic | Functional labels | Yes | Inline holder for mini blade fuses, to be checked on the part. Littelfuse 0297003.WXT is a MINI fuse. Check holder fit. Enter the rating of the inserted fuse. Wire size and breaking capacity are not checked. |
+| ORDER-38 | [FK1 3A](https://www.littelfuse.com/assetdocs/littelfuse_datasheet_297_mini32v.pdf?assetguid=42c9dd21-a88e-4328-8e67-2f832444faf1) | 5 ordered | `miniFuse3A` | functional | schematic | Functional labels | Yes | Intact fuse only. Confirm FK1 voltage and holder fit. H7120 already includes its inserted fuse in the diagram. |
 | ORDER-39 | Delock 86278 | 1 set ordered | - | unsupported | - | - | No | Heat-shrink assortment, no electrical interface. |
 | ORDER-40 | ZD-153 | 1 ordered | - | unsupported | - | - | No | Fume extractor, no electrical interface. |
-| ORDER-41 | [Tensility International 10-03671](https://www.digikey.com/en/products/detail/tensility-international-corp/10-03671/12342851) | 2 ordered | `dcJackCable25` | functional | schematic | Functional labels | Yes | Threaded M11 panel jack for 5.5 × 2.5 mm plugs on a flat 305 mm cable, 18 AWG, stripped and tinned ends. Red to center, black to sleeve. Panel 1.5-4.5 mm, cutout 10.9 mm. Two jacks never mate, so FC681493 and this cable need a 5.5 × 2.5 mm plug between them. |
-| ORDER-42 | [Exact variant to confirm](https://learn.adafruit.com/adafruit-usb-type-c-power-delivery-switchable-breakout) | 2 ordered | `husb238Switch` | functional | schematic | Functional labels | Yes | HUSB238 sink with a six-way DIP switch for 5, 9, 12, 15, 18 or 20 V. All switches off requests the highest voltage the charger offers. Also set over I²C at address 0x08 through STEMMA QT. Green LED on the output, OFF pads for a switch. The charger must offer the requested voltage. Exact variant to confirm. |
+| ORDER-41 | [Tensility International 10-03671](https://www.tensility.com/products/10-03671) | 2 ordered | `dcJackCable25` | functional | schematic | Functional labels | Yes | Threaded M11 panel jack for 5.5 × 2.5 mm plugs on a flat 305 mm cable, 18 AWG, stripped and tinned ends. Red to center, black to sleeve. Panel 1.5-4.5 mm, cutout 10.9 mm. Two jacks never mate, so FC681493 and this cable need a 5.5 × 2.5 mm plug between them. |
+| ORDER-42 | [Adafruit 5991](https://learn.adafruit.com/adafruit-usb-type-c-power-delivery-switchable-breakout) | 2 ordered | `husb238Switch` | functional | schematic | Functional labels | Yes | HUSB238 sink with a six-way DIP switch for 5, 9, 12, 15, 18 or 20 V. All switches off requests the highest voltage the charger offers. Also set over I²C at address 0x08 through STEMMA QT. Green LED on the output, OFF pads for a switch. The charger must offer the requested voltage. Exact variant to confirm. |
 | ORDER-43 | [Adafruit 5807](https://learn.adafruit.com/adafruit-husb238-usb-type-c-power-delivery-breakout) | 1 ordered | `husb238` | functional | schematic | Functional labels | Yes | HUSB238 sink. Requests 5 V and 1 A from the factory, 9-20 V and up to 3 A after changing jumpers or over I²C at address 0x08. The board has no regulator and no I²C pull-ups, so the controller needs its own supply and pull-ups. The charger must offer the requested voltage. Supplied with a header and a terminal block, not soldered. |
 | ORDER-44 | [Adafruit 4090](https://www.adafruit.com/product/4090) | 2 ordered | `usbCBreakout` | physical | reference | Documented layout | Yes | Downstream USB-C receptacle with eight pads at 2.54 mm: CC2, SBU1, D+, D-, CC1, SBU2, VBUS, GND. 5.1 kΩ from CC1 and CC2 to GND ask the host for 5 V and up to 1.5 A, whether it gives that depends on the host. No regulator, fuse or Power Delivery. Horizontal variant, other variants have other order numbers. |
-| ORDER-45 | [WAGO 221-413](https://www.wago.com/global/p/221-413_995-012) | 10 ordered | `leverSplice` | physical | reference | Documented layout | Yes | Joins three stripped wires. Use conductors from 0.2 to 4 mm². |
-| ORDER-46 | Phoenix Contact 5442248, check the current rating | 4 ordered | `terminal350` | functional | schematic / breadboard | Functional labels | Yes | The pitch does not fit a 2.54 mm board. Choose a 5.08 mm terminal or solder wires to it. |
-| ORDER-47 | Adafruit 4210 | 4 ordered | - | unsupported | - | - | No | STEMMA QT cable with a JST SH plug at each end. Wires have no JST SH end yet, so it is not drawn. |
-| ORDER-48 | Littelfuse 0297003.WXT | 5 ordered | - | unsupported | - | - | No | Standard ATO blade fuse, 3 A. It does not fit the H7120 holder, and the catalog has no ATO holder. |
-| ORDER-49 | [Second unit beside POWER-02](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all) | 1 ordered | `tps63070` | physical | reference / breadboard | Documented layout | Yes | Buck-boost converter board. Regulates VOUT to 3.3 V, 5 V or a custom 2.5-9 V, set by the switch. Check it before connecting a load. EN pulled toward VIN. PG open drain. |
+| ORDER-45 | [WAGO 221-413](https://www.wago.com/global/p/221-413) | 10 ordered | `leverSplice` | physical | reference | Documented layout | Yes | Joins three stripped wires. Use conductors from 0.2 to 4 mm². |
+| ORDER-46 | [Phoenix Contact 5442248, check the current rating](https://www.phoenixcontact.com/en-us/products/printed-circuit-board-terminal-bc-350x9-2-gn-5442248) | 4 ordered | `terminal350` | functional | schematic / breadboard | Functional labels | Yes | The pitch does not fit a 2.54 mm board. Choose a 5.08 mm terminal or solder wires to it. |
+| ORDER-47 | [Adafruit 4210 (4 + 4)](https://www.adafruit.com/product/4210) | 8 ordered | `qtCable` | functional | schematic | Functional labels | Yes | Black GND, red VIN, blue SDA and yellow SCL. No level conversion. |
+| ORDER-48 | [Littelfuse 0297003.WXT](https://www.littelfuse.com/assetdocs/littelfuse_datasheet_297_mini32v.pdf?assetguid=42c9dd21-a88e-4328-8e67-2f832444faf1) | 5 ordered | `miniFuse3A` | functional | schematic | Functional labels | Yes | Intact fuse only. Confirm FK1 voltage and holder fit. H7120 already includes its inserted fuse in the diagram. |
+| ORDER-49 | [SparkFun COM-15208, additional unit](https://learn.sparkfun.com/tutorials/buck-boost-hookup-guide/all) | 1 ordered | `tps63070` | physical | reference / breadboard | Documented layout | Yes | Buck-boost converter board. Regulates VOUT to 3.3 V, 5 V or a custom 2.5-9 V, set by the switch. Check it before connecting a load. EN pulled toward VIN. PG open drain. |
 | ORDER-50 | Chip Quik CQ4LF | 1 ordered | - | unsupported | - | - | No | Flux pen, no electrical interface. |
 | ORDER-51 | Chip Quik SMDSWLF.020 | 1 ordered | - | unsupported | - | - | No | Lead-free solder wire 0.5 mm, no electrical interface. |
 | ORDER-52 | Adafruit 3718 | 1 ordered | - | unsupported | - | - | No | PCB holder, no electrical interface. |
 | ORDER-53 | DigiKey DKS-SLDCLN | 1 ordered | - | unsupported | - | - | No | Tip cleaner, no electrical interface. |
 | ORDER-54 | Adafruit 3536 | 1 ordered | - | unsupported | - | - | No | Silicone work mat, no electrical interface. |
+| ORDER-55 | [DFRobot KIT0176](https://wiki.dfrobot.com/kit0176) | 1 ordered | `kit0176` | physical | reference | Documented layout | Yes | Kit with a 1 kg load cell, acrylic base and plates, feet and screws. The board reads the HX711 itself and answers on I²C at 0x64-0x67, set with DIP switch J1. Range 1-1000 g, deviation below ±0.2 %. CAL calibrates automatically, RST tares. SDA and SCL have 10 kΩ pull-ups to VCC, then 2N7002 level shifters to the 3 V side: at 5 V on VCC the bus is pulled to 5 V. No power-down is documented. Two mounting holes 30 mm apart. |
+| ORDER-56 | [Adafruit 4538 (backordered)](https://learn.adafruit.com/adafruit-nau7802-24-bit-adc-stemma-qt-qwiic/pinouts) | 2 ordered | `nau7802` | physical | reference / breadboard | Documented layout | Yes | 24-bit ADC for strain-gauge bridges, two channels on Rev C. I²C address 0x2A, fixed: one board per bus. 10 kΩ pull-ups to VIN. E+ and AV are AVDD from the internal regulator, set by firmware: at most 10 mA for all cells together, and AVDD must not exceed VIN. Adafruit names 2.4-4.0 V for E+. E- is GND. Each input has a 51 Ω series resistor. DRDY goes high when a result is ready. -40 to +85 °C. |
+| ORDER-57 | [SparkFun 14729](https://www.sparkfun.com/load-cell-5kg-straight-bar-tal220b.html) | 1 ordered | `tal220b` | physical | reference | Documented layout | Yes | Passive strain-gauge bridge for 5 kg, no amplifier: it needs a bridge ADC such as a NAU7802 or HX711. 1.0 ± 0.1 mV/V. Input resistance 1000 ± 10 Ω, output 1090 ± 10 Ω. Safe overload 120 % of the capacity, ultimate overload 150 %. Two M5 holes 40 mm apart. Fix one end and load the other. 4 conductors, 200 mm: red excitation +, black excitation -, green signal +, white signal -. Works from -10 to +55 °C. |
+| ORDER-58 | [Adafruit 4541](https://www.adafruit.com/product/4541) | 1 ordered | `loadCell4541` | functional | schematic | Functional labels | Yes | Passive strain-gauge bridge for 5 kg, no amplifier: it needs a bridge ADC such as a NAU7802. 1.0 ± 0.1 mV/V, output resistance 1000 ± 10 Ω after the diagram of the 1-10 kg series. Four M4 holes: two pairs 10 mm apart, 44 mm between the inner holes. Fix one end and load the other in the direction of the arrow. Adafruit advises a cell for at least twice the largest load. Cable 200 mm. |
+| ORDER-59 | [Adafruit 6376](https://www.adafruit.com/product/6376) | 1 ordered | `debugFemale` | functional | schematic | Functional labels | Yes | Pico debug order: white SWCLK/TX, red GND, black SWDIO/RX. Check UART direction at both ends. Red is ground. |
+| ORDER-60 | [Adafruit 6375](https://www.adafruit.com/product/6375) | 1 ordered | `debugMale` | functional | schematic | Functional labels | Yes | Pico debug order: white SWCLK/TX, red GND, black SWDIO/RX. Check UART direction at both ends. Red is ground. |
+| ORDER-61 | [DFRobot DFR0095](https://wiki.dfrobot.com/dfr0095/) | 1 ordered | `dfr0095` | functional | schematic | Functional labels | Yes | Active high. PH2.0 signal names, not socket orientation. No optical or carrier simulation. |
+| ORDER-62 | [Adafruit 1586](https://www.adafruit.com/product/1586) | 1 ordered | `neoPixel24` | functional | schematic | Functional labels | Yes | One contact per function. Use a level shifter for 3.3 V data at 5 V supply. Share ground. Size supply and wiring for all pixels. |
+| ORDER-63 | [Seeed 103100142](https://wiki.seeedstudio.com/Grove-Starter-Kit-for-Raspberry-Pi-Pico/) | 1 ordered | `grovePico` | partial | schematic | Partial, check unit | Yes | V1.0. Pico1 starts at pin 1, Pico21 at pin 21. J14 shares UART1 pins. A0 and A1 pin 2 are NC and omitted electrically. Analog and SPI ports use 3V3. Check SWD alignment on Pico 2. Wire the host explicitly. |
+| ORDER-64 | [DFRobot DFR0848](https://wiki.dfrobot.com/dfr0848/) | 1 ordered | `dfr0848` | partial | schematic | Partial, check unit | Yes | Schematic V3.0.0. P4-P7 pass through the Pico pins. P1-P3 digital and P8-P10 analog share power and return by column. SPI rows follow MISO, SCK, SS, MOSI, GND, VCC. GDI follows the V3 schematic where the wiki differs. P11 pin 1 has no net shown and is omitted. No automatic stacking or diode simulation. |
+| ORDER-65 | [DFRobot DFR0924](https://wiki.dfrobot.com/dfr0924/) | 1 ordered | `dfr0924` | partial | schematic | Partial, check unit | Yes | J3-J6 follow V1.0.0 numbering. The 5 V outputs share VSYS, not VBUS. Do not feed VSYS from another source. Indicator loads, switching and regulator startup are not simulated. |
+| ORDER-66 | [DFRobot DFR0528](https://wiki.dfrobot.com/dfr0528) | 1 ordered | `dfr0528` | partial | schematic | Partial, check unit | Yes | UPS HAT for the Raspberry Pi Zero, also for Pi 2, 3 and A+. Charges one 3.7 V lithium cell at up to 1.6 A and gives 5 V at up to 2 A. Battery on a PH2.0-2P socket or solder contacts, no cell included. The board controller answers on I²C at 0x10 with its own registers; a MAX17043 measures the cell. Five charge LEDs, a charge LED and a function key. The power stage gets warm. The 40-pin assignment and the socket polarity are not documented. |
+| ORDER-67 | [MPD BH-18650-W](https://www.batteryholders.com/part.php?pn=BH-18650-W) | 1 ordered | `bh18650w` | functional | schematic | Functional labels | Yes | Protected button-top 18650 only. Connect a separate cell model. Check polarity, length and lead ratings. |
+| ORDER-68 | [Adafruit 5580](https://learn.adafruit.com/adafruit-max17048-lipoly-liion-fuel-gauge-and-battery-monitor/pinouts) | 1 ordered | `max17048` | functional | schematic | Functional labels | Yes | 0x36. Battery powers the gauge. Both battery JST ports and BAT share the cell. Verify polarity before plugging in. Not a charger or protection circuit. INT pulls up to VIN. QStart is a reset input. |
+| ORDER-69 | [Seeed 103020312](https://wiki.seeedstudio.com/Grove-Shield-for-Seeeduino-XIAO-embedded-battery-management-chip/) | 1 ordered | `groveXiao` | partial | schematic | Partial, check unit | Yes | V1.2 schematic. Verify PMIC revision and battery polarity. Map D labels on the chosen XIAO before wiring. J9 battery switch and charger not simulated. Socket rows in header order. |
+| ORDER-70 | [Seeed 103030356](https://wiki.seeedstudio.com/Seeeduino-XIAO-Expansion-Board/) | 1 ordered | `xiaoExpansion` | partial | schematic | Partial, check unit | Yes | V1.0. Headers in schematic order. OLED and RTC share D4/D5. Button D1, buzzer D3, SD D2 and D8-D10. Confirm host support and battery orientation. Onboard peripherals and charge management are not simulated. |
+| ORDER-71 | [Adafruit 4209](https://www.adafruit.com/product/4209) | 2 ordered | `qtMale` | functional | schematic | Functional labels | Yes | Black GND, red VIN, blue SDA and yellow SCL. Check logic voltage. |
+| ORDER-72 | [Adafruit 5626](https://learn.adafruit.com/adafruit-pca9548-8-channel-stemma-qt-qwiic-i2c-multiplexer/pinouts) | 1 ordered | `pca9548` | functional | schematic | Functional labels | Yes | 0x70-0x77 via A0-A2. RST active low. VIN is marked V+. Upstream has 10 kΩ pull-ups. Each downstream channel requires its own pull-ups. Static snapshot of one selected channel or all off. Signal routing only. No level translator simulation, firmware switching or multi-channel masks. |
+| ORDER-73 | Penglin Long Pins, one pack of 20 breakaway strips, 40 pins at 2.54 mm | 20 ordered | `penglin` | functional | schematic / breadboard | Functional labels | Yes | Set 1-40 ways. Verify insertion depth and socket fit. No current rating assumed. |
 
 ## Scope and evidence
 
@@ -244,7 +268,7 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `bladeFuseHolder` | 40 × 12 | estimated | Typical inline blade holder. Leads shortened |
 | `leverSplice2` | 13.1 × 18.6 | verified | WAGO 221-412 data sheet, distributor copy |
 | `leverSplice5` | 29.9 × 18.6 | verified | WAGO 221-415 data sheet, distributor copy |
-| `dcPanelJack25` | 28 × 12 | estimated | Typical panel socket. No drawing of FC681493 was found |
+| `dcPanelJack25` | 28 × 12 | estimated | Schematic panel socket. Check FC681493 lug orientation |
 | `dcJackCable25` | 20 × 13 | verified | Tensility drawing. Jack and nut 13 mm across, cable of 305 mm drawn shorter |
 | `battery` | 50.5 × 14.5 | estimated | IEC 60086 maximum outline, no specific brand |
 | `powerBank` | 100 × 65 | estimated | Typical 10 000 mAh bank, no specific model |
@@ -255,6 +279,27 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `loadCell4540` | 80 × 12.7 | verified | Adafruit product page, 80.0 × 12.7 × 12.7 mm. Cable shortened |
 | `loadCell4541` | 75 × 12.7 | verified | Adafruit diagram, 75 × 12.7 × 12.7 mm. 200 mm cable shortened |
 | `tal220b` | 55 × 12.7 | verified | TAL220B datasheet, 55 × 12.7 × 12.7 mm. 200 mm cable shortened |
+| `grovePico` | 97 × 123 | compact | Functional connector map. Spacing and positions are illustrative. |
+| `dfr0848` | 97 × 207 | compact | Functional connector map. Spacing and positions are illustrative. |
+| `dfr0924` | 97 × 73 | compact | Functional connector map. Spacing and positions are illustrative. |
+| `groveXiao` | 41 × 98 | compact | Functional connector map. Spacing and positions are illustrative. |
+| `xiaoExpansion` | 45 × 90 | compact | Functional connector map. Spacing and positions are illustrative. |
+| `max17048` | 41 × 48 | compact | Functional connector map. Spacing and positions are illustrative. |
+| `pca9548` | 34 × 90 | compact | Functional connector map. Spacing and positions are illustrative. |
+| `sbcBuck02` | 34 × 14 | compact | Functional connector map. Spacing and positions are illustrative. |
+| `zy12pdg` | 34 × 14 | compact | Functional connector map. Spacing and positions are illustrative. |
+| `zy12pdn` | 34 × 14 | compact | Functional connector map. Spacing and positions are illustrative. |
+| `qtCable` | 41 × 23 | compact | Cable shortened for clarity |
+| `qtMale` | 41 × 23 | compact | Cable shortened for clarity |
+| `debugMale` | 41 × 19 | compact | Cable shortened for clarity |
+| `debugFemale` | 41 × 19 | compact | Cable shortened for clarity |
+| `litze4` | 41 × 23 | compact | Cable shortened for clarity |
+| `delock83043` | 41 × 11 | compact | Cable shortened for clarity |
+| `dfr0095` | 34 × 14 | compact | Functional connector map. Spacing and positions are illustrative. |
+| `neoPixel24` | 65.5 × 65.5 | verified | Adafruit #1586 outer diameter. Pad locations schematic. |
+| `bh18650w` | 64 × 19 | compact | Shortened holder and wires |
+| `miniFuse3A` | 13 × 16 | compact | Enlarged blades |
+| `penglin` | 101.6 × 11.5 | estimated | 2.54 mm pitch. Pin length illustrative. |
 
 ## Connector facts
 
@@ -327,7 +372,7 @@ Every value names the document it was read in. A missing value is not documented
 | `sbcBuck04` | Connection cable | `IN+`, `GND`, `OUT+` | contacts [3](https://joy-it.net/files/files/Produkte/SBC-BUCK04-5V/SBC-Buck04-5V_Datasheet_2022-05-31.pdf), maxVolts [40](https://joy-it.net/files/files/Produkte/SBC-BUCK04-5V/SBC-Buck04-5V_Datasheet_2022-05-31.pdf), maxAmps [6](https://joy-it.net/files/files/Produkte/SBC-BUCK04-5V/SBC-Buck04-5V_Datasheet_2022-05-31.pdf) |
 | `leverSplice2` | Lever clamps | `1`, `2` | contacts [2](https://cdn.yesss.co.uk/documents/59447.pdf), maxVolts [450](https://cdn.yesss.co.uk/documents/59447.pdf), maxAmps [32](https://cdn.yesss.co.uk/documents/59447.pdf), wireMm2 [0.2 to 4](https://cdn.yesss.co.uk/documents/59447.pdf), stripMm [11](https://cdn.yesss.co.uk/documents/59447.pdf) |
 | `leverSplice5` | Lever clamps | `1`, `2`, `3`, `4`, `5` | contacts [5](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf), maxVolts [450](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf), maxAmps [32](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf), wireMm2 [0.2 to 4](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf), stripMm [11](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf) |
-| `dcPanelJack25` | Barrel jack | `jack` | kind [5.5x2.5](https://uk.farnell.com/cliff-electronic-components/fc681493/socket-panel-dc-power-2-5mm/dp/2285055), gender [jack](https://uk.farnell.com/cliff-electronic-components/fc681493/socket-panel-dc-power-2-5mm/dp/2285055), maxAmps [5](https://uk.farnell.com/cliff-electronic-components/fc681493/socket-panel-dc-power-2-5mm/dp/2285055), maxVolts [12](https://www.tme.eu/html/EN/connector-dc-supply-socket-manufacturer-cliff/ramka_8469_EN_pelny.html) |
+| `dcPanelJack25` | Barrel jack | `jack` | kind [5.5x2.5](https://www.cliffuk.co.uk/products/dcconnectors/FC681492.pdf), gender [jack](https://www.cliffuk.co.uk/products/dcconnectors/FC681492.pdf), maxAmps [5](https://www.cliffuk.co.uk/products/dcconnectors/FC681492.pdf), maxVolts [12](https://www.cliffuk.co.uk/products/dcconnectors/FC681492.pdf) |
 | `dcJackCable25` | Barrel jack | `jack` | kind [5.5x2.5](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf), gender [jack](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf), maxVolts [48](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf), maxAmps [7.5](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf), holeMm [10.9](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf) |
 | `dfr0528` | Battery socket | `BAT+`, `BAT-` | kind [PH2.0-2P](https://wiki.dfrobot.com/dfr0528), contacts [2](https://wiki.dfrobot.com/dfr0528), pitchMm [2](https://wiki.dfrobot.com/dfr0528) |
 | `dfr0528` | Raspberry Pi 40-pin socket | `P1`, `P2`, `SDA`, `P4`, `SCL`, `P6`, `P7`, `P8`, `P9`, `P10`, `P11`, `P12`, `P13`, `P14`, `P15`, `P16`, `P17`, `P18`, `P19`, `P20`, `P21`, `P22`, `P23`, `P24`, `P25`, `P26`, `P27`, `P28`, `P29`, `P30`, `P31`, `P32`, `P33`, `P34`, `P35`, `P36`, `P37`, `P38`, `P39`, `P40` | contacts [40](https://wiki.dfrobot.com/dfr0528), pitchMm [2.54](https://pinout.xyz/) |
@@ -339,6 +384,104 @@ Every value names the document it was read in. A missing value is not documented
 | `kit0176` | Load cell terminal | `S+`, `S-`, `E-`, `E+` | contacts [4](https://dfimg.dfrobot.com/wiki/21077/KIT0176_weight-sensing-kit_schematics_v1.pdf) |
 | `loadCell4541` | Load cell | `E+`, `E-`, `S+`, `S-` | contacts [4](https://cdn-shop.adafruit.com/product-files/4541/C14641+C14642+C14643+datasheet.png) |
 | `tal220b` | Load cell | `E+`, `E-`, `S+`, `S-` | contacts [4](https://cdn.sparkfun.com/assets/e/5/f/5/6/TAL220B.pdf) |
+| `grovePico` | Pico1 | `Pico1.1`, `Pico1.2`, `Pico1.3`, `Pico1.4`, `Pico1.5`, `Pico1.6`, `Pico1.7`, `Pico1.8`, `Pico1.9`, `Pico1.10`, `Pico1.11`, `Pico1.12`, `Pico1.13`, `Pico1.14`, `Pico1.15`, `Pico1.16`, `Pico1.17`, `Pico1.18`, `Pico1.19`, `Pico1.20` |  |
+| `grovePico` | Pico21 | `Pico21.1`, `Pico21.2`, `Pico21.3`, `Pico21.4`, `Pico21.5`, `Pico21.6`, `Pico21.7`, `Pico21.8`, `Pico21.9`, `Pico21.10`, `Pico21.11`, `Pico21.12`, `Pico21.13`, `Pico21.14`, `Pico21.15`, `Pico21.16`, `Pico21.17`, `Pico21.18`, `Pico21.19`, `Pico21.20` |  |
+| `grovePico` | UART0 | `UART0.1`, `UART0.2`, `UART0.3`, `UART0.4` |  |
+| `grovePico` | UART1 | `UART1.1`, `UART1.2`, `UART1.3`, `UART1.4` |  |
+| `grovePico` | I2C0 | `I2C0.1`, `I2C0.2`, `I2C0.3`, `I2C0.4` |  |
+| `grovePico` | I2C1 | `I2C1.1`, `I2C1.2`, `I2C1.3`, `I2C1.4` |  |
+| `grovePico` | D16 | `D16.1`, `D16.2`, `D16.3`, `D16.4` |  |
+| `grovePico` | D18 | `D18.1`, `D18.2`, `D18.3`, `D18.4` |  |
+| `grovePico` | D20 | `D20.1`, `D20.2`, `D20.3`, `D20.4` |  |
+| `grovePico` | A0 | `A0.1`, `A0.3`, `A0.4` |  |
+| `grovePico` | A1 | `A1.1`, `A1.3`, `A1.4` |  |
+| `grovePico` | A2 | `A2.1`, `A2.2`, `A2.3`, `A2.4` |  |
+| `grovePico` | J14 SPI | `J14.1`, `J14.2`, `J14.3`, `J14.4`, `J14.5`, `J14.6` |  |
+| `grovePico` | SWD | `SWD.1`, `SWD.2`, `SWD.3` |  |
+| `dfr0848` | P4 | `P4.1`, `P4.2`, `P4.3`, `P4.4`, `P4.5`, `P4.6`, `P4.7`, `P4.8`, `P4.9`, `P4.10`, `P4.11`, `P4.12`, `P4.13`, `P4.14`, `P4.15`, `P4.16`, `P4.17`, `P4.18`, `P4.19`, `P4.20` |  |
+| `dfr0848` | P5 | `P5.1`, `P5.2`, `P5.3`, `P5.4`, `P5.5`, `P5.6`, `P5.7`, `P5.8`, `P5.9`, `P5.10`, `P5.11`, `P5.12`, `P5.13`, `P5.14`, `P5.15`, `P5.16`, `P5.17`, `P5.18`, `P5.19`, `P5.20` |  |
+| `dfr0848` | P6 | `P6.1`, `P6.2`, `P6.3`, `P6.4`, `P6.5`, `P6.6`, `P6.7`, `P6.8`, `P6.9`, `P6.10`, `P6.11`, `P6.12`, `P6.13`, `P6.14`, `P6.15`, `P6.16`, `P6.17`, `P6.18`, `P6.19`, `P6.20` |  |
+| `dfr0848` | P7 | `P7.1`, `P7.2`, `P7.3`, `P7.4`, `P7.5`, `P7.6`, `P7.7`, `P7.8`, `P7.9`, `P7.10`, `P7.11`, `P7.12`, `P7.13`, `P7.14`, `P7.15`, `P7.16`, `P7.17`, `P7.18`, `P7.19`, `P7.20` |  |
+| `dfr0848` | P1 | `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13` |  |
+| `dfr0848` | P2 | `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13` |  |
+| `dfr0848` | P3 | `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13` |  |
+| `dfr0848` | P8 | `P8.1`, `P8.2`, `P8.3` |  |
+| `dfr0848` | P9 | `P9.1`, `P9.2`, `P9.3` |  |
+| `dfr0848` | P10 | `P10.1`, `P10.2`, `P10.3` |  |
+| `dfr0848` | P14 | `P14.1`, `P14.2`, `P14.3`, `P14.4` |  |
+| `dfr0848` | P24 | `P24.1`, `P24.2`, `P24.3`, `P24.4` |  |
+| `dfr0848` | P12 | `P12.1`, `P12.2`, `P12.3`, `P12.4`, `P12.5`, `P12.6` |  |
+| `dfr0848` | P13 | `P13.1`, `P13.2`, `P13.3`, `P13.4`, `P13.5`, `P13.6` |  |
+| `dfr0848` | P19 | `P19.1`, `P19.2`, `P19.3`, `P19.4` |  |
+| `dfr0848` | P20 | `P20.1`, `P20.2`, `P20.3`, `P20.4` |  |
+| `dfr0848` | P21 | `P21.1`, `P21.2`, `P21.3`, `P21.4` |  |
+| `dfr0848` | P23 | `P23.1`, `P23.2`, `P23.3`, `P23.4` |  |
+| `dfr0848` | P15 | `P15.1`, `P15.2`, `P15.3`, `P15.4` |  |
+| `dfr0848` | P16 | `P16.1`, `P16.2`, `P16.3`, `P16.4` |  |
+| `dfr0848` | P22 | `P22.1`, `P22.2`, `P22.3`, `P22.4` |  |
+| `dfr0848` | P17 | `P17.1`, `P17.2`, `P17.3`, `P17.4` |  |
+| `dfr0848` | P18 | `P18.1`, `P18.2` |  |
+| `dfr0848` | P11 | `P11.2`, `P11.3`, `P11.4`, `P11.5`, `P11.6`, `P11.7`, `P11.8`, `P11.9`, `P11.10`, `P11.11`, `P11.12`, `P11.13`, `P11.14`, `P11.15`, `P11.16`, `P11.17`, `P11.18` |  |
+| `dfr0924` | P3 | `P3.1`, `P3.2`, `P3.3`, `P3.4`, `P3.5`, `P3.6`, `P3.7`, `P3.8`, `P3.9`, `P3.10`, `P3.11`, `P3.12`, `P3.13`, `P3.14`, `P3.15`, `P3.16`, `P3.17`, `P3.18`, `P3.19`, `P3.20` |  |
+| `dfr0924` | P1 | `P1.1`, `P1.2`, `P1.3`, `P1.4`, `P1.5`, `P1.6`, `P1.7`, `P1.8`, `P1.9`, `P1.10`, `P1.11`, `P1.12`, `P1.13`, `P1.14`, `P1.15`, `P1.16`, `P1.17`, `P1.18`, `P1.19`, `P1.20` |  |
+| `dfr0924` | J1 | `J1.1`, `J1.2` |  |
+| `dfr0924` | J3 | `J3.1`, `J3.2`, `J3.3`, `J3.4`, `J3.5`, `J3.6`, `J3.7`, `J3.8`, `J3.9`, `J3.10` |  |
+| `dfr0924` | J4 | `J4.1`, `J4.2`, `J4.3`, `J4.4`, `J4.5`, `J4.6`, `J4.7`, `J4.8`, `J4.9`, `J4.10` |  |
+| `dfr0924` | J5 | `J5.1`, `J5.2`, `J5.3`, `J5.4`, `J5.5`, `J5.6`, `J5.7`, `J5.8`, `J5.9`, `J5.10` |  |
+| `dfr0924` | J6 | `J6.1`, `J6.2`, `J6.3`, `J6.4`, `J6.5`, `J6.6`, `J6.7`, `J6.8`, `J6.9`, `J6.10` |  |
+| `dfr0924` | P2 | `P2.1`, `P2.2`, `P2.3`, `P2.4`, `P2.5`, `P2.6`, `P2.7`, `P2.8`, `P2.9`, `P2.10`, `P2.11`, `P2.12`, `P2.13`, `P2.14`, `P2.15`, `P2.16`, `P2.17`, `P2.18` |  |
+| `groveXiao` | XIAO.L | `XIAO.L.1`, `XIAO.L.2`, `XIAO.L.3`, `XIAO.L.4`, `XIAO.L.5`, `XIAO.L.6`, `XIAO.L.7` |  |
+| `groveXiao` | XIAO.R | `XIAO.R.1`, `XIAO.R.2`, `XIAO.R.3`, `XIAO.R.4`, `XIAO.R.5`, `XIAO.R.6`, `XIAO.R.7` |  |
+| `groveXiao` | J1 | `J1.1`, `J1.2`, `J1.3`, `J1.4` |  |
+| `groveXiao` | J2 | `J2.1`, `J2.2`, `J2.3`, `J2.4` |  |
+| `groveXiao` | J3 | `J3.1`, `J3.2`, `J3.3`, `J3.4` |  |
+| `groveXiao` | J4 | `J4.1`, `J4.2`, `J4.3`, `J4.4` |  |
+| `groveXiao` | J5 | `J5.1`, `J5.2`, `J5.3`, `J5.4` |  |
+| `groveXiao` | J6 | `J6.1`, `J6.2`, `J6.3`, `J6.4` |  |
+| `groveXiao` | J7 | `J7.1`, `J7.2`, `J7.3`, `J7.4` |  |
+| `groveXiao` | J8 | `J8.1`, `J8.2`, `J8.3`, `J8.4` |  |
+| `groveXiao` | J9 | `J9.1`, `J9.2` |  |
+| `xiaoExpansion` | XIAO.L | `XIAO.L.1`, `XIAO.L.2`, `XIAO.L.3`, `XIAO.L.4`, `XIAO.L.5`, `XIAO.L.6`, `XIAO.L.7` |  |
+| `xiaoExpansion` | XIAO.R | `XIAO.R.1`, `XIAO.R.2`, `XIAO.R.3`, `XIAO.R.4`, `XIAO.R.5`, `XIAO.R.6`, `XIAO.R.7` |  |
+| `xiaoExpansion` | J2 | `J2.1`, `J2.2` |  |
+| `xiaoExpansion` | J10 | `J10.1`, `J10.2`, `J10.3`, `J10.4`, `J10.5`, `J10.6`, `J10.7` |  |
+| `xiaoExpansion` | J11 | `J11.1`, `J11.2`, `J11.3`, `J11.4`, `J11.5`, `J11.6`, `J11.7` |  |
+| `xiaoExpansion` | J1 | `J1.1`, `J1.2`, `J1.3`, `J1.4` |  |
+| `xiaoExpansion` | J4 | `J4.1`, `J4.2`, `J4.3`, `J4.4` |  |
+| `xiaoExpansion` | J5 | `J5.1`, `J5.3`, `J5.4` |  |
+| `xiaoExpansion` | J6 | `J6.1`, `J6.2`, `J6.3`, `J6.4` |  |
+| `xiaoExpansion` | J7 | `J7.1`, `J7.2`, `J7.3`, `J7.4`, `J7.5`, `J7.6`, `J7.7`, `J7.8` |  |
+| `max17048` | Pads | `VIN`, `BAT`, `GND`, `SCL`, `SDA`, `INT`, `QStart` |  |
+| `max17048` | QT1 | `QT1.1`, `QT1.2`, `QT1.3`, `QT1.4` |  |
+| `max17048` | QT2 | `QT2.1`, `QT2.2`, `QT2.3`, `QT2.4` |  |
+| `max17048` | BAT1 | `BAT1.1`, `BAT1.2` |  |
+| `max17048` | BAT2 | `BAT2.1`, `BAT2.2` |  |
+| `pca9548` | Pads | `VIN`, `GND`, `SDA`, `SCL`, `RST` |  |
+| `pca9548` | IN | `IN.1`, `IN.2`, `IN.3`, `IN.4` |  |
+| `pca9548` | QT0 | `QT0.1`, `QT0.2`, `QT0.3`, `QT0.4` |  |
+| `pca9548` | QT1 | `QT1.1`, `QT1.2`, `QT1.3`, `QT1.4` |  |
+| `pca9548` | QT2 | `QT2.1`, `QT2.2`, `QT2.3`, `QT2.4` |  |
+| `pca9548` | QT3 | `QT3.1`, `QT3.2`, `QT3.3`, `QT3.4` |  |
+| `pca9548` | QT4 | `QT4.1`, `QT4.2`, `QT4.3`, `QT4.4` |  |
+| `pca9548` | QT5 | `QT5.1`, `QT5.2`, `QT5.3`, `QT5.4` |  |
+| `pca9548` | QT6 | `QT6.1`, `QT6.2`, `QT6.3`, `QT6.4` |  |
+| `pca9548` | QT7 | `QT7.1`, `QT7.2`, `QT7.3`, `QT7.4` |  |
+| `sbcBuck02` | Block | `VIN`, `GND`, `OUT` |  |
+| `zy12pdg` | Pads | `TRIG`, `CC2`, `CC1`, `GND`, `VBUS` |  |
+| `zy12pdn` | Port | `USB`, `OUT+`, `GND` |  |
+| `qtCable` | A JST-SH | `A.1`, `A.2`, `A.3`, `A.4` |  |
+| `qtCable` | B JST-SH | `B.1`, `B.2`, `B.3`, `B.4` |  |
+| `qtMale` | A JST-SH | `A.1`, `A.2`, `A.3`, `A.4` |  |
+| `qtMale` | B male | `B.1`, `B.2`, `B.3`, `B.4` |  |
+| `debugMale` | A JST-SH | `A.1`, `A.2`, `A.3` |  |
+| `debugMale` | B male | `B.1`, `B.2`, `B.3` |  |
+| `debugFemale` | A JST-SH | `A.1`, `A.2`, `A.3` |  |
+| `debugFemale` | B female | `B.1`, `B.2`, `B.3` |  |
+| `litze4` | A wire | `A.1`, `A.2`, `A.3`, `A.4` |  |
+| `litze4` | B wire | `B.1`, `B.2`, `B.3`, `B.4` |  |
+| `delock83043` | A USB-C | `A.1` |  |
+| `delock83043` | B USB-C | `B.1` |  |
+| `dfr0095` | Port | `GND`, `VCC`, `D` |  |
 
 ## Artwork sources
 
@@ -391,6 +534,7 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `permaProtoMint` | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-PCB) | Outline, holes, copper and print from the board file |
 | `permaProtoSmall` | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-PCB) | Outline, holes, copper and print from the board file |
 | `permaProtoHat` | [Adafruit board files](https://github.com/adafruit/Adafruit-Perma-Proto-HAT-PCB) | Outline, holes, copper and print from the board file |
+| `terminal350` | [DG381](https://www.reichelt.de/de/de/shop/produkt/leiterplattenklemme_2_polig_rm_3_5_mm-276226) | Shared two-pole layout. Ratings depend on the part. |
 | `terminal254` | [Würth WR-TBL 2109](https://www.we-online.com/en/components/products/TBL_2_54_2109_HORIZONTAL_ENTRY_69121091000X) | Seen from above: screws, wire openings at the front, solder pins below. The distance of the pins from the front is illustrative |
 | `sen0641` | [DFRobot wiki](https://wiki.dfrobot.com/sen0641/), [DFRobot reference](https://wiki.dfrobot.com/sen0641/docs/20336), [registers](https://wiki.dfrobot.com/sen0641/docs/20337), [dimensions and wiring](https://wiki.dfrobot.com/sen0641/docs/20338) | 80 mm base with three outer and two 4.2 mm holes, bubble level, thumb screws, 46 mm body, cable gland, round connector between both cables |
 | `sht45` | [Adafruit 5665](https://www.adafruit.com/product/5665), [SHT45 schematic](https://github.com/adafruit/Adafruit-SHT40-PCB/blob/main/Adafruit%20SHT45.sch), [SHT45 PCB](https://github.com/adafruit/Adafruit-SHT40-PCB/blob/main/Adafruit%20SHT45.brd), [datasheet and fab prints](https://learn.adafruit.com/adafruit-sht40-temperature-humidity-sensor/downloads) | Outline, holes, header and connector positions from `Adafruit SHT45.brd`. Sensor on its tongue in the middle. Small parts are illustrative |
@@ -417,10 +561,10 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `usbCBreakout` | [Adafruit 4090](https://www.adafruit.com/product/4090), [board file](https://github.com/adafruit/Adafruit-USB-C-Downstream-Breakout) | Outline, mounting holes, pad row and silkscreen from `Adafruit USB Type C Downstream Breakout rev B.brd` |
 | `breadPower` | [Joy-IT SBC-POW-BB](https://joy-it.net/en/products/SBC-POW-BB), [manual](https://joy-it.net/files/files/Produkte/SBC-POW-BB/SBC-POW-BB_Manual.pdf) | Board with DC jack, USB-A and Micro-USB on one edge and rail pins at both ends. Positions are illustrative |
 | `sbcBuck04` | [Joy-IT SBC-Buck04-5V](https://joy-it.net/en/products/SBC-Buck04-5V), [data sheet](https://joy-it.net/files/files/Produkte/SBC-BUCK04-5V/SBC-Buck04-5V_Datasheet_2022-05-31.pdf), [manual](https://joy-it.net/files/files/Produkte/SBC-BUCK04-5V/SBC-Buck04-5V_Manual_2022-03-24.pdf) | Sealed housing with three leads leaving one side. Outline at the published size, leads shortened |
-| `bladeFuseHolder` | [Distributor listing of iMaXX holders](https://uk.rs-online.com/web/p/fuse-holders/2884496) | Inline holder with a cap and two wire leads. Typical outline, not a drawing of this part |
+| `bladeFuseHolder` | [Distributor listing of iMaXX holders](https://www.reichelt.de/de/de/shop/produkt/kfz_sicherungshalter_minioto_32_v-229115) | Inline holder with a cap and two wire leads. Typical outline, not a drawing of this part |
 | `leverSplice2` | [WAGO 221-412 data sheet, distributor copy](https://cdn.yesss.co.uk/documents/59447.pdf) | Transparent housing, two orange levers, common bar |
 | `leverSplice5` | [WAGO 221-415 data sheet, distributor copy](https://netxl.com/netxl.com/docs/221-415-data-sheet.pdf) | Transparent housing, five orange levers, common bar |
-| `dcPanelJack25` | [Farnell listing](https://uk.farnell.com/cliff-electronic-components/fc681493/socket-panel-dc-power-2-5mm/dp/2285055), [TME listing](https://www.tme.eu/html/EN/connector-dc-supply-socket-manufacturer-cliff/ramka_8469_EN_pelny.html) | Round panel socket with nut and three solder lugs. Typical outline, not a drawing of this part |
+| `dcPanelJack25` | [Farnell listing](https://uk.farnell.com/cliff-electronic-components/fc681493/socket-panel-dc-power-2-5mm/dp/2285055), [TME listing](https://www.tme.eu/html/EN/connector-dc-supply-socket-manufacturer-cliff/ramka_8469_EN_pelny.html) | Panel flange and three solder lugs. Functional placement, numbered per Cliff issue 4 |
 | `dcJackCable25` | [Tensility drawing](https://tensility.s3.us-west-2.amazonaws.com/uploads/pdffiles/10-03671.pdf), [DigiKey listing](https://www.digikey.com/en/products/detail/tensility-international-corp/10-03671/12342851) | Threaded jack with nut and a flat red and black cable to two tinned ends, cable shortened |
 | `dfr0528` | [DFR0528 wiki](https://wiki.dfrobot.com/dfr0528), [product page](https://www.dfrobot.com/product-1932.html), [dimension drawing](https://dfimg.dfrobot.com/wiki/19345/DFR0528_ups-hat-for-pi-zero_dimension_V1.0.jpg), [example code](https://wiki.dfrobot.com/dfr0528/docs/19884) | Outline, holes, header row, charge LEDs, Micro-USB and the - + solder contacts after the dimension drawing. The PH2.0 socket at the left edge after the product photo. Positions of small parts are illustrative |
 | `nau7802` | [Adafruit 4538](https://www.adafruit.com/product/4538), [pinouts](https://learn.adafruit.com/adafruit-nau7802-24-bit-adc-stemma-qt-qwiic/pinouts), [board file](https://github.com/adafruit/Adafruit-NAU7802-PCB) | Outline, holes, header, terminal and connector positions from `Adafruit NAU7802 Breakout Rev C.brd`. Small parts are illustrative |
@@ -428,5 +572,15 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `loadCell4540` | [Adafruit 4540](https://www.adafruit.com/product/4540) | Aluminium bar from above at true size. No holes drawn, their positions are not published. Cable shortened |
 | `loadCell4541` | [Adafruit 4541](https://www.adafruit.com/product/4541), [diagram](https://cdn-shop.adafruit.com/product-files/4541/C14641+C14642+C14643+datasheet.png) | Aluminium bar from above at true size with four M4 holes after the diagram. Cable shortened |
 | `tal220b` | [SparkFun SEN-14729](https://www.sparkfun.com/load-cell-5kg-straight-bar-tal220b.html), [TAL220B datasheet](https://cdn.sparkfun.com/assets/e/5/f/5/6/TAL220B.pdf) | Aluminium bar from above at true size, two M5 holes 40 mm apart and the gauge area after the datasheet drawing. Cable shortened |
+| `grovePico` | [Pinout](https://wiki.seeedstudio.com/Grove-Starter-Kit-for-Raspberry-Pi-Pico/), [Schematic](https://files.seeedstudio.com/wiki/Grove_Shield_for_Pi_Pico_V1.0/Grove_shield_for_PI_PICOv1.0SCH.pdf) | Connector order and shared signals from the schematic. Logical layout. |
+| `dfr0848` | [Pinout](https://wiki.dfrobot.com/dfr0848/), [Schematic](https://dfimg.dfrobot.com/wiki/17553/DFR0848_rpi-pico-expansion_schematics_1.0.pdf) | Connector order and shared signals from the schematic. Logical layout. |
+| `dfr0924` | [Pinout](https://wiki.dfrobot.com/dfr0924/), [Schematic](https://dfimg.dfrobot.com/wiki/18642/DFR0924_rpi-pico-terminal_schematics_1.0.pdf) | Connector order and shared signals from the schematic. Logical layout. |
+| `groveXiao` | [Pinout](https://wiki.seeedstudio.com/Grove-Shield-for-Seeeduino-XIAO-embedded-battery-management-chip/), [Schematic](https://files.seeedstudio.com/wiki/Grove-Shield-for-Seeeduino-XIAO/res/Grove_Shield_for_Seeeduino_XIAO_v1.0_SCH.pdf) | Connector order and shared signals from the schematic. Logical layout. |
+| `xiaoExpansion` | [Pinout](https://wiki.seeedstudio.com/Seeeduino-XIAO-Expansion-Board/), [Schematic](https://files.seeedstudio.com/wiki/Seeeduino-XIAO-Expansion-Board/document/Seeeduino%20XIAO%20Expansion%20board_v1.0_SCH_200824.pdf) | Connector order and shared signals from the schematic. Logical layout. |
+| `max17048` | [Pinout](https://learn.adafruit.com/adafruit-max17048-lipoly-liion-fuel-gauge-and-battery-monitor/pinouts), [Schematic](https://learn.adafruit.com/adafruit-max17048-lipoly-liion-fuel-gauge-and-battery-monitor/downloads) | Connector order and shared signals from the schematic. Logical layout. |
+| `pca9548` | [Pinout](https://learn.adafruit.com/adafruit-pca9548-8-channel-stemma-qt-qwiic-i2c-multiplexer/pinouts), [Schematic](https://learn.adafruit.com/adafruit-pca9548-8-channel-stemma-qt-qwiic-i2c-multiplexer/downloads) | Connector order and shared signals from the schematic. Logical layout. |
+| `zy12pdg` | [Joy-IT manual](https://joy-it.net/files/files/Produkte/COM-ZY12PDG/COM-ZY12PDG_Manual_2021-05-12.pdf) | TRIG first on component side. |
+| `neoPixel24` | [Ring wiring](https://learn.adafruit.com/adafruit-neopixel-uberguide/neopixel-rings) | Signal direction and supply. |
+| `miniFuse3A` | [FK1 listing](https://www.reichelt.de/de/de/shop/produkt/fks-flachsicherung_mini_3a_violett-6905) | Mini blade form. |
 
 Generated with the catalog tables by `node authoring-guide.mjs --write` in tools/bench-wiring. Update the inventory mapping when equipment changes.

@@ -3,10 +3,10 @@ import type { Overview } from "../shared/contract.ts";
 // English, Russian, German, Spanish.
 export const overview: Overview = {
   summary: [
-    "A round socket mounted in the wall of a box, where the plug of an external power adapter goes in.",
-    "Круглое гнездо в стенке корпуса, в которое вставляется штекер внешнего блока питания.",
-    "Eine runde Buchse in der Gehäusewand, in die der Stecker eines externen Netzteils gesteckt wird.",
-    "Una toma redonda montada en la pared de una caja, donde entra el conector de un adaptador externo.",
+    "A flange socket mounted in the wall of a box, where the plug of an external power adapter goes in.",
+    "Фланцевое гнездо в стенке корпуса, в которое вставляется штекер внешнего блока питания.",
+    "Eine Flanschbuchse in der Gehäusewand, in die der Stecker eines externen Netzteils gesteckt wird.",
+    "Una toma con brida montada en la pared de una caja, donde entra el conector de un adaptador externo.",
   ],
   works: [
     "The plug touches a center pin and a spring for its outer sleeve. Wires soldered to the lugs inside carry both poles on. A third lug belongs to a switch contact that moves when a plug goes in.",

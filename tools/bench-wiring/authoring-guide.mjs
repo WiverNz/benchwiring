@@ -108,16 +108,11 @@ const artwork = registry.flatMap(({ type, artwork: a }) => (a ? [[code(type), a.
 const report =
   [
     "# Rhizo Edge hardware coverage",
-    "Audit of the 2026-12-15 consolidated inventory, the hardware guides and the later bench snapshot. The inventory total says 36, but the table has " +
-      inventory.length +
-      " unique rows including TEST-04, the ORDER rows of the Rhizo Edge purchase and the PLAN rows of the lighting. Ordered parts are not confirmed as delivered, and an ORDER row can overlap an older row of the same type. Counts below follow the rows. Model and quantity are inventory facts. They do not establish which devices are currently wired.",
-    "Before this audit, 26 catalog types represented 28 inventory rows. The ReSpeaker, wide Micro-B, USB extension and cable gland types bring coverage to " +
-      coverage.representedRows +
-      " rows with " +
-      Object.keys(devices).length +
-      " catalog types. Cable variants share types. MB-102, the DC jack adapter, the terminal block, the DFR0845 cable, lever splice, hook lead, diode, TVS and fuse holder are additional catalog options without inventory claims, like the barrel connectors and the lamp stand parts, whose models are not selected. Generic dc5, post and loose are planning aids. The remaining " +
-      coverage.unsupported.length +
-      " items have no supported low-voltage wiring role.",
+    "The consolidated inventory and later orders contain " + inventory.length +
+      " rows. Ordered parts are awaiting delivery. An order can add to previously owned stock. The Sense camera expansion is included in its kit. Inventory does not establish what is wired.",
+    "The editor represents " + coverage.representedRows + " inventory rows with a catalog of " +
+      Object.keys(devices).length + " types. Cable and terminal variants can share a model. The other " +
+      coverage.unsupported.length + " rows have no device model. See the reasons below.",
     legend,
     "Physical sizes and their basis are listed below. Reference means documented contact order or panel placement, without a claim of mechanical accuracy. All native types support rotation, JSON, snapshots, wires and guide steps. Only the listed mount contacts engage holes. See the [authoring guide](JSON_AUTHORING_GUIDE.md) for all IDs and proposed examples.",
     [
