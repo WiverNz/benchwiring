@@ -48,7 +48,7 @@ The inspector and drag snapping share a position index for each board. `holesByP
 ### Reading aids
 
 - `size` of a part ties each drawing to millimeters. `art` maps a face's own drawing grid to local coordinates, so a face can be resized without touching its paths. `extent` and `worldBox` in `src/layout.ts` include a body that reaches past the v1 box. Selection, fit, names and layout review use them.
-- `src/chain.ts` builds a graph of everything drawn, whatever its evidence. `chain` follows signals through modules with the `through` trait and follows a rail only to its nearest source. `wireRole` names the function of a wire. Meter leads observe a net and never join two. None of this feeds `analyze`, and the inspector says so.
+- `src/chain.ts` builds a graph of everything drawn, whatever its evidence. `chain` follows signals through modules with the `through` trait and follows a rail only to its nearest source. Selecting a component body also highlights every visible wire attached directly to it, without extending the signal path through other branches of a rail. `wireRole` names the function of a wire. Meter leads observe a net and never join two. None of this feeds `analyze`, and the inspector says so.
 - `src/tidy.ts` proposes a layout. `routeWires` searches a 16-unit lane grid with costs for bodies, names, bends, shared lanes and crossings, tries four wire orders and keeps a hand-shaped route that is already as good. `arrange` moves unmounted parts only. `tidy` also shifts absolute positions stored in steps. `App` shows the result as a proposal and records one undo step on Apply.
 - `src/prefs.ts` keeps the Focus and Labels switches in the browser. Labels are part of image export, focus is not.
 

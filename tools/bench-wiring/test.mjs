@@ -1656,6 +1656,20 @@ test("Wire roles name the function instead of the color", () => {
   assert.equal(rolesOf(d)["cable-red"], "3.3 V");
   assert.equal(rolesOf(d).mg, "COM · GND");
 });
+test("Signal chain keeps every direct branch of a selected common return", () => {
+  const d = rig({ G: "leverSplice5", supply: "dc12", a: "post", b: "post", next: "leverSplice", c: "post" }, [
+    ["a:test", "G:1"], ["G:2", "supply:-"], ["G:4", "b:test"],
+    ["next:1", "G:5"], ["next:2", "c:test"],
+  ]);
+  const g = drawn(d, d.wires);
+  const selected = chain(g, { device: "G" });
+  assert.deepEqual(selected.wires, new Set(["w0", "w1", "w2", "w3"]));
+  assert.ok(selected.pins.has("G:5") && selected.devices.has("next"));
+  assert.ok(!selected.devices.has("c"));
+  assert.ok(chain(g, { pins: ["G:1"] }).wires.has("w4"));
+  const subset = drawn(d, d.wires.slice(0, 2));
+  assert.deepEqual(chain(subset, { device: "G" }).wires, new Set(["w0", "w1"]));
+});
 test("Signal chain crosses modules but leaves unrelated parts out", () => {
   const d = gravity();
   d.devices.push({ id: "soil", type: "sen0601", x: -900, y: -60 }, { id: "oled", type: "sh1106", x: 1400, y: 0 });

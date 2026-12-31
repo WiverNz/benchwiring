@@ -255,6 +255,16 @@ export function chain(g: Drawn, start: { device?: string; pins?: string[] }): Ch
     if (shown.length) order.push(shown);
     level = [...new Set(level.flatMap((x) => [...(near.get(x) || [])]))].filter((x) => !done.has(x));
   }
+  // A body selection also shows every direct connection. Do this after
+  // tracing so a branch on a shared rail cannot extend the signal path.
+  if (picked) {
+    for (const w of g.wires) {
+      if (![w.from, w.to].some(k => g.pins.get(k)?.device === picked)) continue;
+      wires.add(w.id);
+      keep(w.from);
+      keep(w.to);
+    }
+  }
   return { pins, wires, devices, order };
 }
 
