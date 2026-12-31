@@ -164,6 +164,38 @@ await reviewInBrowser(captionFixture, {
   },
 });
 
+const dragFixture = {
+  ...captionFixture,
+  devices: captionFixture.devices.slice(0, 2),
+  wires: [{ id: "occupied", kind: "circuit", color: "#29b783", from: "board0:bM50", to: "board0:D5+1" }],
+};
+await reviewInBrowser(dragFixture, {
+  url, prepare,
+  async inspect(page) {
+    const body = page.locator('.canvas [data-t="device"][data-id="ctrl0"] > g').first();
+    const box = await body.boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const hole = page.locator('aside select[name="hole"]');
+    const pin = body.locator('[data-id="ctrl0:1"] title');
+    const row = async n => (await page.locator(`.canvas [data-id="board0:bM${n}"]`).boundingBox()).y;
+    const dy = await row(24) - await row(5);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    assert.equal(await hole.inputValue(), "bM5");
+    const options = await hole.locator("option").evaluateAll(list => list.map(o => o.value));
+    assert.ok(options.includes("bM24"));
+    assert.ok(!options.includes("bM31")); // The last pin would occupy bM50.
+    assert.ok(!options.includes("bL46")); // Extends past row 64.
+    await page.mouse.move(x, y + dy, { steps: 12 });
+    await page.mouse.up();
+    assert.equal(await hole.inputValue(), "bM24");
+    assert.match(await pin.textContent(), /board0:bM24$/);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    assert.match(await pin.textContent(), /board0:bM5$/);
+    console.log("Multi-section header choices, drag, contact descriptions and undo verified");
+  },
+});
+
 async function checkAppearance(page) {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto(url);

@@ -239,6 +239,32 @@ export const stripAngle = (b: Device) =>
 export const firstBank = (b: Device, p: { id: string; y: number }) =>
   partOf(b.type)?.board?.stripRotation ? /^[a-e]/.test(p.id) : p.y < model(b).h / 2;
 
+// The inspector tries many header positions on the same board. Index its
+// geometry once, keeping occupancy and electrical evidence out of the cache.
+const holeIndexes = new WeakMap<Device, {
+  id: string;
+  type: string;
+  model: ReturnType<typeof model>;
+  x: number;
+  y: number;
+  rotation: Device["rotation"];
+  holes: Map<string, string>;
+}>();
+function holesByPosition(b: Device) {
+  const cached = holeIndexes.get(b);
+  const m = model(b);
+  if (cached && cached.model === m && cached.id === b.id && cached.type === b.type &&
+      cached.x === b.x && cached.y === b.y && cached.rotation === b.rotation)
+    return cached.holes;
+  const holes = new Map<string, string>();
+  const board = isBoard(b.type);
+  for (const p of m.pins)
+    if (!board || !p.contact) holes.set(key(position(b, p)), endpoint(b, p));
+  const { id, type, x, y, rotation } = b;
+  holeIndexes.set(b, { id, type, model: m, x, y, rotation, holes });
+  return holes;
+}
+
 export function contacts(x: Device, b: Device) {
   if (isPlug(x)) {
     if (!hosts(x, b)) return new Map<string, string>();
@@ -267,9 +293,7 @@ export function contacts(x: Device, b: Device) {
           : [],
       ),
     );
-  const holes = new Map(
-    model(b).pins.filter((p) => !isBoard(b.type) || !p.contact).map((p) => [key(position(b, p)), endpoint(b, p)]),
-  );
+  const holes = holesByPosition(b);
   const pairs = new Map<string, string>();
   for (const p of footprint(x)) {
     const hole = holes.get(key(position(x, p)));

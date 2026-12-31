@@ -9,7 +9,7 @@ import {
   type Diagram,
   type Evidence,
 } from "./model.ts";
-import { catalog, isBoard, breadboards, plugKind } from "./catalog.ts";
+import { catalog, isBoard, breadboards, plugKind, type Pin } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { seatCable, unplug } from "./cable.ts";
 import {
@@ -216,22 +216,22 @@ export function PhysicalPlacement({
       </div>
     );
   }
-  if (!footprint(x).length || partOf(x.type)?.mount?.solderOnly || (x.mount && !boards.some((b) => b.id === x.mount))) return null;
+  const header = footprint(x);
+  if (!header.length || partOf(x.type)?.mount?.solderOnly || (x.mount && !boards.some((b) => b.id === x.mount))) return null;
   const blocked = reservedHoles(d.devices, x.id, d.wires);
   const holes = new Set(board && model(board).pins.filter((p) => !p.contact).map((p) => p.id));
   const free = (id: string, b = board) => !blocked.has(b.id + ":" + id) &&
     (b === board ? holes.has(id) : model(b).pins.some((p) => !p.contact && p.id === id));
   const across = partOf(x.type)?.mount?.across;
   // The part with its first contact in this hole, when every contact fits.
-  function headerSeat(selected: Device, id: string) {
-    const hole = model(selected).pins.find((h) => h.id === id);
-    if (!hole || !free(id, selected) || (across && !across.rows.test(id))) return;
+  function headerSeat(selected: Device, hole: Pin) {
+    if (across && !across.rows.test(hole.id)) return;
     const rotation =
       across
         ? (stripAngle(selected) + (firstBank(selected, hole) ? 90 : 270)) %
           360
         : x.rotation;
-    const [u, v] = position({ ...x, rotation }, footprint(x)[0]);
+    const [u, v] = position({ ...x, rotation }, header[0]);
     const [a, b] = position(selected, hole);
     const next = {
       mount: selected.id,
@@ -242,13 +242,15 @@ export function PhysicalPlacement({
     };
     const links = contacts({ ...x, ...next }, selected);
     if (
-      links.size === footprint(x).length &&
+      links.size === header.length &&
       [...links.values()].every((k) => !blocked.has(k) && (!across || across.rows.test(k.split(":")[1])))
     )
       return next;
   }
   function seatHeader(selected: Device, id: string) {
-    const next = headerSeat(selected, id);
+    const hole = model(selected).pins.find((h) => h.id === id);
+    if (!hole || !free(id, selected)) return;
+    const next = headerSeat(selected, hole);
     if (next) change(next);
   }
   // Follow physical x, including boards whose column IDs run right to left.
@@ -380,7 +382,7 @@ export function PhysicalPlacement({
             {options}
           </select>
           <label>
-            {footprint(x)[0].id} →{" "}
+            {header[0].id} →{" "}
             <select
               name="hole"
               value={seated[0] || ""}
@@ -391,7 +393,7 @@ export function PhysicalPlacement({
               </option>
               {model(board)
                 .pins.filter((h) => free(h.id))
-                .filter((h) => !across || headerSeat(board, h.id))
+                .filter((h) => !across || headerSeat(board, h))
                 .map((h) => (
                   <option key={h.id}>{h.id}</option>
                 ))}

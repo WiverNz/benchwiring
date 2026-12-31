@@ -15,10 +15,10 @@ import {
 import { catalog, isHoled } from "./catalog.ts";
 import { isDevBoard, partOf } from "./components/hardware/registry.ts";
 import { settingText, valueText } from "./values.ts";
-import { local, ui, technical, num, evidenceText } from "./i18n.ts";
+import { locale, local, ui, technical, num, evidenceText } from "./i18n.ts";
 import { Instrument, panelState } from "./Instruments";
 import type { Step } from "./model.ts";
-import { useLayoutEffect, useRef, useState } from "react";
+import { memo, useMemo, useLayoutEffect, useRef, useState } from "react";
 import { Focus, Tag, Minus, Plus, Scan, RotateCcw } from "lucide-react";
 import {
   model,
@@ -134,6 +134,142 @@ function smooth(pts: number[][]) {
   }
   return path;
 }
+function contactDisplay(
+  devices: Device[], wires: Wire[], { net, pins, mounts }: Props["analysis"],
+  chain: Chain | undefined, guide: boolean, focus: string, hoverPin: string,
+  attached: string, snap?: Drop,
+) {
+  const hit = (k: string) =>
+    (snap?.key && !snap.problem && net(k) === net(snap.key)) ||
+    (!snap && attached && net(k) === net(attached)) ||
+    (focus && net(k) === net(focus)) ||
+    (!guide && hoverPin && pins.has(hoverPin) && net(k) === net(hoverPin));
+  const colors = new Map<string, string>();
+  const active = new Set<string>();
+  const socketed = new Set(mounts.values());
+  for (const w of wires) {
+    for (const k of [w.from, w.to]) {
+      colors.set(k, w.color);
+      if (guide && w.kind === "lead") active.add(net(k));
+    }
+  }
+  // The insulation runs through this contact, so it needs no dot.
+  const covers = (k: string) =>
+    crimpEnd(devices, k) || conductorWired({ devices, wires }, k);
+  function describe(k: string) {
+    const p = pins.get(k);
+    return p
+      ? k +
+          " · " +
+          p.label +
+          " · " +
+          technical(p.signal) +
+          (p.domain && sides[p.domain] ? " · " + ui(sides[p.domain]) : "") +
+          (p.form ? " · " + ui(forms[p.form].name) : "") +
+          (mounts.has(k) ? " → " + mounts.get(k) : "")
+      : k;
+  }
+  return { net, hit, colors, active, socketed, covers, describe, chain };
+}
+
+const ContactLayer = memo(function ContactLayer({ x, contacts, display }: {
+  x: Device;
+  contacts: ReturnType<typeof physicalPins>;
+  display: ReturnType<typeof contactDisplay>;
+}) {
+  const { net, hit, colors, active, socketed, covers, describe, chain } = display;
+  const m = model(x), bb = isHoled(x.type), post = x.type === "post";
+  return contacts.map((p) => {
+    const k = endpoint(x, p),
+      small =
+        bb ||
+        post ||
+        !!partOf(x.type)?.smallPins,
+      // The drawn insulation already shows a crimped conductor.
+      c = colors.has(k) && !covers(k) ? colors.get(k) : undefined,
+      light = hit(k) || !!chain?.pins.has(k) || (active.size > 0 && active.has(net(k)));
+    if (m.panel)
+      return (
+        <circle
+          key={k}
+          data-t="pin"
+          data-id={k}
+          cx={p.x}
+          cy={p.y}
+          r={["COMP", "GND"].includes(p.id) ? 5 : 9}
+          fill="transparent"
+          stroke={
+            hit(k)
+              ? "#00f9b5"
+              : x.type === "probe" && p.id !== "BNC" && !c
+                ? "#ffbf57"
+                : "none"
+          }
+          strokeDasharray={hit(k) ? undefined : "3 3"}
+          strokeWidth={2}
+        >
+          <title>
+            {describe(k) + " " + (x.type === "probe" && p.id !== "BNC" && !c ? ui("Loose end") : "")}
+          </title>
+        </circle>
+      );
+    return (
+      <g
+        key={k}
+        data-t="pin"
+        data-id={k}
+        transform={`translate(${p.x} ${p.y})`}
+      >
+        <title>{describe(k)}</title>
+        {(light || (c && !partOf(x.type)?.solder)) && (
+          <circle
+            r={small || p.contact ? 7 : 10}
+            fill={hit(k) ? "#00f9b5" : c || "#ffb842"}
+            stroke={light ? "#0c6171" : "white"}
+            strokeWidth="1.5"
+          />
+        )}
+        {bb && partOf(x.type)?.solder ? (
+          // The drawn pad and joint stay visible.
+          c && <circle r="3.4" fill={c} stroke="white" strokeWidth="1.2" />
+        ) : bb && !p.contact ? (
+          <Hole color={c} />
+        ) : isPost(x.type, p) && !c && !light ? (
+          <Post />
+        ) : p.contact ? (
+          // Keep the drawn screw, pad or conductor visible.
+          <circle
+            data-contact={p.contact}
+            r={c ? 5 : 7.5}
+            fill={c || "#16283655"}
+            visibility={
+              !c && (covers(k) || (isPlug(x) && x.mount) || socketed.has(k))
+                ? "hidden"
+                : undefined
+            }
+            stroke={
+              c
+                ? "white"
+                : p.domain === "isolated" || p.domain === "external"
+                  ? "#63d8ff"
+                  : "#ffd57b"
+            }
+            strokeWidth="1.8"
+          />
+        ) : (
+          <circle
+            r={small ? 3.7 : 6}
+            fill={c || "#162836"}
+            stroke={c ? "white" : "#ffd57b"}
+            strokeWidth="1.8"
+          />
+        )}
+        <circle r={small ? 7.8 : 11} fill="transparent" />
+      </g>
+    );
+  });
+});
+
 export default function Canvas({
   moveEndpoint,
   pullConductor,
@@ -147,7 +283,7 @@ export default function Canvas({
   floating,
   d,
   wires,
-  analysis: { net, pins, mounts },
+  analysis,
   chain,
   changes,
   focus,
@@ -162,6 +298,7 @@ export default function Canvas({
   pick,
   edit,
 }: Props) {
+  const { pins, mounts } = analysis;
   const action = guide ? step?.actions?.[actionIndex] : undefined;
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -200,7 +337,7 @@ export default function Canvas({
     return () => window.removeEventListener("keydown", cancel);
   }, []);
   const scene = preview || d;
-  const points = coords(scene.devices);
+  const points = useMemo(() => coords(scene.devices), [scene.devices]);
   const [labelled, setLabelled] = useFlag("bw-wire-labels", true);
   const [focused, setFocused] = useFlag("bw-focus", false);
   // 1 keeps a part or wire, lower values push it behind the selected chain.
@@ -317,23 +454,16 @@ export default function Canvas({
   }
   const attached =
     wire && [wire.from, wire.to].includes(inserted) ? inserted : "";
-  const hit = (k: string) =>
-    (snap?.key && !snap.problem && net(k) === net(snap.key)) ||
-    (!snap && attached && net(k) === net(attached)) ||
-    (focus && net(k) === net(focus)) ||
-    (!guide && hoverPin && pins.has(hoverPin) && net(k) === net(hoverPin));
-  const colors = new Map<string, string>();
-  const active = new Set<string>();
+  // Moving a part changes its transform and clearance, but leaves the other
+  // parts' local pins, wire ends and analyzed nets intact until release.
+  const display = useMemo(
+    () => contactDisplay(d.devices, wires, analysis, chain, guide, focus, hoverPin, attached, snap),
+    [d.devices, wires, analysis, chain, guide, focus, hoverPin, attached, snap, locale],
+  );
+  const { hit, colors, covers, describe } = display;
   const shown = wires.map((w) => scene.wires.find((a) => a.id === w.id)!);
-  const blocked = espObstructions(scene.devices, shown);
-  const socketed = new Set(mounts.values());
+  const blocked = useMemo(() => espObstructions(scene.devices, wires), [scene.devices, wires]);
   const obstruction = (key: string) => ui(clearanceReason[blocked.get(key)!]);
-  for (const w of shown) {
-    for (const k of [w.from, w.to]) {
-      colors.set(k, w.color);
-      if (guide && w.kind === "lead") active.add(net(k));
-    }
-  }
   // Stand-in for the conductor while it is being dragged.
   const pulled = (key: string): Wire => ({
     id: "", from: key, to: "", kind: "circuit", color: conductor(d.devices, key)!,
@@ -443,9 +573,6 @@ export default function Canvas({
   function drawnPoints(w: Wire) {
     return meterLeadRoute(scene.devices, w, pathPoints(w));
   }
-  // The insulation runs through this contact, so it needs no dot.
-  const covers = (k: string) =>
-    crimpEnd(scene.devices, k) || conductorWired({ devices: scene.devices, wires: shown }, k);
   function wiredAt(x: Device) {
     return [...new Set(shown.flatMap((w) => [w.from, w.to]))]
       .filter((k) => k.startsWith(x.id + ":"))
@@ -456,7 +583,7 @@ export default function Canvas({
       .map((k) => points.get(k)!);
   }
   // One short function label per wire, on its longest free stretch.
-  const tags = labelled ? wireTags() : [];
+  const tags = labelled && shown.length ? wireTags() : [];
   // Numbers of neighbouring changes must stay readable, so each takes free space.
   const badges = changes ? badgeSpots(changes) : [];
   function badgeSpots(list: Mark[]) {
@@ -534,19 +661,6 @@ export default function Canvas({
       }
     }
     return result;
-  }
-  function describe(k: string) {
-    const p = pins.get(k);
-    return p
-      ? k +
-          " · " +
-          p.label +
-          " · " +
-          technical(p.signal) +
-          (p.domain && sides[p.domain] ? " · " + ui(sides[p.domain]) : "") +
-          (p.form ? " · " + ui(forms[p.form].name) : "") +
-          (mounts.has(k) ? " → " + mounts.get(k) : "")
-      : k;
   }
   function route(w: Wire, via: number[][]) {
     return {
@@ -884,7 +998,6 @@ export default function Canvas({
                 e = extent(x),
                 over = worldBox(x),
                 contacts = physicalPins(x, scene.devices),
-                bb = isHoled(x.type),
                 post = x.type === "post",
                 sel = x.id === selected;
               const [cx, cy] = center(x);
@@ -1013,95 +1126,7 @@ export default function Canvas({
                         rx="6"
                       />
                     )}
-                    {contacts.map((p) => {
-                      const k = endpoint(x, p),
-                        small =
-                          bb ||
-                          post ||
-                          !!partOf(x.type)?.smallPins,
-                        // The drawn insulation already shows a crimped conductor.
-                        c = covers(k) ? undefined : colors.get(k),
-                        light = hit(k) || !!chain?.pins.has(k) || active.has(net(k));
-                      if (m.panel)
-                        return (
-                          <circle
-                            key={k}
-                            data-t="pin"
-                            data-id={k}
-                            cx={p.x}
-                            cy={p.y}
-                            r={["COMP", "GND"].includes(p.id) ? 5 : 9}
-                            fill="transparent"
-                            stroke={
-                              hit(k)
-                                ? "#00f9b5"
-                                : x.type === "probe" && p.id !== "BNC" && !c
-                                  ? "#ffbf57"
-                                  : "none"
-                            }
-                            strokeDasharray={hit(k) ? undefined : "3 3"}
-                            strokeWidth={2}
-                          >
-                            <title>
-                              {describe(k) + " " + (x.type === "probe" && p.id !== "BNC" && !c ? ui("Loose end") : "")}
-                            </title>
-                          </circle>
-                        );
-                      return (
-                        <g
-                          key={k}
-                          data-t="pin"
-                          data-id={k}
-                          transform={`translate(${p.x} ${p.y})`}
-                        >
-                          <title>{describe(k)}</title>
-                          {(light || (c && !partOf(x.type)?.solder)) && (
-                            <circle
-                              r={small || p.contact ? 7 : 10}
-                              fill={hit(k) ? "#00f9b5" : c || "#ffb842"}
-                              stroke={light ? "#0c6171" : "white"}
-                              strokeWidth="1.5"
-                            />
-                          )}
-                          {bb && partOf(x.type)?.solder ? (
-                            // The drawn pad and joint stay visible.
-                            c && <circle r="3.4" fill={c} stroke="white" strokeWidth="1.2" />
-                          ) : bb && !p.contact ? (
-                            <Hole color={c} />
-                          ) : isPost(x.type, p) && !c && !light ? (
-                            <Post />
-                          ) : p.contact ? (
-                            // Keep the drawn screw, pad or conductor visible.
-                            <circle
-                              data-contact={p.contact}
-                              r={c ? 5 : 7.5}
-                              fill={c || "#16283655"}
-                              visibility={
-                                !c && (covers(k) || (isPlug(x) && x.mount) || socketed.has(k))
-                                  ? "hidden"
-                                  : undefined
-                              }
-                              stroke={
-                                c
-                                  ? "white"
-                                  : p.domain === "isolated" || p.domain === "external"
-                                    ? "#63d8ff"
-                                    : "#ffd57b"
-                              }
-                              strokeWidth="1.8"
-                            />
-                          ) : (
-                            <circle
-                              r={small ? 3.7 : 6}
-                              fill={c || "#162836"}
-                              stroke={c ? "white" : "#ffd57b"}
-                              strokeWidth="1.8"
-                            />
-                          )}
-                          <circle r={small ? 7.8 : 11} fill="transparent" />
-                        </g>
-                      );
-                    })}
+                    <ContactLayer x={x} contacts={contacts} display={display} />
                   </g>
                   {(custom || showCaption) && (
                     <text

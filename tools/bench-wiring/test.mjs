@@ -106,6 +106,23 @@ test("mounted contacts, move, lift and rail breaks", () => {
 // Check the standalone specification alongside the existing diagram tests.
 import "./authoring-guide.mjs";
 
+test("Repeated contact lookups follow board geometry, markings and identity", () => {
+  const board = { ...d.devices.find((x) => x.id === "board") };
+  const esp = d.devices.find((x) => x.id === "esp");
+  const first = () => contacts(esp, board).get("esp:J3.10");
+  assert.equal(first(), "board:i30");
+  board.x += 1;
+  assert.equal(first(), undefined);
+  board.x -= 1;
+  assert.equal(first(), "board:i30");
+  board.reversedMarkings = !board.reversedMarkings;
+  assert.equal(first(), "board:b30");
+  board.id = "other";
+  assert.equal(first(), "other:b30");
+  board.rotation = 90;
+  assert.equal(first(), undefined);
+});
+
 test("Instrument targets, action references and compensation contacts", () => {
   const demo = validate(
     JSON.parse(readFileSync("fixtures/rigol-compensation.json")),
