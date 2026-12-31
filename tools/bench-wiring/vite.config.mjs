@@ -29,6 +29,8 @@ export default defineConfig({
             { name: "overviews", test: /[\\/]hardware[\\/].*[\\/]overview\.ts$/ },
             { name: "hardware", test: /[\\/]src[\\/]components[\\/]hardware[\\/](?!faces\.ts).*\.ts$/ },
             { name: "texts", test: /[\\/]src[\\/]messages\.ts$/ },
+            // Keep the eager drawing registry available offline and cache it separately.
+            { name: "artwork", test: /[\\/]hardware[\\/]faces\.ts$/ },
           ],
         },
       },
