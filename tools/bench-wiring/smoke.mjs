@@ -631,7 +631,34 @@ await reviewInBrowser(named, {
     await undo.click();
     await undo.click();
     assert.equal(await caption("iso").textContent(), "Interface");
+    if (!(await name.count())) await caption("iso").click();
+    await page.getByRole("button", { name: "Remove from this step" }).click();
+    assert.equal(await caption("iso").count(), 0);
+    assert.deepEqual(JSON.parse(await download("JSON")).steps[0].layout.absent, ["iso"]);
+    await page.getByLabel("Restore on this step").selectOption("iso");
+    assert.equal(await caption("iso").textContent(), "Interface");
+    await undo.click();
+    assert.equal(await caption("iso").count(), 0);
+    await undo.click();
     console.log("Instance names, description translations, SVG, JSON and undo verified");
+  },
+});
+await reviewInBrowser({ ...named, steps: [named.steps[0], structuredClone(named.steps[0])] }, {
+  url, prepare,
+  async inspect(page) {
+    await page.getByRole("button", { name: "Edit wiring", exact: true }).first().click();
+    const scope = page.getByLabel("Edit scope");
+    await scope.selectOption("0");
+    const iso = page.locator('.workspace [data-caption="iso"]');
+    await iso.click();
+    await page.getByText("Set device step range", { exact: true }).click();
+    await page.getByLabel("Last step", { exact: true }).selectOption("0");
+    await page.getByRole("button", { name: "Apply range" }).click();
+    await scope.selectOption("1");
+    assert.equal(await iso.count(), 0);
+    await scope.selectOption("0");
+    assert.equal(await iso.count(), 1);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
   },
 });
 // Panning keeps the highlighted chain. A plain click on empty space clears it.

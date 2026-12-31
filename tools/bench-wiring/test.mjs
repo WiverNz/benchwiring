@@ -381,7 +381,52 @@ test("PATCH preserves language entries, including nested preview notes", (t) => 
   assert.deepEqual(changed.title, { ...d.title, de: "Prüfung" });
 });
 
-import { forStep, editLayout } from "./src/stepLayout.ts";
+import { forStep, editLayout, setPresence } from "./src/stepLayout.ts";
+test("Step presence isolates meter connections, electrical pins and state snapshots", () => {
+  const steps = setPresence(d.steps, "DMM", i => i < 4);
+  const saved = checked(JSON.parse(JSON.stringify({ ...d, steps })));
+  const later = saved.steps[4];
+  assert.ok(!analyze(saved, later).pins.has("DMM:COM"));
+  assert.ok(analyze(saved, steps[0]).pins.has("DMM:COM"));
+  assert.ok(!forStep(saved, later).wires.some(w => w.id === "red"));
+  assert.ok(!checked(snapshot(saved, later, true)).devices.some(x => x.id === "DMM"));
+  assert.deepEqual(setPresence(steps, "DMM", () => true), d.steps);
+  for (const absent of [["missing"], ["pc", "pc"], ["DMM"]])
+    assert.throws(() => checked({ ...d, steps: [{ ...d.steps[0], layout: { absent } }] }));
+});
+test("Editing another device preserves dormant overrides, leads and local wires", () => {
+  const step = {
+    ...d.steps[4], leads: [...d.steps[4].leads, "red"],
+    layout: {
+      absent: ["DMM"],
+      devices: [{ id: "DMM", x: 510 }],
+      wires: [{ id: "red", to: "board:i44" }],
+      added: [{ ...d.wires[0], id: "extra", from: "DMM:COM" }],
+    },
+  };
+  const doc = checked({ ...d, steps: [step] });
+  const view = forStep(doc, step);
+  assert.ok(!view.wires.some(w => w.id === "extra"));
+  view.devices = view.devices.map(x => x.id === "pc" ? { ...x, x: x.x + 10 } : x);
+  const edited = editLayout(doc, view, step);
+  const [restored] = setPresence([edited], "DMM", () => true);
+  const result = forStep(checked({ ...doc, steps: [restored] }), restored);
+  assert.equal(result.devices.find(x => x.id === "DMM").x, 510);
+  assert.equal(result.wires.find(w => w.id === "red").to, "board:i44");
+  assert.ok(result.wires.some(w => w.id === "extra"));
+  assert.deepEqual(restored.leads, step.leads);
+  assert.throws(() => checked({ ...doc, steps: [{ ...step, layout: {
+    ...step.layout, wires: [{ id: "red", to: "board:missing" }],
+  } }] }));
+});
+test("Absent supports exclude their mounted parts and dependent net requirements", () => {
+  const step = { ...d.steps[0], actions: [], leads: [], layout: { absent: ["board"] } };
+  delete step.preview;
+  const view = checked(snapshot(d, step, true));
+  assert.deepEqual(view.requiredNets, []);
+  assert.ok(!view.devices.some(x => x.id === "esp"));
+  assert.ok(!view.wires.some(w => w.id === "pull"));
+});
 test("Step layout isolates wire ends, routing, placement and power", () => {
   const original = structuredClone(d);
   const s = d.steps[0];

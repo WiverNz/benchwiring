@@ -6,7 +6,7 @@ export { model, endpoint };
 import { pieces, validCuts, validDrills, type Cut } from "./copper.ts";
 import { checkSolder, held, inHole, isSolderBoard, sizeLimit, soldered, type Joint } from "./solder.ts";
 import { actionStep, targetExists } from "./guide.ts";
-import { forStep, checkLayout, type Layout } from "./stepLayout.ts";
+import { forStep, stepLayout, checkLayout, type Layout } from "./stepLayout.ts";
 import { type LocalText, isText, resolveText } from "./language.ts";
 import { checkOutput, type Output } from "./outputs.ts";
 import { rules, type Exclusion, type Finding } from "./ruleset.ts";
@@ -512,6 +512,14 @@ export function validate(d: Diagram) {
     if (s.layout !== undefined) {
       checkLayout(d, s.layout);
       const { layout, ...plain } = s;
+      if (layout.absent?.length) {
+        // Check dormant geometry too. Selected leads resume when a device returns.
+        validate({ ...stepLayout(d, s), steps: [plain] });
+        const view = forStep(d, s);
+        const leads = plain.leads.filter(id => view.wires.some(w => w.id === id));
+        validate({ ...view, steps: [{ ...plain, leads }] });
+        continue;
+      }
       const resolved = forStep(d, s);
       validate({ ...resolved, steps: [plain] });
       continue;

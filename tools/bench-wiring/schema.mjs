@@ -564,6 +564,7 @@ const layout = object(
     wires: overrides(wire, wireKeys),
     added: array({ ...wire, not: { required: ["label"] } }),
     removed: { ...array(id), uniqueItems: true },
+    absent: { ...array(id), uniqueItems: true, description: "Shared devices absent from this step, including their mounted parts and connections." },
   },
   [],
 );

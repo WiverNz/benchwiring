@@ -352,7 +352,10 @@ No automatic delays, pass/fail branches or recorded measurements are defined. Us
 
 Each step starts with the shared devices and wires. Apply only that step’s optional `layout` before resolving connections, warnings and previews. Omitted properties inherit shared values. A later step starts again from the shared layout. The action sequence described below still applies. Use `power`, `meter`, `mode`, `leads`, `actions` and `preview` on the step itself.
 
-All four arrays inside `layout` are optional.
+All five arrays inside `layout` are optional.
+
+- `absent` lists unique shared device IDs to omit on this step. For example, use `"layout":{"absent":["DMM"]}` after a measurement. Repeat on each step without the meter. Mounted parts and devices on a missing carrier are also absent. The canvas, analysis and snapshots omit their wires and required net pairs involving their pins. Other required pairs remain checked. Overrides and selected step leads are retained for restoration. Actions, meter settings and previews must refer to present devices and connections. Describe physical disconnection explicitly in the instructions.
+- In **Edit wiring**, select a device on a step and choose **Remove from this step**. With the selection cleared, use **Restore on this step**. **Set device step range** replaces the device's previous choices with one inclusive interval. Use shared wiring to select a device absent from every step.
 
 - `devices` contains changes keyed by an existing device `id`. Each object requires that ID. Allowed changes are `x`, `y`, `rotation`, `mount`, `usbPower`, `usbData`, `headers`, `clipPosition`, `cableEnd`, `address`, `baud`, `polarity`, `leadHoles`, `leadVia`, `connector`, `carrier`, `evidence`, `splitRails`, `ohms`, `rating`, `ratio` and `settings`. Supply full control settings when overriding that object. Use the same values and units as for shared devices. When moving a board include new absolute positions for its mounted parts. Device creation and deletion are shared.
 - `wires` contains changes keyed by an existing wire `id`. Each object requires that ID. Override `from`, `to`, `color`, `fromConnector`, `toConnector`, `evidence`, `placementConfirmed`, `gauge` or `via`. Each device or wire ID can occur once per change array. Use `null` to clear an optional inherited property, such as `via` or `mount`. Required fields cannot be cleared.
@@ -367,7 +370,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 fce9f3c59b71983aa2bab14862324a93fcbf18c3c32f383d77c2e5a047e3c467 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 5d74f7ef0227f0b46cc731b5ceada34488ed8a4004666c716f58fc2bda42bf55 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 

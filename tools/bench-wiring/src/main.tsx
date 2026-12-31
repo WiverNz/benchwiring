@@ -27,7 +27,8 @@ import { Sparkles, PanelRightOpen,
 import { helpFor, overviewFor } from "./help.ts";
 import { ComponentHelp } from "./ComponentHelp";
 import { Measurements } from "./Measurements.tsx";
-import { forStep } from "./stepLayout";
+import { forStep, stepLayout } from "./stepLayout";
+import { DevicePresence } from "./DevicePresence";
 import { Endpoints } from "./Endpoints";
 import { ResultEditor } from "./ResultEditor";
 import { DeviceText, Translations, translationError } from "./Translations";
@@ -994,6 +995,7 @@ function App() {
       if (s.layout) {
         const layout = { ...s.layout };
         const kept = (id: string) => wires.some((w) => w.id === id);
+        if (layout.absent) layout.absent = layout.absent.filter(keep);
         if (layout.removed) layout.removed = layout.removed.filter(kept);
         if (layout.wires)
           layout.wires = layout.wires.filter(
@@ -1020,7 +1022,7 @@ function App() {
             );
         s = { ...s, layout };
       }
-      const remaining = forStep({ ...d, wires }, s).wires;
+      const remaining = stepLayout({ ...d, wires }, s).wires;
       const next = {
         ...s,
         ...(s.actions
@@ -2534,6 +2536,20 @@ function App() {
                 d={base}
                 edit={(patch) => commit(patch, true)}
               />
+              {!wire && (device || editing) && base.steps.length > 0 && (
+                <DevicePresence
+                  key={JSON.stringify([device?.id, index, shared, base.steps.map(s => s.layout?.absent)])}
+                  base={base}
+                  index={editing ? index : undefined}
+                  id={device?.id}
+                  apply={(steps) => {
+                    if (commit({ steps })) {
+                      select(["", ""]);
+                      end(null);
+                    }
+                  }}
+                />
+              )}
               {!wire && !device && (
                 <>
                   {" "}

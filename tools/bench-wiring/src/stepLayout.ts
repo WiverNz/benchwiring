@@ -53,6 +53,7 @@ export type Layout = {
   wires?: Change<Wire, (typeof wireKeys)[number]>[];
   added?: Wire[];
   removed?: string[];
+  absent?: string[];
 };
 
 function apply<T extends { id: string }, K extends keyof T>(
@@ -78,6 +79,24 @@ function apply<T extends { id: string }, K extends keyof T>(
 // Always start from the shared diagram. Other steps never contribute geometry.
 export function forStep(base: Diagram, s?: Step): Diagram {
   if (!s) return base;
+  const full = stepLayout(base, s);
+  if (!s.layout?.absent?.length) return full;
+  const absent = new Set(s.layout.absent);
+  // A mounted part cannot remain on the canvas without its support.
+  for (const id of absent)
+    for (const x of full.devices)
+      if (x.mount === id || x.carrier === id) absent.add(x.id);
+  const present = (key: string) => !absent.has(key.split(":")[0]);
+  return {
+    ...full,
+    devices: full.devices.filter(x => !absent.has(x.id)),
+    wires: full.wires.filter(w => present(w.from) && present(w.to)),
+    ...(full.requiredNets && { requiredNets: full.requiredNets.filter(pair => pair.every(present)) }),
+  };
+}
+
+// Keep inactive overrides available for validation and subsequent edits.
+export function stepLayout(base: Diagram, s: Step): Diagram {
   const layout = s.layout;
   const devices = apply(base.devices, layout?.devices, deviceKeys).map((x) => {
     if (x.id !== s.meter) return x;
@@ -138,6 +157,27 @@ function changes<T extends { id: string }, K extends keyof T>(
 }
 export function editLayout(base: Diagram, view: Diagram, step: Step): Step {
   const layout: Layout = {};
+  if (step.layout?.absent?.length) {
+    layout.absent = step.layout.absent;
+    const full = stepLayout(base, step);
+    const active = forStep(base, step);
+    // Absence is reversible. Only deletions from the active view are edits.
+    const merge = <T extends { id: string }>(all: T[], shown: T[], edited: T[]) => {
+      const ids = new Set(shown.map(x => x.id));
+      const updates = new Map(edited.map(x => [x.id, x]));
+      const result = all.flatMap(x => {
+        if (!ids.has(x.id)) return [x];
+        const item = updates.get(x.id);
+        updates.delete(x.id);
+        return item ? [item] : [];
+      });
+      return result.concat([...updates.values()]);
+    };
+    view = { ...view,
+      devices: merge(full.devices, active.devices, view.devices),
+      wires: merge(full.wires, active.wires, view.wires),
+    };
+  }
   const devices = changes(
     forStep(base, { ...step, layout: undefined }).devices,
     view.devices,
@@ -176,6 +216,22 @@ export function editLayout(base: Diagram, view: Diagram, step: Step): Step {
   return next;
 }
 
+// A range is an editor shortcut. Each step remains independently resolvable.
+export function setPresence(steps: Step[], id: string, present: (index: number) => boolean): Step[] {
+  return steps.map((step, index) => {
+    const absent = new Set(step.layout?.absent);
+    if (present(index) === !absent.has(id)) return step;
+    if (absent.has(id)) absent.delete(id);
+    else absent.add(id);
+    const layout = { ...step.layout };
+    if (absent.size) layout.absent = [...absent];
+    else delete layout.absent;
+    const next: Step = { ...step, layout };
+    if (!Object.keys(layout).length) delete next.layout;
+    return next;
+  });
+}
+
 export function checkLayout(base: Diagram, layout: Layout) {
   const valid = (ok: unknown) => {
     if (!ok) throw Error("Invalid step layout");
@@ -185,10 +241,13 @@ export function checkLayout(base: Diagram, layout: Layout) {
       typeof layout === "object" &&
       !Array.isArray(layout) &&
       Object.keys(layout).every((k) =>
-        ["devices", "wires", "added", "removed"].includes(k),
+        ["devices", "wires", "added", "removed", "absent"].includes(k),
       ),
   );
   valid(Object.values(layout).every((v) => Array.isArray(v)));
+  const absent = layout.absent ?? [];
+  valid(new Set(absent).size === absent.length &&
+    absent.every(id => base.devices.some(x => x.id === id)));
   const removed = layout.removed ?? [];
   valid(
     Array.isArray(removed) &&
