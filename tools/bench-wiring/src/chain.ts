@@ -258,11 +258,23 @@ export function chain(g: Drawn, start: { device?: string; pins?: string[] }): Ch
   // A body selection also shows every direct connection. Do this after
   // tracing so a branch on a shared rail cannot extend the signal path.
   if (picked) {
+    // A strip and its seated jumper extend a pin up to the first wire.
+    // Follow only internal links and mounts, never another active module.
+    const parent = new Map<string, string | undefined>();
+    for (const p of model(picked).pins) parent.set(endpoint(picked, p), undefined);
+    for (const key of parent.keys()) {
+      for (const edge of g.edges.get(key) ?? []) {
+        if (edge.wire || parent.has(edge.to)) continue;
+        const next = g.pins.get(edge.to)?.device;
+        if (next && next !== picked && !passive(next.type)) continue;
+        parent.set(edge.to, key);
+      }
+    }
     for (const w of g.wires) {
-      if (![w.from, w.to].some(k => g.pins.get(k)?.device === picked)) continue;
+      if (!parent.has(w.from) && !parent.has(w.to)) continue;
       wires.add(w.id);
-      keep(w.from);
-      keep(w.to);
+      for (const end of [w.from, w.to])
+        for (let k: string | undefined = end; k !== undefined; k = parent.get(k)) keep(k);
     }
   }
   return { pins, wires, devices, order };

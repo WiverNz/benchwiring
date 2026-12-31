@@ -1656,6 +1656,14 @@ test("Wire roles name the function instead of the color", () => {
   assert.equal(rolesOf(d)["cable-red"], "3.3 V");
   assert.equal(rolesOf(d).mg, "COM · GND");
 });
+test("Signal chain includes power and return through mounted jumper posts", () => {
+  const d = JSON.parse(readFileSync("fixtures/gravity-cable.json"));
+  const selected = chain(drawn(d, d.wires), { device: "esp" });
+  assert.deepEqual(selected.wires, new Set(["cable-red", "cable-black", "cable-blue", "cable-green"]));
+  assert.ok(selected.pins.has("esp:J1.2") && selected.pins.has("v33:test"));
+  delete d.devices.find(x => x.id === "v33").mount;
+  assert.ok(!chain(drawn(d, d.wires), { device: "esp" }).wires.has("cable-red"));
+});
 test("Signal chain keeps every direct branch of a selected common return", () => {
   const d = rig({ G: "leverSplice5", supply: "dc12", a: "post", b: "post", next: "leverSplice", c: "post" }, [
     ["a:test", "G:1"], ["G:2", "supply:-"], ["G:4", "b:test"],
