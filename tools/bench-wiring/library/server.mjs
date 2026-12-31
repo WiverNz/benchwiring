@@ -72,6 +72,14 @@ export function createLibraryServer(lib) {
       if (/^\/assets\/[\w.-]+\.(js|css)$/.test(path))
         return send(200, readFileSync("dist" + path), path.endsWith("css") ? "text/css" : "text/javascript");
       if (path === "/icon.png") return send(200, readFileSync("dist/icon.png"), "image/png");
+      // Short links: /bench for its recorded state, /bench/document for a document.
+      const short = path.match(/^\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/);
+      if (short && !["documents", "runs", "revisions"].includes(short[1])) {
+        const target = lib.link(short[1], short[2]);
+        requireThat(target, "Not found", 404);
+        res.writeHead(302, { Location: target, "Cache-Control": "no-store" });
+        return res.end();
+      }
       requireThat(path === "/" || /^\/(documents|runs|revisions)\/[\w-]+$/.test(path), "Not found", 404);
       send(200, readFileSync("dist/index.html"), "text/html; charset=utf-8");
     } catch (e) {

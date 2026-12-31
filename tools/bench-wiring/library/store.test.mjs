@@ -139,3 +139,37 @@ test("Physical continuity, cross-bench copying and restoring an older assignment
   assert.equal(lib.events(0, a.id).items.at(-1).payload.previous, updated.head);
   assert.equal(lib.bench(b.id).current, null);
 });
+test("Short names lead to the recorded state and to documents", async (t) => {
+  const l = library(":memory:");
+  const s = createLibraryServer(l);
+  await new Promise((resolve) => s.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    s.close();
+    l.db.close();
+  });
+  const call = (type, data, version) => l.command(type, data, { key: randomUUID(), actor: "agent", version });
+  const a = call("bench.create", { name: "A", slug: "3k5v" });
+  assert.throws(() => call("bench.create", { name: "B", slug: "3k5v" }), /in use/);
+  assert.throws(() => call("bench.create", { name: "B", slug: "api" }), /Invalid/);
+  assert.throws(() => call("bench.create", { name: "B", slug: "Bad name" }), /Invalid/);
+  const b = call("bench.create", { name: "B" });
+  assert.equal(call("bench.save", { id: b.id, slug: "other" }, 1).slug, "other");
+  assert.throws(() => call("bench.save", { id: b.id, slug: "x" }, 1), /concurrent/);
+  const d = call("document.create", { bench: a.id, content: state, status: "published", slug: "now" });
+  const p = call("document.create", { content: procedure, slug: "m11" });
+  assert.equal(call("document.save", { id: p.id, status: "published" }, 1).slug, "m11");
+  const go = async (path) => {
+    const r = await fetch("http://127.0.0.1:" + s.address().port + path, { redirect: "manual" });
+    return r.status === 302 ? r.headers.get("location") : r.status;
+  };
+  assert.equal(await go("/3k5v"), 404);
+  call("bench.assign", { id: a.id, revision: d.head, confirmed: true, approved: true }, 1);
+  assert.equal(await go("/3k5v"), "/revisions/" + d.head);
+  assert.equal(await go("/3k5v/now"), "/documents/" + d.id);
+  assert.equal(await go("/3k5v/m11"), "/documents/" + p.id);
+  assert.equal(await go("/other/m11"), "/documents/" + p.id);
+  assert.equal(await go("/other/now"), 404);
+  assert.equal(await go("/missing"), 404);
+  assert.equal(call("document.save", { id: p.id, slug: null }, 2).slug, null);
+  assert.equal(await go("/3k5v/m11"), 404);
+});

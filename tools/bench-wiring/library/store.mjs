@@ -8,6 +8,11 @@ export function requireThat(ok, message, status = 422) {
   if (!ok) throw Object.assign(new Error(message), { status });
 }
 
+// A short name for links such as /3k5v/m11-first-dose. Optional, chosen by a person.
+const SHORT = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+const RESERVED = ["api", "assets", "documents", "runs", "revisions"];
+export const isShortName = (value) => SHORT.test(value) && !RESERVED.includes(value);
+
 export function library(path) {
   const db = new DatabaseSync(path);
   const get = (sql, ...args) => db.prepare(sql).get(...args);
@@ -45,6 +50,27 @@ export function library(path) {
     CREATE INDEX IF NOT EXISTS by_series ON frames(id);
     CREATE TABLE IF NOT EXISTS assets(path TEXT PRIMARY KEY, bytes BLOB NOT NULL);
   `);
+  for (const table of ["benches", "documents"]) {
+    if (!all("PRAGMA table_info(" + table + ")").some((c) => c.name === "slug"))
+      db.exec("ALTER TABLE " + table + " ADD COLUMN slug TEXT");
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS " + table + "_slug ON " + table + "(slug)");
+  }
+  // undefined keeps the old name, null removes it.
+  function shortName(table, id, value, old) {
+    if (value === undefined) return old ?? null;
+    if (value === null) return null;
+    requireThat(typeof value === "string" && isShortName(value), "Invalid short name");
+    requireThat(!get("SELECT 1 FROM " + table + " WHERE slug=? AND id<>?", value, id), "Short name in use", 409);
+    return value;
+  }
+  // Where a short link points. Null when nothing matches.
+  function link(benchName, documentName) {
+    const b = get("SELECT * FROM benches WHERE slug=?", benchName);
+    if (!b) return null;
+    if (documentName === undefined) return b.current ? "/revisions/" + b.current : null;
+    const d = get("SELECT * FROM documents WHERE slug=?", documentName);
+    return d && (d.bench === null || d.bench === b.id) ? "/documents/" + d.id : null;
+  }
   if (!get("SELECT id FROM installation")) run("INSERT INTO installation VALUES(?)", randomUUID());
   const installation = get("SELECT id FROM installation").id;
   function transaction(fn) {
@@ -143,8 +169,21 @@ export function library(path) {
       let result;
       if (type === "bench.create") {
         requireThat(!input.id && typeof input.name === "string" && input.name.trim(), "Name required");
-        run("INSERT INTO benches(id,name) VALUES(?,?)", id, input.name.trim());
+        run("INSERT INTO benches(id,name,slug) VALUES(?,?,?)", id, input.name.trim(), shortName("benches", id, input.slug));
         result = bench(id);
+      } else if (type === "bench.save") {
+        const b = bench(id);
+        check(b);
+        const name = input.name === undefined ? b.name : input.name;
+        requireThat(typeof name === "string" && name.trim(), "Name required");
+        run(
+          "UPDATE benches SET name=?,slug=?,version=version+1 WHERE id=?",
+          name.trim(),
+          shortName("benches", id, input.slug, b.slug),
+          id,
+        );
+        result = bench(id);
+        payload = { name: result.name, slug: result.slug };
       } else if (type === "bench.assign") {
         const b = bench(id);
         check(b);
@@ -184,6 +223,7 @@ export function library(path) {
           status === "draft" ? (input.expires === undefined ? (old?.expires ?? null) : input.expires) : null;
         requireThat(expires === null || Date.parse(expires) > Date.now(), "Invalid expiry");
         if (expires) expires = new Date(expires).toISOString();
+        const slug = shortName("documents", id, input.slug, old?.slug);
         const head = input.content ? randomUUID() : old?.head;
         requireThat(head, "Missing content");
         if (old) {
@@ -194,21 +234,23 @@ export function library(path) {
             409,
           );
           run(
-            "UPDATE documents SET head=?,bench=?,status=?,expires=?,version=version+1 WHERE id=?",
+            "UPDATE documents SET head=?,bench=?,status=?,expires=?,slug=?,version=version+1 WHERE id=?",
             head,
             owner,
             status,
             expires,
+            slug,
             id,
           );
         } else
           run(
-            "INSERT INTO documents(id,head,bench,status,expires) VALUES(?,?,?,?,?)",
+            "INSERT INTO documents(id,head,bench,status,expires,slug) VALUES(?,?,?,?,?,?)",
             id,
             head,
             owner,
             status,
             expires,
+            slug,
           );
         if (input.content) {
           checkContent(input.content);
@@ -378,5 +420,6 @@ export function library(path) {
     events,
     cursor,
     installation,
+    link,
   };
 }

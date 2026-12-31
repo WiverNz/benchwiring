@@ -13,6 +13,7 @@ import { reviewElectrical } from "../src/electrical.ts";
 const commands = [
   ["POST", /^benches$/, "bench.create"],
   ["PUT", /^benches\/([\w-]+)\/current$/, "bench.assign"],
+  ["PUT", /^benches\/([\w-]+)$/, "bench.save"],
   ["POST", /^documents$/, "document.create"],
   ["PUT", /^documents\/([\w-]+)$/, "document.save"],
   ["POST", /^runs$/, "run.start"],
