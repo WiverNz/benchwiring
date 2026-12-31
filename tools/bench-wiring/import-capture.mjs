@@ -1,6 +1,6 @@
 // Attach an existing scope capture folder to a saved diagram.
-//   node import-capture.mjs <folder> --diagram <slug> | --preview <id>
-//     [--step <n>] [--capture <n>] [--at CH1=board:a56] [--power on|off] [--note "..."] [--by "..."] [--dry-run]
+//   node import-capture.mjs <folder> --revision <id> | --run <id>
+//     [--step <id>] [--capture <n>] [--at CH1=board:a56] [--power on|off] [--note "..."] [--by "..."] [--dry-run]
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -9,7 +9,7 @@ import { readCapture } from "./src/capture.ts";
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    diagram: { type: "string" }, preview: { type: "string" }, step: { type: "string" },
+    revision: { type: "string" }, run: { type: "string" }, step: { type: "string" },
     capture: { type: "string" },
     at: { type: "string", multiple: true }, power: { type: "string" }, note: { type: "string" },
     by: { type: "string" }, "dry-run": { type: "boolean" },
@@ -24,7 +24,7 @@ async function api(path, options) {
 }
 try {
   const [folder] = positionals;
-  if (!folder || !opt.diagram === !opt.preview) throw Error("Name a capture folder and either --diagram or --preview");
+  if (!folder || !opt.revision === !opt.run) throw Error("Name a capture folder and either --revision or --run");
   const capture = await readCapture(
     readdirSync(folder)
       .filter((name) => /^(metadata|capture-\d+.*)\.(json|u16le|csv)$/.test(name))
@@ -51,16 +51,13 @@ try {
     console.log(`${c.name}${c.at ? " at " + c.at : ""}: ${c.samples} samples, ${c.min.toFixed(4)} V to ${c.max.toFixed(4)} V`);
   if (opt["dry-run"]) console.log("Dry run. Nothing was stored.");
   else {
-    const kind = opt.diagram ? "diagram" : "preview",
-      id = opt.diagram || opt.preview;
-    const item = (await api(kind === "diagram" ? "/api/files" : "/api/diagrams")).find((x) => (x.slug || x.id) === id);
-    if (!item) throw Error("Unknown " + kind + " " + id);
+    const revision = opt.revision ?? (await api("/api/runs/"+encodeURIComponent(opt.run))).revision;
     const saved = await api("/api/measurements", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Idempotency-Key":crypto.randomUUID() },
       body: JSON.stringify({
-        source: { kind, id, revision: item.revision }, capture, instrument: capture.instrument,
-        step: opt.step && Number(opt.step), power: opt.power, note: opt.note, recordedBy: opt.by,
+        source: { revision, run: opt.run, step:opt.step }, capture, instrument: capture.instrument,
+        power: opt.power, note: opt.note, recordedBy: opt.by,
       }),
     });
     console.log("Stored " + base + "/api/measurements/" + saved.id);

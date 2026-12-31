@@ -21,7 +21,7 @@ type Series = { id: string; status: string; end: string | null; stoppedAt: strin
 const api = "/api/instruments/p4390";
 
 async function call(path: string, body?: unknown) {
-  const r = await fetch(path, body === undefined ? undefined : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const r = await fetch(path, body === undefined ? undefined : { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key":crypto.randomUUID() }, body: JSON.stringify(body) });
   const v = await r.json();
   if (!r.ok) throw Error(v.error?.message || "Request failed");
   return v;
@@ -90,8 +90,7 @@ export function DmmPanel({ source, dirty, view, step, index, saved }: {
       const f = form!;
       setSeries(await call(api + "/series", {
         label: "step-" + (step ? index + 1 : "shared"),
-        source,
-        ...(step && { step: index + 1 }),
+        source: source && {revision:source.revision,run:source.run,step:step?.id},
         ...(f.confirmed && f.from && f.to && { from: f.from, to: f.to }),
         power: f.power,
         probed: f.probed,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { emptyState } from "../../../current.ts";
 import { analyze, validate } from "../../../model.ts";
 import { electrical } from "../../../electrical.ts";
-import { checked } from "../../../../schema.mjs";
+import { checked } from "../../../../fixtures/check.mjs";
 
 const diagram = (devices, links) => ({
   ...emptyState(), kind: "walkthrough",

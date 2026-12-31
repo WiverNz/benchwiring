@@ -520,7 +520,7 @@ export function place(
         moved.evidence =
           x.mount === moved.mount
             ? x.evidence
-            : d.kind === "current-state"
+            : d.analysisContext==="physical" || d.kind === "current-state"
               ? "unverified"
               : undefined;
       else if (moved.mount) moved.evidence = "unverified";

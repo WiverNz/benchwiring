@@ -167,7 +167,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { previews } from "./previews.mjs";
-import { checked } from "./schema.mjs";
+import { checked } from "./fixtures/check.mjs";
 
 test("Preview survives reopen and expires exactly 168 hours from creation", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "bw-test-"));
@@ -2518,7 +2518,7 @@ async function isolated(t) {
   const docs = (name) => fileURLToPath(new URL("../../docs/" + name, import.meta.url));
   const server = spawn(process.execPath, ["--no-warnings", fileURLToPath(new URL("server.mjs", import.meta.url))], {
     cwd: dir,
-    env: { ...process.env, PORT: String(port), BIND: "", PREVIEW_DIR: join(dir, "previews"), MEASUREMENTS_DIR: join(dir, "measurements"), GUIDE_PATH: docs("JSON_AUTHORING_GUIDE.md"), AGENT_GUIDE_PATH: docs("AGENT_GUIDE.md") },
+    env: { ...process.env, LIBRARY_DIR:dir, PORT: String(port), BIND: "", PREVIEW_DIR: join(dir, "previews"), MEASUREMENTS_DIR: join(dir, "measurements"), GUIDE_PATH: docs("JSON_AUTHORING_GUIDE.md"), AGENT_GUIDE_PATH: docs("AGENT_GUIDE.md") },
     stdio: ["ignore", "ignore", "pipe"],
   });
   let log = "";
@@ -2541,39 +2541,13 @@ async function isolated(t) {
     }
   }
   const call = async (path, method = "GET", data, headers = {}) => {
-    const r = await fetch(url + path, { method, headers: { "Content-Type": "application/json", ...headers }, body: data === undefined ? undefined : JSON.stringify(data) });
+    const r = await fetch(url + path, { method, headers: { "Content-Type": "application/json", "Idempotency-Key":crypto.randomUUID(), ...headers }, body: data === undefined ? undefined : JSON.stringify(data) });
     const text = await r.text();
     return { status: r.status, etag: r.headers.get("etag"), body: /json/.test(r.headers.get("content-type") || "") && text ? JSON.parse(text) : text };
   };
   return { dir, url, call, server, log: () => log, state: join(dir, "diagrams", "current-bench-state.json") };
 }
-const agentGuide = readFileSync(new URL("../../docs/AGENT_GUIDE.md", import.meta.url), "utf8");
-const [agentExample, ...moreExamples] = [...agentGuide.matchAll(/^```js\n([\s\S]*?)\n```$/gm)].map((m) => m[1]);
-async function runExample(url, env = {}) {
-  const run = spawn(process.execPath, ["--input-type=module", "-"], { env: { ...process.env, BENCH_URL: url, READING: "", ...env }, stdio: ["pipe", "pipe", "pipe"] });
-  let out = "", err = "";
-  run.stdout.on("data", (b) => (out += b));
-  run.stderr.on("data", (b) => (err += b));
-  run.stdin.end(agentExample);
-  const [code] = await once(run, "close");
-  return { code, err, report: code === 0 && JSON.parse(out) };
-}
-test("Server names a broken file in its log once and stops cleanly", { skip: process.platform === "win32" }, async (t) => {
-  const { dir, call, server, log } = await isolated(t);
-  writeFileSync(join(dir, "diagrams", "broken.json"), "{oops");
-  for (let i = 0; i < 2; i++) {
-    const { status, body } = await call("/api/files/broken");
-    assert.equal(status, 500);
-    assert.equal(body.error.message, "Cannot access diagram");
-  }
-  assert.equal((await call("/api/files/missing")).status, 404);
-  server.kill("SIGTERM");
-  // `close` comes after the last log output.
-  assert.deepEqual(await once(server, "close"), [0, null]);
-  assert.equal(log().split("GET /api/files/broken").length, 2, log());
-  assert.match(log(), /SyntaxError/);
-  assert.doesNotMatch(log(), /missing/);
-});
+import { convert } from "./migration/import.mjs";
 test("Component routes are read-only, local and strict about parameters", async (t) => {
   const { url, call, dir } = await isolated(t);
   const list = await call("/api/catalog/components");
@@ -2605,30 +2579,12 @@ test("Component routes are read-only, local and strict about parameters", async 
   for (const type of ["nothing", "__proto__", "..%2f..%2fpackage"]) assert.equal((await picture(type + "/picture")).status, 404, type);
   assert.equal((await picture("sht45/picture?size=2")).status, 422);
   for (const method of ["POST", "PUT", "PATCH", "DELETE"]) assert.equal((await call("/api/catalog/components/sht45/picture", method, {})).status, 405, method);
-  // Diagrams that use the part. A broken file must not hide the hardware.
-  writeFileSync(join(dir, "diagrams", "oops.json"), "{");
-  writeFileSync(join(dir, "diagrams", "mine.json"), JSON.stringify({ version: 1, title: "Mine", verification: "-", power: "off", warnings: [], devices: [{ id: "s", type: "sht45", x: 0, y: 0 }], wires: [], steps: [] }));
-  const { wiring } = (await call("/api/catalog/components/sht45")).body;
-  assert.deepEqual(wiring.savedDiagrams, [{ slug: "mine", title: "Mine", apiUrl: url + "/api/files/mine" }]);
-  assert.equal((await call(new URL(wiring.savedDiagrams[0].apiUrl).pathname)).body.diagram.title, "Mine");
-  assert.ok((await call("/api/catalog/components/sen0601")).body.wiring.guideExamples.length);
-  // The older answer keeps its shape.
-  assert.deepEqual(Object.keys((await call("/api/catalog")).body), ["devices", "equipment", "endpoint", "connectors", "placeholder"]);
-});
-const hasTools = ["bash", "curl", "jq"].every((name) => spawnSync(name, ["--version"]).status === 0);
-test("Agent guide commands run as printed", { skip: !hasTools && "needs bash, curl and jq" }, async (t) => {
-  const { url } = await isolated(t);
-  const commands = [...agentGuide.matchAll(/^```sh\n([\s\S]*?)\n```$/gm)].map((m) => m[1]);
-  assert.ok(commands.length);
-  for (const text of commands) {
-    const run = spawn("bash", ["-euo", "pipefail", "-c", text.replaceAll("http://127.0.0.1:8765", url)], { stdio: ["ignore", "pipe", "pipe"] });
-    let out = "", err = "";
-    run.stdout.on("data", (b) => (out += b));
-    run.stderr.on("data", (b) => (err += b));
-    const [code] = await once(run, "close");
-    assert.equal(code, 0, text + err);
-    assert.ok(out.trim(), text);
-  }
+  const draft = convert({ version: 1, title: "Mine", verification: "-", power: "off", warnings: [], devices: [{ id: "s", type: "sht45", x: 0, y: 0 }], wires: [], steps: [] },"test");
+  const saved = await call("/api/documents","POST",{content:draft.content,status:"published"});
+  assert.equal(saved.status,200);
+  const {wiring}=(await call("/api/catalog/components/sht45")).body;
+  assert.equal(wiring.savedDiagrams[0].id,saved.body.id);
+  assert.equal((await call(new URL(wiring.savedDiagrams[0].apiUrl).pathname)).body.head,saved.body.head);
 });
 test("Runtime packages are exactly what the server imports", () => {
   const seen = new Set(), packages = new Set();
@@ -2658,145 +2614,34 @@ test("Imports find the right module on file systems that ignore case", () => {
         if (/\.tsx?$/.test(name)) assert.ok(list(from).includes(name), file + " imports a missing " + path);
       }
 });
-test("Agent guide example runs with the API alone and leaves the bench state", async (t) => {
-  assert.equal(moreExamples.length, 0);
-  const { url, call, state, dir } = await isolated(t);
-  const { body: info } = await call("/api/info");
-  assert.equal((await call(new URL(info.agentGuideUrl).pathname)).body, agentGuide);
-  assert.deepEqual(info.agentWorkflow.map((s) => s.step), ["inspect", "propose", "check", "guide", "measure", "progress", "report"]);
-  for (const { requests } of info.agentWorkflow)
-    for (const [method, path] of requests.map((r) => r.split(" "))) assert.ok(info.endpoints[path]?.includes(method), method + " " + path);
-  for (const rule of info.agentLimits) assert.ok(agentGuide.includes(rule.slice(0, -1)), rule);
-  assert.equal(agentGuide.match(/^- Never /gm).length, info.agentLimits.length);
-
-  // Without a record the wiring is unknown.
-  const first = await runExample(url);
-  assert.equal(first.code, 0, first.err);
-  assert.equal(first.report.benchRecorded, false);
-  assert.deepEqual(first.report.measured, []);
-  assert.ok(!existsSync(state));
-
-  const bench = { ...gravity(), kind: "current-state" };
-  assert.equal((await call("/api/state/current", "PUT", bench, { "If-Match": '"new"' })).status, 200);
-  const bytes = readFileSync(state, "utf8");
-  // A made-up value, sent as if a person had read it, on this test server only.
-  const reading = { quantity: "resistance", state: "overload", from: "rs485:A", to: "rs485:GND", power: "off", recordedBy: "Test" };
-  const { code, err, report } = await runExample(url, { READING: JSON.stringify(reading) });
-  assert.equal(code, 0, err);
-  assert.equal(report.benchRecorded, true);
-  assert.equal(report.changes.length, 6);
-  assert.ok(report.changes.includes("added device rs485") && report.changes.includes("added wire sensor-1 rs485:12V → soil:VCC"));
-  assert.ok(report.questions.some((q) => /120 Ω/.test(q)) && report.untestedLinks > 4);
-  assert.equal(report.steps[0], "Power off and unplug all supplies");
-  const records = (await call("/api/measurements")).body;
-  assert.deepEqual(records.map((r) => [r.id, r.recordedBy]), [[report.measured[0], "Test"]]);
-  for (const link of [report.preview, report.guide]) {
-    const { status, body } = await call(new URL(link).pathname.replace("/preview/", "/api/diagrams/"));
-    assert.equal(status, 200);
-    assert.equal(body.kind, "temporary");
+test("Proposals and diagnostics are scoped to a recorded revision and cannot change it",async t=>{
+  const {call,url}=await isolated(t);
+  const post=async(path,data)=> (await call("/api/"+path,"POST",data)).body;
+  const b=await post("benches",{name:"fixture"});
+  const data=convert({...gravity(),kind:"current-state"},"bench").content;
+  const d=await post("documents",{bench:b.id,status:"published",content:data});
+  const path="/api/benches/"+b.id+"/current";
+  const assign={revision:d.head,confirmed:true,approved:true};
+  assert.equal((await call(path,"PUT",assign)).status,428);
+  assert.equal((await call(path,"PUT",assign,{"If-Match":'"1"'})).status,200);
+  assert.equal((await call(path,"PUT",assign,{"If-Match":'"1"'})).status,412);
+  const args={bench:b.id,baseline:d.head,diagram:{...data,devices:[...data.devices,{id:"extra",type:"loose",x:2000,y:500}]}};
+  assert.equal((await call("/api/assembly","POST",{...args,diagram:data})).status,422);
+  for(const name of ["diagnostics","proposals","assembly"]){
+    const result=await call("/api/"+name,"POST",args);
+    assert.equal(result.status,200,JSON.stringify(result.body.error));
+    assert.ok(result.body.changes.changes.length>0);
+    if(name!=="diagnostics"){
+      assert.equal(result.body.document.status,"draft");
+      assert.ok(result.body.browserUrl.startsWith(url+"/documents/"));
+    }
+    assert.equal((await call(path)).body.current,d.head);
+    assert.equal((await call("/api/"+name,"POST",{...args,baseline:"stale"})).status,412);
   }
-  assert.equal(readFileSync(state, "utf8"), bytes);
-  assert.deepEqual(readdirSync(join(dir, "diagrams")), ["current-bench-state.json"]);
+  assert.equal((await call("/api/documents","POST",{content:data},{Origin:"https://example.org"})).status,403);
+  for(const retired of ["/api/state/current","/api/files","/api/diagrams","/diagrams/current-bench-state"])
+    assert.equal((await call(retired)).status,404);
 });
-test("Agent proposal links the preview, changes and findings in one response", async (t) => {
-  const { url, call, dir } = await isolated(t);
-  const saved = () => readdirSync(join(dir, "previews")).length;
-  const bench = { ...gravity(), kind: "current-state" };
-  const { etag } = await call("/api/state/current", "PUT", bench, { "If-Match": '"new"' });
-  const target = gravity();
-  [target.wires[0].to, target.wires[1].to] = [target.wires[1].to, target.wires[0].to];
-  const { status, body, etag: own } = await call("/api/proposals", "POST", { diagram: target, assembly: true });
-  assert.equal(status, 201);
-  assert.equal(own, '"' + body.preview.revision + '"');
-  assert.deepEqual(body.against, { kind: "current-state", revision: etag.replaceAll('"', ""), recorded: true });
-  // The same answers as the separate routes.
-  const alone = (await call("/api/diagnostics/compare", "POST", { diagram: target })).body;
-  assert.deepEqual(body.changes, alone.changes);
-  assert.deepEqual(body.electrical, (await call("/api/diagnostics/electrical", "POST", target)).body);
-  assert.deepEqual(body.layout, (await call("/api/diagnostics/layout", "POST", target)).body);
-
-  // A plan for a soldered board starts from the recorded bench and stores nothing.
-  const plan = await call("/api/solder-plan", "POST", { board: { type: "perfboard", outline: [100, 60] } });
-  assert.equal(plan.status, 200);
-  assert.deepEqual(plan.body.diagram.devices[0].outline, [100, 60]);
-  assert.equal(plan.body.diagram.wires.length, 0);
-  const work = await call("/api/diagnostics/solder", "POST", { diagram: plan.body.diagram, against: true });
-  assert.equal(work.body.comparison.against.kind, "current-state");
-  assert.equal(work.body.openNets, 4);
-  assert.deepEqual(Object.keys(work.body.checklist), ["en", "ru", "de", "es"]);
-  assert.equal((await call("/api/diagnostics/solder", "POST", { diagram: plan.body.diagram })).body.comparison, null);
-  // Joints, sides and kinds survive a save on the server.
-  const soldered = fixture("soldered-gravity");
-  assert.equal((await call("/api/files/soldered", "PUT", soldered, { Origin: url, "If-Match": '"new"' })).status, 200);
-  const file = (await call("/api/files/soldered")).body;
-  const stored = file.diagram ?? file;
-  assert.deepEqual([stored.devices, stored.wires], [soldered.devices, soldered.wires]);
-  assert.equal((await call("/api/solder-plan", "POST", { board: { type: "bb830" } })).status, 422);
-  assert.equal((await call("/api/solder-plan", "POST", {})).status, 422);
-  assert.equal((await call("/api/solder-plan")).status, 405);
-  assert.equal((await call("/api/assembly", "POST", { diagram: plan.body.diagram })).status, 422);
-  // A module on its own board against the recorded development board.
-  const board = fixture("production-esp32c3-mini");
-  const made = await call("/api/diagnostics/production", "POST", { diagram: board });
-  assert.equal(made.status, 200);
-  assert.equal(made.body.against.kind, "current-state");
-  assert.equal(made.body.modules[0].needs.find((n) => n.id === "delay").status, "value");
-  assert.deepEqual(made.body.comparison.moves.map((m) => m.state), ["moved", "moved"]);
-  const given = await call("/api/diagnostics/production", "POST", { diagram: board, against: board });
-  assert.equal(given.body.against.kind, "supplied");
-  assert.ok(given.body.comparison.moves.every((m) => m.state === "same"));
-  assert.equal((await call("/api/diagnostics/production", "POST", { diagram: board, other: 1 })).status, 422);
-  assert.equal((await call("/api/diagnostics/production")).status, 405);
-  assert.equal((await call("/api/assembly", "POST", { diagram: board })).status, 422);
-  // Nothing was stored and the recorded bench is untouched.
-  assert.equal((await call("/api/state/current")).etag, etag);
-  const codes = body.electrical.steps[0].findings.filter((f) => f.severity === "error").map((f) => f.code);
-  assert.ok(codes.includes("required-net-swapped"));
-  assert.deepEqual([body.summary.changes, body.summary.errors], [body.changes.length, codes.length]);
-  const guide = (await call(new URL(body.assembly.apiUrl).pathname)).body;
-  assert.equal(guide.steps[0].title.en, "Stop: fix the proposal first");
-  assert.equal(saved(), 2);
-
-  // Nothing differs and nothing was asked for.
-  const same = await call("/api/proposals", "POST", { diagram: gravity(), assembly: true });
-  assert.deepEqual([same.status, same.body.changes, same.body.assembly], [201, [], null]);
-  assert.equal((await call("/api/proposals", "POST", { diagram: target })).body.assembly, null);
-  const before = saved();
-  const guided = fixture("gpio5-boot-check");
-  const one = await call("/api/proposals", "POST", { diagram: guided, step: 2 });
-  assert.deepEqual([one.status, one.body.electrical.steps.length, one.body.leadsCompared], [201, guided.steps.length, true]);
-  for (const bad of [{ diagram: target, step: 1 }, { diagram: { ...target, wires: 1 } }, { diagram: target, assembly: "yes" }, { diagram: target, promote: true }, target, []])
-    assert.equal((await call("/api/proposals", "POST", bad)).status, 422);
-  assert.equal((await call("/api/proposals")).status, 405);
-  assert.equal(saved(), before + 1, "A refused proposal leaves nothing behind");
-});
-test("Agent routes cannot replace the bench state without its precondition", async (t) => {
-  const { url, call, state, dir } = await isolated(t);
-  const bench = { ...gravity(), kind: "current-state" };
-  const { etag } = await call("/api/state/current", "PUT", bench, { "If-Match": '"new"' });
-  const bytes = readFileSync(state, "utf8");
-  const other = { ...bench, devices: bench.devices.map((x) => ({ ...x, x: x.x + 5 })) };
-  const slug = "current-bench-state";
-  const wrap = { diagram: other };
-  const { body: info } = await call("/api/info");
-  for (const [route, methods] of Object.entries(info.endpoints))
-    for (const method of ["POST", "PUT", "PATCH", "DELETE"])
-      for (const data of [other, wrap])
-        for (const extra of [{}, { Origin: url }, { "If-Match": '"new"' }, { Origin: url, "If-Match": '"new"' }, { Origin: url, "If-Match": '"' + "0".repeat(64) + '"' }]) {
-          const path = route.replace("{slug}", slug).replace("{id}", slug).replace("{name}", "x.png");
-          const { status } = await call(path, method, method === "DELETE" ? undefined : data, extra);
-          assert.ok(methods.includes(method) || status >= 400, method + " " + path + " " + status);
-          if (path === "/api/state/current") assert.ok([405, 412, 422, 428].includes(status), method + " " + status);
-        }
-  // The right ETag does not help on the editor's file route.
-  assert.equal((await call("/api/files/" + slug, "PUT", other, { Origin: url, "If-Match": etag })).status, 405);
-  assert.equal((await call("/api/state/current", "PUT", other)).status, 428);
-  assert.equal(readFileSync(state, "utf8"), bytes);
-  assert.deepEqual(readdirSync(join(dir, "diagrams")), [slug + ".json"]);
-  for (const { id } of (await call("/api/diagrams")).body) assert.equal((await call("/api/diagrams/" + id)).body.kind, "temporary");
-  assert.equal((await call("/api/state/current", "PUT", other, { "If-Match": etag })).status, 200);
-});
-
 import { actionDone, actionStep, applyProgress, guideHints, guideWires, mark, markAction, markedBy, probes, progress, sameButMarks, spotlight, unmark } from "./src/guide.ts";
 import { plugEnds, visible } from "./src/model.ts";
 const manual = JSON.parse(readFileSync(new URL("./fixtures/guide-actions.json", import.meta.url)));
@@ -3096,9 +2941,12 @@ test("P 4390 statistics never mix functions and never count OL as a number", () 
   assert.deepEqual([st.min, st.max, st.avg, st.overload, st.numeric], [12, 12, 12, 1, 1], "OL is counted, never as 0");
   assert.equal(statistics([{ at: "x", frame: dmm().frame, reading: overload().reading }]).min, null);
 });
+import {seriesStorage} from "./library/lab.mjs";
+import {library as seriesLibrary} from "./library/store.mjs";
 test("P 4390 series survive a restart, end with a status and are saved once", (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "bw-series-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const db=seriesLibrary(":memory:");
+  t.after(()=>db.db.close());
+  const dir=seriesStorage(db);
   let clock = Date.UTC(2026, 4, 31);
   const tick = () => (clock += 500);
   const lab = instruments(tick, dir);
@@ -3112,20 +2960,25 @@ test("P 4390 series survive a restart, end with a status and are saved once", (t
   assert.deepEqual(again.list().map((x) => [x.label, x.status]).sort(), [["done", "complete"], ["open", "interrupted"]]);
   assert.equal(again.get(open.id).end, "Bench Wiring stopped while recording");
   assert.equal(again.entries(open.id).length, 1, "frames recorded before the restart are kept");
-  const { store, load } = bench(t);
-  const source = { kind: "diagram", id: "guide", revision: load().revision };
+  const {content}=convert(meterGuide(),"test");
+  const draft=db.command("document.create",{content},{actor:"person",key:"test"});
+  const source={revision:draft.head,step:content.steps[2].id};
+  function save(id) {
+    const {step,...data}=again.asMeasurement(id);
+    return db.command("measurement.create",data,{actor:"person",key:id});
+  }
   const s = again.start({ label: "saved", source, step: 3, from: "board:j30", to: "board:j21" });
   again.ingest(dmm());
   again.stop(s.id);
-  const first = store.create(again.asMeasurement(s.id), load);
+  const first = save(s.id);
   again.saved(s.id, first.id);
   assert.throws(() => again.asMeasurement(s.id), { status: 409 });
   const other = again.start({ label: "second", source, step: 3, from: "board:j30", to: "board:j21" });
   again.ingest(dmm({ value: 1.6, base_value: 1.6, display: "1.600" }));
   again.stop(other.id);
-  const second = store.create(again.asMeasurement(other.id), load);
+  const second = save(other.id);
   assert.notEqual(first.id, second.id);
-  assert.deepEqual([store.get(first.id).value, store.get(second.id).value], [1.523, 1.6], "a new record leaves the earlier one as it was");
+  assert.deepEqual([first.value, second.value], [1.523, 1.6], "a new record leaves the earlier one as it was");
   assert.equal(first.verdict, undefined, "saving is never a pass");
   assert.equal(instruments(tick, dir).get(s.id).savedAs, first.id);
 });
@@ -3141,48 +2994,23 @@ test("P 4390 bridge heartbeat shows whether the bridge runs", () => {
   assert.equal(lab.current().reading, null);
   assert.throws(() => lab.ingest({ ...dmm(), bridge: { pid: "x" } }), { status: 422 });
 });
-test("Progress route marks one action or step of a preview or file and nothing else", async (t) => {
-  const { call, dir, url } = await isolated(t);
-  const made = await call("/api/diagrams", "POST", manual);
-  assert.equal(made.status, 201);
-  const route = "/api/diagrams/" + made.body.id + "/progress";
-  const n = manual.steps[1].actions.length;
-  const before = (await call("/api/diagrams/" + made.body.id)).body;
-  const one = await call(route, "POST", { step: 2, action: 1, completed: true });
-  assert.equal(one.status, 200);
-  assert.equal(one.etag, '"' + one.body.revision + '"');
-  assert.deepEqual([one.body.steps[1].done, one.body.steps[1].total, one.body.steps[1].completed], [1, n, false]);
-  assert.ok(sameButMarks(one.body.diagram, before));
-  // No If-Match needed. The last action closes the step.
-  const last = await call(route, "POST", { step: 2, action: n, completed: true });
-  assert.deepEqual([last.body.steps[1].completed, last.body.steps[1].actions.every((a) => a.completed)], [true, true]);
-  assert.equal((await call("/api/diagrams/" + made.body.id)).body.steps[1].completed, true);
-  // A stale If-Match, a bad index or another field changes nothing.
-  for (const [p, h, status] of [[{ step: 1, completed: true }, { "If-Match": one.etag }, 412], [{ step: 9, completed: true }, {}, 422], [{ step: 1, completed: true, title: "x" }, {}, 422]])
-    assert.equal((await call(route, "POST", p, h)).status, status);
-  assert.equal((await call(route, "GET")).status, 405);
-  assert.equal((await call("/api/diagrams/" + "0".repeat(32) + "/progress", "POST", { step: 1, completed: true })).status, 404);
-  // A permanent file keeps its other bytes and gets a new date.
-  writeFileSync(join(dir, "diagrams", "walk.json"), JSON.stringify({ ...manual, kind: "walkthrough" }, null, 2) + "\n");
-  const file = await call("/api/files/walk/progress", "POST", { step: 1, completed: true });
-  assert.equal(file.status, 200);
-  const stored = JSON.parse(readFileSync(join(dir, "diagrams", "walk.json"), "utf8"));
-  assert.equal(stored.steps[0].completed, true);
-  assert.ok(sameButMarks(stored, { ...manual, kind: "walkthrough" }));
-  assert.equal((await call("/api/files")).body.find((f) => f.slug === "walk").revision, file.body.revision);
-  assert.equal((await call("/api/files/current-bench-state/progress", "POST", { step: 1, completed: true })).status, 422);
-  assert.equal((await call("/api/files/missing/progress", "POST", { step: 1, completed: true })).status, 404);
-  // The editor counts as the person, every other client as an agent.
-  writeFileSync(join(dir, "diagrams", "own.json"), JSON.stringify({ ...manual, kind: "walkthrough", steps: manual.steps.map((x, i) => (i === 0 ? { ...x, completableBy: "person" } : i === 1 ? { ...x, completableBy: "agent" } : x)) }));
-  const agent = await call("/api/files/own/progress", "POST", { step: 1, completed: true });
-  assert.equal(agent.status, 403);
-  assert.match(agent.body.error.message, /Only the person/);
-  const editor = { Origin: url, "Sec-Fetch-Site": "same-origin" };
-  assert.equal((await call("/api/files/own/progress", "POST", { step: 1, completed: true }, editor)).status, 200);
-  assert.equal((await call("/api/files/own/progress", "POST", { step: 2, completed: true }, editor)).status, 403);
-  const agentMark = await call("/api/files/own/progress", "POST", { step: 2, completed: true });
-  assert.equal(agentMark.status, 200);
-  assert.deepEqual(agentMark.body.steps.slice(0, 2).map((x) => [x.completableBy, x.completed]), [["person", true], ["agent", true]]);
+test("A run pins progress during edits and event replay preserves the sender",async t=>{
+  const {call,url}=await isolated(t);
+  const {content}=convert(manual,"guide");
+  const d=(await call("/api/documents","POST",{content})).body;
+  const r=(await call("/api/runs","POST",{revision:d.head})).body;
+  const cursor=(await call("/api/info")).body.cursor;
+  const mark={step:content.steps[1].id,action:content.steps[1].actions[0].id,completed:true};
+  const wait=call("/api/events?entity="+r.id+"&after="+cursor+"&wait=2");
+  const path="/api/runs/"+r.id+"/marks";
+  assert.equal((await call(path,"POST",mark,{Origin:url,"If-Match":'"1"'})).status,200);
+  assert.equal((await wait).body.items[0].actor,"person");
+  assert.equal((await call(path,"POST",{...mark,completed:false},{"If-Match":'"2"'})).status,200);
+  const log=(await call("/api/events?entity="+r.id+"&after="+cursor)).body;
+  assert.deepEqual(log.items.map(e=>[e.actor,e.payload.completed]),[["person",true],["agent",false]]);
+  assert.equal((await call("/api/documents/"+d.id,"PUT",{content:{...content,title:"New"}},{"If-Match":'"1"'})).status,200);
+  assert.equal((await call("/api/runs/"+r.id)).body.revision,d.head);
+  assert.equal((await call("/api/events?after=x")).status,422);
 });
 test("A series keeps its revision, so a mark meanwhile does not block the record", (t) => {
   let clock = Date.UTC(2026, 4, 31);
@@ -3214,16 +3042,17 @@ test("A series keeps its revision, so a mark meanwhile does not block the record
 });
 test("Over HTTP a mark during a P 4390 series leaves the series savable", async (t) => {
   const { call, dir, url } = await isolated(t);
-  const guide = { ...meterGuide(), kind: "walkthrough" };
-  writeFileSync(join(dir, "diagrams", "guide.json"), JSON.stringify(guide, null, 2) + "\n");
-  const { revision } = (await call("/api/files/guide")).body;
-  const source = { kind: "diagram", id: "guide", revision };
-  assert.equal((await call("/api/instruments/p4390/series", "POST", { label: "x", source: { ...source, revision: "0".repeat(64) } })).status, 412);
-  const s = await call("/api/instruments/p4390/series", "POST", { label: "battery", source, step: 3, from: "board:j30", to: "board:j21", power: "on" });
+  const guide=convert({...meterGuide(),kind:"walkthrough"},"meter").content;
+  const doc=(await call("/api/documents","POST",{content:guide})).body;
+  const revision=doc.head;
+  const run=(await call("/api/runs","POST",{revision})).body;
+  const source={revision,run:run.id,step:guide.steps[2].id};
+  assert.equal((await call("/api/instruments/p4390/series","POST",{source:{revision:"unknown"}})).status,404);
+  const s=await call("/api/instruments/p4390/series","POST",{label:"battery",source,from:"board:j30",to:"board:j21",power:"on"});
   assert.equal(s.status, 201, JSON.stringify(s.body));
   for (const v of [1.52, 1.53]) assert.equal((await call("/api/instruments/p4390/readings", "POST", dmm({ value: v, base_value: v, display: String(v) }))).status, 200);
-  assert.equal((await call("/api/files/guide/progress", "POST", { step: 1, completed: true })).status, 200);
-  assert.notEqual((await call("/api/files/guide")).body.revision, revision);
+  assert.equal((await call("/api/runs/"+run.id+"/marks","POST",{step:guide.steps[0].id,completed:true},{"If-Match":'"1"'})).status,200);
+  assert.equal((await call("/api/documents/"+doc.id)).body.head,revision);
   assert.equal((await call("/api/instruments/p4390/series/" + s.body.id + "/stop", "POST", {})).status, 200);
   const saved = await call("/api/instruments/p4390/series/" + s.body.id + "/measurement", "POST", {});
   assert.equal(saved.status, 201, JSON.stringify(saved.body));
@@ -3234,55 +3063,12 @@ test("Over HTTP a mark during a P 4390 series leaves the series savable", async 
   const latest = (await call("/api/instruments/p4390/current")).body.latest;
   assert.deepEqual([latest.id, latest.by, latest.step, latest.frames, latest.savedAs], [s.body.id, "agent", 3, 2, saved.body.id]);
   const editor = { Origin: url, "Sec-Fetch-Site": "same-origin" };
-  const fresh = (await call("/api/files/guide")).body.revision;
+  const fresh = revision;
   const mine = await call("/api/instruments/p4390/series", "POST", { label: "mine", source: { ...source, revision: fresh } }, editor);
   assert.equal(mine.body.by, "person");
   assert.deepEqual((await call("/api/instruments/p4390/current")).body.latest.by, "person");
 });
-test("An agent waits for the next mark of the person and knows who set it", async (t) => {
-  const { call, dir, url } = await isolated(t);
-  const editor = { Origin: url, "Sec-Fetch-Site": "same-origin" };
-  writeFileSync(join(dir, "diagrams", "walk.json"), JSON.stringify({ ...manual, kind: "walkthrough" }, null, 2) + "\n");
-  const start = (await call("/api/files/walk")).body.revision;
-  const wait = (since, more = "") => call("/api/files/walk/progress/wait?since=" + since + more);
-  // Nothing happens: 204 with the current revision.
-  const idle = await wait(start, "&timeout=1");
-  assert.deepEqual([idle.status, idle.etag], [204, '"' + start + '"']);
-  // The person marks while the agent waits.
-  const pending = wait(start, "&timeout=20");
-  await new Promise((r) => setTimeout(r, 200));
-  const marked = await call("/api/files/walk/progress", "POST", { step: 2, action: 1, completed: true }, editor);
-  const woke = await pending;
-  assert.equal(woke.status, 200);
-  assert.deepEqual(
-    [woke.body.revision, woke.body.since, woke.body.marksOnly, woke.body.step, woke.body.action, woke.body.completed, woke.body.by],
-    [marked.body.revision, start, true, 2, 1, true, "person"],
-  );
-  assert.ok(Date.parse(woke.body.at) > 0);
-  // An agent's own mark and an unmark, both in the list, the latest on top.
-  await call("/api/files/walk/progress", "POST", { step: 2, action: 1, completed: false });
-  const both = await wait(start);
-  assert.deepEqual(both.body.marks.map((m) => [m.by, m.completed]), [["person", true], ["agent", false]]);
-  assert.deepEqual([both.body.by, both.body.completed, both.body.marksOnly], ["agent", false, true]);
-  // A change on disk wakes a waiting agent too, and is not only marks.
-  const now = both.body.revision;
-  const edited = wait(now, "&timeout=20");
-  await new Promise((r) => setTimeout(r, 200));
-  writeFileSync(join(dir, "diagrams", "walk.json"), JSON.stringify({ ...manual, kind: "walkthrough", title: { en: "Other", ru: "Другое" } }, null, 2) + "\n");
-  const other = await edited;
-  assert.deepEqual([other.status, other.body.marksOnly, other.body.step, other.body.marks], [200, false, null, []]);
-  // Previews too, and strict parameters.
-  const made = await call("/api/diagrams", "POST", manual);
-  const later = call("/api/diagrams/" + made.body.id + "/progress/wait?since=" + made.body.revision);
-  await new Promise((r) => setTimeout(r, 200));
-  await call("/api/diagrams/" + made.body.id + "/progress", "POST", { step: 1, completed: true });
-  assert.deepEqual([(await later).body.step, (await later).body.by], [1, "agent"]);
-  assert.equal((await call("/api/files/walk/progress/wait")).status, 422);
-  assert.equal((await call("/api/files/walk/progress/wait?since=x&step=1")).status, 422);
-  assert.equal((await call("/api/files/walk/progress/wait?since=x", "POST", {})).status, 405);
-  assert.equal((await call("/api/files/missing/progress/wait?since=x")).status, 404);
-  assert.equal((await call("/api/files/current-bench-state/progress/wait?since=x")).status, 422);
-});
+
 test("A meter in series in one rail is no short, and unverified leads still sit in their sockets", () => {
   const meter = { m: { type: "meter", mode: "current" }, d: "dc5", ...esp };
   // 5 V reaches the board only through the meter: the same voltage on both sides.

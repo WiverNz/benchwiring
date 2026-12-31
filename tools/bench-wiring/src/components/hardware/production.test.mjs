@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { checked, devices as catalog } from "../../../schema.mjs";
+import { checked, devices as catalog } from "../../../fixtures/check.mjs";
 import { assembly } from "../../assembly.ts";
 import { emptyState } from "../../current.ts";
 import { electrical } from "../../electrical.ts";

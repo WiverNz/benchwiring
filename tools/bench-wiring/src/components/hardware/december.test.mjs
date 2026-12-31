@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checked } from "../../../schema.mjs";
+import { checked } from "../../../fixtures/check.mjs";
 import { coords } from "../../layout.ts";
 import { inventory } from "../../equipment.ts";
 import { analyze, empty, importFile, model, plugEnds } from "../../model.ts";

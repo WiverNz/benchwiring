@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Ruler, Trash2 } from "lucide-react";
+import { ImagePlus, Ruler } from "lucide-react";
 import { readCapture, type Capture } from "./capture.ts";
 import { Trace } from "./Trace";
 import { DmmPanel } from "./DmmPanel.tsx";
@@ -60,8 +60,8 @@ export function Measurements({
   const [pictures, setPictures] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<Partial<Record<keyof MeasurementInput, string>>>();
-  const key = source && source.kind + ":" + source.id;
-  const url = source && "/api/measurements?kind=" + source.kind + "&id=" + encodeURIComponent(source.id);
+  const key = source && source.id;
+  const url = source && "/api/measurements?document=" + encodeURIComponent(source.id);
   async function request(path: string, opts?: RequestInit) {
     const r = await fetch(path, opts);
     if (r.status === 204) return;
@@ -86,8 +86,8 @@ export function Measurements({
     <DmmPanel source={source} dirty={dirty} view={view} step={step} index={index} saved={(m) => setList((v) => [m, ...v])} />
   );
   if (!source) return dmm;
-  const name = JSON.stringify(step?.title);
-  const here = list.filter((m) => (step ? !!m.step && JSON.stringify(m.step.title) === name : !m.step));
+
+  const here = list.filter((m) => (!source.run || source.run===m.source.run) && (step ? m.source.step === step.id : !m.step));
   const wiring = wiringKey(base, step);
   function open() {
     const { from = "", to = "" } = meterContacts(view, step);
@@ -143,8 +143,7 @@ export function Measurements({
     const text = (v?: string) => v?.trim() || undefined;
     const value = f.value?.trim() ? Number(f.value.replace(",", ".")) : undefined;
     const input = {
-      source,
-      step: step && index + 1,
+      source: { revision:source?.revision, run:source?.run, step:step?.id },
       quantity: text(f.quantity),
       value,
       unit: value === undefined ? undefined : text(f.unit),
@@ -161,7 +160,7 @@ export function Measurements({
     try {
       const saved = await request("/api/measurements", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key":crypto.randomUUID() },
         body: JSON.stringify(input),
       });
       setList((v) => [saved, ...v]);
@@ -179,15 +178,6 @@ export function Measurements({
       const diagram = await request("/api/measurements/" + m.id + "/diagram");
       history.current?.close();
       openCopy(diagram);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-  async function remove(m: Measurement) {
-    if (!confirm(ui("Delete this measurement? This cannot be undone."))) return;
-    try {
-      await request("/api/measurements/" + m.id, { method: "DELETE" });
-      setList((v) => v.filter((o) => o !== m));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -282,7 +272,8 @@ export function Measurements({
                     </div>
                     <div>
                       {m.step ? ui("Step") + " " + m.step.index + " · " + local(m.step.title) : ui("Shared wiring")}
-                      {m.step && !base.steps.some((s) => JSON.stringify(s.title) === JSON.stringify(m.step!.title)) && (
+                      {m.source.run && <a href={"/runs/"+m.source.run}> · {m.source.run.slice(0,8)}</a>}
+                      {m.step && !base.steps.some((s) => s.id === m.source.step) && (
                         <span data-removed-step> · {ui("This step no longer exists.")}</span>
                       )}
                     </div>
@@ -483,9 +474,7 @@ export function Measurements({
                 }}
               />
             </label>
-            <button type="button" title={ui("Delete")} aria-label={ui("Delete")} onClick={() => remove(m)}>
-              <Trash2 />
-            </button>
+
           </div>
         </article>
       ))}

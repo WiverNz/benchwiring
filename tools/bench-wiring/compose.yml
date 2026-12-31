@@ -7,13 +7,12 @@ services:
     ports:
       - "127.0.0.1:8765:8765"
     volumes:
-      - ${DIAGRAMS_DIR:-./diagrams}:/app/diagrams
-      - previews:/var/lib/bench-wiring/previews
+      - library:/var/lib/bench-wiring/library
       - ../../docs/JSON_AUTHORING_GUIDE.md:/app/guide.md:ro
       - ../../docs/AGENT_GUIDE.md:/app/agent-guide.md:ro
     environment:
-      PREVIEW_DIR: /var/lib/bench-wiring/previews
+      LIBRARY_DIR: /var/lib/bench-wiring/library
       GUIDE_PATH: /app/guide.md
       AGENT_GUIDE_PATH: /app/agent-guide.md
 volumes:
-  previews:
+  library:

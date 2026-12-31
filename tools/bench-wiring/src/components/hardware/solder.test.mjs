@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { checked, devices as api } from "../../../schema.mjs";
+import { checked, devices as api } from "../../../fixtures/check.mjs";
 import { emptyState } from "../../current.ts";
 import { compare } from "../../compare.ts";
 import { electrical } from "../../electrical.ts";

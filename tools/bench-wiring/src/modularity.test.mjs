@@ -8,7 +8,7 @@ import { forStep } from "./stepLayout.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { checked } from "../schema.mjs";
+import { checked } from "../fixtures/check.mjs";
 import { analyze } from "./model.ts";
 import { schematic } from "./schematic.ts";
 import { intendedNets, netReport } from "./solderPlan.ts";

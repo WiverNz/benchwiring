@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { checked } from "../../../schema.mjs";
+import { checked } from "../../../fixtures/check.mjs";
 import { levels } from "../../equipment.ts";
 import { overviewFor } from "../../help.ts";
 import { endpoint, importFile, model } from "../../model.ts";

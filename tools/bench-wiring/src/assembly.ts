@@ -129,7 +129,6 @@ export function assembly(state: Diagram, proposal: Diagram, step?: Step): Diagra
       "Generated from the difference between the recorded bench state and the proposal. It ends with power off.",
       "Создано по разнице между записанным состоянием стенда и проектом. В конце питание отключено.",
     ),
-    derivedFrom: "/diagrams/current-bench-state",
     power: "off",
     reviewRequired: true,
     warnings: [

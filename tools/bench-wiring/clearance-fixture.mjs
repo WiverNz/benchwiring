@@ -1,5 +1,5 @@
 import { empty } from "./src/model.ts";
-import { checked } from "./schema.mjs";
+import { checked } from "./fixtures/check.mjs";
 
 // Keep the socket grid in the same world location across all three views.
 export function clearanceFixture(type = "bb830") {

@@ -1,7 +1,9 @@
 import { forms } from "./src/components/hardware/shared/forms.ts";
 import { resolveText } from "./src/language.ts";
 import { inventory, equipment, levels, coverage } from "./src/equipment.ts";
-import { schema, checked, devices } from "./schema.mjs";
+import {devices} from "./schema.mjs";
+import {schema,checked} from "./schema.mjs";
+import {convert} from "./migration/import.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -227,7 +229,7 @@ const section = [
   "### Instrument control IDs",
   controls.join("\n"),
   "### Electrical rules",
-  "Returned by `POST /api/diagnostics/electrical` and shown under Electrical check. Severity can change with the case, as the text says. Highest certainty is what the rule can reach when every link involved is electrically verified.",
+  "Returned by `POST /api/diagnostics` and shown under Electrical check. Severity can change with the case, as the text says. Highest certainty is what the rule can reach when every link involved is electrically verified.",
   [
     "| Code | Severity | Highest certainty | Finds | Source |",
     "| --- | --- | --- | --- | --- |",
@@ -258,23 +260,23 @@ const photo = JSON.parse(
 );
 assert.deepEqual(
   JSON.parse(examples[10][1]),
-  photo,
+  convert(photo,"example11").content,
   "Update Example 11 to match the reviewed diagram",
 );
 assert.deepEqual(
   JSON.parse(examples[11][1]),
-  JSON.parse(
+  convert(JSON.parse(
     readFileSync(
       new URL("./fixtures/screw-terminal-flow.json", import.meta.url),
     ),
-  ),
+  ),"example12").content,
   "Update Example 12 to match the fixture",
 );
 assert.deepEqual(
   JSON.parse(examples[12][1]),
-  JSON.parse(
+  convert(JSON.parse(
     readFileSync(new URL("./fixtures/gravity-cable.json", import.meta.url)),
-  ),
+  ),"example13").content,
   "Update Example 13 to match the fixture",
 );
 assert.ok(

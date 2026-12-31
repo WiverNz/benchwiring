@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { appendFileSync, readdirSync } from "node:fs";
-import { atomic, fail, folder, read } from "./previews.mjs";
+function fail(status,message){throw Object.assign(Error(message),{status});}
 
 // Lab instruments behind one small interface. A live instrument is fed by a
-// local reader (the Rhizo Edge `bench-dmm bridge` for the PeakTech P 4390);
+// local reader for the PeakTech P 4390.
 // an import instrument brings saved evidence (DHO814 capture folders via
 // POST /api/measurements). Bench Wiring never opens a port, never switches an
 // instrument and never judges a reading: a series becomes a measurement only
@@ -14,7 +13,7 @@ export const registry = {
     model: "PeakTech P 4390",
     kind: "multimeter",
     transport: "live",
-    feed: "Rhizo Edge: python scripts/bench-dmm.py start (bench-dmm bridge, one process)",
+    feed: "Use one local reader to post frames to /api/instruments/p4390/readings",
     functions: ["dc_voltage", "ac_voltage", "dc_current", "ac_current", "resistance", "continuity", "diode", "capacitance", "frequency", "duty_cycle", "temperature_c", "temperature_f"],
     limits: [
       "Resistance, continuity and diode only on contacts confirmed to carry no voltage.",
@@ -26,9 +25,7 @@ export const registry = {
     model: "RIGOL DHO814",
     kind: "oscilloscope",
     transport: "import",
-    feed: "Rhizo Edge: scripts/dho814.sh capture (configures the scope, only on the person's command), then import-capture.mjs or the capture picker",
-    // Read-only snapshot in Rhizo Edge, not fed into Bench Wiring.
-    readOnly: "scripts/dho814.sh measure --json: identity, settings and :MEASure:ITEM? values, queries only",
+    feed: "Import a saved capture using import-capture.mjs or the capture picker",
   },
 };
 // The meter sends about two frames a second.
@@ -119,40 +116,20 @@ export function toCsv(entries) {
   return [head, ...rows].map((row) => row.map(csvCell).join(",")).join("\n") + "\n";
 }
 
-// Series are kept in `dir` (one JSON file each) so a restart loses none. A
-// series that was still recording when the server stopped comes back as
-// "interrupted" and keeps its frames. Without `dir` they live in memory only.
+// The library owns durable metadata and frames.
 export function instruments(now = Date.now, dir) {
   const meter = { status: "unknown", reason: null, port: null, statusAt: null, lastValid: null, last: null, history: [], bridge: null, bridgeSeen: null };
   const series = new Map();
   const recording = () => [...series.values()].filter((s) => !s.stoppedAt);
   // Metadata is rewritten on each change of state; frames are appended one
   // line each, so a crash loses at most the frame being written.
-  const file = (id) => dir + "/" + id + ".json";
-  const frames = (id) => dir + "/" + id + ".frames.jsonl";
-  const persist = (s) => {
-    if (!dir) return;
-    const { entries, gap, ...meta } = s;
-    folder(dir);
-    atomic(file(s.id), JSON.stringify(meta) + "\n");
-  };
-  const append = (s, entry) => dir && appendFileSync(frames(s.id), JSON.stringify(entry) + "\n");
+  function persist({entries,gap,...meta}) {dir?.persist(meta);}
+  const append = (s,entry)=>dir?.append(s.id,entry);
   if (dir) {
-    let names = [];
-    try {
-      names = readdirSync(dir);
-    } catch (e) {
-      if (e.code !== "ENOENT") throw e;
-    }
-    for (const name of names.filter((n) => /^[a-f0-9]{32}\.json$/.test(n))) {
+    for (const name of dir.names()) {
       try {
-        const s = JSON.parse(read(dir + "/" + name));
-        let lines = [];
-        try {
-          lines = read(frames(s.id)).split("\n").filter(Boolean);
-        } catch (e) {
-          if (e.code !== "ENOENT") throw e;
-        }
+        const s = dir.load(name);
+        const lines=dir.frames(s.id).split("\n").filter(Boolean);
         // A torn last line from a crash is dropped, the rest is kept.
         s.entries = lines.flatMap((l) => {
           try {
@@ -280,7 +257,7 @@ export function instruments(now = Date.now, dir) {
     if (!text(label, 80) || !text(from, 120) || !text(to, 120) || !text(criterion, 400) || !text(note, 2000)) fail(422, "Invalid series text");
     if (!["on", "off", "unknown"].includes(power)) fail(422, "Invalid power state");
     if (!["unpowered", "powered", "unknown"].includes(probed)) fail(422, "Invalid probed state");
-    if (source !== undefined && (typeof source?.id !== "string" || typeof source?.revision !== "string" || !["diagram", "preview"].includes(source.kind)))
+    if (source !== undefined && typeof source?.revision !== "string")
       fail(422, "Name the diagram and its revision in source");
     if (step !== undefined && !(Number.isInteger(step) && step >= 1)) fail(422, "Unknown guide step");
     if (recording().length) fail(409, "A series is already recording");

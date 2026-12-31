@@ -35,6 +35,13 @@ export function intendedNets(base: Diagram, step?: Step): string[][] {
   });
 }
 
+export function connectivity(base: Diagram, step?: Step) {
+  return {
+    devices: forStep(base, step).devices.filter(x => !left(x) && !isSolderBoard(x.type)).map(({id}) => ({id})),
+    requiredNets: intendedNets(base, step).flatMap(([a, ...rest]) => rest.map(b => [a,b])),
+  };
+}
+
 export type BoardChoice = { type: string; outline?: [number, number]; holes?: [number, number] };
 export function solderProposal(base: Diagram, choice: BoardChoice, step?: Step, slug?: string): Diagram {
   if (!isSolderBoard(choice.type)) throw Object.assign(Error("Choose a soldered board"), { status: 422 });

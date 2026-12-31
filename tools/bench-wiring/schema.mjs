@@ -23,7 +23,6 @@ import { cores } from "./src/conductor.ts";
 import { panels } from "./src/controls.ts";
 import {
   polarities,
-  kinds,
   modes,
   validate,
   evidenceLevels,
@@ -56,7 +55,7 @@ const controls = Object.values(panels).flatMap((panel) =>
 const evidence = {
   enum: evidenceLevels,
   description:
-    "Electrical continuity excludes observed and inferred links, loose ends and unmarked current-state contacts. Verified is an explicit author assertion.",
+    "Planned links are eligible in design checks only. Physical continuity requires verified links. Verified is an explicit author assertion.",
 };
 export const devices = Object.fromEntries(
   Object.entries(catalog).map(([type, m]) => [
@@ -384,7 +383,7 @@ const wire = object(
         "Absolute canvas bends in path order, excluding endpoints. Each bend affects Fit to View.",
     },
   },
-  ["id", "from", "to", "color", "kind"],
+  ["id", "from", "to", "color", "kind", "evidence"],
 );
 const action = object(
   {
@@ -402,10 +401,10 @@ const action = object(
     min: number,
     max: number,
     unit: text,
-    completed: { ...bool, description: "Progress mark of this action. Marking the last action, or the last open one, marks the step. Never verification." },
+    id: { type:"string", pattern:"^[a-zA-Z0-9_-]{1,80}$" },
     completableBy: { enum: ["any", "person", "agent"], description: "Who may set the mark of this action. Default: the value of the step. The person may always remove it." },
   },
-  ["instruction"],
+  ["id","instruction"],
 );
 action.dependencies = { device: ["control"], control: ["device"], value: ["device"], wire: ["device"], focus: ["device"] };
 action.allOf = Object.values(panels).flatMap((p) =>
@@ -575,7 +574,7 @@ const step = object(
     instruction: localized,
     expected: localized,
     hint: localized,
-    completed: { ...bool, description: "Progress mark of the whole step. Its actions count as done. Never verification." },
+    id: { type:"string", pattern:"^[a-zA-Z0-9_-]{1,80}$" },
     completableBy: { enum: ["any", "person", "agent"], description: "Who may set the marks of this step and of its actions without a value of their own. any (default, usual). person: only in the editor, for what an agent cannot do or see, such as a physical connection. agent: rare, only for what an instrument shows. The person may always remove a mark. The last action closes the step whoever may mark the step." },
     stop: localized,
     power,
@@ -589,16 +588,17 @@ const step = object(
     preview: { oneOf: [scope, reading] },
     actions: array({ $ref: "#/definitions/action" }),
   },
-  ["title", "instruction", "expected", "stop", "power", "leads"],
+  ["id","title", "instruction", "expected", "stop", "power", "leads"],
 );
 step.dependencies = { meter: ["mode"], mode: ["meter"] };
 export const schema = {
   $schema: "http://json-schema.org/draft-07/schema#",
-  title: "Bench Wiring v1",
-  if: { required: ["kind"], properties: { kind: { const: "current-state" } } },
-  then: { properties: { steps: { maxItems: 0 } } },
+  title: "Bench Wiring v2",
+  if: { required: ["kind"], properties: { kind: { const: "state" } } },
+  then: { required:["scope"], properties: { steps: { maxItems: 0 } } },
+  else: { not: { required:["scope"] } },
   description:
-    "Native diagram. The server also checks unique IDs, references against the catalog and diagram, meter and probe consistency, active wires and actions. For photographs, POST to /api/diagnostics/layout and inspect the rendered screenshot. Instructions cannot verify physical wiring.",
+    "Native diagram. The server also checks unique IDs, references against the catalog and diagram, meter and probe consistency, active wires and actions. For photographs, POST to /api/diagnostics and inspect the rendered screenshot. Instructions cannot verify physical wiring.",
   definitions: {
     localized: {
       description:
@@ -620,22 +620,9 @@ export const schema = {
   },
   ...object(
     {
-      version: { const: 1 },
-      kind: {
-        enum: kinds,
-        description:
-          "Optional in v1. The permanent current-bench-state slot is step-free. Other permanent diagrams default to walkthrough. Preview storage is temporary.",
-      },
-      derivedFrom: text,
-      createdAt: {
-        ...text,
-        description:
-          "UTC timestamp assigned by the server on the first save. Kept on later saves. Supplied values are ignored. Absent on older files.",
-      },
-      updatedAt: {
-        ...text,
-        description: "UTC timestamp assigned by the server on every save.",
-      },
+      version: { const: 2 },
+      kind: { enum: ["state","procedure"] },
+      scope: { enum: ["whole","partial"] },
       title: localized,
       verification: localized,
       description: localized,
@@ -664,6 +651,7 @@ export const schema = {
     },
     [
       "version",
+      "kind",
       "title",
       "verification",
       "warnings",
@@ -674,18 +662,20 @@ export const schema = {
     ],
   ),
 };
-const matches = new Ajv({ strictTypes: false, ownProperties: true }).compile(
-  schema,
-);
+const matches = new Ajv({ strictTypes: false, ownProperties: true }).compile(schema);
 export function checked(data) {
-  if (!matches(data)) {
-    const issue = matches.errors[0];
-    throw Object.assign(
-      Error((issue.instancePath || "/") + " " + issue.message),
-      { status: 422, issue },
-    );
-  }
   try {
+    if (!matches(data)) throw Error(matches.errors[0].instancePath + " " + matches.errors[0].message);
+    const ids = new Set();
+    for (const step of data.steps) {
+      for (const item of [step,...step.actions ?? []]) {
+        if (ids.has(item.id) || Object.hasOwn(Object.prototype,item.id)) throw Error("Invalid or repeated step/action ID");
+        ids.add(item.id);
+      }
+    }
+    for (const device of data.devices) {
+      if (device.mount && !device.evidence) throw Error("Missing mounting evidence");
+    }
     return validate(data);
   } catch (e) {
     throw Object.assign(e, { status: 422 });

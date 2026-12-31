@@ -1,8 +1,6 @@
 import { empty, visible, type Diagram, type Step } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
 
-export const currentSlug = "current-bench-state";
-export const currentPath = "/diagrams/" + currentSlug;
 export function emptyState(): Diagram {
   return {
     ...empty({

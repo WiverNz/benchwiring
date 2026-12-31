@@ -1,7 +1,7 @@
 // Controller boards of shared/devBoard.ts: pin order, seats, clearance, rules.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checked } from "../../../schema.mjs";
+import { checked } from "../../../fixtures/check.mjs";
 import { emptyState } from "../../current.ts";
 import { analyze, model } from "../../model.ts";
 import { electrical } from "../../electrical.ts";

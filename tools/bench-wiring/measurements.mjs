@@ -4,12 +4,7 @@ import { atomic, fail, folder, read, readBytes } from "./previews.mjs";
 import { checkMeasurement, wiringKey } from "./src/measurements.ts";
 import { sameButMarks } from "./src/guide.ts";
 
-export const imageLimit = 10_000_000;
-const images = {
-  png: { type: "image/png", test: (b) => b.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")) },
-  jpg: { type: "image/jpeg", test: (b) => b.subarray(0, 3).equals(Buffer.from("ffd8ff", "hex")) },
-  webp: { type: "image/webp", test: (b) => b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP" },
-};
+import { images,imageLimit } from "./library/images.mjs";
 // Records are written once. A correction is a new record or a deletion by the
 // user. Each refers to a stored copy of the exact diagram revision.
 export function measurements(dir, now = Date.now) {

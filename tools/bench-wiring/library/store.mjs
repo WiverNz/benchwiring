@@ -1,0 +1,382 @@
+import { DatabaseSync } from "node:sqlite";
+import { createHash, randomUUID } from "node:crypto";
+import { applyProgress } from "../src/guide.ts";
+import { checked as checkContent } from "../schema.mjs";
+import { checkMeasurement, wiringKey } from "../src/measurements.ts";
+
+export function requireThat(ok, message, status = 422) {
+  if (!ok) throw Object.assign(new Error(message), { status });
+}
+
+export function library(path) {
+  const db = new DatabaseSync(path);
+  const get = (sql, ...args) => db.prepare(sql).get(...args);
+  const run = (sql, ...args) => db.prepare(sql).run(...args);
+  const all = (sql, ...args) => db.prepare(sql).all(...args);
+  db.exec(`
+    PRAGMA foreign_keys=ON;
+    CREATE TABLE IF NOT EXISTS installation(id TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS benches(
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, version INTEGER DEFAULT 1,
+      current TEXT REFERENCES revisions(id));
+    CREATE TABLE IF NOT EXISTS documents(
+      id TEXT PRIMARY KEY, bench TEXT REFERENCES benches(id), version INTEGER DEFAULT 1,
+      status TEXT NOT NULL CHECK(status IN ('draft','published','archived')),
+      expires TEXT, head TEXT NOT NULL REFERENCES revisions(id) DEFERRABLE INITIALLY DEFERRED);
+    CREATE TABLE IF NOT EXISTS revisions(
+      id TEXT PRIMARY KEY, document TEXT NOT NULL REFERENCES documents(id),
+      content TEXT NOT NULL CHECK(json_valid(content)), created TEXT NOT NULL,
+      source TEXT REFERENCES revisions(id), sourceStep TEXT);
+    CREATE INDEX IF NOT EXISTS versions ON revisions(document);
+    CREATE TABLE IF NOT EXISTS runs(
+      id TEXT PRIMARY KEY, revision TEXT NOT NULL REFERENCES revisions(id),
+      bench TEXT REFERENCES benches(id), baseline TEXT REFERENCES revisions(id),
+      version INTEGER DEFAULT 1, marks TEXT NOT NULL, status TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS events(
+      cursor INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, at TEXT NOT NULL,
+      actor TEXT NOT NULL, type TEXT NOT NULL, entity TEXT NOT NULL, payload TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS by_entity ON events(entity,cursor);
+    CREATE TABLE IF NOT EXISTS receipts(key TEXT PRIMARY KEY, request TEXT, response TEXT);
+    CREATE TABLE IF NOT EXISTS measurements(id TEXT PRIMARY KEY, revision TEXT NOT NULL REFERENCES revisions(id),
+      execution TEXT REFERENCES runs(id), record TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS series(id TEXT PRIMARY KEY, revision TEXT REFERENCES revisions(id),
+      measurement TEXT UNIQUE REFERENCES measurements(id), record TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS frames(id TEXT NOT NULL REFERENCES series(id), data TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS by_series ON frames(id);
+    CREATE TABLE IF NOT EXISTS assets(path TEXT PRIMARY KEY, bytes BLOB NOT NULL);
+  `);
+  if (!get("SELECT id FROM installation")) run("INSERT INTO installation VALUES(?)", randomUUID());
+  const installation = get("SELECT id FROM installation").id;
+  function transaction(fn) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const result = fn();
+      db.exec("COMMIT");
+      return result;
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  function lookup(table, id) {
+    requireThat(typeof id === "string", "Missing ID");
+    const row = get("SELECT * FROM " + table + " WHERE id=?", id);
+    requireThat(row, "Unknown " + table + " ID", 404);
+    return row;
+  }
+  const bench = (id) => lookup("benches", id);
+  const document = (id) => lookup("documents", id);
+  function revision(id) {
+    const row = lookup("revisions", id);
+    return { ...row, content: JSON.parse(row.content) };
+  }
+  function execution(id) {
+    const row = lookup("runs", id);
+    return { ...row, marks: JSON.parse(row.marks) };
+  }
+  const cursor = () => get("SELECT coalesce(max(cursor),0) AS n FROM events").n;
+  function events(after = 0, entity = null) {
+    requireThat(Number.isSafeInteger(after) && after >= 0, "Invalid cursor");
+    const items = all(
+      "SELECT * FROM events WHERE cursor>? AND (? IS NULL OR entity=?) ORDER BY cursor LIMIT 100",
+      after,
+      entity,
+      entity,
+    ).map((e) => ({ ...e, payload: JSON.parse(e.payload) }));
+    return { installation, cursor: items.at(-1)?.cursor ?? cursor(), items };
+  }
+  // A referenced draft becomes durable. Keep an audit trail even after disposal.
+  function expire(now = new Date().toISOString()) {
+    return transaction(() => {
+      for (const { id } of all("SELECT id FROM documents WHERE status='draft' AND expires<=?", now)) {
+        const keep = !!get(
+          `SELECT 1 FROM revisions r WHERE r.document=? AND (
+          EXISTS (SELECT 1 FROM runs WHERE revision=r.id OR baseline=r.id)
+          OR EXISTS (SELECT 1 FROM measurements WHERE revision=r.id)
+          OR EXISTS (SELECT 1 FROM series WHERE revision=r.id)
+          OR EXISTS (SELECT 1 FROM benches WHERE current=r.id)
+          OR EXISTS (SELECT 1 FROM revisions WHERE source=r.id AND document<>r.document))`,
+          id,
+        );
+        if (keep) run("UPDATE documents SET expires=NULL,version=version+1 WHERE id=?", id);
+        else {
+          run("DELETE FROM revisions WHERE document=?", id);
+          run("DELETE FROM documents WHERE id=?", id);
+        }
+        record("system", keep ? "draft.retained" : "draft.expired", id, { referenced: keep }, now);
+      }
+    });
+  }
+  function record(actor, type, entity, payload, at = new Date().toISOString()) {
+    run(
+      "INSERT INTO events(id,at,actor,type,entity,payload) VALUES(?,?,?,?,?,?)",
+      randomUUID(),
+      at,
+      actor,
+      type,
+      entity,
+      JSON.stringify(payload),
+    );
+  }
+  function command(type, input, { actor, key, version } = {}) {
+    requireThat(
+      ["person", "agent"].includes(actor) && typeof key === "string" && key.length > 0 && key.length <= 128,
+      "Actor and idempotency key required",
+    );
+    return transaction(() => {
+      const request = createHash("sha256")
+        .update(JSON.stringify([type, actor, input, version]))
+        .digest("hex");
+      const prior = get("SELECT * FROM receipts WHERE key=?", key);
+      if (prior) {
+        requireThat(prior.request === request, "Key already used", 409);
+        return JSON.parse(prior.response);
+      }
+      input = structuredClone(input);
+      const id = input.id ?? randomUUID();
+      const at = new Date().toISOString();
+      const check = (row) => {
+        requireThat(version != null, "Supply If-Match", 428);
+        requireThat(row.version === version, "Review concurrent changes", 412);
+      };
+      let payload = {};
+      let result;
+      if (type === "bench.create") {
+        requireThat(!input.id && typeof input.name === "string" && input.name.trim(), "Name required");
+        run("INSERT INTO benches(id,name) VALUES(?,?)", id, input.name.trim());
+        result = bench(id);
+      } else if (type === "bench.assign") {
+        const b = bench(id);
+        check(b);
+        const r = revision(input.revision);
+        const d = document(r.document);
+        requireThat(
+          input.approved === true && input.confirmed === true,
+          "Confirm physical wiring and approve replacement",
+        );
+        requireThat(
+          d.status === "published" &&
+            d.bench === id &&
+            r.content.kind === "state" &&
+            r.content.scope === "whole",
+          "Choose a published whole state of this bench",
+        );
+        run("UPDATE benches SET current=?,version=version+1 WHERE id=?", r.id, id);
+        payload = { previous: b.current, revision: r.id };
+        result = bench(id);
+      } else if (type === "document.create" || type === "document.save") {
+        const old = type === "document.save" ? document(id) : null;
+        if (old) check(old);
+        else requireThat(!input.id, "IDs are generated");
+        const status = input.status ?? old?.status ?? "draft";
+        const owner = input.bench === undefined ? (old?.bench ?? null) : input.bench;
+        if (owner !== null) bench(owner);
+        requireThat(
+          !old ||
+            owner === old.bench ||
+            revision(old.head).content.kind === "procedure" ||
+            (!old.bench && owner),
+          "Copy to another physical bench instead",
+        );
+        requireThat(["draft", "published", "archived"].includes(status), "Invalid status");
+        requireThat(!old || old.status === "draft" || status !== "draft", "Duplicate as draft instead");
+        let expires =
+          status === "draft" ? (input.expires === undefined ? (old?.expires ?? null) : input.expires) : null;
+        requireThat(expires === null || Date.parse(expires) > Date.now(), "Invalid expiry");
+        if (expires) expires = new Date(expires).toISOString();
+        const head = input.content ? randomUUID() : old?.head;
+        requireThat(head, "Missing content");
+        if (old) {
+          requireThat(
+            (old.bench === owner && status === "published") ||
+              !get("SELECT 1 FROM benches JOIN revisions ON current=revisions.id WHERE document=?", id),
+            "Current state is protected",
+            409,
+          );
+          run(
+            "UPDATE documents SET head=?,bench=?,status=?,expires=?,version=version+1 WHERE id=?",
+            head,
+            owner,
+            status,
+            expires,
+            id,
+          );
+        } else
+          run(
+            "INSERT INTO documents(id,head,bench,status,expires) VALUES(?,?,?,?,?)",
+            id,
+            head,
+            owner,
+            status,
+            expires,
+          );
+        if (input.content) {
+          checkContent(input.content);
+          if (!old && input.source && owner !== document(revision(input.source).document).bench) {
+            const clear = (link) => {
+              delete link.placementConfirmed;
+              if (link.evidence && link.evidence !== "planned") link.evidence = "unverified";
+            };
+            const reset = (device) => {
+              clear(device);
+              device.joints?.forEach(clear);
+              device.cuts?.forEach(clear);
+            };
+            input.content.devices.forEach(reset);
+            input.content.wires.forEach(clear);
+            for (const step of input.content.steps) {
+              step.layout?.added?.forEach(clear);
+              step.layout?.wires?.forEach(clear);
+              step.layout?.devices?.forEach(reset);
+            }
+            input.content.verification = { en: "Unverified", ru: "Не проверено" };
+            checkContent(input.content);
+          }
+          if (old)
+            requireThat(
+              revision(old.head).content.kind === input.content.kind,
+              "Create a separate document to change type",
+            );
+          if (input.sourceStep != null)
+            requireThat(
+              input.source && revision(input.source).content.steps.some((s) => s.id === input.sourceStep),
+              "Unknown source step",
+            );
+          if (input.source) revision(input.source);
+          run(
+            "INSERT INTO revisions VALUES(?,?,?,?,?,?)",
+            head,
+            id,
+            JSON.stringify(input.content),
+            at,
+            input.source ?? old?.head ?? null,
+            input.sourceStep ?? null,
+          );
+        }
+        result = document(id);
+        payload = result;
+      } else if (type === "run.start") {
+        const r = revision(input.revision);
+        const owner = document(r.document);
+        const b = input.bench ? bench(input.bench) : null;
+        requireThat(
+          !input.id &&
+            r.content.kind === "procedure" &&
+            r.content.steps.length &&
+            owner.status !== "archived",
+          "Choose a procedure with steps",
+        );
+        requireThat(!owner.bench || b?.id === owner.bench, "Wrong bench");
+        run(
+          "INSERT INTO runs(id,revision,bench,baseline,marks,status) VALUES(?,?,?,?,?,?)",
+          id,
+          r.id,
+          b?.id ?? null,
+          b?.current ?? null,
+          "{}",
+          "active",
+        );
+        result = execution(id);
+        payload = result;
+      } else if (type === "run.mark") {
+        const current = execution(id);
+        check(current);
+        const d = revision(current.revision).content;
+        const restore = (x) => ({ ...x, completed: !!current.marks[x.id] });
+        d.steps = d.steps.map((s) => ({ ...restore(s), actions: s.actions?.map(restore) }));
+        const i = d.steps.findIndex((s) => s.id === input.step);
+        const j = d.steps[i]?.actions?.findIndex((a) => a.id === input.action) ?? -1;
+        requireThat(i >= 0 && (input.action == null || j >= 0), "Unknown step or action");
+        requireThat(typeof input.completed === "boolean", "Boolean mark required");
+        const next = applyProgress(
+          d,
+          { step: i + 1, action: j < 0 ? undefined : j + 1, completed: input.completed },
+          actor,
+        );
+        const marks = Object.fromEntries(
+          next.steps
+            .flatMap((s) => [s, ...(s.actions ?? [])])
+            .filter((x) => x.completed)
+            .map((x) => [x.id, true]),
+        );
+        if (JSON.stringify(marks) === JSON.stringify(current.marks)) {
+          run("INSERT INTO receipts VALUES(?,?,?)", key, request, JSON.stringify(current));
+          return current;
+        }
+        const status = next.steps.every((s) => s.completed) ? "completed" : "active";
+        run(
+          "UPDATE runs SET version=version+1,marks=?,status=? WHERE id=?",
+          JSON.stringify(marks),
+          status,
+          id,
+        );
+        result = execution(id);
+        payload = {
+          revision: current.revision,
+          step: input.step,
+          action: input.action ?? null,
+          completed: input.completed,
+          status,
+        };
+      } else if (type === "measurement.create") {
+        const { source, ...data } = input;
+        const r = revision(source?.revision);
+        const runId = source.run ?? null;
+        if (runId !== null) requireThat(execution(runId).revision === r.id, "Wrong run revision");
+        const step =
+          source.step == null ? undefined : r.content.steps.findIndex((s) => s.id === source.step) + 1;
+        requireThat(!Object.hasOwn(data, "step") && !input.id, "Use source.step");
+        const item = r.content.steps[step - 1];
+        if (source.action != null)
+          requireThat(
+            item?.actions?.some((a) => a.id === source.action),
+            "Unknown action",
+          );
+        try {
+          checkMeasurement({ ...data, step }, r.content);
+        } catch (e) {
+          throw Object.assign(e, { status: 422 });
+        }
+        result = {
+          ...input,
+          id,
+          createdAt: at,
+          power: data.power ?? "unknown",
+          origin: data.capture ? "capture" : data.series ? "instrument" : "manual",
+          diagramTitle: r.content.title,
+          wiring: wiringKey(r.content, item),
+          ...(item && { step: { index: step, title: item.title } }),
+        };
+        run("INSERT INTO measurements VALUES(?,?,?,?)", id, r.id, runId, JSON.stringify(result));
+        if (data.series) {
+          const saved = run(
+            "UPDATE series SET measurement=?,record=json_set(record,'$.savedAs',?) WHERE id=? AND revision=? AND measurement IS NULL",
+            id,
+            id,
+            data.series.id,
+            r.id,
+          );
+          requireThat(saved.changes === 1, "Series unavailable or already saved", 409);
+        }
+        payload = { revision: r.id, run: runId };
+      } else requireThat(false, "Unknown command");
+      record(actor, type, id, payload, at);
+      run("INSERT INTO receipts VALUES(?,?,?)", key, request, JSON.stringify(result));
+      return result;
+    });
+  }
+  return {
+    db,
+    transaction,
+    record,
+    expire,
+    command,
+    document,
+    revision,
+    bench,
+    execution,
+    events,
+    cursor,
+    installation,
+  };
+}

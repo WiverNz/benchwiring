@@ -1,3 +1,4 @@
+import {content} from "./documents.ts";
 import { Component, type ReactNode } from "react";
 import { download } from "./Export";
 import { ui } from "./i18n.ts";
@@ -22,7 +23,7 @@ export class Recovery extends Component<{ children: ReactNode }, { error?: unkno
           {diagram && (
             <button
               onClick={() =>
-                download((name || "diagram") + ".json", new Blob([JSON.stringify(diagram, null, 2)], { type: "application/json" }))
+                download((name || "diagram") + ".json", new Blob([JSON.stringify(content(diagram), null, 2)], { type: "application/json" }))
               }
             >
               {ui("Download JSON")}

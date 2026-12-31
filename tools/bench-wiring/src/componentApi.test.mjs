@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Ajv from "ajv";
-import { checked, devices, schema } from "../schema.mjs";
+import { checked, devices, schema } from "../fixtures/check.mjs";
 import { componentDetail, componentList, exampleDiagram, ranges, responseSchema } from "./componentApi.ts";
 import { partOf, registry } from "./components/hardware/registry.ts";
 import { reviewElectrical } from "./electrical.ts";

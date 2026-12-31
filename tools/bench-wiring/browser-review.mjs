@@ -18,7 +18,8 @@ export async function reviewInBrowser(diagram, {
     await prepare?.(page);
     async function load(json) {
       await page.goto(url);
-      await page.waitForSelector(".steps,aside .scopeEdit");
+      await page.locator("header input[type=file]").waitFor({state:"attached"});
+      if(await page.locator("dialog.documents[open]").count()) await page.keyboard.press("Escape");
       await page.locator("header input[type=file]").setInputFiles({
         name: "draft.json",
         mimeType: "application/json",

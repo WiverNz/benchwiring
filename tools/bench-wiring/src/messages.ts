@@ -3,6 +3,34 @@ import { registry } from "./components/hardware/registry.ts";
 // English keys followed by Russian, German and Spanish. Physical panel markings stay verbatim.
 // Text of a single hardware part belongs to `texts` in its module.
 const common: Record<string, [string, string, string]> = {
+  "Rename": ["Переименовать","Umbenennen","Renombrar"],
+  "Revisions": ["Редакции","Versionen","Revisiones"],
+  "Expire in 7 days": ["Удалить через 7 дней","Nach 7 Tagen löschen","Eliminar en 7 días"],
+  "Bench changed": ["Стенд изменился","Prüfstand geändert","Banco modificado"],
+  "Keep": ["Оставить","Behalten","Conservar"],
+  "New procedure": ["Создать инструкцию","Anleitung erstellen","Crear instrucciones"],
+  "Extract state": ["Получить состояние","Stand übernehmen","Extraer estado"],
+  "Whole bench": ["Весь стенд","Ganzer Prüfstand","Banco completo"],
+  "Bench": ["Стенд","Prüfstand","Banco"],
+  "All benches": ["Все стенды","Alle Prüfstände","Todos los bancos"],
+  "Select bench": ["Выберите стенд","Prüfstand wählen","Elige un banco"],
+  "Publish whole state": ["Опубликуйте полную схему этого стенда","Vollständigen Stand veröffentlichen","Publica el estado completo"],
+  "Confirm wiring": ["Сборка сверена. Заменить запись стенда?","Aufbau geprüft. Stand ersetzen?","¿Montaje comprobado? ¿Sustituir el estado?"],
+  "Start run first": ["Сохраните изменения и начните выполнение","Speichern und Durchlauf starten","Guarda e inicia la ejecución"],
+  "New run": ["Начать заново","Neuer Durchlauf","Nueva ejecución"],
+  "Resume": ["Продолжить","Fortsetzen","Continuar"],
+  "Publish": ["Опубликовать","Veröffentlichen","Publicar"],
+  "Archive": ["В архив","Archivieren","Archivar"],
+  "Search": ["Поиск","Suche","Buscar"],
+  "all": ["Все","Alle","Todos"],
+  "state": ["Состояние","Stand","Estado"],
+  "procedure": ["Инструкция","Anleitung","Instrucciones"],
+  "draft": ["Черновик","Entwurf","Borrador"],
+  "active": ["Выполняется","In Arbeit","En curso"],
+  "completed": ["Выполнено","Erledigt","Finalizado"],
+  "published": ["Опубликовано","Veröffentlicht","Publicado"],
+  "archived": ["Архив","Archiv","Archivo"],
+  "planned": ["Запланировано", "Geplant", "Planificado"],
   "Ordered - not received": ["Заказано - не получено", "Bestellt - nicht erhalten", "Pedido - sin recibir"],
   "Keyboard shortcuts": ["Горячие клавиши", "Tastenkürzel", "Atajos de teclado"],
   "Canvas": ["Холст", "Zeichenfläche", "Lienzo"],
@@ -1124,6 +1152,7 @@ for (const { type, texts } of registry)
   }
 // English text for keys that are identifiers rather than phrases.
 export const english: Record<string, string> = {
+  "Confirm wiring":"Physical wiring checked. Replace this bench record?", "Publish whole state":"Publish a whole state belonging to this bench first.", "Start run first":"Save your changes and start a run.",
   "dmm.live": "Live",
   "dmm.connected": "Connected, waiting for a reading",
   "dmm.stale": "Reading is stale",

@@ -25,9 +25,10 @@ export const outcomes: Record<Quantity, readonly string[]> = {
   continuity: ["closed", "open"],
 };
 export const verdicts = ["pass", "fail", "inconclusive"] as const;
-export type Source = { kind: "diagram" | "preview"; id: string; revision: string };
+type EvidenceSource = { revision: string; run?: string; step?: string; action?: string };
+export type Source = EvidenceSource & { id: string };
 export type MeasurementInput = {
-  source: Source;
+  source: EvidenceSource;
   // One-based, like fromAction. Omit for the shared wiring.
   step?: number;
   quantity?: Quantity;
@@ -71,7 +72,6 @@ export type Series = {
 export type Attachment = { name: string; type: string; size: number; sha256: string };
 export type Measurement = Omit<MeasurementInput, "step" | "power"> & {
   id: string;
-  schemaVersion: 1;
   origin: "manual" | "capture" | "instrument";
   attachments?: Attachment[];
   createdAt: string;

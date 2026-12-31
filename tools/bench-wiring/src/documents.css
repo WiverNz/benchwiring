@@ -1,0 +1,60 @@
+dialog.documents {
+  width: min(840px, 96vw);
+  max-height: 85dvh;
+  overflow: auto;
+}
+.documents .line {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.documents input,
+.documents .line strong {
+  flex: 1;
+  min-width: 120px;
+}
+.documents article {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.documents article > div {
+  flex: 1;
+  min-width: 200px;
+}
+.documents article > div button {
+  background: none;
+  border: none;
+  text-align: left;
+  height: auto;
+  white-space: normal;
+  padding-left: 0;
+}
+.documents button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.documents svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.documents article > div button {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.documents details[open] {
+  flex-basis: 100%;
+}
+.documents details select,
+.documents details button {
+  max-width: 100%;
+  margin: 3px;
+}
+.documents summary {
+  cursor: pointer;
+}
+.documents .line select {
+  max-width: 100%;
+}

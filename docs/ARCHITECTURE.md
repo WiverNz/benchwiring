@@ -4,14 +4,13 @@ Paths below start in [tools/bench-wiring](../tools/bench-wiring/). For a change,
 
 ## One document, several views
 
-`index.html` loads `src/main.tsx`. React's `App` owns the editable native v1 document (`base`), saved baseline, revision, URL identity, history and UI state. A step, selection, zoom or language change can redraw most of the page without changing the saved document. `src/Recovery.tsx` wraps `App`. If rendering fails, it offers the open document as a JSON download.
+`index.html` loads `src/main.tsx`. React's `App` owns the editable native v2 document (`base`), saved baseline, revision, URL identity, history and UI state. A step, selection, zoom or language change can redraw most of the page without changing the saved document. `src/Recovery.tsx` wraps `App`. If rendering fails, it offers the open document as a JSON download.
 
 `src/main.tsx` routes [keyboard shortcuts](../README.md#keyboard-shortcuts) through the same step, action, completion, history, deletion and save functions as the toolbar. In Guide, capture listeners take Space and the arrows from focused buttons, checkboxes and selectors, and leave text entry and dialogs alone (`typing` in `src/Shortcuts.tsx`). Space arms `markAndGo` until key release: it marks the current action, or the step without several actions, and walks on. Shift+Space removes the mark. A pan, another key or loss of window focus cancels it. `src/Shortcuts.tsx` provides the input and dialog guard, help dialog and shared viewport gestures. Only interactive views inside the workspace receive the navigation context. Each view retains its own zoom limits, transform and hit testing. The wheel zooms around the cursor. A focused canvas handles physical WASD keys in both modes and arrows only in Edit. Browser zoom keys outside a focused canvas remain available.
 
 ```mermaid
 flowchart LR
-  Files[Permanent JSON] <--> Server[Node HTTP]
-  Volume[Preview records] <--> Server
+  Library[SQLite library] <--> Server[Node HTTP]
   Server <-->|JSON and revisions| App[App and base diagram]
   Import[File import] --> App
   App --> Step[Resolved step or shared layout]
@@ -28,7 +27,7 @@ flowchart LR
 
 `src/stepLayout.ts` resolves each step from shared devices and wires. `forStep` applies ID-based overrides, clears optional fields marked `null`, removes specified circuit wires, appends step-local wires and resolves power and meter mode. `visible` in `src/model.ts` then includes circuit wires and the step's named leads. Shared editing can display all leads together, including mutually exclusive tests. `editLayout` computes the delta back to the shared layout. Device creation belongs to shared editing. A step can add wires without changing the shared wiring.
 
-`src/editing.ts` prepares document changes without React. `editPatch` routes changes to the shared document or one step. `prepareEdit` skips identical documents, cleans up action references and validates structural changes. An incompatible preview returns a request for a decision. App asks the user and retries with the approved step indices before applying any changes. `remember` and `travel` manage undo and redo snapshots. App owns focus, progress synchronization, the saved baseline and revision. Changes affecting a procedure can set `reviewRequired`. Text drafts have a separate path. Inspector inputs can group continuous typing into one undo. `historyStep` restores document snapshots, not the viewport. `install` resets history and tools and opens the first incomplete step at its first action. Fully completed guides start at step 1. Checking a step does not advance the guide. Dirty tracking compares serialized data against the baseline. Import starts an unsaved draft with no destination slug. A new temporary diagram stays local until Save. The first save and Save temporary copy POST the diagram to `/api/diagrams`, then adopt the returned preview ID, revision and expiry. Later saves use PUT with If-Match. Save permanently creates a separate file.
+`src/editing.ts` prepares document changes without React. `editPatch` routes changes to the shared document or one step. `prepareEdit` skips identical documents, cleans up action references and validates structural changes. An incompatible preview returns a request for a decision. App asks the user and retries with the approved step indices before applying any changes. `remember` and `travel` manage undo and redo snapshots. App owns focus, progress synchronization, the saved baseline and revision. Changes affecting a procedure can set `reviewRequired`. Text drafts have a separate path. Inspector inputs can group continuous typing into one undo. `historyStep` restores document snapshots, not the viewport. `install` resets history and tools and opens the first incomplete step at its first action. Fully completed guides start at step 1. Checking a step does not advance the guide. Dirty tracking compares serialized data against the baseline. Import starts an unsaved draft. Save creates a document, then updates it with If-Match. Save as creates an independent draft.
 
 `DeviceText` in `src/Translations.tsx` edits the optional instance name and the existing localized description. The properties panel updates the shared device by ID through `record`, preserving step overrides, progress, evidence and review status. These fields are display data. Canvas and Schematic prefer a nonblank name and keep the original label and model available.
 
@@ -140,15 +139,13 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 ### Agent workflow
 
-`/api/proposals` combines existing functions and adds no logic of its own: `compare`, `reviewElectrical`, `reviewLayout`, `assembly` and the preview store. It computes everything before it saves. `GET /api/info` returns `agentWorkflow`, `agentLimits` and the link to the [agent guide](AGENT_GUIDE.md). `PORT` starts another server for tests. The default stays 8765.
-
-**Tests** - `Agent`. They start `server.mjs` with empty folders on a free port and run the example from the guide.
+The [agent guide](AGENT_GUIDE.md) uses the same service as the editor. Proposals and assembly compare a reviewed bench baseline, then create an independent draft.
 
 ## Guides and localization
 
-`App` passes the resolved layout and action index to the canvas and inspector. Each instrument module defines its control rectangles and options in `panel.ts`. `src/controls.ts` gives generic access. `src/Instruments.tsx` uses `panelState` to replay earlier scope and probe targets and explicit meter socket settings, then current actions up to the selected index. Wiring never accumulates this way. `src/help.ts` supplies offline context. `src/outputs.ts` checks previews, timing and scaling. `src/ResultEditor.tsx` edits valid preview values live and `src/Expected.tsx` renders illustrative displays and enlarged results. `fromAction` is one-based. Without it a multi-action preview starts on the last action. `src/guide.ts` resolves the step for the current action: `actionStep` replaces leads, result and limits, `mark` and `markAction` write the marks of a step and an action, `applyProgress` applies one progress request and `spotlight` collects what to highlight. The guide analyzes and draws this view. Editing uses the step itself. The optional booleans `steps[].completed` and `steps[].actions[].completed` travel through native import, export and revision-checked saves. `setCompleted` posts a mark to `/api/diagrams/{id}/progress` or `/api/files/{slug}/progress` when the saved document has no other edits. Otherwise it records a document change without changing the action, wiring evidence or review flag. The poll applies a server version that differs only in marks through `progressed`, which keeps history and position and only follows the first open action. `previews.mjs` and `fileProgress` in `server.mjs` apply a mark to the latest version without If-Match. Other procedure edits clear marks. Undo and redo restore them with the document. Step-free snapshots exclude progress. Command text is never executed.
+`App` passes the resolved layout and action index to the canvas and inspector. Each instrument module defines its control rectangles and options in `panel.ts`. `src/controls.ts` gives generic access. `src/Instruments.tsx` uses `panelState` to replay earlier scope and probe targets and explicit meter socket settings, then current actions up to the selected index. Wiring never accumulates this way. `src/help.ts` supplies offline context. `src/outputs.ts` checks previews, timing and scaling. `src/ResultEditor.tsx` edits valid preview values live and `src/Expected.tsx` renders illustrative displays and enlarged results. `fromAction` is one-based. Without it a multi-action preview starts on the last action. `src/guide.ts` resolves the step for the current action: `actionStep` replaces leads, result and limits, `mark` and `markAction` write the marks of a step and an action, `applyProgress` applies one progress request and `spotlight` collects what to highlight. The guide analyzes and draws this view. Editing uses the step itself. Run marks are projected onto the editor view by `withMarks`. A mark uses the run version and item IDs. Exports omit progress.
 
-`src/main.tsx` reuses the mode controls in the header during Guide and beside the drawing tools in Edit. The preview clock opens the existing manager and shows expiration from the preview response. Guide uses the same resizable inspector with a step selector and completion controls outside the single scrolling body. The selector calls `go` for step changes. The footer and the arrow keys call `walk`, which moves by one action and then to the neighbouring step. `src/GuidePanel.tsx` draws the current action and the selector of actions. The lens dialog reuses the active instrument view. Analyzer alerts and stop conditions stay outside disclosures. Authored warnings share one summary line that shows their number and the first text. The guide renders stop text once for steps with or without instrument output.
+`src/main.tsx` reuses the mode controls in the header during Guide and beside the drawing tools in Edit. The library shows draft expiry. Guide uses the same resizable inspector with a step selector and completion controls outside the single scrolling body. The selector calls `go` for step changes. The footer and the arrow keys call `walk`, which moves by one action and then to the neighbouring step. `src/GuidePanel.tsx` draws the current action and the selector of actions. The lens dialog reuses the active instrument view. Analyzer alerts and stop conditions stay outside disclosures. Authored warnings share one summary line that shows their number and the first text. The guide renders stop text once for steps with or without instrument output.
 
 `src/Appearance.tsx` stores theme, optional canvas color and help visibility in browser-local `bw-appearance`. System tracks `prefers-color-scheme`. The root theme selects CSS colors for the UI and native controls. The canvas background and luminance-dependent dots live outside the SVG. Light-theme contrast rules are scoped to the workspace so exported artwork retains its original colors. Hiding help releases its flex space and the existing Canvas resize observer handles the new viewport. Preferences bypass diagram edits, undo history, exports and server storage.
 
@@ -158,68 +155,9 @@ A concrete regression case is the GPIO5 walkthrough. `esp:J3.10` seats at `board
 
 ## Validation and storage
 
-`importFile` in `src/model.ts` accepts native data or maps a subset of Wokwi, retaining `original` and placeholder ports. Browser imports and regular file GET use semantic `validate`. API writes, diagnostics and canonical reads use `checked` in `schema.mjs`, which runs Ajv first, then `validate`. Resolved step layouts are validated again without recursive overrides. An extra field can therefore survive browser import and fail a subsequent save. The Wokwi converter maps supported ESP and resistor pins and retains unknown terminals for review. It does not reconstruct every physical choice. [Native contract](JSON_AUTHORING_GUIDE.md#native-data-contract) describes supported fields.
+The server owns a single SQLite database. The library separates content validation, transactional commands, HTTP dispatch, catalog access and instruments. The browser shares portable content preparation in `src/documents.ts`. Documents carry lifecycle metadata and a head revision. Bench assignment and run start reference immutable revisions. Measurement records keep their own revision, optional run and item IDs. The server stores binary assets and raw series alongside the records.
 
-Vite copies `public/icon.png` into the build. The tab, home screen shortcut and toolbar use the same absolute URL `/icon.png` on all diagram routes.
-
-While building, `vite.config.mjs` renders every face through `src/pictures.tsx` to `dist/pictures/<type>.svg`, because the server cannot load TSX. `src/picture.ts` removes click areas and calculates the drawn area without a browser. An unknown SVG element, path command or transform stops the build.
-
-`server.mjs` serves the Vite build and handles routing, headers, request limits, status codes and the permanent store. `previews.mjs` owns the preview store and shared SHA-256, file read and atomic replacement helpers. `App` polls about every 1.6 seconds using the file index and conditional preview reads. A clean view can refresh. A dirty view warns on conflicting revisions. Changes made while a save is running stay in the document and remain unsaved. Unexpected server errors go to the log, at most once a minute each. SIGTERM and SIGINT stop the server after open requests.
-
-| Advertised path | Methods | Contract |
-| --- | --- | --- |
-| `/api/info` | GET | Discovery, limits, capabilities and links |
-| `/api/schema` | GET | Native schema |
-| `/api/catalog` | GET | Devices, equipment and connector conventions |
-| `/api/catalog/components` | GET | Short list of all parts with filters |
-| `/api/catalog/components/{type}` | GET | Everything recorded about one part |
-| `/api/catalog/components/{type}/picture` | GET | Drawing of one part as a standalone SVG with an ETag |
-| `/api/catalog/response-schema` | GET | JSON Schema of both answers |
-| `/api/docs/json-authoring-guide` | GET | Standalone Markdown |
-| `/api/docs/agent-guide` | GET | Agent workflow and limits |
-| `/api/diagnostics/layout` | POST | Validate and review without saving |
-| `/api/diagnostics/production` | POST | Supporting parts of a bare module and GPIO changes against a prototype, read-only |
-| `/api/diagnostics/solder` | POST | Open joints, nets, component list and checklist of a soldered board, read-only |
-| `/api/solder-plan` | POST | Draft of a soldered board from a breadboard, stores nothing |
-| `/api/diagnostics/electrical` | POST | Electrical findings and coverage per step without saving |
-| `/api/diagnostics/compare` | POST | Differences to the recorded bench state or a supplied diagram without saving |
-| `/api/proposals` | POST | Save a preview and return it with changes, findings and an optional assembly preview |
-| `/api/assembly` | POST | Create a preview with steps from the recorded bench state to a proposal |
-| `/api` | GET | Permanent slug to file revision |
-| `/api/files` | GET | Permanent diagrams with title, dates, revision and completion |
-| `/api/files/{slug}` | GET, PUT | GET wraps diagram and revision. Editor PUT returns revision and dates. Current slug is read-only here |
-| `/api/state/current` | GET, PUT | Native snapshot and ETag |
-| `/api/diagrams` | GET, POST | List preview metadata or create and return metadata with links |
-| `/api/diagrams/{id}` | GET, PUT, PATCH, DELETE | GET native JSON, updates return metadata, deletion returns 204 |
-| `/api/diagrams/{id}/progress` | POST | Mark a preview step or action |
-| `/api/files/{slug}/progress` | POST | Mark a saved step or action |
-| `/api/diagrams/{id}/progress/wait` | GET | Wait for a preview revision or timeout |
-| `/api/files/{slug}/progress/wait` | GET | Wait for a file revision or timeout |
-| `/api/instruments` | GET | Supported instruments |
-| `/api/instruments/p4390/readings` | POST | Receive frames from the meter bridge |
-| `/api/instruments/p4390/current` | GET | Meter state and latest series status |
-| `/api/instruments/p4390/history` | GET | Recent meter frames |
-| `/api/instruments/p4390/series` | GET, POST | List or start a recording |
-| `/api/instruments/p4390/series/{id}` | GET | Recorded series as JSON or CSV |
-| `/api/instruments/p4390/series/{id}/stop` | POST | Stop recording a series |
-| `/api/instruments/p4390/series/{id}/measurement` | POST | Save a series as a measurement |
-| `/api/measurements` | GET, POST | List by `kind` and `id` or store one actual result |
-| `/api/measurements/{id}` | GET, DELETE | Immutable record. Deletion returns 204 |
-| `/api/measurements/{id}/diagram` | GET | Diagram revision the record belongs to |
-| `/api/measurements/{id}/attachments` | POST | Add one PNG, JPEG or WebP image |
-| `/api/measurements/{id}/attachments/{name}` | GET | Stored image |
-| `/preview/{id}` | GET | Check existence and expiry before serving HTML |
-| `/diagrams/{slug}` | GET | Serve editor shell. File availability is checked separately |
-
-The server also serves `/`, built assets and legacy single-slug API reads where unambiguous. Use the namespaced file path for new callers.
-
-- The root URL opens the current bench state. Permanent files live in `diagrams/`. Test examples live in `fixtures/` outside the permanent index and preview store. Revisions hash file bytes. `src/current.ts` builds a blank fallback or flattens a selected layout for promotion. The server verifies the precondition, backs up the old bytes and replaces the canonical file. [Recovery and promotion](JSON_AUTHORING_GUIDE.md#current-bench-state) describe the separate confirmation workflow.
-- `stamped` in `previews.mjs` assigns `createdAt` and `updatedAt` on every save route and ignores submitted values. The editor takes the dates from the save response, so an export right after saving matches the store. Lists use the file time for diagrams without `updatedAt`. Reading or opening a diagram changes nothing.
-- `measurements.mjs` keeps actual results in `diagrams/measurements/`, or `MEASUREMENTS_DIR`, with one file per record and one diagram snapshot per revision. `src/measurements.ts` validates a record against that diagram and computes the wiring identity on both sides. `src/Measurements.tsx` shows records beside the expected result and blocks entry while the diagram has unsaved changes. Images lie in `files/<id>` under their content hash, so the record file itself never changes. `src/capture.ts` reads scope folders in the browser and in `import-capture.mjs`, and `src/Trace.tsx` draws the stored minimum and maximum of each time slot. `threads` groups records for the history dialog. `src/Export.tsx` adds records, images and diagram snapshots to the ZIP. The folder is ignored by Git. **Tests** - `Measurements keep`, `Measurements refuse`, `Only real wiring`, `Images are checked`, `Scope captures` and `imported capture`.
-- Previews store a generated ID, creation time, diagram and content revision. PATCH replaces supplied collections with targeted language merges. [API examples](JSON_AUTHORING_GUIDE.md#publish-through-the-local-api) explain correspondence. Reads and listing enforce the 168-hour boundary, with startup and minute sweeps for cleanup.
-- `Dockerfile` builds with Node 24 and copies the client bundle, runtime modules, the shared sources and authoring guide into the runtime image. The build context is the repository root. `Dockerfile.dockerignore` limits inputs to application files and the guide. The [published image configuration](../compose.ghcr.yml) uses separate volumes for diagrams and previews and starts with an empty store. `compose.yml` publishes only `127.0.0.1:8765`, bind-mounts diagrams and the guide, and uses a separate named preview volume. Native `npm start` also needs a built client and runs from the application directory. The image keeps only the packages that the server imports, so browser libraries belong in `devDependencies`. `vite.config.mjs` splits the bundle into application, libraries and texts and hides only the `"use client"` notice of installed packages. The container runs as root. `atomic` and `folder` in `previews.mjs` give new files to the owner of their folder, which keeps a bind-mounted checkout readable. **Tests** - `Server names`, `Runtime packages`.
-
-**Tests** - `Schema and catalog`, `Wokwi preserves`, `current state flattens`, `Preview survives` and `PATCH preserves`. They do not start the HTTP server or exercise backup restoration.
+Read the [API workflow](AGENT_GUIDE.md) and [backup procedure](LIBRARY_RELEASE.md). An update checks the target version. A command stores its result, idempotency receipt and change event together. Events have an installation-scoped cursor. Consumers can repeat a page and deduplicate by installation and event ID. The local Origin check distinguishes normal browser requests from tools by convention. It provides no authentication against local programs.
 
 ## Image and data export
 

@@ -16,7 +16,7 @@ import {
   constants,
 } from "node:fs";
 import { randomUUID, createHash } from "node:crypto";
-import { checked } from "./schema.mjs";
+import { checked } from "./fixtures/check.mjs";
 
 export const ttl = 168 * 3600 * 1000;
 export const limit = 2_000_000;

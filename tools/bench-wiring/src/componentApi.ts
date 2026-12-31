@@ -466,7 +466,7 @@ export type Extras = {
   schema: Json;
   // Complete diagrams that use the type, found by the server.
   guides: (type: string) => { title: string; section: string }[];
-  saved: (type: string) => { slug: string; title: unknown }[];
+  saved: (type: string) => { id: string; title: unknown }[];
 };
 export function componentDetail(type: string, base: string, query: URLSearchParams, lang: Language, { schema, guides, saved }: Extras) {
   const part = partOf(type);
@@ -521,7 +521,7 @@ export function componentDetail(type: string, base: string, query: URLSearchPara
       care: part.overview.care[at],
       examples: examplesOf(type).map((e) => ({ title: e.title, status: "unverified", diagram: exampleDiagram(e) })),
       guideExamples: guides(type),
-      savedDiagrams: saved(type).map((d) => ({ ...d, apiUrl: `${base}/api/files/${d.slug}` })),
+      savedDiagrams: saved(type).map((d) => ({ ...d, apiUrl: `${base}/api/documents/${d.id}` })),
     },
     documents: documents(part),
     ownership: { status: ownershipOf(type), meaning: ownerships[ownershipOf(type)] },
@@ -543,9 +543,9 @@ export function componentDetail(type: string, base: string, query: URLSearchPara
       options: options(part, schema),
       endpoint: "deviceId:pinId",
       endpointExample: guide,
-      wireExample: guide && { id: "wire1", kind: "circuit", from: guide, to: "otherDevice:pinId", color: "#d73b3b" },
+      wireExample: guide && { id: "wire1", kind: "circuit", evidence:"planned", from: guide, to: "otherDevice:pinId", color: "#d73b3b" },
       schemaUrl: base + "/api/schema",
-      submit: "POST {diagram, step?, assembly?} to " + base + "/api/proposals",
+      submit: "POST {bench, baseline, diagram, step?} to " + base + "/api/proposals",
     },
     inventory: stock(type),
   };
@@ -624,7 +624,7 @@ export const responseSchema = {
         care: text,
         examples: list(obj({ title: pairText, status, diagram: free })),
         guideExamples: list(obj({ title: text, section: text })),
-        savedDiagrams: list(obj({ slug: text, title: {}, apiUrl: text })),
+        savedDiagrams: list(obj({ id: text, title: {}, apiUrl: text })),
       }),
       documents: list(obj({ title: text, url: text, kind: { enum: ["cad", "schematic", "datasheet", "drawing", "image", "page"] } })),
       ownership: obj({ status: ownership, meaning: text }),

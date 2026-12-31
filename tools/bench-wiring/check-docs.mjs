@@ -3,8 +3,8 @@ import "./authoring-guide.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { messages } from "./src/messages.ts";
-import { schema, devices, checked } from "./schema.mjs";
-import { ttl, limit } from "./previews.mjs";
+import {devices} from "./schema.mjs";
+import {schema,checked} from "./schema.mjs";
 
 const app = new URL("./", import.meta.url);
 const root = new URL("../../", app);
@@ -120,7 +120,7 @@ console.log(nextTask ? `Next task: ${nextTask.id} · ${nextTask.title} (docs/${n
 
 if (process.argv.includes("--live")) {
   async function get(path) {
-    const res = await fetch("http://localhost:8765/api/" + path, {
+    const res = await fetch((process.env.BENCH_WIRING_URL || "http://localhost:8765") + "/api/" + path, {
       redirect: "error",
       signal: AbortSignal.timeout(5000),
     });
@@ -128,20 +128,8 @@ if (process.argv.includes("--live")) {
     return res;
   }
   const info = await (await get("info")).json();
-  const architecture = read(new URL("docs/ARCHITECTURE.md", root));
-  const routes = Object.fromEntries(
-    [...architecture.matchAll(/^\| `(\/[^\s`]+)` \| ([A-Z, ]+) \|/gm)].map(
-      ([, path, methods]) => [path, methods.split(", ")],
-    ),
-  );
-  assert.deepEqual(
-    info.endpoints,
-    routes,
-    "Review advertised routes and architecture table",
-  );
-  assert.equal(info.temporaryTtlHours, ttl / 3600000);
-  assert.equal(info.maxBytes, limit);
-  assert.equal(info.schemaVersion, schema.properties.version.const);
+  assert.equal(info.version, schema.properties.version.const);
+  for(const name of ["documents","benches","runs","events"]) assert(info.resources.includes(name));
   assert.deepEqual(
     await (await get("schema")).json(),
     JSON.parse(JSON.stringify(schema)),

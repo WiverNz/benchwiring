@@ -21,3 +21,7 @@ These are interpretations of the current code, user workflows and constraints. T
 | Render exports from the same SVG scene | The image can include the entire layout at any viewport size without copying editor controls. | Artwork must be portable. Tests of JSON alone cannot detect missing vector definitions or clipped labels. |
 
 When changing a decision, record the new constraint, compatibility impact and regression check in the same change. Keep operational details in one place.
+
+## Library v2 and immutable references
+
+The [library plan](BENCH_LIBRARY_PLAN.md) supersedes file-based persistence, preview routes and progress inside diagrams. One local SQLite transaction can update the target object and append its event. A run or physical bench points to the exact reviewed revision. JSON remains portable content. Only a library backup retains history. Consumers own their own associations and cursor. The service has no consumer-specific identifiers.

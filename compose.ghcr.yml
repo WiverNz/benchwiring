@@ -4,8 +4,6 @@ services:
     ports:
       - "127.0.0.1:8765:8765"
     volumes:
-      - diagrams:/app/diagrams
-      - previews:/var/lib/bench-wiring/previews
+      - library:/var/lib/bench-wiring/library
 volumes:
-  diagrams:
-  previews:
+  library:

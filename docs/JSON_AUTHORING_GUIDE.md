@@ -1,12 +1,12 @@
-# Bench Wiring JSON authoring guide · version 1
+# Bench Wiring JSON authoring guide · version 2
 
-Use this file alone to write one native Bench Wiring diagram. Save the contents of any **one** JSON block in the examples as UTF-8 with a `.json` extension. Open Bench Wiring, choose **Import**, then select the file. **Save as** gives the imported copy a local filename. **Export → JSON** downloads the current diagram. No repository checkout, diagram generator or hardware connection is needed to author a file.
+Use this file alone to write one native Bench Wiring diagram. Save the contents of any **one** JSON block in the examples as UTF-8 with a `.json` extension. Open Bench Wiring, choose **Import**, then select the file. **Save as** creates an independent document. **Export → JSON** downloads the current diagram. No repository checkout, diagram generator or hardware connection is needed to author a file.
 
 For the common GPIO5 boot task, start with **Example 4**. It combines pre-power checks and a two-channel capture. Examples 1-3 isolate the circuit, oscilloscope and multimeter respectively. Reusing the coordinate sets avoids alignment errors.
 
 ## Instructions for ChatGPT and Other AI Assistants
 
-Before writing wiring or measurement instructions, read [the current bench state](http://localhost:8765/api/state/current) or its local copy at `tools/bench-wiring/diagrams/current-bench-state.json`. Use the recorded layout as the default starting point. An empty state means the wiring is unknown. Author the procedure separately. Only after the user confirms the final wiring and explicitly approves replacement may you update the permanent state with a complete step-free PUT to `/api/state/current` using the GET ETag in `If-Match`. Preserve unrelated wiring, review conflicts and never infer verification from a completed guide. If offline, use an attached state export when available. Without a recorded layout, label the proposed wiring as unverified.
+Identify the physical bench via `GET /api/benches`. Read `GET /api/benches/{id}/current`. A missing record means unknown wiring. Use its layout as the starting point and author a separate procedure. Confirm the final wiring and obtain explicit approval before recording any change. Offline, use a supplied export and identify remaining uncertainties.
 
 Write every new diagram with English and Russian translations for all human-readable content, including instructions, actions, warnings, expected results and preview notes. Use language maps such as `{"en":"Power off","ru":"Отключите питание"}`. Keep IDs, settings, endpoints, units and numeric values unchanged. Preserve all translations when editing.
 
@@ -19,7 +19,7 @@ Write every new diagram with English and Russian translations for all human-read
 
 ### Reusable prompt
 
-> Using the attached Bench Wiring JSON authoring guide and any supplied current-state export as the starting layout, create one complete version 1 JSON file for [hardware models and task]. Provide English (en) and Russian (ru) for every human-readable field, including every safety warning and instrument action. Preserve any extra translations. Use the documented physical mounting, exact terminals, permanent wiring and per-step leads. Include pre-power checks, instrument settings, expected results and stop conditions. Mark the layout proposed. Leave uncertain connections open and flag them. Return only the importable .json file.
+> Using the attached Bench Wiring JSON authoring guide and any supplied current-state export as the starting layout, create one complete version 2 JSON file for [hardware models and task]. Provide English (en) and Russian (ru) for every human-readable field, including every safety warning and instrument action. Preserve any extra translations. Use the documented physical mounting, exact terminals, permanent wiring and per-step leads. Include pre-power checks, instrument settings, expected results and stop conditions. Mark the layout proposed. Leave uncertain connections open and flag them. Return only the importable .json file.
 
 ## Photo-to-JSON Reconstruction
 
@@ -33,7 +33,7 @@ Write every new diagram with English and Russian translations for all human-read
 
 ### Reusable photo prompt
 
-> Use the attached guide and photos to reconstruct one step-free Bench Wiring v1 diagram. Match views using printed board references, inventory all devices and both ends of each wire, and preserve the observed layout. Use loose ends for obscured destinations and explicit evidence on every mount and wire. Include English and Russian text. Do not copy the practice coordinates unless the pictures support them. Return the complete importable JSON. If you have frontend access, inspect a Fit screenshot against every view and correct it before publishing. Otherwise return a draft for screenshot review and do not claim it was tested.
+> Use the attached guide and photos to reconstruct one step-free Bench Wiring v2 state. Match views using printed board references, inventory all devices and both ends of each wire, and preserve the observed layout. Use loose ends for obscured destinations and explicit evidence on every mount and wire. Include English and Russian text. Do not copy the practice coordinates unless the pictures support them. Return the complete importable JSON. If you have frontend access, inspect a Fit screenshot against every view and correct it before publishing. Otherwise return a draft for screenshot review and do not claim it was tested.
 
 ### Inventory before drawing
 
@@ -90,7 +90,7 @@ Run these commands from `tools/bench-wiring` with the project dependencies insta
 ```sh
 node review-photo.mjs draft.json
 node review-photo.mjs draft.json review-01.png
-curl -fsS -H 'Content-Type: application/json' --data-binary @draft.json http://localhost:8765/api/diagnostics/layout
+jq '{diagram: .}' draft.json | curl -fsS -H 'Content-Type: application/json' --data-binary @- http://localhost:8765/api/diagnostics
 ```
 
 The CLI and diagnostic POST validate the complete native object and return advisory `warnings` and `screenshotReviewRequired`. Only the CLI screenshot command renders, exports and reimports. It uses a fresh browser, captures Fit to View at 1600×1000 and refuses to replace an existing PNG. Neither check saves diagrams. Invalid JSON or references fail validation. Geometry findings do not modify data or block saving.
@@ -98,12 +98,12 @@ The CLI and diagnostic POST validate the complete native object and return advis
 - Inspect `detour` when length exceeds twice the direct distance and the excess exceeds 64 units. `bends` flags more than four bends or a nearly redundant point. `outside` flags bends over 96 units outside the equipment box. `fit` flags over 25% growth on either axis. `distant-end` flags spans over 400 units to a loose end.
 - Inspect `hole-conflict`, `inserted-pin`, `misaligned`, `no-mount`, `lead-reach`, `carrier-offset`, `carrier-only`, `orphan` and `evidence` against the photos. Hole occupancy includes uncertain contacts. Meter leads are handheld tips: they never occupy a hole or trigger `inserted-pin`, but a covered hole still reports `blocked-hole`. Alternate guide steps are checked separately. Thresholds are review prompts, not physical length or clearance limits.
 - Open the actual PNG. Compare overall extent first, then zoom into each row, plug and resistor leg. Trace every colored wire with your eyes to both ends. Check for obscured labels, false-looking contacts, missing cables, loose ends too close to sockets, coincident lines and misplaced instruments. Geometry checks cannot see the photos or decide whether a path matches them.
-- Correct only supported details and repeat with a fresh filename such as `review-02.png`. Keep unresolved observations labeled. When satisfied, POST the reviewed JSON to `/api/diagrams` and return its `browserUrl`, or publish a requested permanent example under a separate slug. Never replace the canonical state during review.
+- Correct only supported details and repeat with a fresh filename such as `review-02.png`. Keep unresolved observations labeled. When satisfied, create a draft via the document API and return its browser URL. Never replace the recorded state during review.
 - Without local access, supply the JSON as a draft. Ask the user to import it, use Fit and return a screenshot. Compare it with the original photos and revise. Do not claim completion of visual review without seeing the rendering.
 
 See Example 11 for the full importable reference. Its [Chromium screenshot](photo-reconstruction.png) shows the RIGOL above the left end, two separate BNC cables, free tips and clips, four OLED wires fanning upward on the right, two short lower jumpers, and three other colored leads. The example is hypothetical. The JSON and calculations here remain usable without the PNG.
 
-## Language maps in version 1
+## Language maps in version 2
 
 Use one diagram with shared wiring and measurement data. For new work, supply both `en` and `ru` in each field below that you include. Add `de`, `es` or further language tags such as `fr` and `pt-BR` when translations are available. For example, `"title":{"en":"Check GPIO5","ru":"Проверьте GPIO5","es":"Compruebe GPIO5"}`. Use nonblank strings, one per tag. Tags follow the application's language pattern and must pass JavaScript Intl.getCanonicalLocales. Do not duplicate a tag with different capitalization. Never fill gaps by labelling copied English text as Russian.
 
@@ -129,184 +129,38 @@ The browser remembers its interface language independently of files. It starts i
 
 ## Manual editing and JSON round trips
 
-The editor, imports and API use the same version 1 document. There are no editor-only diagram fields. **New diagram** in the header starts an empty, unsaved walkthrough. Edit the bilingual title in **Translations**.
+The editor, imports and API use the same version 2 document. There are no editor-only diagram fields. **New diagram** in the header starts an empty, unsaved walkthrough. Edit the bilingual title in **Translations**.
 
 1. In **Edit wiring**, choose **Add component**. Search by model, maker, function or pin. Drag a card onto the canvas or click the card and then click the placement point. The point centers the unconnected device. **Duplicate** copies settings and labels with a new ID and no wires or mounting. Equipment belongs to shared wiring. Change **Edit scope** to work on one step's placement and wires.
 2. Select a device for its label, X/Y (unrotated box origin), rotation, exact pin IDs and settings. Valid edits update the diagram immediately, including expected instrument readings. Use **Save** to persist them. For a controller board select the breadboard and the hole of its first header contact, on the `esp` that is J1.1. Only holes where the whole board fits are offered. Before occupancy checks, the choices are b15-b63 and i1-i49 on the legacy BB830 and PRT-12615. Use i15-i63 and b1-b49 on a BB830 with reversed markings or the MB-102. Inspect the resulting pin list. For a resistor, enter each lead hole independently of its body. Clear a hole field to leave that lead loose. Drag or rotate the body without moving those ends. For a SH1106 choose the exact VCC hole to mount it. On row i, **Move OLED wires to row J** explicitly relocates direct OLED wire ends to the same columns, clearing their routes and confirmations. The optional carrier remains visual only.
 3. In **Select / Move**, clicking two holes only inspects them. Drag an existing colored endpoint directly or select the wire first and drag a white end handle. **Move endpoint** also lets you do this without moving devices. Check the exact ID next to the green target before dropping. A red occupied or covered target cancels the drop. The highlighted strip describes internal connectivity, even if the wire has no measured continuity. Drop on empty canvas in shared wiring to pull a connector free. Escape cancels a drag. Reconnecting can trim bends that double back or create a large detour.
 4. Choose **Add wire**, a color and **Circuit** or **Test leads**. Click two exposed contacts in either order. In shared wiring, click blank canvas for the second end to create a movable `loose` socket instead. Select its body to change the connector. A wire starts straight. Select it to change **From**, **To**, evidence, label or color. Drag a teal midpoint to add a bend, drag a white handle to move it, double-click a bend to remove it. Select **Straighten** to remove all bends. Change the kind in shared wiring and review guide lead membership.
-5. Manual wires and newly seated parts start with `evidence: "unverified"`. Unverified, inferred, observed and loose links do not establish continuity. Physical occupancy still matters. For a proposed topology in a walkthrough, explicitly choose **Planned circuit** to omit evidence on the relevant wires and mounts. Never select verified solely to make a net highlight. Hover over individual holes to inspect the strip. Check rail splits separately.
-6. Press **?** for shortcuts. Use Escape to cancel, Delete or Backspace to remove, Ctrl+Z to undo and Ctrl+Y to redo. In Guide, Left and Right move through actions across steps. Space marks the current action done and goes to the next one, wherever the focus is, except in text fields. A step with one action at most is marked as a whole. Shift+Space removes the mark of the current action. The arrows move even when a button or the step selector has the focus. Ctrl+S uses the usual save workflow, including current-state confirmation. Use **Fit** after large moves. **Save** writes explicitly, **Save as** creates a separate permanent file and **Export → JSON** downloads native JSON. Importing opens a draft. Review warnings, translations and actual placements before publishing.
+5. Manual wires and newly seated parts start with `evidence: "unverified"`. Unverified, inferred, observed and loose links do not establish continuity. Physical occupancy still matters. For a proposed topology in a walkthrough, explicitly choose **Planned circuit** to set planned evidence on the relevant wires and mounts. Never select verified solely to make a net highlight. Hover over individual holes to inspect the strip. Check rail splits separately.
+6. Press **?** for shortcuts. Use Escape to cancel, Delete or Backspace to remove, Ctrl+Z to undo and Ctrl+Y to redo. In Guide, Left and Right move through actions across steps. Space marks the current action done and goes to the next one, wherever the focus is, except in text fields. A step with one action at most is marked as a whole. Shift+Space removes the mark of the current action. The arrows move even when a button or the step selector has the focus. Ctrl+S uses the usual save workflow, without changing the recorded revision. Use **Fit** after large moves. **Save** writes explicitly, **Save as** creates a separate draft and **Export → JSON** downloads native JSON. Importing opens a draft. Review warnings, translations and actual placements before publishing.
 
 ## Current bench state
 
-The selector separates **Current state**, **Permanent walkthroughs** and **Temporary diagrams**. [Current bench state](http://localhost:8765/diagrams/current-bench-state) is the single permanent version 1 wiring snapshot. It has `kind: "current-state"` and `steps: []`. All saved wires, including retained leads, are visible. A blank diagram with default power off means nothing has been recorded. Ask for the actual status before relying on any power setting.
-
-For a new procedure, copy the starting devices, placements, settings, relevant warnings, nets and connections. Use `kind: "walkthrough"` for a regular file or `"temporary"` for an API preview. Remove the state's timestamp and choose the active leads for each step. Creating, editing or completing a walkthrough never updates the state automatically.
-
-To record the result, select the matching step and choose **Set as current state**. Check the power setting and whether to retain active leads, including any power cable modeled as a lead. **Shared wiring** in a walkthrough includes circuit wires only. A diagram without steps offers all its leads. Confirm **Replace current state** only if the entire layout matches the intended result. Promotion applies step layout overrides and meter mode, preserves warnings and required nets, drops the procedure and expected readings, and marks the result unverified. Physical actions are never replayed. A source preview can expire without removing the saved snapshot.
-
-Saving the current state requires confirmation. Before a successful replacement of an existing snapshot, the server writes the previous file to `tools/bench-wiring/diagrams/.current-bench-state.previous.json` on the persistent mount. This is a single rolling backup. To restore, show hidden files, import that file, inspect it, and explicitly choose **Set as current state**. Export a separate copy for longer retention.
-
-Open the state and choose **Export → JSON** to give its JSON to an offline assistant along with this guide. **Import** opens a copy without writing anything. Use **Set as current state** to promote that copy or **Save as** to keep a separate permanent diagram.
-
-`GET /api/state/current` returns the native JSON and an `ETag`. If the file is absent, GET returns a blank state with ETag `"new"`. To replace it intentionally, send the complete step-free object as JSON with the original ETag in `If-Match`. The server sets the kind and UTC timestamp and returns the saved JSON with a new ETag. Missing conditions return 428, conflicts return 412. Read again and reconcile any changes before retrying. DELETE returns 405. To reset intentionally, PUT a blank state with empty devices, wires, warnings and steps, no required nets, power off and an unverified status.
-
-```python
-import json
-from urllib.request import Request, urlopen
-
-url = "http://localhost:8765/api/state/current"
-with urlopen(url) as response:
-    tag = response.headers["ETag"]
-    state = json.load(response)
-
-def replace_after_review(final_state):
-    assert final_state["steps"] == []
-    request = Request(url, method="PUT", data=json.dumps(final_state).encode(),
-                      headers={"Content-Type": "application/json", "If-Match": tag})
-    with urlopen(request) as response:
-        return json.load(response)
-```
+A bench points to one published whole state revision. An ordinary save leaves this pointer unchanged. Treat a partial state as a subsystem only. See the [agent workflow](AGENT_GUIDE.md).
 
 ## Publish through the local API
 
-If you can reach [Bench Wiring on this computer](http://localhost:8765/api/info), use the local API for ad-hoc guidance. The [agent guide](http://localhost:8765/api/docs/agent-guide) gives the whole path from the recorded bench to a result. `POST /api/proposals` saves a preview and returns its changes and findings together. Give the user the returned `browserUrl`. For reusable project documentation, create or update a permanent file instead. **ChatGPT without localhost access** can still use this document alone. Generate a complete native JSON attachment from the examples below for **Import** and do not claim to have published it. Never expose the service to the network for this purpose.
-
-See `GET /api/info` → `localization` and `GET /api/schema` → `definitions.localized`. `GET /api/catalog?lang=de` returns German descriptions with unchanged IDs. The default is English. GET returns all diagram translations. POST and PUT take complete files. PATCH merges language keys, treating a string over an existing map as an English update. Arrays replace whole collections. Send complete arrays and preserve order for partial translation updates. Devices and wires match by ID, steps and warnings by index, actions by index and device/control, and preview channels by number. For reordering or removing translations, GET the latest document and PUT the full edited result with its revision.
+POST `{content}` to `/api/documents` with an Idempotency-Key. For a state include its bench ID in the envelope. The default status is draft. PUT `{"status":"published"}` to `/api/documents/{id}` with the document ETag in If-Match and a new key. Use a full content object to save edits.
 
 ### From hardware to a checked diagram
 
-The component API describes the parts of the running version. Prefer it to the tables in this document when you can reach it.
-
-1. **Discover.** `GET /api/catalog/components` lists type, maker, order number and interfaces. Narrow it with `category`, `manufacturer`, `interface` and `q`, for example `?interface=RS485`.
-2. **Read the part.** `GET /api/catalog/components/{type}` returns size, mounting, contacts, limits, protocols, documents and open questions.
-3. **Take the contacts.** Write `deviceId:pinId` with `pins.list[].id`, never with `name`. Boards return ranges such as `a1..a63`, and `?pins=all` returns each hole.
-4. **Check compatibility.** Compare `supplyRange`, `logicVolts` and `highLevelFollows` of both ends. Keep different `domain` grounds apart. Follow `wiring.requirements`, and give units on one bus separate addresses.
-5. **Write the diagram.** Start from `instantiation.device`, add settings from `instantiation.options` and wires. `wiring.examples[].diagram` holds complete diagrams to adapt.
-6. **Submit.** `POST /api/proposals` checks the diagram and returns the preview link. Fix every error and report what `unverified` lists.
-
-`status` tells how far a value can be trusted: `sourced` names its document, `recorded` comes from the module without a direct link, `estimated` and `unverified` need a check on the real part. A missing field is not recorded. `GET /api/catalog/response-schema` holds the JSON Schema of both answers. Commands to copy are in the [agent guide](http://localhost:8765/api/docs/agent-guide).
-
-The following complete Python 3 example uses the standard library. Run it on the machine hosting Bench Wiring. It discovers the API, builds an unpowered inspection diagram, creates and lists a preview, updates it twice, exports the JSON to a new file and opens the returned URL. Replace the diagram with any complete example below for a guided measurement.
-
-```python
-import json, tempfile, urllib.request, webbrowser
-
-base = "http://localhost:8765"
-def call(url, method="GET", data=None, revision=None):
-    headers = {"Content-Type": "application/json"}
-    if revision:
-        headers["If-Match"] = revision
-    payload = None if data is None else json.dumps(data).encode()
-    request = urllib.request.Request(url, payload, headers, method=method)
-    with urllib.request.urlopen(request) as response:
-        if response.status != 204:
-            return json.load(response)
-
-info = call(base + "/api/info")
-schema = call(info["schemaUrl"])
-catalog = call(info["catalogUrl"])["devices"]
-assert schema["properties"]["version"]["const"] == 1
-assert "esp" in catalog and "meter" in catalog
-print([pin["id"] for pin in catalog["meter"]["pins"]])
-diagram = {
-    "version": 1, "title": {"en":"Unpowered bench inspection","ru":"Осмотр при отключённом питании"},
-    "verification": {"en":"Proposed","ru":"Предлагаемая схема"},
-    "warnings": [{"en":"Keep USB disconnected.","ru":"Не подключайте USB."}],
-    "power": "off", "devices": [
-        {"id": "board", "type": "esp", "x": 0, "y": 0},
-        {"id": "dmm", "type": "meter", "mode": "off", "x": 340, "y": 0}
-    ], "wires": [], "steps": []
-}
-collection = base + "/api/diagrams"
-item = call(collection, "POST", diagram)
-url = item["apiUrl"]
-current = call(url)
-assert {k: v for k, v in current.items() if k not in ("createdAt", "updatedAt")} == diagram
-current["title"].update(en="ESP32-C3 inspection", ru="Осмотр ESP32-C3")
-item = call(url, "PUT", current, item["revision"])
-item = call(url, "PATCH", {"reviewRequired": True, "title":{"es":"Inspección del ESP32-C3"}}, item["revision"])
-print(call(collection))
-with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as out:
-    json.dump(call(url), out, indent=2, ensure_ascii=False)
-    print("Exported", out.name)
-print(item["browserUrl"], item["expiresAt"])
-webbrowser.open(item["browserUrl"])
-```
-
-To remove this example later in the same Python session, run `call(url, "DELETE", revision=item["revision"])`. A successful deletion returns HTTP 204. If the revision changed, inspect the latest contents and list before deciding to delete. Alternatively open **Diagrams**, choose **Delete** and confirm. To keep a permanent copy, open the preview, choose **Save permanently**, name the file and confirm. Existing names are protected. The original preview retains its own expiration. **Save** updates the open preview. **Export → JSON** downloads the current editor contents, including unsaved edits.
-
-- Discovery uses GET on `/api/info`, `/api/schema` (JSON Schema draft 7), `/api/catalog/components`, `/api/catalog/components/{type}`, `/api/catalog` and `/api/docs/json-authoring-guide` (this Markdown document). Catalog types are keys of `devices`, connector IDs are in `pins[].id`, physical controls in `panel.controls`. Use the live definitions if the application has changed.
-- POST accepts the native object directly, without a wrapper. POST (201), PUT and PATCH (200) return metadata with `id`, `title`, `revision`, `browserUrl`, `apiUrl`, `createdAt`, `updatedAt`, `expiresAt` (UTC) and `completed`. `completed` is true when every step is marked. `GET /api/files` lists the same dates, title and mark for permanent files by `slug`. GET on the collection returns an array of these records. GET on the resource returns native JSON with the quoted revision in ETag. Use the revision corresponding to the copy you actually edited.
-- POST `{"step": 2, "action": 1, "completed": true}` to `/api/diagrams/{id}/progress`, or to `/api/files/{slug}/progress` for a permanent file, to change one mark only after the person reported it or an instrument showed it. Steps and actions count from 1. Without `action` the whole step changes. If-Match is optional. The answer holds `revision`, `completed`, `steps` with `done`, `total` and the marks of the actions, and the `diagram`. Open pages apply it in place within two seconds. GET `.../progress/wait?since=<revision>&timeout=<s>` waits for the next mark, up to 60 s, and answers 204 on timeout. 200 holds `revision`, `since`, `marksOnly`, the latest `step`, `action`, `completed`, `by` and `at`, and `marks` since `since`. The log lives in memory, so after a restart `marksOnly` is false. `completableBy` decides who may set a mark: a request from the editor counts as the person, any other client as an agent. The person may always remove a mark, an agent only one it may set. Marking a whole step needs permission for the step and for each action it changes. Marking the last action closes the step, and opening an action opens it, whoever may mark the step. A refused request answers 403 and changes nothing. This keeps honest clients apart. It is no protection against a client that sends the Origin of the editor, and a file edited on disk bypasses it.
-- PUT and PATCH require If-Match (quoted ETag or raw revision). PATCH replaces complete top-level fields, including entire arrays. Use PUT to remove optional keys. DELETE accepts an optional revision. Stale and missing preconditions return 412 and 428. Fetch again and reconcile edits before retrying.
-- Use application/json with a maximum of 2,000,000 bytes. Unknown properties are rejected except inside opaque `original`. Malformed JSON returns 400. Schema or reference failures return 422 with `error.message` and, for schema errors, `error.issue`. Successful validation cannot establish physical wiring or safety.
-- Preview storage uses a named Docker volume independent of the repository. Restarts and rebuilds preserve previews. Expiration is exactly **168 hours from creation**, unaffected by edits. Expired and deleted resources and browser links return 404. Cleanup runs on access, startup and every minute. Removing the volume destroys its contents. Permanent files have no TTL.
+Use `GET /api/catalog/components` and `GET /api/catalog/components/{type}` to inspect pins, limits and open questions. Validate against `GET /api/schema`.
 
 ## Check the wiring electrically
 
-```sh
-curl -fsS -H 'Content-Type: application/json' --data-binary @draft.json http://localhost:8765/api/diagnostics/electrical
-```
-
-The response has one entry in `steps` for each guide step, or a single one without `step`. Nothing is saved. Each finding has:
-
-- `code` from the [rule table](#electrical-rules) and an English `message`.
-- `severity`. `error` contradicts the documented data. `risk` can fail or depends on firmware. `unknown` needs an answer from the board, the firmware or a datasheet. `note` is information.
-- `certainty`. `certain` means every link involved has `evidence: "verified"`. `drawn` means it follows from the drawing. `unknown` means the diagram lacks the deciding fact.
-- `contacts` and `wires` to look at, and `source` if the rule has one.
-
-`coverage` lists what was not checked. Report it together with the findings. An empty list is never proof of safe wiring.
-
-Set `requiredNets` for the intended UART and bus connections. Only then can the check tell a swapped T and R from a firmware choice.
-
-A person can accept a finding that is not an error. Store it in the root field `exclusions` with the same `code` and `contacts` and the reason they gave. Never invent a reason. The exclusion expires when the contacts change and then appears in `expiredExclusions`.
+POST `{diagram}` to `/api/diagnostics` to review electrical and layout findings. Review the intended drawing separately from recorded continuity. For an exact revision use `GET /api/revisions/{id}/connectivity?context=physical`. Only verified connections are eligible in that context. Never override evidence to silence a finding.
 
 ## Compare with the bench and create assembly steps
 
-`POST /api/diagnostics/compare` takes `{"diagram": {...}, "step": 9}` and lists what differs from the recorded bench state. Steps count from 1. Without `step` a guide is compared by its shared circuit wires, and `leadsCompared` is false. Send another diagram as `against` to compare two drafts. Set `layout` to true to include canvas position.
-
-Each entry in `changes` has `kind` (`device` or `wire`), `change` (`added`, `removed`, `remounted`, `rewired`, `settings`, `moved`), the IDs `before` and `after`, the old and new contacts in `from` and `to`, and `contacts` to look at. `renamed` lists items whose ID differs while the contacts are the same. Bends, colors, text, evidence and handheld meter leads are ignored.
-
-`POST /api/assembly` takes the same `diagram` and `step` and returns `browserUrl` of a new temporary guide in English and Russian. It starts with unplugging all supplies, then removes wires and parts, moves and adds parts, connects grounds, signals, supply rails and last the unplugged supplies. Findings of the [electrical check](#check-the-wiring-electrically) become steps. Electrical errors come first as a stop. It returns 422 if nothing differs.
-
-Both compare with a record, not with the real bench. Ask the user to confirm the record before they follow the steps. Review the generated text, then edit the preview like any guide. Neither call changes the bench state.
+Include the bench ID and current revision as `bench` and `baseline` in diagnostics. An optional `step` selects a step ID. POST the same request to `/api/assembly` to save a procedure draft. Review every proposed action before following it.
 
 ## Record actual measurements
 
-An expected value belongs in `steps[].preview`. A value somebody really read belongs in the measurement store at `/api/measurements`, outside the diagram JSON. Never send an expected, calculated or remembered value as a measurement. If the user has not given a reading, ask for it or leave the record out.
-
-```http
-POST /api/measurements
-Content-Type: application/json
-
-{"source": {"kind": "diagram", "id": "gpio5-boot-check", "revision": "<revision>"},
- "step": 3, "quantity": "resistance", "value": 9.91, "unit": "kΩ",
- "from": "board:j30", "to": "board:j21", "instrument": "PeakTech P4390",
- "power": "off", "measuredAt": "2026-12-19T09:30:00Z", "recordedBy": "Claude Code, value read by the user"}
-```
-
-- `source.kind` is `diagram` for a permanent file, including `current-bench-state`, or `preview`. `revision` must be the latest one, otherwise the answer is 412. One exception: an older revision counts when the server kept a copy of it and the current one differs from it only in progress marks and dates. Starting a P 4390 series keeps such a copy of its source, so marking steps during a series does not block saving it. The record then names and keeps the revision it was taken on. Permanent revisions come from `GET /api/files`, preview revisions from `GET /api/diagrams`.
-- `step` is one-based. Omit it for a reading on the shared wiring.
-- Units are V, mV for `voltage`, Ω, kΩ, MΩ for `resistance`, A, mA, µA for `current` and Hz, kHz, MHz for `frequency`. Instead of `value` and `unit` send `state`, which is `overload`, or `closed` and `open` for `continuity`. `from` is the red lead and `to` the reference.
-- `note` can stand alone for an observation. `power` defaults to `unknown`. `verdict` is `pass`, `fail` or `inconclusive` and only records the opinion of the person who measured. Nothing derives it.
-- The server adds `id`, `createdAt`, the step title, a copy of the diagram revision and `wiring`. The same `wiring` means the same contacts, mounts and part values in that step. Moves, colors, bends, evidence and check marks do not change it.
-- `GET /api/measurements?kind=diagram&id=<slug>` lists newest first. `GET /api/measurements/<id>/diagram` returns the stored diagram. Records cannot be edited. Add a new one to correct a mistake. Delete only when the user asks.
-
-**Images.** Send the bytes of a PNG, JPEG or WebP file up to 10 MB with `POST /api/measurements/<id>/attachments` and the matching Content-Type. The answer lists `attachments` with name, size and SHA-256. The file type is checked by content. An image documents a reading and never verifies a wire. Phone photos can contain a location. Remove it first if the folder will be shared.
-
-**Scope captures.** A folder written by the Rhizo Edge DHO814 or PicoScope tool can be attached without the instrument. From `tools/bench-wiring` run
-
-```text
-node import-capture.mjs <folder> --diagram m10-dfr0845-sen0601 --step 6 --at CH1=board:a56 --at CH2=board:a45 --power on
-```
-
-Add `--dry-run` to read the folder only. `--capture <n>` chooses one capture of a PicoScope run. The importer scales the raw samples, compares both limits with the analysis in `metadata.json` and refuses failed, incomplete or foreign data. It sends `capture` with up to 1000 time slots per channel. Each slot keeps its lowest and highest sample, so a spike stays visible while its exact time is limited to the slot. File names and SHA-256 identify the originals, which stay where they are. Serial numbers, host names and paths are not stored. The contact of each channel comes from the person who connected the probe. Native CSV, BIN and WFM exports saved on the scope itself are not supported.
-
-**Comparison.** The panel places a numeric reading against `min`, `max` and `unit` of the step, otherwise against the `range` of its meter preview. It says why when quantity, power state or wiring do not fit, and shows nothing without limits. A scope preview appears as a dashed outline over an imported capture. Its time axis is used only if both have the same trigger channel. The comparison is never stored. Write limits into the step if a result should be comparable.
-
-A measurement never sets `evidence`, `completed` or the current bench state. Propose such a change separately and let the user decide.
+Only record what was actually observed. POST to `/api/measurements` with `source` containing the revision ID, applicable run ID and stable step and action IDs. Preserve the reported value, quantity, unit, contacts, power state, time and recorder. Never infer a measurement from check marks, expectations or a calculated result. Keep unsaved instrument series separate. An attachment goes to `/api/measurements/{id}/attachments`.
 
 ## Native data contract
 
@@ -316,11 +170,9 @@ The root is a single object. All keys and IDs are case-sensitive. "Text" in the 
 
 | Key | Required | Value and behavior |
 | --- | --- | --- |
-| `kind` | No | Root category, one of `"current-state"`, `"walkthrough"`, `"temporary"`. Legacy diagrams may omit it. The storage route determines permanence. Preview writes normalize an explicit kind to temporary. Only the reserved slot is canonical. |
-| `derivedFrom` | No | Nonempty source reference such as `/diagrams/gpio5-boot-check`. This is informational and may point to an expired preview. |
-| `createdAt` | No | UTC timestamp set by the server on the first save and kept afterwards. Supplied values are ignored. A permanent copy of a preview gets its own date. Files saved before this field existed have none. |
-| `updatedAt` | No | UTC timestamp set by the server on every save, including progress marks. Omit on new procedures. When writing a permanent file directly on disk, set both dates yourself. |
-| `version` | Yes | Integer value `1`. A quoted version fails. |
+| `kind` | Yes | `state` with no steps or `procedure` with ordered steps |
+| `scope` | States only | `whole` or `partial` |
+| `version` | Yes | Integer 2 |
 | `title` | Yes | Text shown over the canvas. |
 | `verification` | Yes | Localized verification status. A prefix of `Edited` also triggers the guide review notice. |
 | `warnings` | Yes | Array of localized messages displayed alongside computed warnings. Use `[]` when none are authored. Warnings apply globally. |
@@ -333,7 +185,7 @@ The root is a single object. All keys and IDs are case-sensitive. "Text" in the 
 | `reviewRequired` | No | Boolean, effectively false when absent. Set true for instructions needing review. The editor sets it on many edits to guided diagrams. It is a reminder, never a safety interlock. |
 | `original` | No | Arbitrary JSON retained by the Wokwi converter. Omit for new native diagrams. Preserve if editing a conversion. |
 
-The filename is external to the JSON. For local saves use a slug matching `^[a-z0-9][a-z0-9_-]{0,80}$` before `.json`. Example `gpio5-boot.json` opens after saving at `http://localhost:8765/diagrams/gpio5-boot` on the default deployment. A browser import is an unsaved copy. A stale save or duplicate new slug can be refused. Save a separate copy before resolving a conflict.
+The library generates document IDs. An imported file starts as an unsaved copy.
 
 ### Device objects
 
@@ -396,7 +248,7 @@ Never set this flag from images, software checks or generated instructions. Pres
 
 Keep every visible cable. Use `observed` for a visible attachment, `inferred` for estimated destinations and `unverified` when evidence is unavailable. Use `verified` only for an explicitly established electrical connection. Choosing this value records the author's assertion. The app cannot perform a physical check. Add a bilingual label describing which end is uncertain. Selection and hover show details. Eye markers denote visual observations, question marks denote uncertainty and check marks denote electrical verification.
 
-In a `current-state` diagram omitted evidence is unverified. Only verified mounts and verified wires between real endpoints join nets. Ordinary procedures without evidence retain legacy planned connectivity. When copying a state into a procedure retain evidence and make implicit uncertainty explicit with `"evidence":"unverified"`. Save As and preview creation from a current state do this automatically. Internal strips and device groups remain as specified by the catalog. Excluded links cannot satisfy required nets or carry a fault into the analyzer. Absence of a warning is never clearance to apply power.
+State and procedure content use explicit evidence. Use `planned` for intended design connections and `unverified` for unconfirmed physical wiring. Only verified mounts and verified wires between real endpoints can establish recorded continuity. Preserve independent placement confirmations. Internal strips and device groups remain as specified by the catalog. Absence of a warning is never clearance to apply power.
 
 A flat cable (FPC) or two boards plugged together are **one** wire between two whole-connector contacts, for example `cam:FPC` to `mcu:CAM` or `exp:B2B` to `mcu:B2B`. It joins every line with the same name. Do not draw 24 single wires. The single contacts of a camera module (`D7`, `PCLK` and so on) are there for reading and measuring. A cable in the wrong socket raises `ribbon-mismatch`, a supply outside the range of the module `ribbon-supply`. The same sensor name does not prove the same cable.
 
@@ -415,7 +267,7 @@ The blue 1.3-inch `sh1106` artwork follows the [ETT module drawing](https://www.
 | `gauge` | No | `{"awg": 22, "core": "solid"}`, `core` is `solid` or `stranded`. The editor offers the six colors of the Adafruit 1311 set as a preset. It changes no check and states no current rating. |
 | `fromConnector`, `toConnector` | No | Independent Dupont end types `"pin"` (male) and `"socket"` (female). Omit for unspecified ends. A circuit jumper held by a probe tip can have two pin ends even when one endpoint is `P1:tip`. These settings describe the jumper. Keep the probe cable and ground clip separate. On a loose end the explicit wire style takes priority over its device drawing. A socket at a breadboard hole or male pin directly on the OLED header triggers a warning and excludes the wire from continuity checks. |
 | `placementConfirmed` | No | Boolean. True only when the user has personally checked both physical ends in the depicted positions. Omit for new wiring. |
-| `evidence` | No | `observed`, `inferred`, `unverified` or `verified` for the whole connection. Use the least certain endpoint. |
+| `evidence` | Yes | `planned`, `observed`, `inferred`, `unverified` or `verified` for the whole connection. Use the least certain endpoint. |
 | `via` | No | Ordered array of absolute numeric `[x,y]` bend pairs from source to destination. Omit or use `[]` for a straight segment. End coordinates come from the pins. |
 | `side` | No | `top` (default) or `bottom`, only between two holes of one soldered board. A wire on the bottom lies on the pads and leaves the holes free. |
 | `link` | No | `insulated` (default), `bare` or `bridge`, same condition. A bridge is solder between two neighbouring holes and needs no joints. |
@@ -482,7 +334,7 @@ The editor adds the plug, four conductors and four loose ends together. Drag the
 | `instruction` | Yes | Text explaining what to disconnect, connect, configure and observe. |
 | `expected` | Yes | Text shown to the operator. Write the actual criterion and units here, even if numeric metadata is present. |
 | `stop` | Yes | Text describing failure, uncertainty and what action to take. |
-| `completed` | No | Boolean. `true` marks the whole step and counts all its actions as done. Omit or set to `false` for an unchecked step. |
+| `id` | Yes | Stable step or action ID, unique throughout the document. Use letters, digits, hyphens and underscores. Marks belong to runs. |
 | `completableBy` | No | Who may set the marks of the step and of its actions without a value of their own: `"any"` (default, usual), `"person"` (for what an agent cannot do or see, such as a physical connection) or `"agent"` (rare, only for what an instrument shows). The person may always remove a mark. The last action closes its step whoever may mark the step. |
 | `layout` | No | Step-specific changes to shared wiring, defined below. |
 | `leads` | Yes | Array of **wire IDs** whose kind is `lead`. Use `[]` for no temporary connections. Device IDs, endpoints and circuit wire IDs fail. |
@@ -492,7 +344,7 @@ The editor adds the plug, four conductors and four loose ends together. Drag the
 | `actions` | No | Ordered array of [actions](#actions). Each is one operation that a person does and checks alone. Without it the step itself is the only action. |
 | `command` | No | Nonempty display-only text. Include only if the user has specified or confirmed the external procedure. |
 
-The editor writes `"completed": true` on the step and on each of its actions, and removes the fields when unchecked. An action can also carry its own mark. Marking the last action, or the last open one, marks the step. Removing the mark of one action removes the mark of the step and keeps the others. In a saved preview or file without other edits a mark goes straight to the server through `POST .../progress`, described under [the local API](#publish-through-the-local-api). Otherwise Save writes it with the other edits. Export includes the current marks. New guides start unchecked. Preserve explicit progress when copying unchanged steps and clear stale marks when revising a procedure. A check mark cannot establish electrical verification or authorize a bench update.
+Start a run for progress. Marking the final open action completes the step. Reopening an action reopens the step. Export, duplication and publication never transfer progress. A check mark cannot establish electrical verification or authorize a bench update.
 
 No automatic delays, pass/fail branches or recorded measurements are defined. Use prose for procedure-specific settings. The current guide uses `expected` rather than rendering a range from `min` and `max`.
 
@@ -515,7 +367,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 1ed44c5da990b3dd4d91092ae574a3fdf76aa8c7034a1d0d9250b1e43f224b88 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 fce9f3c59b71983aa2bab14862324a93fcbf18c3c32f383d77c2e5a047e3c467 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -2587,7 +2439,7 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 
 ### Electrical rules
 
-Returned by `POST /api/diagnostics/electrical` and shown under Electrical check. Severity can change with the case, as the text says. Highest certainty is what the rule can reach when every link involved is electrically verified.
+Returned by `POST /api/diagnostics` and shown under Electrical check. Severity can change with the case, as the text says. Highest certainty is what the rule can reach when every link involved is electrically verified.
 
 | Code | Severity | Highest certainty | Finds | Source |
 | --- | --- | --- | --- | --- |
@@ -2955,7 +2807,7 @@ An action is **one physical operation that can be done and checked alone**. Wiri
 | `expected`, `stop` | No | What should happen and when to stop. Replace the texts of the step during this action. |
 | `leads` | No | Lead wire IDs shown during this action instead of the `leads` of the step. Give each probe pair its own two leads. |
 | `targets` | No | IDs of parts, wires or contacts this action is about, such as `"tx:leg"` or `"cable-green"`. Controls highlighting and when new wires appear in Guide. Does not create connections. |
-| `completed` | No | Boolean progress mark of this action. The last action, or the last open one, marks the step too. Never verification. |
+| `id` | Yes | Stable step or action ID, unique throughout the document. Use letters, digits, hyphens and underscores. Marks belong to runs. |
 | `completableBy` | No | `"any"`, `"person"` or `"agent"`, as on the step, for this action alone. Without it the value of the step. |
 | `preview`, `min`, `max`, `unit` | No | As on the step, for the result of this action. A preview here has no `fromAction`. |
 | `device`, `control` | Together or neither | Instrument setting, see below. `value`, `wire` and `focus` need them. |
@@ -2964,11 +2816,11 @@ An action is **one physical operation that can be done and checked alone**. Wiri
 {"title":{"en":"3V3 to GND","ru":"3V3 и GND"},"instruction":{"en":"Black on j58, red on a46.","ru":"Чёрный на j58, красный на a46."},"expected":{"en":"No steady tone","ru":"Нет постоянного сигнала"},"leads":["m-com-gnd","m-v-33"]}
 ```
 
-**Highlight current action** in Guide dims everything that the action does not name. It uses `targets`, `leads`, `wire` and `device`, and otherwise the leads of the step. Leads that the step lists too, such as scope probes that stay connected, remain visible in the background. In a step whose actions name no contacts it adds the leads at the instrument. It is one switch for the whole guide and stays in the browser. A complete example is the [guide fixture](../tools/bench-wiring/fixtures/guide-actions.json). `POST /api/proposals` returns `guideHints` for a meter step without a named pair of contacts and for an action with more than one pair.
+**Highlight current action** in Guide dims everything that the action does not name. It uses `targets`, `leads`, `wire` and `device`, and otherwise the leads of the step. Leads that the step lists too, such as scope probes that stay connected, remain visible in the background. In a step whose actions name no contacts it adds the leads at the instrument. It is one switch for the whole guide and stays in the browser. A complete example is the [guide fixture](../tools/bench-wiring/fixtures/guide-actions.json). Review the targets of every action.
 
 ## Instrument actions
 
-Optional version 1 extensions let the author show an intended front-panel state and walk through individual controls. The highlights and screens are illustrations. Nothing contacts hardware, reads a trace, senses a switch or sends SCPI. A captured record must come from the physical scope.
+Optional version 2 extensions let the author show an intended front-panel state and walk through individual controls. The highlights and screens are illustrations. Nothing contacts hardware, reads a trace, senses a switch or sends SCPI. A captured record must come from the physical scope.
 
 Use the exact **Instrument control IDs** table above. A device's optional `settings` supplies baseline targets, for example `{"channel1":"on","channel2":"on","scale1":"500 mV/div","ratio1":"10X","trigger":"CH2","level":"1.5 V","timebase":"100 ms/div","runStop":"armed"}` on a scope. Values are strings, including `"10X"`. The existing top-level probe property `ratio` remains numeric. Keep them consistent if both are supplied. A control key describes an operating target and only doubles as a wire endpoint if it also appears in the device pin table.
 
@@ -3037,7 +2889,7 @@ Each channel requires integer `channel` from 1 to 4, positive `vDiv` in volts pe
 
 Use `start` to specify the beginning of a transition, pulse, reset interval, UART burst or periodic HIGH phase. Otherwise non-triggered ramps start at zero. Explicit starts and custom points are drawn as supplied. Align them with the trigger yourself. At most 500 periods or bit times may fit in the viewport. Only supply fields relevant to the selected wave. Traces are ideal sketches clipped to the display. They do not predict noise, edge shape or timing.
 
-Example 2 shows the two-channel boot reference. Examples 3-5 show meter values and nonnumeric checks. Example 6 uses earlier compensation observations (approximately −0.020 V and 3.002 V plateaus, 1.49 V threshold and 1.000 ms period), rounded to equal 500 µs halves. Its scales are illustrative. No new acquisition is performed. The REST schema exposes these fields under `definitions.step.properties.preview`. POST the complete version 1 document as before.
+Example 2 shows the two-channel boot reference. Examples 3-5 show meter values and nonnumeric checks. Example 6 uses earlier compensation observations (approximately −0.020 V and 3.002 V plateaus, 1.49 V threshold and 1.000 ms period), rounded to equal 500 µs halves. Its scales are illustrative. No new acquisition is performed. The REST schema exposes these fields under `definitions.step.properties.preview`. POST the complete version 2 document as before.
 
 ## Instruments and step sequencing
 
@@ -3087,7 +2939,7 @@ No external reference is needed to construct the JSON. For real assembly, compar
 
 ## Composing equipment diagrams
 
-Discover `equipment` on `GET /api/info` for the count, categories, support levels, inventory summary and type IDs. Read one type on `GET /api/catalog/components/{type}`, or all in `devices` on `GET /api/catalog`. Use the exact `pins[].id` for a terminal, including a whole connector like USB. The label may differ. Only `mountPins` have electrical breadboard geometry. `capabilities.geometry` describes artwork and `panel.controls` names interactive controls. Never put these catalog properties on a diagram device.
+Discover `equipment` on `GET /api/catalog` for the count, categories, support levels, inventory summary and type IDs. Read one type on `GET /api/catalog/components/{type}`, or all in `devices` on `GET /api/catalog`. Use the exact `pins[].id` for a terminal, including a whole connector like USB. The label may differ. Only `mountPins` have electrical breadboard geometry. `capabilities.geometry` describes artwork and `panel.controls` names interactive controls. Never put these catalog properties on a diagram device.
 
 Start with separate device IDs, even for identical units. For three SEN0601 instances use IDs like `soil1`, `soil2`, `soil3`. Resolve Modbus addresses individually before sharing a bus. Distinct instance IDs do not change a sensor address. Add a single power source per intended rail, trace the return explicitly and keep isolation barriers intact. DC adapter + and − represent logical outputs, never a guess at center polarity. Never assume a cable or battery is available just because the port exists.
 
@@ -3103,411 +2955,22 @@ A board, a mounted 10 kΩ resistor and two physical jumpers. The inspection step
 
 ```json
 {
-  "version": 1,
-  "title": {"en": "GPIO5 pull-down on BB830", "ru": "Подтяжка GPIO5 к земле на BB830"},
-  "verification": {"en": "Proposed · verify physical wiring", "ru": "Предлагаемая схема · проверьте реальные соединения"},
+  "version": 2,
+  "title": {
+    "en": "GPIO5 pull-down on BB830",
+    "ru": "Подтяжка GPIO5 к земле на BB830"
+  },
+  "verification": {
+    "en": "Proposed · verify physical wiring",
+    "ru": "Предлагаемая схема · проверьте реальные соединения"
+  },
   "power": "off",
-  "warnings": [{"en": "Keep actuators disconnected. Verify jumper positions and polarity before power.", "ru": "Не подключайте исполнительные устройства. Перед подачей питания проверьте положение перемычек и полярность."}],
-  "devices": [
-    {"id": "esp", "type": "esp", "x": 405, "y": 316, "rotation": 90, "mount": "board"},
-    {"id": "R1", "type": "resistor", "x": 755, "y": 522, "ohms": 10000, "rotation": 270, "mount": "board"},
-    {"id": "board", "type": "bb830", "x": 0, "y": 360}
-  ],
-  "wires": [
-    {"id": "pull", "from": "board:j30", "to": "board:g44", "color": "#40dc9a", "kind": "circuit", "via": [[496, 630], [692, 630], [692, 566]]},
-    {"id": "return", "from": "board:j28", "to": "board:g51", "color": "#161c27", "kind": "circuit", "via": [[464, 696], [858, 696], [858, 566]]}
-  ],
-  "requiredNets": [
-    ["esp:J3.10", "R1:1"],
-    ["esp:J3.12", "R1:2"]
-  ],
-  "steps": [
+  "warnings": [
     {
-      "title": {"en": "Inspect the unpowered circuit", "ru": "Осмотрите обесточенную схему"},
-      "power": "off",
-      "leads": [],
-      "instruction": {"en": "Unplug USB and all other power. Keep actuators disconnected. Confirm zero voltage. Verify USB faces left, J1 spans b39 to b25 and J3 spans i39 to i25. Check R1 at h44 and h51 and the two jumpers.", "ru": "Отключите USB и остальные источники питания. Не подключайте исполнительные устройства. Убедитесь в отсутствии напряжения. Проверьте, что USB слева, J1 занимает b39-b25, а J3 - i39-i25. Проверьте R1 в h44 и h51 и обе перемычки."},
-      "expected": {"en": "IO5 reaches h44 via j30 to g44. GND reaches h51 via j28 to g51. R1 is 10 kΩ.", "ru": "IO5 соединён с h44 через j30-g44. GND соединён с h51 через j28-g51. R1 имеет сопротивление 10 kΩ."},
-      "stop": {"en": "Keep power off if any label, placement or value differs. Inspect for shorts before proceeding.", "ru": "Если маркировка, расположение или номинал отличаются, не подавайте питание. Перед продолжением исключите короткие замыкания."}
+      "en": "Keep actuators disconnected. Verify jumper positions and polarity before power.",
+      "ru": "Не подключайте исполнительные устройства. Перед подачей питания проверьте положение перемычек и полярность."
     }
-  ]
-}
-```
-
-### Example 2 · GPIO5 boot capture with DHO814
-
-Use only after the independent pre-power checks have passed. The first two steps keep USB out of the picture electrically. The cable remains visible as a device.
-
-```json
-{
-  "version": 1,
-  "title": {"en": "GPIO5 boot capture with DHO814", "ru": "Запись запуска GPIO5 с DHO814"},
-  "verification": {"en": "Proposed · verify physical wiring", "ru": "Предлагаемая схема · проверьте реальные соединения"},
-  "power": "off",
-  "warnings": [{"en": "Keep actuators disconnected. Verify jumper positions and polarity before power.", "ru": "Не подключайте исполнительные устройства. Перед подачей питания проверьте положение перемычек и полярность."}],
-  "devices": [
-    {"id": "esp", "type": "esp", "x": 405, "y": 316, "rotation": 90, "mount": "board"},
-    {"id": "R1", "type": "resistor", "x": 755, "y": 522, "ohms": 10000, "rotation": 270, "mount": "board"},
-    {"id": "rigol", "type": "scope", "x": 166, "y": 40},
-    {"id": "P1", "type": "probe", "x": 141, "y": 773, "ratio": 10},
-    {"id": "P2", "type": "probe", "x": 537, "y": 161, "ratio": 10},
-    {"id": "pc", "type": "usb", "x": 22, "y": 287},
-    {"id": "board", "type": "bb830", "x": 0, "y": 360},
-    {"id": "GND1", "type": "post", "x": 536, "y": 610, "rotation": 180, "mount": "board"},
-    {"id": "GND2", "type": "post", "x": 632, "y": 410, "rotation": 0, "mount": "board"},
-    {"id": "IO5", "type": "post", "x": 712, "y": 610, "rotation": 180, "mount": "board"},
-    {"id": "3V3", "type": "post", "x": 616, "y": 410, "rotation": 0, "mount": "board"}
   ],
-  "wires": [
-    {"id": "pull", "from": "board:j30", "to": "board:g44", "color": "#40dc9a", "kind": "circuit", "via": [[496, 630], [692, 630], [692, 566]]},
-    {"id": "return", "from": "board:j28", "to": "board:g51", "color": "#161c27", "kind": "circuit", "via": [[464, 696], [858, 696], [858, 566]]},
-    {"id": "bnc1", "from": "rigol:CH1", "to": "P1:BNC", "color": "#ffcd3c", "kind": "lead", "via": [[206, 256], [-48, 256], [-48, 797]]},
-    {"id": "bnc2", "from": "rigol:CH2", "to": "P2:BNC", "color": "#33cdf2", "kind": "lead", "via": [[264, 304], [517, 304], [517, 185]]},
-    {"id": "clip1", "from": "P1:clip", "to": "GND1:test", "color": "#161c27", "kind": "lead", "via": [[293, 880], [544, 880]]},
-    {"id": "clip2", "from": "P2:clip", "to": "GND2:test", "color": "#161c27", "kind": "lead", "via": [[689, 327], [640, 327]]},
-    {"id": "tip1", "from": "P1:tip", "to": "IO5:test", "color": "#ffcd3c", "kind": "lead", "via": [[357, 797], [357, 728], [720, 728]]},
-    {"id": "tip2", "from": "P2:tip", "to": "3V3:test", "color": "#33cdf2", "kind": "lead", "via": [[760, 185], [760, 300], [624, 300]]},
-    {"id": "usb", "from": "pc:USB", "to": "esp:USB", "color": "#44dba1", "kind": "lead", "via": [[187, 309], [187, 504], [380, 504], [380, 526]]}
-  ],
-  "requiredNets": [
-    ["esp:J3.10", "R1:1"],
-    ["esp:J3.12", "R1:2"],
-    ["esp:J3.7", "GND1:test"],
-    ["esp:J1.1", "GND2:test"],
-    ["esp:J3.10", "IO5:test"],
-    ["esp:J1.2", "3V3:test"]
-  ],
-  "steps": [
-    {
-      "title": {"en": "Attach both probes", "ru": "Подключите оба щупа"},
-      "instruction": {"en": "Proceed only after power-off pull-down, rail short and clip checks pass. Remove the meter. Confirm logic GND may share earth. Verify compensated 10× probes and 10× channels. Connect BNCs, GND clips, then tips.", "ru": "Продолжайте только после успешной проверки подтяжки, отсутствия короткого замыкания шины и контактов зажимов при отключённом питании. Уберите мультиметр. Проверьте допустимость соединения GND логической части с защитным заземлением. Проверьте компенсацию щупов и установки 10× на щупах и каналах. Подключите BNC, зажимы GND и затем наконечники."},
-      "expected": {"en": "CH1 on IO5 and CH2 on 3V3. Both clips secure on logic GND.", "ru": "CH1 на IO5, CH2 на 3V3. Оба зажима надёжно подключены к GND логической части."},
-      "stop": {"en": "Stop if ground compatibility is uncertain or a grabber bridges pins.", "ru": "Остановитесь, если не уверены в совместимости заземлений или захват замыкает соседние выводы."},
-      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2"],
-      "power": "off"
-    },
-    {
-      "title": {"en": "Arm the capture", "ru": "Подготовьте осциллограф к захвату"},
-      "instruction": {"en": "With USB unplugged, select DC coupling, 1 V/div, 100 ms/div and a CH2 rising edge at 1.5 V. Use single acquisition with pre-trigger history. Arm the scope and confirm it is waiting.", "ru": "При отключённом USB выберите связь DC, 1 V/дел., развёртку 100 ms/дел. и запуск по нарастающему фронту CH2 на уровне 1,5 V. Выберите одиночный захват с предысторией. Переведите осциллограф в режим ожидания и убедитесь, что он ждёт запуска."},
-      "expected": {"en": "The scope is armed and waiting for the supply ramp.", "ru": "Осциллограф готов к захвату и ожидает нарастания напряжения питания."},
-      "stop": {"en": "Leave power off if the trigger is already satisfied or acquisition fails to arm.", "ru": "Не подавайте питание, если условие запуска уже выполнено или прибор не переходит в режим ожидания."},
-      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2"],
-      "power": "off"
-    },
-    {
-      "title": {"en": "Apply USB power", "ru": "Подайте питание по USB"},
-      "preview": {
-        "kind": "scope",
-        "device": "rigol",
-        "timeDiv": 0.1,
-        "trigger": {
-          "source": 2,
-          "level": 1.5,
-          "position": 0.1,
-          "edge": "rising"
-        },
-        "channels": [
-          {
-            "channel": 2,
-            "label": {"en": "3V3", "ru": "3V3"},
-            "wave": "ramp",
-            "low": 0,
-            "high": 3.3,
-            "vDiv": 1,
-            "duration": 0.024
-          },
-          {
-            "channel": 1,
-            "label": {"en": "GPIO5", "ru": "GPIO5"},
-            "wave": "low",
-            "vDiv": 1,
-            "low": 0
-          }
-        ],
-        "note": {"en": "Illustrative timing only. Investigate any GPIO5 HIGH pulse. Review the real capture and its coverage before proceeding. This sketch cannot establish a pass.", "ru": "Временные интервалы условны. Выясните причину любого импульса высокого уровня на GPIO5. Перед продолжением проверьте реальную запись и охваченный ею интервал. По рисунку нельзя засчитать проверку."}
-      },
-      "instruction": {"en": "Only while armed, connect Micro-B USB as the sole supply. Review CH1 and CH2 through the captured startup interval and verify time coverage. Disconnect USB afterward.", "ru": "Только в режиме ожидания запуска подключите Micro-B USB как единственный источник питания. Просмотрите CH1 и CH2 за записанный интервал запуска и проверьте полноту охвата. Затем отключите USB."},
-      "expected": {"en": "CH2 rises toward 3.3 V. Inspect CH1 for unexpected HIGH pulses throughout the record.", "ru": "CH2 поднимается примерно до 3,3 V. Просмотрите всю запись CH1 на наличие неожиданных импульсов высокого уровня."},
-      "stop": {"en": "Disconnect USB on abnormal behavior. Stop on any excursion or incomplete capture. One trace cannot prove startup safety.", "ru": "При отклонениях отключите USB. Остановитесь при любом выбросе или неполной записи. Одна осциллограмма не доказывает безопасность запуска."},
-      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2", "usb"],
-      "power": "on"
-    }
-  ]
-}
-```
-
-### Example 3 · GPIO5 and 3V3 checks with P4390
-
-The meter uses the same black reference in both steps. The red destination and the selected mode change. The board remains off.
-
-```json
-{
-  "version": 1,
-  "title": {"en": "GPIO5 and 3V3 checks with P4390", "ru": "Проверка GPIO5 и 3V3 с P4390"},
-  "verification": {"en": "Proposed · verify physical wiring", "ru": "Предлагаемая схема · проверьте реальные соединения"},
-  "power": "off",
-  "warnings": [{"en": "Keep actuators disconnected. Verify jumper positions and polarity before power.", "ru": "Не подключайте исполнительные устройства. Перед подачей питания проверьте положение перемычек и полярность."}],
-  "devices": [
-    {"id": "esp", "type": "esp", "x": 405, "y": 316, "rotation": 90, "mount": "board"},
-    {"id": "R1", "type": "resistor", "x": 755, "y": 522, "ohms": 10000, "rotation": 270, "mount": "board"},
-    {"id": "DMM", "type": "meter", "x": 828, "y": 754, "mode": "off"},
-    {"id": "board", "type": "bb830", "x": 0, "y": 360},
-    {"id": "COM", "type": "post", "x": 408, "y": 610, "rotation": 180, "mount": "board"},
-    {"id": "IO5", "type": "post", "x": 712, "y": 610, "rotation": 180, "mount": "board"},
-    {"id": "3V3", "type": "post", "x": 616, "y": 410, "rotation": 0, "mount": "board"}
-  ],
-  "wires": [
-    {"id": "pull", "from": "board:j30", "to": "board:g44", "color": "#40dc9a", "kind": "circuit", "via": [[496, 630], [692, 630], [692, 566]]},
-    {"id": "return", "from": "board:j28", "to": "board:g51", "color": "#161c27", "kind": "circuit", "via": [[464, 696], [858, 696], [858, 566]]},
-    {"id": "black", "from": "DMM:COM", "to": "COM:test", "color": "#161c27", "kind": "lead", "via": [[961, 1155], [416, 1155]]},
-    {"id": "red", "from": "DMM:VΩ", "to": "IO5:test", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1130], [772, 1130], [772, 714], [720, 714]]},
-    {"id": "supply", "from": "DMM:VΩ", "to": "3V3:test", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1140], [1084, 1140], [1084, 294], [624, 294]]}
-  ],
-  "requiredNets": [
-    ["esp:J3.10", "R1:1"],
-    ["esp:J3.12", "R1:2"],
-    ["esp:J3.15", "COM:test"],
-    ["esp:J3.10", "IO5:test"],
-    ["esp:J1.2", "3V3:test"]
-  ],
-  "steps": [
-    {
-      "title": {"en": "Check the pull-down", "ru": "Проверьте подтяжку к земле"},
-      "preview": {
-        "kind": "meter",
-        "dial": "ohms",
-        "value": 9.6,
-        "unit": "kΩ",
-        "precision": 2,
-        "range": [
-          9.2,
-          10
-        ],
-        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
-      },
-      "instruction": {"en": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.", "ru": "Отключите все источники питания, безопасно разрядите цепь и убедитесь в отсутствии напряжения. Не подключайте исполнительные устройства. Выберите Ω. Подключите чёрный COM к точке GND на j25, красный VΩ - к точке IO5 на j44."},
-      "expected": {"en": "9.2-10 kΩ after settling", "ru": "9,2-10 kΩ после стабилизации показаний"},
-      "stop": {"en": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.", "ru": "Если отображается OL, значение близко к нулю или выходит за пределы диапазона для этого стенда, остановитесь. Проверьте R1 и его контакты."},
-      "leads": ["black", "red"],
-      "mode": "resistance",
-      "meter": "DMM",
-      "power": "off",
-      "min": 9.2,
-      "max": 10,
-      "unit": "kΩ"
-    },
-    {
-      "title": {"en": "Rule out a rail short", "ru": "Исключите короткое замыкание шины"},
-      "preview": {
-        "kind": "meter",
-        "dial": "continuity",
-        "state": "noTone",
-        "note": {"en": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring.", "ru": "При заряде конденсаторов возможен краткий сигнал. Установившееся сопротивление неизвестно. Отсутствие звука само по себе не подтверждает безопасность подключения."}
-      },
-      "instruction": {"en": "Leave all supplies and probes disconnected. Confirm zero voltage. Lift both leads before selecting continuity. Black COM to j25 GND post, red VΩ to a38 3V3 post. Allow capacitors to settle. Remove both leads afterward.", "ru": "Оставьте все источники питания и щупы осциллографа отключёнными. Убедитесь в отсутствии напряжения. Отведите оба щупа перед выбором прозвонки. Чёрный COM подключите к GND на j25, красный VΩ к 3V3 на a38. Дождитесь стабилизации и затем уберите оба щупа."},
-      "expected": {"en": "No sustained beep or persistent near-zero resistance", "ru": "Нет непрерывного сигнала или устойчивого сопротивления, близкого к нулю"},
-      "stop": {"en": "Stop on sustained continuity or an uncertain result. Inspect the rails.", "ru": "При непрерывном сигнале или сомнительном результате остановитесь. Проверьте шины."},
-      "leads": ["black", "supply"],
-      "mode": "continuity",
-      "meter": "DMM",
-      "power": "off"
-    }
-  ]
-}
-```
-
-### Example 4 · GPIO5 boot with P4390 and DHO814
-
-Use this complete seven-step sequence for a combined task. The two clip tests use disconnected BNCs. The final step adds USB only after arming.
-
-```json
-{
-  "version": 1,
-  "title": {"en": "GPIO5 boot with P4390 and DHO814", "ru": "Запуск GPIO5 с P4390 и DHO814"},
-  "verification": {"en": "Proposed · verify physical wiring", "ru": "Предлагаемая схема · проверьте реальные соединения"},
-  "power": "off",
-  "warnings": [{"en": "Keep actuators disconnected. Verify jumper positions and polarity before power.", "ru": "Не подключайте исполнительные устройства. Перед подачей питания проверьте положение перемычек и полярность."}],
-  "devices": [
-    {"id": "esp", "type": "esp", "x": 405, "y": 316, "rotation": 90, "mount": "board"},
-    {"id": "R1", "type": "resistor", "x": 755, "y": 522, "ohms": 10000, "rotation": 270, "mount": "board"},
-    {"id": "DMM", "type": "meter", "x": 828, "y": 754, "mode": "off"},
-    {"id": "rigol", "type": "scope", "x": 166, "y": 40},
-    {"id": "P1", "type": "probe", "x": 141, "y": 773, "ratio": 10},
-    {"id": "P2", "type": "probe", "x": 537, "y": 161, "ratio": 10},
-    {"id": "pc", "type": "usb", "x": 22, "y": 287},
-    {"id": "board", "type": "bb830", "x": 0, "y": 360},
-    {"id": "GND1", "type": "post", "x": 536, "y": 610, "rotation": 180, "mount": "board"},
-    {"id": "GND2", "type": "post", "x": 632, "y": 410, "rotation": 0, "mount": "board"},
-    {"id": "COM", "type": "post", "x": 408, "y": 610, "rotation": 180, "mount": "board"},
-    {"id": "IO5", "type": "post", "x": 712, "y": 610, "rotation": 180, "mount": "board"},
-    {"id": "3V3", "type": "post", "x": 616, "y": 410, "rotation": 0, "mount": "board"}
-  ],
-  "wires": [
-    {"id": "pull", "from": "board:j30", "to": "board:g44", "color": "#40dc9a", "kind": "circuit", "via": [[496, 630], [692, 630], [692, 566]]},
-    {"id": "return", "from": "board:j28", "to": "board:g51", "color": "#161c27", "kind": "circuit", "via": [[464, 696], [858, 696], [858, 566]]},
-    {"id": "black", "from": "DMM:COM", "to": "COM:test", "color": "#161c27", "kind": "lead", "via": [[961, 1155], [416, 1155]]},
-    {"id": "red", "from": "DMM:VΩ", "to": "IO5:test", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1130], [772, 1130], [772, 714], [720, 714]]},
-    {"id": "supply", "from": "DMM:VΩ", "to": "3V3:test", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1140], [1084, 1140], [1084, 294], [624, 294]]},
-    {"id": "bnc1", "from": "rigol:CH1", "to": "P1:BNC", "color": "#ffcd3c", "kind": "lead", "via": [[206, 256], [-48, 256], [-48, 797]]},
-    {"id": "bnc2", "from": "rigol:CH2", "to": "P2:BNC", "color": "#33cdf2", "kind": "lead", "via": [[264, 304], [517, 304], [517, 185]]},
-    {"id": "clip1", "from": "P1:clip", "to": "GND1:test", "color": "#161c27", "kind": "lead", "via": [[293, 880], [544, 880]]},
-    {"id": "clip2", "from": "P2:clip", "to": "GND2:test", "color": "#161c27", "kind": "lead", "via": [[689, 327], [640, 327]]},
-    {"id": "test1", "from": "DMM:VΩ", "to": "P1:clip", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1155], [293, 1155]]},
-    {"id": "test2", "from": "DMM:VΩ", "to": "P2:clip", "color": "#ff4e59", "kind": "lead", "via": [[1011, 1155], [1084, 1155], [1084, 219]]},
-    {"id": "tip1", "from": "P1:tip", "to": "IO5:test", "color": "#ffcd3c", "kind": "lead", "via": [[357, 797], [357, 728], [720, 728]]},
-    {"id": "tip2", "from": "P2:tip", "to": "3V3:test", "color": "#33cdf2", "kind": "lead", "via": [[760, 185], [760, 300], [624, 300]]},
-    {"id": "usb", "from": "pc:USB", "to": "esp:USB", "color": "#44dba1", "kind": "lead", "via": [[187, 309], [187, 504], [380, 504], [380, 526]]}
-  ],
-  "requiredNets": [
-    ["esp:J3.10", "R1:1"],
-    ["esp:J3.12", "R1:2"],
-    ["esp:J3.7", "GND1:test"],
-    ["esp:J1.1", "GND2:test"],
-    ["esp:J3.15", "COM:test"],
-    ["esp:J3.10", "IO5:test"],
-    ["esp:J1.2", "3V3:test"]
-  ],
-  "steps": [
-    {
-      "title": {"en": "Check the pull-down", "ru": "Проверьте подтяжку к земле"},
-      "preview": {
-        "kind": "meter",
-        "dial": "ohms",
-        "value": 9.6,
-        "unit": "kΩ",
-        "precision": 2,
-        "range": [
-          9.2,
-          10
-        ],
-        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
-      },
-      "instruction": {"en": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.", "ru": "Отключите все источники питания, безопасно разрядите цепь и убедитесь в отсутствии напряжения. Не подключайте исполнительные устройства. Выберите Ω. Подключите чёрный COM к точке GND на j25, красный VΩ - к точке IO5 на j44."},
-      "expected": {"en": "9.2-10 kΩ after settling", "ru": "9,2-10 kΩ после стабилизации показаний"},
-      "stop": {"en": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.", "ru": "Если отображается OL, значение близко к нулю или выходит за пределы диапазона для этого стенда, остановитесь. Проверьте R1 и его контакты."},
-      "leads": ["black", "red"],
-      "mode": "resistance",
-      "meter": "DMM",
-      "power": "off",
-      "min": 9.2,
-      "max": 10,
-      "unit": "kΩ"
-    },
-    {
-      "title": {"en": "Check CH1 ground", "ru": "Проверьте заземление щупа CH1"},
-      "preview": {
-        "kind": "meter",
-        "dial": "continuity",
-        "state": "continuity",
-        "note": {"en": "Listen for a steady tone. Compare with the resistance of the leads together.", "ru": "Сигнал должен быть непрерывным. Сравните показание с сопротивлением замкнутых между собой щупов."}
-      },
-      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH1 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH1. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным - GND платы."},
-      "expected": {"en": "Steady beep and near lead resistance", "ru": "Непрерывный звуковой сигнал и сопротивление, близкое к сопротивлению измерительных проводов"},
-      "stop": {"en": "Stop if intermittent or open. Remove the clip after checking.", "ru": "Если контакт пропадает или цепь разомкнута, остановитесь. После проверки снимите зажим."},
-      "leads": ["black", "clip1", "test1"],
-      "mode": "continuity",
-      "meter": "DMM",
-      "power": "off"
-    },
-    {
-      "title": {"en": "Check CH2 ground", "ru": "Проверьте заземление щупа CH2"},
-      "preview": {
-        "kind": "meter",
-        "dial": "continuity",
-        "state": "continuity",
-        "note": {"en": "Listen for a steady tone. Compare with the resistance of the leads together.", "ru": "Сигнал должен быть непрерывным. Сравните показание с сопротивлением замкнутых между собой щупов."}
-      },
-      "instruction": {"en": "With tips free and BNCs unplugged, attach only the CH2 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.", "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH2. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным - GND платы."},
-      "expected": {"en": "Steady beep and near lead resistance", "ru": "Непрерывный звуковой сигнал и сопротивление, близкое к сопротивлению измерительных проводов"},
-      "stop": {"en": "Stop if intermittent or open. Remove the clip after checking.", "ru": "Если контакт пропадает или цепь разомкнута, остановитесь. После проверки снимите зажим."},
-      "leads": ["black", "clip2", "test2"],
-      "mode": "continuity",
-      "meter": "DMM",
-      "power": "off"
-    },
-    {
-      "title": {"en": "Rule out a rail short", "ru": "Исключите короткое замыкание шины"},
-      "preview": {
-        "kind": "meter",
-        "dial": "continuity",
-        "state": "noTone",
-        "note": {"en": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring.", "ru": "При заряде конденсаторов возможен краткий сигнал. Установившееся сопротивление неизвестно. Отсутствие звука само по себе не подтверждает безопасность подключения."}
-      },
-      "instruction": {"en": "Leave all supplies and probes disconnected. Confirm zero voltage. Lift both leads before selecting continuity. Black COM to j25 GND post, red VΩ to a38 3V3 post. Allow capacitors to settle. Remove both leads afterward.", "ru": "Оставьте все источники питания и щупы осциллографа отключёнными. Убедитесь в отсутствии напряжения. Отведите оба щупа перед выбором прозвонки. Чёрный COM подключите к GND на j25, красный VΩ к 3V3 на a38. Дождитесь стабилизации и затем уберите оба щупа."},
-      "expected": {"en": "No sustained beep or persistent near-zero resistance", "ru": "Нет непрерывного сигнала или устойчивого сопротивления, близкого к нулю"},
-      "stop": {"en": "Stop on sustained continuity or an uncertain result. Inspect the rails.", "ru": "При непрерывном сигнале или сомнительном результате остановитесь. Проверьте шины."},
-      "leads": ["black", "supply"],
-      "mode": "continuity",
-      "meter": "DMM",
-      "power": "off"
-    },
-    {
-      "title": {"en": "Attach both probes", "ru": "Подключите оба щупа"},
-      "instruction": {"en": "Proceed only after power-off pull-down, rail short and clip checks pass. Remove the meter. Confirm logic GND may share earth. Verify compensated 10× probes and 10× channels. Connect BNCs, GND clips, then tips.", "ru": "Продолжайте только после успешной проверки подтяжки, отсутствия короткого замыкания шины и контактов зажимов при отключённом питании. Уберите мультиметр. Проверьте допустимость соединения GND логической части с защитным заземлением. Проверьте компенсацию щупов и установки 10× на щупах и каналах. Подключите BNC, зажимы GND и затем наконечники."},
-      "expected": {"en": "CH1 on IO5 and CH2 on 3V3. Both clips secure on logic GND.", "ru": "CH1 на IO5, CH2 на 3V3. Оба зажима надёжно подключены к GND логической части."},
-      "stop": {"en": "Stop if ground compatibility is uncertain or a grabber bridges pins.", "ru": "Остановитесь, если не уверены в совместимости заземлений или захват замыкает соседние выводы."},
-      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2"],
-      "power": "off"
-    },
-    {
-      "title": {"en": "Arm the capture", "ru": "Подготовьте осциллограф к захвату"},
-      "instruction": {"en": "With USB unplugged, select DC coupling, 1 V/div, 100 ms/div and a CH2 rising edge at 1.5 V. Use single acquisition with pre-trigger history. Arm the scope and confirm it is waiting.", "ru": "При отключённом USB выберите связь DC, 1 V/дел., развёртку 100 ms/дел. и запуск по нарастающему фронту CH2 на уровне 1,5 V. Выберите одиночный захват с предысторией. Переведите осциллограф в режим ожидания и убедитесь, что он ждёт запуска."},
-      "expected": {"en": "The scope is armed and waiting for the supply ramp.", "ru": "Осциллограф готов к захвату и ожидает нарастания напряжения питания."},
-      "stop": {"en": "Leave power off if the trigger is already satisfied or acquisition fails to arm.", "ru": "Не подавайте питание, если условие запуска уже выполнено или прибор не переходит в режим ожидания."},
-      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2"],
-      "power": "off"
-    },
-    {
-      "title": {"en": "Apply USB power", "ru": "Подайте питание по USB"},
-      "preview": {
-        "kind": "scope",
-        "device": "rigol",
-        "timeDiv": 0.1,
-        "trigger": {
-          "source": 2,
-          "level": 1.5,
-          "position": 0.1,
-          "edge": "rising"
-        },
-        "channels": [
-          {
-            "channel": 2,
-            "label": {"en": "3V3", "ru": "3V3"},
-            "wave": "ramp",
-            "low": 0,
-            "high": 3.3,
-            "vDiv": 1,
-            "duration": 0.024
-          },
-          {
-            "channel": 1,
-            "label": {"en": "GPIO5", "ru": "GPIO5"},
-            "wave": "low",
-            "vDiv": 1,
-            "low": 0
-          }
-        ],
-        "note": {"en": "Illustrative timing only. Investigate any GPIO5 HIGH pulse. Review the real capture and its coverage before proceeding. This sketch cannot establish a pass.", "ru": "Временные интервалы условны. Выясните причину любого импульса высокого уровня на GPIO5. Перед продолжением проверьте реальную запись и охваченный ею интервал. По рисунку нельзя засчитать проверку."}
-      },
-      "instruction": {"en": "Only while armed, connect Micro-B USB as the sole supply. Review CH1 and CH2 through the captured startup interval and verify time coverage. Disconnect USB afterward.", "ru": "Только в режиме ожидания запуска подключите Micro-B USB как единственный источник питания. Просмотрите CH1 и CH2 за записанный интервал запуска и проверьте полноту охвата. Затем отключите USB."},
-      "expected": {"en": "CH2 rises toward 3.3 V. Inspect CH1 for unexpected HIGH pulses throughout the record.", "ru": "CH2 поднимается примерно до 3,3 V. Просмотрите всю запись CH1 на наличие неожиданных импульсов высокого уровня."},
-      "stop": {"en": "Disconnect USB on abnormal behavior. Stop on any excursion or incomplete capture. One trace cannot prove startup safety.", "ru": "При отклонениях отключите USB. Остановитесь при любом выбросе или неполной записи. Одна осциллограмма не доказывает безопасность запуска."},
-      "leads": ["bnc1", "bnc2", "clip1", "clip2", "tip1", "tip2", "usb"],
-      "power": "on"
-    }
-  ]
-}
-```
-
-### Example 5 · P4390 · GPIO5 pull-down with ordered actions
-
-```json
-{
-  "version": 1,
-  "title": {"en": "P4390 · GPIO5 pull-down", "ru": "P4390 · подтяжка GPIO5 к земле"},
-  "verification": {"en": "Proposed · illustrated settings only", "ru": "Предлагаемая схема · настройки показаны для примера"},
-  "warnings": [],
-  "power": "off",
   "devices": [
     {
       "id": "esp",
@@ -3515,7 +2978,8 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
       "x": 405,
       "y": 316,
       "rotation": 90,
-      "mount": "board"
+      "mount": "board",
+      "evidence": "planned"
     },
     {
       "id": "R1",
@@ -3524,44 +2988,14 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
       "y": 522,
       "ohms": 10000,
       "rotation": 270,
-      "mount": "board"
-    },
-    {
-      "id": "DMM",
-      "type": "meter",
-      "x": 828,
-      "y": 754,
-      "mode": "off"
+      "mount": "board",
+      "evidence": "planned"
     },
     {
       "id": "board",
       "type": "bb830",
       "x": 0,
       "y": 360
-    },
-    {
-      "id": "COM",
-      "type": "post",
-      "x": 408,
-      "y": 610,
-      "rotation": 180,
-      "mount": "board"
-    },
-    {
-      "id": "IO5",
-      "type": "post",
-      "x": 712,
-      "y": 610,
-      "rotation": 180,
-      "mount": "board"
-    },
-    {
-      "id": "3V3",
-      "type": "post",
-      "x": 616,
-      "y": 410,
-      "rotation": 0,
-      "mount": "board"
     }
   ],
   "wires": [
@@ -3584,7 +3018,8 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
           692,
           566
         ]
-      ]
+      ],
+      "evidence": "planned"
     },
     {
       "id": "return",
@@ -3605,7 +3040,637 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
           858,
           566
         ]
-      ]
+      ],
+      "evidence": "planned"
+    }
+  ],
+  "requiredNets": [
+    [
+      "esp:J3.10",
+      "R1:1"
+    ],
+    [
+      "esp:J3.12",
+      "R1:2"
+    ]
+  ],
+  "steps": [
+    {
+      "title": {
+        "en": "Inspect the unpowered circuit",
+        "ru": "Осмотрите обесточенную схему"
+      },
+      "power": "off",
+      "leads": [],
+      "instruction": {
+        "en": "Unplug USB and all other power. Keep actuators disconnected. Confirm zero voltage. Verify USB faces left, J1 spans b39 to b25 and J3 spans i39 to i25. Check R1 at h44 and h51 and the two jumpers.",
+        "ru": "Отключите USB и остальные источники питания. Не подключайте исполнительные устройства. Убедитесь в отсутствии напряжения. Проверьте, что USB слева, J1 занимает b39-b25, а J3 - i39-i25. Проверьте R1 в h44 и h51 и обе перемычки."
+      },
+      "expected": {
+        "en": "IO5 reaches h44 via j30 to g44. GND reaches h51 via j28 to g51. R1 is 10 kΩ.",
+        "ru": "IO5 соединён с h44 через j30-g44. GND соединён с h51 через j28-g51. R1 имеет сопротивление 10 kΩ."
+      },
+      "stop": {
+        "en": "Keep power off if any label, placement or value differs. Inspect for shorts before proceeding.",
+        "ru": "Если маркировка, расположение или номинал отличаются, не подавайте питание. Перед продолжением исключите короткие замыкания."
+      },
+      "id": "1a97550cd62e73746ae3f4f6f365aeed"
+    }
+  ],
+  "kind": "procedure"
+}
+```
+
+### Example 2 · GPIO5 boot capture with DHO814
+
+Use only after the independent pre-power checks have passed. The first two steps keep USB out of the picture electrically. The cable remains visible as a device.
+
+```json
+{
+  "version": 2,
+  "title": {
+    "en": "GPIO5 boot capture with DHO814",
+    "ru": "Запись запуска GPIO5 с DHO814"
+  },
+  "verification": {
+    "en": "Proposed · verify physical wiring",
+    "ru": "Предлагаемая схема · проверьте реальные соединения"
+  },
+  "power": "off",
+  "warnings": [
+    {
+      "en": "Keep actuators disconnected. Verify jumper positions and polarity before power.",
+      "ru": "Не подключайте исполнительные устройства. Перед подачей питания проверьте положение перемычек и полярность."
+    }
+  ],
+  "devices": [
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 405,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": 755,
+      "y": 522,
+      "ohms": 10000,
+      "rotation": 270,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "rigol",
+      "type": "scope",
+      "x": 166,
+      "y": 40
+    },
+    {
+      "id": "P1",
+      "type": "probe",
+      "x": 141,
+      "y": 773,
+      "ratio": 10
+    },
+    {
+      "id": "P2",
+      "type": "probe",
+      "x": 537,
+      "y": 161,
+      "ratio": 10
+    },
+    {
+      "id": "pc",
+      "type": "usb",
+      "x": 22,
+      "y": 287
+    },
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "GND1",
+      "type": "post",
+      "x": 536,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "GND2",
+      "type": "post",
+      "x": 632,
+      "y": 410,
+      "rotation": 0,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "IO5",
+      "type": "post",
+      "x": 712,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "3V3",
+      "type": "post",
+      "x": 616,
+      "y": 410,
+      "rotation": 0,
+      "mount": "board",
+      "evidence": "planned"
+    }
+  ],
+  "wires": [
+    {
+      "id": "pull",
+      "from": "board:j30",
+      "to": "board:g44",
+      "color": "#40dc9a",
+      "kind": "circuit",
+      "via": [
+        [
+          496,
+          630
+        ],
+        [
+          692,
+          630
+        ],
+        [
+          692,
+          566
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "return",
+      "from": "board:j28",
+      "to": "board:g51",
+      "color": "#161c27",
+      "kind": "circuit",
+      "via": [
+        [
+          464,
+          696
+        ],
+        [
+          858,
+          696
+        ],
+        [
+          858,
+          566
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "bnc1",
+      "from": "rigol:CH1",
+      "to": "P1:BNC",
+      "color": "#ffcd3c",
+      "kind": "lead",
+      "via": [
+        [
+          206,
+          256
+        ],
+        [
+          -48,
+          256
+        ],
+        [
+          -48,
+          797
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "bnc2",
+      "from": "rigol:CH2",
+      "to": "P2:BNC",
+      "color": "#33cdf2",
+      "kind": "lead",
+      "via": [
+        [
+          264,
+          304
+        ],
+        [
+          517,
+          304
+        ],
+        [
+          517,
+          185
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "clip1",
+      "from": "P1:clip",
+      "to": "GND1:test",
+      "color": "#161c27",
+      "kind": "lead",
+      "via": [
+        [
+          293,
+          880
+        ],
+        [
+          544,
+          880
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "clip2",
+      "from": "P2:clip",
+      "to": "GND2:test",
+      "color": "#161c27",
+      "kind": "lead",
+      "via": [
+        [
+          689,
+          327
+        ],
+        [
+          640,
+          327
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "tip1",
+      "from": "P1:tip",
+      "to": "IO5:test",
+      "color": "#ffcd3c",
+      "kind": "lead",
+      "via": [
+        [
+          357,
+          797
+        ],
+        [
+          357,
+          728
+        ],
+        [
+          720,
+          728
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "tip2",
+      "from": "P2:tip",
+      "to": "3V3:test",
+      "color": "#33cdf2",
+      "kind": "lead",
+      "via": [
+        [
+          760,
+          185
+        ],
+        [
+          760,
+          300
+        ],
+        [
+          624,
+          300
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "usb",
+      "from": "pc:USB",
+      "to": "esp:USB",
+      "color": "#44dba1",
+      "kind": "lead",
+      "via": [
+        [
+          187,
+          309
+        ],
+        [
+          187,
+          504
+        ],
+        [
+          380,
+          504
+        ],
+        [
+          380,
+          526
+        ]
+      ],
+      "evidence": "planned"
+    }
+  ],
+  "requiredNets": [
+    [
+      "esp:J3.10",
+      "R1:1"
+    ],
+    [
+      "esp:J3.12",
+      "R1:2"
+    ],
+    [
+      "esp:J3.7",
+      "GND1:test"
+    ],
+    [
+      "esp:J1.1",
+      "GND2:test"
+    ],
+    [
+      "esp:J3.10",
+      "IO5:test"
+    ],
+    [
+      "esp:J1.2",
+      "3V3:test"
+    ]
+  ],
+  "steps": [
+    {
+      "title": {
+        "en": "Attach both probes",
+        "ru": "Подключите оба щупа"
+      },
+      "instruction": {
+        "en": "Proceed only after power-off pull-down, rail short and clip checks pass. Remove the meter. Confirm logic GND may share earth. Verify compensated 10× probes and 10× channels. Connect BNCs, GND clips, then tips.",
+        "ru": "Продолжайте только после успешной проверки подтяжки, отсутствия короткого замыкания шины и контактов зажимов при отключённом питании. Уберите мультиметр. Проверьте допустимость соединения GND логической части с защитным заземлением. Проверьте компенсацию щупов и установки 10× на щупах и каналах. Подключите BNC, зажимы GND и затем наконечники."
+      },
+      "expected": {
+        "en": "CH1 on IO5 and CH2 on 3V3. Both clips secure on logic GND.",
+        "ru": "CH1 на IO5, CH2 на 3V3. Оба зажима надёжно подключены к GND логической части."
+      },
+      "stop": {
+        "en": "Stop if ground compatibility is uncertain or a grabber bridges pins.",
+        "ru": "Остановитесь, если не уверены в совместимости заземлений или захват замыкает соседние выводы."
+      },
+      "leads": [
+        "bnc1",
+        "bnc2",
+        "clip1",
+        "clip2",
+        "tip1",
+        "tip2"
+      ],
+      "power": "off",
+      "id": "31cc33fa1a5f77344381023817264c23"
+    },
+    {
+      "title": {
+        "en": "Arm the capture",
+        "ru": "Подготовьте осциллограф к захвату"
+      },
+      "instruction": {
+        "en": "With USB unplugged, select DC coupling, 1 V/div, 100 ms/div and a CH2 rising edge at 1.5 V. Use single acquisition with pre-trigger history. Arm the scope and confirm it is waiting.",
+        "ru": "При отключённом USB выберите связь DC, 1 V/дел., развёртку 100 ms/дел. и запуск по нарастающему фронту CH2 на уровне 1,5 V. Выберите одиночный захват с предысторией. Переведите осциллограф в режим ожидания и убедитесь, что он ждёт запуска."
+      },
+      "expected": {
+        "en": "The scope is armed and waiting for the supply ramp.",
+        "ru": "Осциллограф готов к захвату и ожидает нарастания напряжения питания."
+      },
+      "stop": {
+        "en": "Leave power off if the trigger is already satisfied or acquisition fails to arm.",
+        "ru": "Не подавайте питание, если условие запуска уже выполнено или прибор не переходит в режим ожидания."
+      },
+      "leads": [
+        "bnc1",
+        "bnc2",
+        "clip1",
+        "clip2",
+        "tip1",
+        "tip2"
+      ],
+      "power": "off",
+      "id": "b94554b3caf6fa53debc605fa3e6aa57"
+    },
+    {
+      "title": {
+        "en": "Apply USB power",
+        "ru": "Подайте питание по USB"
+      },
+      "preview": {
+        "kind": "scope",
+        "device": "rigol",
+        "timeDiv": 0.1,
+        "trigger": {
+          "source": 2,
+          "level": 1.5,
+          "position": 0.1,
+          "edge": "rising"
+        },
+        "channels": [
+          {
+            "channel": 2,
+            "label": {
+              "en": "3V3",
+              "ru": "3V3"
+            },
+            "wave": "ramp",
+            "low": 0,
+            "high": 3.3,
+            "vDiv": 1,
+            "duration": 0.024
+          },
+          {
+            "channel": 1,
+            "label": {
+              "en": "GPIO5",
+              "ru": "GPIO5"
+            },
+            "wave": "low",
+            "vDiv": 1,
+            "low": 0
+          }
+        ],
+        "note": {
+          "en": "Illustrative timing only. Investigate any GPIO5 HIGH pulse. Review the real capture and its coverage before proceeding. This sketch cannot establish a pass.",
+          "ru": "Временные интервалы условны. Выясните причину любого импульса высокого уровня на GPIO5. Перед продолжением проверьте реальную запись и охваченный ею интервал. По рисунку нельзя засчитать проверку."
+        }
+      },
+      "instruction": {
+        "en": "Only while armed, connect Micro-B USB as the sole supply. Review CH1 and CH2 through the captured startup interval and verify time coverage. Disconnect USB afterward.",
+        "ru": "Только в режиме ожидания запуска подключите Micro-B USB как единственный источник питания. Просмотрите CH1 и CH2 за записанный интервал запуска и проверьте полноту охвата. Затем отключите USB."
+      },
+      "expected": {
+        "en": "CH2 rises toward 3.3 V. Inspect CH1 for unexpected HIGH pulses throughout the record.",
+        "ru": "CH2 поднимается примерно до 3,3 V. Просмотрите всю запись CH1 на наличие неожиданных импульсов высокого уровня."
+      },
+      "stop": {
+        "en": "Disconnect USB on abnormal behavior. Stop on any excursion or incomplete capture. One trace cannot prove startup safety.",
+        "ru": "При отклонениях отключите USB. Остановитесь при любом выбросе или неполной записи. Одна осциллограмма не доказывает безопасность запуска."
+      },
+      "leads": [
+        "bnc1",
+        "bnc2",
+        "clip1",
+        "clip2",
+        "tip1",
+        "tip2",
+        "usb"
+      ],
+      "power": "on",
+      "id": "db62e435693885acec1f93f678068e09"
+    }
+  ],
+  "kind": "procedure"
+}
+```
+
+### Example 3 · GPIO5 and 3V3 checks with P4390
+
+The meter uses the same black reference in both steps. The red destination and the selected mode change. The board remains off.
+
+```json
+{
+  "version": 2,
+  "title": {
+    "en": "GPIO5 and 3V3 checks with P4390",
+    "ru": "Проверка GPIO5 и 3V3 с P4390"
+  },
+  "verification": {
+    "en": "Proposed · verify physical wiring",
+    "ru": "Предлагаемая схема · проверьте реальные соединения"
+  },
+  "power": "off",
+  "warnings": [
+    {
+      "en": "Keep actuators disconnected. Verify jumper positions and polarity before power.",
+      "ru": "Не подключайте исполнительные устройства. Перед подачей питания проверьте положение перемычек и полярность."
+    }
+  ],
+  "devices": [
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 405,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": 755,
+      "y": 522,
+      "ohms": 10000,
+      "rotation": 270,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "DMM",
+      "type": "meter",
+      "x": 828,
+      "y": 754,
+      "mode": "off"
+    },
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "COM",
+      "type": "post",
+      "x": 408,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "IO5",
+      "type": "post",
+      "x": 712,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "3V3",
+      "type": "post",
+      "x": 616,
+      "y": 410,
+      "rotation": 0,
+      "mount": "board",
+      "evidence": "planned"
+    }
+  ],
+  "wires": [
+    {
+      "id": "pull",
+      "from": "board:j30",
+      "to": "board:g44",
+      "color": "#40dc9a",
+      "kind": "circuit",
+      "via": [
+        [
+          496,
+          630
+        ],
+        [
+          692,
+          630
+        ],
+        [
+          692,
+          566
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "return",
+      "from": "board:j28",
+      "to": "board:g51",
+      "color": "#161c27",
+      "kind": "circuit",
+      "via": [
+        [
+          464,
+          696
+        ],
+        [
+          858,
+          696
+        ],
+        [
+          858,
+          566
+        ]
+      ],
+      "evidence": "planned"
     },
     {
       "id": "black",
@@ -3622,7 +3687,8 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
           416,
           1155
         ]
-      ]
+      ],
+      "evidence": "planned"
     },
     {
       "id": "red",
@@ -3647,7 +3713,8 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
           720,
           714
         ]
-      ]
+      ],
+      "evidence": "planned"
     },
     {
       "id": "supply",
@@ -3672,152 +3739,8 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
           624,
           294
         ]
-      ]
-    }
-  ],
-  "steps": [
-    {
-      "title": {"en": "Prepare the meter", "ru": "Подготовьте мультиметр"},
-      "instruction": {"en": "Unplug USB and every other supply. Keep actuators disconnected. Confirm zero voltage and discharge safely before Ω. Keep tips clear.", "ru": "Отключите USB и все остальные источники питания. Не подключайте исполнительные устройства. Перед измерением сопротивления убедитесь в отсутствии напряжения и безопасно разрядите цепь. Не касайтесь щупами контактов."},
-      "expected": {"en": "Both plugs seated with leads clear of current jacks.", "ru": "Оба штекера вставлены до упора, токовые входы свободны."},
-      "stop": {"en": "Stop if power is present, leads are damaged or the jacks differ.", "ru": "Остановитесь, если есть напряжение, провода повреждены или гнёзда отличаются."},
-      "leads": [],
-      "power": "off",
-      "actions": [
-        {
-          "device": "DMM",
-          "control": "COM",
-          "instruction": {"en": "Disconnect all supplies and verify zero volts. With the selector OFF, insert black into COM, third jack from the left.", "ru": "Отключите все источники питания и проверьте отсутствие напряжения. Установите переключатель в OFF и вставьте чёрный провод в COM, третье гнездо слева."},
-          "value": "plugged"
-        },
-        {
-          "device": "DMM",
-          "control": "VΩ",
-          "instruction": {"en": "Insert red into the rightmost VΩHz jack. Leave both current inputs empty.", "ru": "Вставьте красный провод в крайнее правое гнездо VΩHz. Оставьте оба токовых входа свободными."},
-          "value": "plugged"
-        }
       ],
-      "meter": "DMM",
-      "mode": "off"
-    },
-    {
-      "title": {"en": "Select resistance", "ru": "Выберите измерение сопротивления"},
-      "instruction": {"en": "With tips free, check that the board is still unpowered.", "ru": "Отведите щупы и убедитесь, что плата по-прежнему обесточена."},
-      "expected": {"en": "Resistance units on the real LCD. An open circuit indication is normal with free tips.", "ru": "На дисплее прибора видны единицы сопротивления. При разомкнутых щупах индикация обрыва нормальна."},
-      "stop": {"en": "Stop if diode, continuity or current is selected.", "ru": "Не продолжайте, если выбран режим проверки диодов, прозвонки или измерения тока."},
-      "leads": [],
-      "power": "off",
-      "actions": [
-        {
-          "device": "DMM",
-          "control": "dial.ohms",
-          "instruction": {"en": "Turn the pointer to Ω between TEMP and capacitance. Check the Ω annunciator.", "ru": "Поверните указатель к Ω между TEMP и символом ёмкости. Убедитесь, что на дисплее виден символ Ω."}
-        }
-      ],
-      "meter": "DMM",
-      "mode": "resistance"
-    },
-    {
-      "title": {"en": "Measure the pull-down", "ru": "Измерьте сопротивление подтяжки"},
-      "instruction": {"en": "Verify R1 at h44-h51. IO5 reaches h44 through j30-g44. GND reaches h51 through j28-g51.", "ru": "Проверьте R1 в h44-h51. IO5 соединён с h44 через j30-g44, GND с h51 через j28-g51."},
-      "expected": {"en": "9.2-10 kΩ after settling for this bench check.", "ru": "Для этого стенда после стабилизации ожидается 9,2-10 kΩ."},
-      "stop": {"en": "Stop on OL, near zero or outside the proposed range. Lift both tips before moving the dial.", "ru": "При OL, показании вблизи нуля или за пределами указанного диапазона остановитесь. Перед поворотом переключателя отведите оба щупа."},
-      "leads": [
-        "black",
-        "red"
-      ],
-      "power": "off",
-      "actions": [
-        {
-          "device": "DMM",
-          "control": "COM",
-          "instruction": {"en": "Touch the black tip to the exposed GND jumper at j25 (J3.15).", "ru": "Коснитесь чёрным щупом открытого контакта перемычки GND на j25 (J3.15)."},
-          "wire": "black"
-        },
-        {
-          "device": "DMM",
-          "control": "VΩ",
-          "instruction": {"en": "Touch red to the exposed IO5 jumper at j44 (J3.10). Keep the conductors apart.", "ru": "Коснитесь красным щупом открытого контакта перемычки IO5 на j44 (J3.10). Не допускайте соприкосновения проводников."},
-          "wire": "red"
-        },
-        {
-          "device": "DMM",
-          "control": "display",
-          "instruction": {"en": "Compare the settled reading with the target. An installed resistor can read differently from an isolated part.", "ru": "Сравните установившееся показание с ожидаемым. Сопротивление в схеме может отличаться от сопротивления отдельного резистора."}
-        }
-      ],
-      "meter": "DMM",
-      "mode": "resistance",
-      "min": 9.2,
-      "max": 10,
-      "unit": "kΩ",
-      "preview": {
-        "kind": "meter",
-        "dial": "ohms",
-        "value": 9.6,
-        "unit": "kΩ",
-        "precision": 2,
-        "range": [
-          9.2,
-          10
-        ],
-        "note": {"en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.", "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."}
-      }
-    },
-    {
-      "title": {"en": "Select continuity", "ru": "Выберите прозвонку"},
-      "instruction": {"en": "Lift both tips before changing modes. Keep all power disconnected.", "ru": "Перед сменой режима отведите оба щупа. Все источники питания должны оставаться отключёнными."},
-      "expected": {"en": "The continuity sound symbol appears.", "ru": "Появится значок звукового сигнала прозвонки."},
-      "stop": {"en": "Do not proceed in diode mode or with voltage present.", "ru": "Не продолжайте в режиме проверки диодов или при наличии напряжения."},
-      "leads": [],
-      "power": "off",
-      "actions": [
-        {
-          "device": "DMM",
-          "control": "dial.continuity",
-          "instruction": {"en": "Lift both tips with power still disconnected. Turn to the shared sound / diode mark above Hz / Duty.", "ru": "Не подавая питание, отведите оба щупа. Поверните переключатель к общему значку звука и диода над Hz / Duty."}
-        },
-        {
-          "device": "DMM",
-          "control": "select",
-          "instruction": {"en": "Press orange Select until the sound symbol appears. Do not rely on the number of presses.", "ru": "Нажимайте оранжевую кнопку Select, пока не появится значок звука. Ориентируйтесь на значок, а не на число нажатий."}
-        }
-      ],
-      "meter": "DMM",
-      "mode": "continuity"
-    },
-    {
-      "title": {"en": "Check 3V3 to GND", "ru": "Проверьте цепь между 3V3 и GND"},
-      "instruction": {"en": "Check only with USB removed and voltage absent. Allow capacitors to settle. Lift the tips and turn OFF afterward.", "ru": "Проверяйте только при отключённом USB и отсутствии напряжения. Дождитесь стабилизации показаний. Затем отведите щупы и установите OFF."},
-      "expected": {"en": "No sustained beep or persistent near-zero reading.", "ru": "Нет непрерывного сигнала или устойчивого показания около нуля."},
-      "stop": {"en": "Stop on sustained continuity. Leave the board unpowered.", "ru": "При непрерывном сигнале остановитесь. Не подавайте питание на плату."},
-      "leads": [
-        "black",
-        "supply"
-      ],
-      "power": "off",
-      "actions": [
-        {
-          "device": "DMM",
-          "control": "COM",
-          "instruction": {"en": "Black to the GND jumper at j25.", "ru": "Чёрным щупом коснитесь перемычки GND на j25."},
-          "wire": "black"
-        },
-        {
-          "device": "DMM",
-          "control": "VΩ",
-          "instruction": {"en": "Red to the 3V3 jumper at a38. Listen for sustained continuity.", "ru": "Красным щупом коснитесь перемычки 3V3 на a38. Проверьте, нет ли непрерывного сигнала."},
-          "wire": "supply"
-        }
-      ],
-      "meter": "DMM",
-      "mode": "continuity",
-      "preview": {
-        "kind": "meter",
-        "dial": "continuity",
-        "state": "noTone",
-        "note": {"en": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring.", "ru": "При заряде конденсаторов возможен краткий сигнал. Установившееся сопротивление неизвестно. Отсутствие звука само по себе не подтверждает безопасность подключения."}
-      }
+      "evidence": "planned"
     }
   ],
   "requiredNets": [
@@ -3841,7 +3764,1307 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
       "esp:J1.2",
       "3V3:test"
     ]
-  ]
+  ],
+  "steps": [
+    {
+      "title": {
+        "en": "Check the pull-down",
+        "ru": "Проверьте подтяжку к земле"
+      },
+      "preview": {
+        "kind": "meter",
+        "dial": "ohms",
+        "value": 9.6,
+        "unit": "kΩ",
+        "precision": 2,
+        "range": [
+          9.2,
+          10
+        ],
+        "note": {
+          "en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.",
+          "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."
+        }
+      },
+      "instruction": {
+        "en": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.",
+        "ru": "Отключите все источники питания, безопасно разрядите цепь и убедитесь в отсутствии напряжения. Не подключайте исполнительные устройства. Выберите Ω. Подключите чёрный COM к точке GND на j25, красный VΩ - к точке IO5 на j44."
+      },
+      "expected": {
+        "en": "9.2-10 kΩ after settling",
+        "ru": "9,2-10 kΩ после стабилизации показаний"
+      },
+      "stop": {
+        "en": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.",
+        "ru": "Если отображается OL, значение близко к нулю или выходит за пределы диапазона для этого стенда, остановитесь. Проверьте R1 и его контакты."
+      },
+      "leads": [
+        "black",
+        "red"
+      ],
+      "mode": "resistance",
+      "meter": "DMM",
+      "power": "off",
+      "min": 9.2,
+      "max": 10,
+      "unit": "kΩ",
+      "id": "dfab06ee57a1c6da2b20c34d3efd0700"
+    },
+    {
+      "title": {
+        "en": "Rule out a rail short",
+        "ru": "Исключите короткое замыкание шины"
+      },
+      "preview": {
+        "kind": "meter",
+        "dial": "continuity",
+        "state": "noTone",
+        "note": {
+          "en": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring.",
+          "ru": "При заряде конденсаторов возможен краткий сигнал. Установившееся сопротивление неизвестно. Отсутствие звука само по себе не подтверждает безопасность подключения."
+        }
+      },
+      "instruction": {
+        "en": "Leave all supplies and probes disconnected. Confirm zero voltage. Lift both leads before selecting continuity. Black COM to j25 GND post, red VΩ to a38 3V3 post. Allow capacitors to settle. Remove both leads afterward.",
+        "ru": "Оставьте все источники питания и щупы осциллографа отключёнными. Убедитесь в отсутствии напряжения. Отведите оба щупа перед выбором прозвонки. Чёрный COM подключите к GND на j25, красный VΩ к 3V3 на a38. Дождитесь стабилизации и затем уберите оба щупа."
+      },
+      "expected": {
+        "en": "No sustained beep or persistent near-zero resistance",
+        "ru": "Нет непрерывного сигнала или устойчивого сопротивления, близкого к нулю"
+      },
+      "stop": {
+        "en": "Stop on sustained continuity or an uncertain result. Inspect the rails.",
+        "ru": "При непрерывном сигнале или сомнительном результате остановитесь. Проверьте шины."
+      },
+      "leads": [
+        "black",
+        "supply"
+      ],
+      "mode": "continuity",
+      "meter": "DMM",
+      "power": "off",
+      "id": "5538527935eb7f1fd73f2f935554ca63"
+    }
+  ],
+  "kind": "procedure"
+}
+```
+
+### Example 4 · GPIO5 boot with P4390 and DHO814
+
+Use this complete seven-step sequence for a combined task. The two clip tests use disconnected BNCs. The final step adds USB only after arming.
+
+```json
+{
+  "version": 2,
+  "title": {
+    "en": "GPIO5 boot with P4390 and DHO814",
+    "ru": "Запуск GPIO5 с P4390 и DHO814"
+  },
+  "verification": {
+    "en": "Proposed · verify physical wiring",
+    "ru": "Предлагаемая схема · проверьте реальные соединения"
+  },
+  "power": "off",
+  "warnings": [
+    {
+      "en": "Keep actuators disconnected. Verify jumper positions and polarity before power.",
+      "ru": "Не подключайте исполнительные устройства. Перед подачей питания проверьте положение перемычек и полярность."
+    }
+  ],
+  "devices": [
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 405,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": 755,
+      "y": 522,
+      "ohms": 10000,
+      "rotation": 270,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "DMM",
+      "type": "meter",
+      "x": 828,
+      "y": 754,
+      "mode": "off"
+    },
+    {
+      "id": "rigol",
+      "type": "scope",
+      "x": 166,
+      "y": 40
+    },
+    {
+      "id": "P1",
+      "type": "probe",
+      "x": 141,
+      "y": 773,
+      "ratio": 10
+    },
+    {
+      "id": "P2",
+      "type": "probe",
+      "x": 537,
+      "y": 161,
+      "ratio": 10
+    },
+    {
+      "id": "pc",
+      "type": "usb",
+      "x": 22,
+      "y": 287
+    },
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "GND1",
+      "type": "post",
+      "x": 536,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "GND2",
+      "type": "post",
+      "x": 632,
+      "y": 410,
+      "rotation": 0,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "COM",
+      "type": "post",
+      "x": 408,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "IO5",
+      "type": "post",
+      "x": 712,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "3V3",
+      "type": "post",
+      "x": 616,
+      "y": 410,
+      "rotation": 0,
+      "mount": "board",
+      "evidence": "planned"
+    }
+  ],
+  "wires": [
+    {
+      "id": "pull",
+      "from": "board:j30",
+      "to": "board:g44",
+      "color": "#40dc9a",
+      "kind": "circuit",
+      "via": [
+        [
+          496,
+          630
+        ],
+        [
+          692,
+          630
+        ],
+        [
+          692,
+          566
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "return",
+      "from": "board:j28",
+      "to": "board:g51",
+      "color": "#161c27",
+      "kind": "circuit",
+      "via": [
+        [
+          464,
+          696
+        ],
+        [
+          858,
+          696
+        ],
+        [
+          858,
+          566
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "black",
+      "from": "DMM:COM",
+      "to": "COM:test",
+      "color": "#161c27",
+      "kind": "lead",
+      "via": [
+        [
+          961,
+          1155
+        ],
+        [
+          416,
+          1155
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "red",
+      "from": "DMM:VΩ",
+      "to": "IO5:test",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1011,
+          1130
+        ],
+        [
+          772,
+          1130
+        ],
+        [
+          772,
+          714
+        ],
+        [
+          720,
+          714
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "supply",
+      "from": "DMM:VΩ",
+      "to": "3V3:test",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1011,
+          1140
+        ],
+        [
+          1084,
+          1140
+        ],
+        [
+          1084,
+          294
+        ],
+        [
+          624,
+          294
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "bnc1",
+      "from": "rigol:CH1",
+      "to": "P1:BNC",
+      "color": "#ffcd3c",
+      "kind": "lead",
+      "via": [
+        [
+          206,
+          256
+        ],
+        [
+          -48,
+          256
+        ],
+        [
+          -48,
+          797
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "bnc2",
+      "from": "rigol:CH2",
+      "to": "P2:BNC",
+      "color": "#33cdf2",
+      "kind": "lead",
+      "via": [
+        [
+          264,
+          304
+        ],
+        [
+          517,
+          304
+        ],
+        [
+          517,
+          185
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "clip1",
+      "from": "P1:clip",
+      "to": "GND1:test",
+      "color": "#161c27",
+      "kind": "lead",
+      "via": [
+        [
+          293,
+          880
+        ],
+        [
+          544,
+          880
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "clip2",
+      "from": "P2:clip",
+      "to": "GND2:test",
+      "color": "#161c27",
+      "kind": "lead",
+      "via": [
+        [
+          689,
+          327
+        ],
+        [
+          640,
+          327
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "test1",
+      "from": "DMM:VΩ",
+      "to": "P1:clip",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1011,
+          1155
+        ],
+        [
+          293,
+          1155
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "test2",
+      "from": "DMM:VΩ",
+      "to": "P2:clip",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1011,
+          1155
+        ],
+        [
+          1084,
+          1155
+        ],
+        [
+          1084,
+          219
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "tip1",
+      "from": "P1:tip",
+      "to": "IO5:test",
+      "color": "#ffcd3c",
+      "kind": "lead",
+      "via": [
+        [
+          357,
+          797
+        ],
+        [
+          357,
+          728
+        ],
+        [
+          720,
+          728
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "tip2",
+      "from": "P2:tip",
+      "to": "3V3:test",
+      "color": "#33cdf2",
+      "kind": "lead",
+      "via": [
+        [
+          760,
+          185
+        ],
+        [
+          760,
+          300
+        ],
+        [
+          624,
+          300
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "usb",
+      "from": "pc:USB",
+      "to": "esp:USB",
+      "color": "#44dba1",
+      "kind": "lead",
+      "via": [
+        [
+          187,
+          309
+        ],
+        [
+          187,
+          504
+        ],
+        [
+          380,
+          504
+        ],
+        [
+          380,
+          526
+        ]
+      ],
+      "evidence": "planned"
+    }
+  ],
+  "requiredNets": [
+    [
+      "esp:J3.10",
+      "R1:1"
+    ],
+    [
+      "esp:J3.12",
+      "R1:2"
+    ],
+    [
+      "esp:J3.7",
+      "GND1:test"
+    ],
+    [
+      "esp:J1.1",
+      "GND2:test"
+    ],
+    [
+      "esp:J3.15",
+      "COM:test"
+    ],
+    [
+      "esp:J3.10",
+      "IO5:test"
+    ],
+    [
+      "esp:J1.2",
+      "3V3:test"
+    ]
+  ],
+  "steps": [
+    {
+      "title": {
+        "en": "Check the pull-down",
+        "ru": "Проверьте подтяжку к земле"
+      },
+      "preview": {
+        "kind": "meter",
+        "dial": "ohms",
+        "value": 9.6,
+        "unit": "kΩ",
+        "precision": 2,
+        "range": [
+          9.2,
+          10
+        ],
+        "note": {
+          "en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.",
+          "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."
+        }
+      },
+      "instruction": {
+        "en": "Remove all power, discharge safely and verify zero voltage. Keep actuators disconnected. Select Ω. Black COM to the GND post at j25, red VΩ to the IO5 post at j44.",
+        "ru": "Отключите все источники питания, безопасно разрядите цепь и убедитесь в отсутствии напряжения. Не подключайте исполнительные устройства. Выберите Ω. Подключите чёрный COM к точке GND на j25, красный VΩ - к точке IO5 на j44."
+      },
+      "expected": {
+        "en": "9.2-10 kΩ after settling",
+        "ru": "9,2-10 kΩ после стабилизации показаний"
+      },
+      "stop": {
+        "en": "Stop on OL, near zero or outside the bench range. Inspect R1 and its contacts.",
+        "ru": "Если отображается OL, значение близко к нулю или выходит за пределы диапазона для этого стенда, остановитесь. Проверьте R1 и его контакты."
+      },
+      "leads": [
+        "black",
+        "red"
+      ],
+      "mode": "resistance",
+      "meter": "DMM",
+      "power": "off",
+      "min": 9.2,
+      "max": 10,
+      "unit": "kΩ",
+      "id": "5027aaa0f316bfb9ee4656238b47d20a"
+    },
+    {
+      "title": {
+        "en": "Check CH1 ground",
+        "ru": "Проверьте заземление щупа CH1"
+      },
+      "preview": {
+        "kind": "meter",
+        "dial": "continuity",
+        "state": "continuity",
+        "note": {
+          "en": "Listen for a steady tone. Compare with the resistance of the leads together.",
+          "ru": "Сигнал должен быть непрерывным. Сравните показание с сопротивлением замкнутых между собой щупов."
+        }
+      },
+      "instruction": {
+        "en": "With tips free and BNCs unplugged, attach only the CH1 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.",
+        "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH1. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным - GND платы."
+      },
+      "expected": {
+        "en": "Steady beep and near lead resistance",
+        "ru": "Непрерывный звуковой сигнал и сопротивление, близкое к сопротивлению измерительных проводов"
+      },
+      "stop": {
+        "en": "Stop if intermittent or open. Remove the clip after checking.",
+        "ru": "Если контакт пропадает или цепь разомкнута, остановитесь. После проверки снимите зажим."
+      },
+      "leads": [
+        "black",
+        "clip1",
+        "test1"
+      ],
+      "mode": "continuity",
+      "meter": "DMM",
+      "power": "off",
+      "id": "badfa33bf6a8d9917bad700c9b7e9050"
+    },
+    {
+      "title": {
+        "en": "Check CH2 ground",
+        "ru": "Проверьте заземление щупа CH2"
+      },
+      "preview": {
+        "kind": "meter",
+        "dial": "continuity",
+        "state": "continuity",
+        "note": {
+          "en": "Listen for a steady tone. Compare with the resistance of the leads together.",
+          "ru": "Сигнал должен быть непрерывным. Сравните показание с сопротивлением замкнутых между собой щупов."
+        }
+      },
+      "instruction": {
+        "en": "With tips free and BNCs unplugged, attach only the CH2 clip to the indicated board GND. Select continuity. Touch red to exposed clip metal, black to board GND.",
+        "ru": "Отведите измерительные щупы и отсоедините разъёмы BNC. Подключите к указанному GND платы только зажим CH2. Включите прозвонку. Коснитесь красным щупом открытой металлической части зажима, чёрным - GND платы."
+      },
+      "expected": {
+        "en": "Steady beep and near lead resistance",
+        "ru": "Непрерывный звуковой сигнал и сопротивление, близкое к сопротивлению измерительных проводов"
+      },
+      "stop": {
+        "en": "Stop if intermittent or open. Remove the clip after checking.",
+        "ru": "Если контакт пропадает или цепь разомкнута, остановитесь. После проверки снимите зажим."
+      },
+      "leads": [
+        "black",
+        "clip2",
+        "test2"
+      ],
+      "mode": "continuity",
+      "meter": "DMM",
+      "power": "off",
+      "id": "ee2982f8925cdf2285eb6a4387112d59"
+    },
+    {
+      "title": {
+        "en": "Rule out a rail short",
+        "ru": "Исключите короткое замыкание шины"
+      },
+      "preview": {
+        "kind": "meter",
+        "dial": "continuity",
+        "state": "noTone",
+        "note": {
+          "en": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring.",
+          "ru": "При заряде конденсаторов возможен краткий сигнал. Установившееся сопротивление неизвестно. Отсутствие звука само по себе не подтверждает безопасность подключения."
+        }
+      },
+      "instruction": {
+        "en": "Leave all supplies and probes disconnected. Confirm zero voltage. Lift both leads before selecting continuity. Black COM to j25 GND post, red VΩ to a38 3V3 post. Allow capacitors to settle. Remove both leads afterward.",
+        "ru": "Оставьте все источники питания и щупы осциллографа отключёнными. Убедитесь в отсутствии напряжения. Отведите оба щупа перед выбором прозвонки. Чёрный COM подключите к GND на j25, красный VΩ к 3V3 на a38. Дождитесь стабилизации и затем уберите оба щупа."
+      },
+      "expected": {
+        "en": "No sustained beep or persistent near-zero resistance",
+        "ru": "Нет непрерывного сигнала или устойчивого сопротивления, близкого к нулю"
+      },
+      "stop": {
+        "en": "Stop on sustained continuity or an uncertain result. Inspect the rails.",
+        "ru": "При непрерывном сигнале или сомнительном результате остановитесь. Проверьте шины."
+      },
+      "leads": [
+        "black",
+        "supply"
+      ],
+      "mode": "continuity",
+      "meter": "DMM",
+      "power": "off",
+      "id": "d6e8451b4ff480ca8edef439fb6072c6"
+    },
+    {
+      "title": {
+        "en": "Attach both probes",
+        "ru": "Подключите оба щупа"
+      },
+      "instruction": {
+        "en": "Proceed only after power-off pull-down, rail short and clip checks pass. Remove the meter. Confirm logic GND may share earth. Verify compensated 10× probes and 10× channels. Connect BNCs, GND clips, then tips.",
+        "ru": "Продолжайте только после успешной проверки подтяжки, отсутствия короткого замыкания шины и контактов зажимов при отключённом питании. Уберите мультиметр. Проверьте допустимость соединения GND логической части с защитным заземлением. Проверьте компенсацию щупов и установки 10× на щупах и каналах. Подключите BNC, зажимы GND и затем наконечники."
+      },
+      "expected": {
+        "en": "CH1 on IO5 and CH2 on 3V3. Both clips secure on logic GND.",
+        "ru": "CH1 на IO5, CH2 на 3V3. Оба зажима надёжно подключены к GND логической части."
+      },
+      "stop": {
+        "en": "Stop if ground compatibility is uncertain or a grabber bridges pins.",
+        "ru": "Остановитесь, если не уверены в совместимости заземлений или захват замыкает соседние выводы."
+      },
+      "leads": [
+        "bnc1",
+        "bnc2",
+        "clip1",
+        "clip2",
+        "tip1",
+        "tip2"
+      ],
+      "power": "off",
+      "id": "3951b0125298ab01ec2abbd4e51e86cd"
+    },
+    {
+      "title": {
+        "en": "Arm the capture",
+        "ru": "Подготовьте осциллограф к захвату"
+      },
+      "instruction": {
+        "en": "With USB unplugged, select DC coupling, 1 V/div, 100 ms/div and a CH2 rising edge at 1.5 V. Use single acquisition with pre-trigger history. Arm the scope and confirm it is waiting.",
+        "ru": "При отключённом USB выберите связь DC, 1 V/дел., развёртку 100 ms/дел. и запуск по нарастающему фронту CH2 на уровне 1,5 V. Выберите одиночный захват с предысторией. Переведите осциллограф в режим ожидания и убедитесь, что он ждёт запуска."
+      },
+      "expected": {
+        "en": "The scope is armed and waiting for the supply ramp.",
+        "ru": "Осциллограф готов к захвату и ожидает нарастания напряжения питания."
+      },
+      "stop": {
+        "en": "Leave power off if the trigger is already satisfied or acquisition fails to arm.",
+        "ru": "Не подавайте питание, если условие запуска уже выполнено или прибор не переходит в режим ожидания."
+      },
+      "leads": [
+        "bnc1",
+        "bnc2",
+        "clip1",
+        "clip2",
+        "tip1",
+        "tip2"
+      ],
+      "power": "off",
+      "id": "eb9dd631672285552d8f0140b13a8387"
+    },
+    {
+      "title": {
+        "en": "Apply USB power",
+        "ru": "Подайте питание по USB"
+      },
+      "preview": {
+        "kind": "scope",
+        "device": "rigol",
+        "timeDiv": 0.1,
+        "trigger": {
+          "source": 2,
+          "level": 1.5,
+          "position": 0.1,
+          "edge": "rising"
+        },
+        "channels": [
+          {
+            "channel": 2,
+            "label": {
+              "en": "3V3",
+              "ru": "3V3"
+            },
+            "wave": "ramp",
+            "low": 0,
+            "high": 3.3,
+            "vDiv": 1,
+            "duration": 0.024
+          },
+          {
+            "channel": 1,
+            "label": {
+              "en": "GPIO5",
+              "ru": "GPIO5"
+            },
+            "wave": "low",
+            "vDiv": 1,
+            "low": 0
+          }
+        ],
+        "note": {
+          "en": "Illustrative timing only. Investigate any GPIO5 HIGH pulse. Review the real capture and its coverage before proceeding. This sketch cannot establish a pass.",
+          "ru": "Временные интервалы условны. Выясните причину любого импульса высокого уровня на GPIO5. Перед продолжением проверьте реальную запись и охваченный ею интервал. По рисунку нельзя засчитать проверку."
+        }
+      },
+      "instruction": {
+        "en": "Only while armed, connect Micro-B USB as the sole supply. Review CH1 and CH2 through the captured startup interval and verify time coverage. Disconnect USB afterward.",
+        "ru": "Только в режиме ожидания запуска подключите Micro-B USB как единственный источник питания. Просмотрите CH1 и CH2 за записанный интервал запуска и проверьте полноту охвата. Затем отключите USB."
+      },
+      "expected": {
+        "en": "CH2 rises toward 3.3 V. Inspect CH1 for unexpected HIGH pulses throughout the record.",
+        "ru": "CH2 поднимается примерно до 3,3 V. Просмотрите всю запись CH1 на наличие неожиданных импульсов высокого уровня."
+      },
+      "stop": {
+        "en": "Disconnect USB on abnormal behavior. Stop on any excursion or incomplete capture. One trace cannot prove startup safety.",
+        "ru": "При отклонениях отключите USB. Остановитесь при любом выбросе или неполной записи. Одна осциллограмма не доказывает безопасность запуска."
+      },
+      "leads": [
+        "bnc1",
+        "bnc2",
+        "clip1",
+        "clip2",
+        "tip1",
+        "tip2",
+        "usb"
+      ],
+      "power": "on",
+      "id": "17acd2c2d85222f56db46fc79eb48f65"
+    }
+  ],
+  "kind": "procedure"
+}
+```
+
+### Example 5 · P4390 · GPIO5 pull-down with ordered actions
+
+```json
+{
+  "version": 2,
+  "title": {
+    "en": "P4390 · GPIO5 pull-down",
+    "ru": "P4390 · подтяжка GPIO5 к земле"
+  },
+  "verification": {
+    "en": "Proposed · illustrated settings only",
+    "ru": "Предлагаемая схема · настройки показаны для примера"
+  },
+  "warnings": [],
+  "power": "off",
+  "devices": [
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 405,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": 755,
+      "y": 522,
+      "ohms": 10000,
+      "rotation": 270,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "DMM",
+      "type": "meter",
+      "x": 828,
+      "y": 754,
+      "mode": "off"
+    },
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "COM",
+      "type": "post",
+      "x": 408,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "IO5",
+      "type": "post",
+      "x": 712,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "3V3",
+      "type": "post",
+      "x": 616,
+      "y": 410,
+      "rotation": 0,
+      "mount": "board",
+      "evidence": "planned"
+    }
+  ],
+  "wires": [
+    {
+      "id": "pull",
+      "from": "board:j30",
+      "to": "board:g44",
+      "color": "#40dc9a",
+      "kind": "circuit",
+      "via": [
+        [
+          496,
+          630
+        ],
+        [
+          692,
+          630
+        ],
+        [
+          692,
+          566
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "return",
+      "from": "board:j28",
+      "to": "board:g51",
+      "color": "#161c27",
+      "kind": "circuit",
+      "via": [
+        [
+          464,
+          696
+        ],
+        [
+          858,
+          696
+        ],
+        [
+          858,
+          566
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "black",
+      "from": "DMM:COM",
+      "to": "COM:test",
+      "color": "#161c27",
+      "kind": "lead",
+      "via": [
+        [
+          961,
+          1155
+        ],
+        [
+          416,
+          1155
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "red",
+      "from": "DMM:VΩ",
+      "to": "IO5:test",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1011,
+          1130
+        ],
+        [
+          772,
+          1130
+        ],
+        [
+          772,
+          714
+        ],
+        [
+          720,
+          714
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "supply",
+      "from": "DMM:VΩ",
+      "to": "3V3:test",
+      "color": "#ff4e59",
+      "kind": "lead",
+      "via": [
+        [
+          1011,
+          1140
+        ],
+        [
+          1084,
+          1140
+        ],
+        [
+          1084,
+          294
+        ],
+        [
+          624,
+          294
+        ]
+      ],
+      "evidence": "planned"
+    }
+  ],
+  "steps": [
+    {
+      "title": {
+        "en": "Prepare the meter",
+        "ru": "Подготовьте мультиметр"
+      },
+      "instruction": {
+        "en": "Unplug USB and every other supply. Keep actuators disconnected. Confirm zero voltage and discharge safely before Ω. Keep tips clear.",
+        "ru": "Отключите USB и все остальные источники питания. Не подключайте исполнительные устройства. Перед измерением сопротивления убедитесь в отсутствии напряжения и безопасно разрядите цепь. Не касайтесь щупами контактов."
+      },
+      "expected": {
+        "en": "Both plugs seated with leads clear of current jacks.",
+        "ru": "Оба штекера вставлены до упора, токовые входы свободны."
+      },
+      "stop": {
+        "en": "Stop if power is present, leads are damaged or the jacks differ.",
+        "ru": "Остановитесь, если есть напряжение, провода повреждены или гнёзда отличаются."
+      },
+      "leads": [],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DMM",
+          "control": "COM",
+          "instruction": {
+            "en": "Disconnect all supplies and verify zero volts. With the selector OFF, insert black into COM, third jack from the left.",
+            "ru": "Отключите все источники питания и проверьте отсутствие напряжения. Установите переключатель в OFF и вставьте чёрный провод в COM, третье гнездо слева."
+          },
+          "value": "plugged",
+          "id": "8555ffea9f4aa254fde4e253ef363e47"
+        },
+        {
+          "device": "DMM",
+          "control": "VΩ",
+          "instruction": {
+            "en": "Insert red into the rightmost VΩHz jack. Leave both current inputs empty.",
+            "ru": "Вставьте красный провод в крайнее правое гнездо VΩHz. Оставьте оба токовых входа свободными."
+          },
+          "value": "plugged",
+          "id": "4d7607d2229581d3b1f88a977e939e8c"
+        }
+      ],
+      "meter": "DMM",
+      "mode": "off",
+      "id": "dc5aee999884dcf9a38e4c8876840b18"
+    },
+    {
+      "title": {
+        "en": "Select resistance",
+        "ru": "Выберите измерение сопротивления"
+      },
+      "instruction": {
+        "en": "With tips free, check that the board is still unpowered.",
+        "ru": "Отведите щупы и убедитесь, что плата по-прежнему обесточена."
+      },
+      "expected": {
+        "en": "Resistance units on the real LCD. An open circuit indication is normal with free tips.",
+        "ru": "На дисплее прибора видны единицы сопротивления. При разомкнутых щупах индикация обрыва нормальна."
+      },
+      "stop": {
+        "en": "Stop if diode, continuity or current is selected.",
+        "ru": "Не продолжайте, если выбран режим проверки диодов, прозвонки или измерения тока."
+      },
+      "leads": [],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DMM",
+          "control": "dial.ohms",
+          "instruction": {
+            "en": "Turn the pointer to Ω between TEMP and capacitance. Check the Ω annunciator.",
+            "ru": "Поверните указатель к Ω между TEMP и символом ёмкости. Убедитесь, что на дисплее виден символ Ω."
+          },
+          "id": "8c8b93086254930abf80ad68134a8bae"
+        }
+      ],
+      "meter": "DMM",
+      "mode": "resistance",
+      "id": "f2dc5f5fcaf69cfb9cfb86cbd57adfd8"
+    },
+    {
+      "title": {
+        "en": "Measure the pull-down",
+        "ru": "Измерьте сопротивление подтяжки"
+      },
+      "instruction": {
+        "en": "Verify R1 at h44-h51. IO5 reaches h44 through j30-g44. GND reaches h51 through j28-g51.",
+        "ru": "Проверьте R1 в h44-h51. IO5 соединён с h44 через j30-g44, GND с h51 через j28-g51."
+      },
+      "expected": {
+        "en": "9.2-10 kΩ after settling for this bench check.",
+        "ru": "Для этого стенда после стабилизации ожидается 9,2-10 kΩ."
+      },
+      "stop": {
+        "en": "Stop on OL, near zero or outside the proposed range. Lift both tips before moving the dial.",
+        "ru": "При OL, показании вблизи нуля или за пределами указанного диапазона остановитесь. Перед поворотом переключателя отведите оба щупа."
+      },
+      "leads": [
+        "black",
+        "red"
+      ],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DMM",
+          "control": "COM",
+          "instruction": {
+            "en": "Touch the black tip to the exposed GND jumper at j25 (J3.15).",
+            "ru": "Коснитесь чёрным щупом открытого контакта перемычки GND на j25 (J3.15)."
+          },
+          "wire": "black",
+          "id": "6b4bed1a908a84a6043dd52aecc11c2a"
+        },
+        {
+          "device": "DMM",
+          "control": "VΩ",
+          "instruction": {
+            "en": "Touch red to the exposed IO5 jumper at j44 (J3.10). Keep the conductors apart.",
+            "ru": "Коснитесь красным щупом открытого контакта перемычки IO5 на j44 (J3.10). Не допускайте соприкосновения проводников."
+          },
+          "wire": "red",
+          "id": "b146f671ad984dc83fb248636235f14f"
+        },
+        {
+          "device": "DMM",
+          "control": "display",
+          "instruction": {
+            "en": "Compare the settled reading with the target. An installed resistor can read differently from an isolated part.",
+            "ru": "Сравните установившееся показание с ожидаемым. Сопротивление в схеме может отличаться от сопротивления отдельного резистора."
+          },
+          "id": "788058c21e1234a16487bea15e69a899"
+        }
+      ],
+      "meter": "DMM",
+      "mode": "resistance",
+      "min": 9.2,
+      "max": 10,
+      "unit": "kΩ",
+      "preview": {
+        "kind": "meter",
+        "dial": "ohms",
+        "value": 9.6,
+        "unit": "kΩ",
+        "precision": 2,
+        "range": [
+          9.2,
+          10
+        ],
+        "note": {
+          "en": "9.60 kΩ is an example within the bench range. Allow for settling and parallel paths in circuit.",
+          "ru": "9,60 kΩ - пример в пределах диапазона для стенда. Дождитесь стабилизации и учитывайте параллельные цепи на плате."
+        }
+      },
+      "id": "c3610e8f6609365c56aff1dd6fc33be4"
+    },
+    {
+      "title": {
+        "en": "Select continuity",
+        "ru": "Выберите прозвонку"
+      },
+      "instruction": {
+        "en": "Lift both tips before changing modes. Keep all power disconnected.",
+        "ru": "Перед сменой режима отведите оба щупа. Все источники питания должны оставаться отключёнными."
+      },
+      "expected": {
+        "en": "The continuity sound symbol appears.",
+        "ru": "Появится значок звукового сигнала прозвонки."
+      },
+      "stop": {
+        "en": "Do not proceed in diode mode or with voltage present.",
+        "ru": "Не продолжайте в режиме проверки диодов или при наличии напряжения."
+      },
+      "leads": [],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DMM",
+          "control": "dial.continuity",
+          "instruction": {
+            "en": "Lift both tips with power still disconnected. Turn to the shared sound / diode mark above Hz / Duty.",
+            "ru": "Не подавая питание, отведите оба щупа. Поверните переключатель к общему значку звука и диода над Hz / Duty."
+          },
+          "id": "c44f9f47249b5d3b87d0575a445d9302"
+        },
+        {
+          "device": "DMM",
+          "control": "select",
+          "instruction": {
+            "en": "Press orange Select until the sound symbol appears. Do not rely on the number of presses.",
+            "ru": "Нажимайте оранжевую кнопку Select, пока не появится значок звука. Ориентируйтесь на значок, а не на число нажатий."
+          },
+          "id": "4aee203b0ead602828c91f8caccf17cd"
+        }
+      ],
+      "meter": "DMM",
+      "mode": "continuity",
+      "id": "8a6b238d14d156e3f3080c28bad581db"
+    },
+    {
+      "title": {
+        "en": "Check 3V3 to GND",
+        "ru": "Проверьте цепь между 3V3 и GND"
+      },
+      "instruction": {
+        "en": "Check only with USB removed and voltage absent. Allow capacitors to settle. Lift the tips and turn OFF afterward.",
+        "ru": "Проверяйте только при отключённом USB и отсутствии напряжения. Дождитесь стабилизации показаний. Затем отведите щупы и установите OFF."
+      },
+      "expected": {
+        "en": "No sustained beep or persistent near-zero reading.",
+        "ru": "Нет непрерывного сигнала или устойчивого показания около нуля."
+      },
+      "stop": {
+        "en": "Stop on sustained continuity. Leave the board unpowered.",
+        "ru": "При непрерывном сигнале остановитесь. Не подавайте питание на плату."
+      },
+      "leads": [
+        "black",
+        "supply"
+      ],
+      "power": "off",
+      "actions": [
+        {
+          "device": "DMM",
+          "control": "COM",
+          "instruction": {
+            "en": "Black to the GND jumper at j25.",
+            "ru": "Чёрным щупом коснитесь перемычки GND на j25."
+          },
+          "wire": "black",
+          "id": "33ed9dc550f828f6fc0491554caf977c"
+        },
+        {
+          "device": "DMM",
+          "control": "VΩ",
+          "instruction": {
+            "en": "Red to the 3V3 jumper at a38. Listen for sustained continuity.",
+            "ru": "Красным щупом коснитесь перемычки 3V3 на a38. Проверьте, нет ли непрерывного сигнала."
+          },
+          "wire": "supply",
+          "id": "9c32047a1d1d3919b32d52638bdb4ef8"
+        }
+      ],
+      "meter": "DMM",
+      "mode": "continuity",
+      "preview": {
+        "kind": "meter",
+        "dial": "continuity",
+        "state": "noTone",
+        "note": {
+          "en": "A brief charging tone may occur. The settled resistance is unknown. Silence alone cannot verify safe wiring.",
+          "ru": "При заряде конденсаторов возможен краткий сигнал. Установившееся сопротивление неизвестно. Отсутствие звука само по себе не подтверждает безопасность подключения."
+        }
+      },
+      "id": "36b2a861a5fe1ca570c0f52088e2fb28"
+    }
+  ],
+  "requiredNets": [
+    [
+      "esp:J3.10",
+      "R1:1"
+    ],
+    [
+      "esp:J3.12",
+      "R1:2"
+    ],
+    [
+      "esp:J3.15",
+      "COM:test"
+    ],
+    [
+      "esp:J3.10",
+      "IO5:test"
+    ],
+    [
+      "esp:J1.2",
+      "3V3:test"
+    ]
+  ],
+  "kind": "procedure"
 }
 ```
 
@@ -3849,9 +5072,15 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
 
 ```json
 {
-  "version": 1,
-  "title": {"en": "DHO814 · probe check", "ru": "DHO814 · проверка щупа"},
-  "verification": {"en": "Proposed · illustrated settings only", "ru": "Предлагаемая схема · настройки показаны для примера"},
+  "version": 2,
+  "title": {
+    "en": "DHO814 · probe check",
+    "ru": "DHO814 · проверка щупа"
+  },
+  "verification": {
+    "en": "Proposed · illustrated settings only",
+    "ru": "Предлагаемая схема · настройки показаны для примера"
+  },
   "warnings": [],
   "power": "off",
   "devices": [
@@ -3895,7 +5124,8 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
           420,
           222
         ]
-      ]
+      ],
+      "evidence": "planned"
     },
     {
       "id": "ground",
@@ -3916,7 +5146,8 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
           395,
           240
         ]
-      ]
+      ],
+      "evidence": "planned"
     },
     {
       "id": "signal",
@@ -3941,15 +5172,28 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
           394,
           228
         ]
-      ]
+      ],
+      "evidence": "planned"
     }
   ],
   "steps": [
     {
-      "title": {"en": "Connect CH1", "ru": "Подключите CH1"},
-      "instruction": {"en": "DUT power refers to the external circuit. Use the powered scope’s built-in compensation contacts. Disconnect all external circuits. Inspect the probe insulation and confirm protective grounding.", "ru": "Индикатор питания относится к внешней проверяемой цепи. Используйте встроенные контакты компенсации включённого осциллографа. Отключите все внешние цепи. Осмотрите изоляцию щупа и проверьте защитное заземление."},
-      "expected": {"en": "Probe locked to the yellow CH1 BNC.", "ru": "Щуп зафиксирован в жёлтом разъёме BNC канала CH1."},
-      "stop": {"en": "Stop if grounding or probe condition is uncertain.", "ru": "Если есть сомнения в заземлении или исправности щупа, остановитесь."},
+      "title": {
+        "en": "Connect CH1",
+        "ru": "Подключите CH1"
+      },
+      "instruction": {
+        "en": "DUT power refers to the external circuit. Use the powered scope’s built-in compensation contacts. Disconnect all external circuits. Inspect the probe insulation and confirm protective grounding.",
+        "ru": "Индикатор питания относится к внешней проверяемой цепи. Используйте встроенные контакты компенсации включённого осциллографа. Отключите все внешние цепи. Осмотрите изоляцию щупа и проверьте защитное заземление."
+      },
+      "expected": {
+        "en": "Probe locked to the yellow CH1 BNC.",
+        "ru": "Щуп зафиксирован в жёлтом разъёме BNC канала CH1."
+      },
+      "stop": {
+        "en": "Stop if grounding or probe condition is uncertain.",
+        "ru": "Если есть сомнения в заземлении или исправности щупа, остановитесь."
+      },
       "leads": [
         "cable"
       ],
@@ -3958,23 +5202,44 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
         {
           "device": "DHO814",
           "control": "CH1",
-          "instruction": {"en": "With the external circuit disconnected and scope correctly grounded and on, align the BNC slots, push on and twist to lock at input 1.", "ru": "При отключённой внешней цепи и включённом заземлённом осциллографе совместите пазы BNC, наденьте разъём на вход 1 и поверните до фиксации."},
+          "instruction": {
+            "en": "With the external circuit disconnected and scope correctly grounded and on, align the BNC slots, push on and twist to lock at input 1.",
+            "ru": "При отключённой внешней цепи и включённом заземлённом осциллографе совместите пазы BNC, наденьте разъём на вход 1 и поверните до фиксации."
+          },
           "wire": "cable",
-          "focus": "panel"
+          "focus": "panel",
+          "id": "077c8089fff8a7354bca52f2a5d0ac34"
         },
         {
           "device": "P1",
           "control": "ratio",
-          "instruction": {"en": "Set the physical probe switch to 10×. Verify its markings. The switch drawing is representative.", "ru": "Установите переключатель на самом щупе в положение 10×. Сверьтесь с его маркировкой. Переключатель изображён условно."},
-          "value": "10X"
+          "instruction": {
+            "en": "Set the physical probe switch to 10×. Verify its markings. The switch drawing is representative.",
+            "ru": "Установите переключатель на самом щупе в положение 10×. Сверьтесь с его маркировкой. Переключатель изображён условно."
+          },
+          "value": "10X",
+          "id": "24d991b1fef6fba543e41d849af29200"
         }
-      ]
+      ],
+      "id": "3073d25098e3d063cffe68464c1654a5"
     },
     {
-      "title": {"en": "Match attenuation", "ru": "Согласуйте коэффициенты ослабления"},
-      "instruction": {"en": "Use the bottom channel status label on the touchscreen.", "ru": "Используйте поле состояния канала внизу сенсорного экрана."},
-      "expected": {"en": "CH1 enabled and the scope and probe both set to 10×.", "ru": "CH1 включён. На осциллографе и на щупе выбрано 10×."},
-      "stop": {"en": "Stop on a ratio mismatch or incompatible probe.", "ru": "При несовпадении коэффициентов или несовместимости щупа остановитесь."},
+      "title": {
+        "en": "Match attenuation",
+        "ru": "Согласуйте коэффициенты ослабления"
+      },
+      "instruction": {
+        "en": "Use the bottom channel status label on the touchscreen.",
+        "ru": "Используйте поле состояния канала внизу сенсорного экрана."
+      },
+      "expected": {
+        "en": "CH1 enabled and the scope and probe both set to 10×.",
+        "ru": "CH1 включён. На осциллографе и на щупе выбрано 10×."
+      },
+      "stop": {
+        "en": "Stop on a ratio mismatch or incompatible probe.",
+        "ru": "При несовпадении коэффициентов или несовместимости щупа остановитесь."
+      },
       "leads": [
         "cable"
       ],
@@ -3983,22 +5248,43 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
         {
           "device": "DHO814",
           "control": "channel1",
-          "instruction": {"en": "Verify channel 1 is active. Press 1 only if it is disabled.", "ru": "Убедитесь, что канал 1 активен. Нажмите 1, только если он выключен."},
-          "value": "on"
+          "instruction": {
+            "en": "Verify channel 1 is active. Press 1 only if it is disabled.",
+            "ru": "Убедитесь, что канал 1 активен. Нажмите 1, только если он выключен."
+          },
+          "value": "on",
+          "id": "81d91060f2b0b6ccacd9823a328033b6"
         },
         {
           "device": "DHO814",
           "control": "ratio1",
-          "instruction": {"en": "Tap CH1 at the bottom of the display. Open Probe and choose Attenuation → 10X.", "ru": "Коснитесь CH1 внизу экрана. Откройте Probe и выберите Attenuation → 10X."},
-          "value": "10X"
+          "instruction": {
+            "en": "Tap CH1 at the bottom of the display. Open Probe and choose Attenuation → 10X.",
+            "ru": "Коснитесь CH1 внизу экрана. Откройте Probe и выберите Attenuation → 10X."
+          },
+          "value": "10X",
+          "id": "ca42c44386692ce095fda8780de8cc30"
         }
-      ]
+      ],
+      "id": "5abb3ce0aaf378b74ca36c9550187633"
     },
     {
-      "title": {"en": "Connect the reference", "ru": "Подключите опорный сигнал"},
-      "instruction": {"en": "Keep the probe off every external circuit. Use the two front contacts at the far right.", "ru": "Не подключайте щуп к внешним цепям. Используйте два контакта справа на передней панели."},
-      "expected": {"en": "Clip on lower ground, tip on upper square-wave output.", "ru": "Зажим на нижнем контакте земли, наконечник на верхнем выходе прямоугольного сигнала."},
-      "stop": {"en": "Stop if the tip bridges both contacts.", "ru": "Если наконечник замыкает оба контакта, остановитесь."},
+      "title": {
+        "en": "Connect the reference",
+        "ru": "Подключите опорный сигнал"
+      },
+      "instruction": {
+        "en": "Keep the probe off every external circuit. Use the two front contacts at the far right.",
+        "ru": "Не подключайте щуп к внешним цепям. Используйте два контакта справа на передней панели."
+      },
+      "expected": {
+        "en": "Clip on lower ground, tip on upper square-wave output.",
+        "ru": "Зажим на нижнем контакте земли, наконечник на верхнем выходе прямоугольного сигнала."
+      },
+      "stop": {
+        "en": "Stop if the tip bridges both contacts.",
+        "ru": "Если наконечник замыкает оба контакта, остановитесь."
+      },
       "leads": [
         "cable",
         "ground"
@@ -4008,22 +5294,43 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
         {
           "device": "P1",
           "control": "clip",
-          "instruction": {"en": "Locate the probe ground clip. Keep the tip clear.", "ru": "Найдите зажим заземления щупа. Не допускайте касания наконечником контактов."},
-          "wire": "ground"
+          "instruction": {
+            "en": "Locate the probe ground clip. Keep the tip clear.",
+            "ru": "Найдите зажим заземления щупа. Не допускайте касания наконечником контактов."
+          },
+          "wire": "ground",
+          "id": "0041527d5e7617894282f7e9c1984f12"
         },
         {
           "device": "DHO814",
           "control": "GND",
-          "instruction": {"en": "Attach the clip to the lower ground tab beside CH4.", "ru": "Подключите зажим к нижнему контакту земли рядом с CH4."},
-          "wire": "ground"
+          "instruction": {
+            "en": "Attach the clip to the lower ground tab beside CH4.",
+            "ru": "Подключите зажим к нижнему контакту земли рядом с CH4."
+          },
+          "wire": "ground",
+          "id": "ec363434a40c852738d50248c96233f2"
         }
-      ]
+      ],
+      "id": "ba8fca70282e866936f7acfe4080c579"
     },
     {
-      "title": {"en": "Find the square wave", "ru": "Найдите прямоугольный сигнал"},
-      "instruction": {"en": "The upper contact is the compensation signal. AUTO can replace scale, timebase and trigger settings.", "ru": "Верхний контакт выдаёт сигнал компенсации. AUTO может изменить масштаб, развёртку и настройки запуска."},
-      "expected": {"en": "A repetitive square wave is visible.", "ru": "Виден периодический прямоугольный сигнал."},
-      "stop": {"en": "If absent, check the contacts, CH1 and both attenuation settings.", "ru": "Если сигнала нет, проверьте контакты, CH1 и оба коэффициента ослабления."},
+      "title": {
+        "en": "Find the square wave",
+        "ru": "Найдите прямоугольный сигнал"
+      },
+      "instruction": {
+        "en": "The upper contact is the compensation signal. AUTO can replace scale, timebase and trigger settings.",
+        "ru": "Верхний контакт выдаёт сигнал компенсации. AUTO может изменить масштаб, развёртку и настройки запуска."
+      },
+      "expected": {
+        "en": "A repetitive square wave is visible.",
+        "ru": "Виден периодический прямоугольный сигнал."
+      },
+      "stop": {
+        "en": "If absent, check the contacts, CH1 and both attenuation settings.",
+        "ru": "Если сигнала нет, проверьте контакты, CH1 и оба коэффициента ослабления."
+      },
       "leads": [
         "cable",
         "ground",
@@ -4034,19 +5341,31 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
         {
           "device": "DHO814",
           "control": "COMP",
-          "instruction": {"en": "Attach the probe tip to the upper tab marked with a square wave.", "ru": "Подключите наконечник щупа к верхнему контакту с символом прямоугольного сигнала."},
-          "wire": "signal"
+          "instruction": {
+            "en": "Attach the probe tip to the upper tab marked with a square wave.",
+            "ru": "Подключите наконечник щупа к верхнему контакту с символом прямоугольного сигнала."
+          },
+          "wire": "signal",
+          "id": "66d02dea7736cbaa51ca61a7d70091c2"
         },
         {
           "device": "DHO814",
           "control": "auto",
-          "instruction": {"en": "Press AUTO once. Let the scope find a stable display.", "ru": "Один раз нажмите AUTO. Дождитесь устойчивого изображения."}
+          "instruction": {
+            "en": "Press AUTO once. Let the scope find a stable display.",
+            "ru": "Один раз нажмите AUTO. Дождитесь устойчивого изображения."
+          },
+          "id": "8ecea9358245c803931cf7d9a51e240d"
         },
         {
           "device": "DHO814",
           "control": "runStop",
-          "instruction": {"en": "Check acquisition is running. Use RUN/STOP only if stopped.", "ru": "Убедитесь, что идёт сбор данных. Нажимайте RUN/STOP, только если сбор остановлен."},
-          "value": "running"
+          "instruction": {
+            "en": "Check acquisition is running. Use RUN/STOP only if stopped.",
+            "ru": "Убедитесь, что идёт сбор данных. Нажимайте RUN/STOP, только если сбор остановлен."
+          },
+          "value": "running",
+          "id": "f772dd9394bc14dd7c06db0ebffea1f3"
         }
       ],
       "preview": {
@@ -4071,14 +5390,30 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
             "duty": 0.5
           }
         ],
-        "note": {"en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
-      }
+        "note": {
+          "en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.",
+          "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."
+        }
+      },
+      "id": "3c4d5bd72345569cd74c07869c794ace"
     },
     {
-      "title": {"en": "Set an edge trigger", "ru": "Настройте запуск по фронту"},
-      "instruction": {"en": "Use the observed waveform to choose the level. Retain the scales found by AUTO if they show several complete cycles.", "ru": "Выберите уровень по наблюдаемой осциллограмме. Сохраните масштабы AUTO, если видно несколько полных периодов."},
-      "expected": {"en": "A steady rising-edge trigger on CH1.", "ru": "Устойчивый запуск по нарастающему фронту CH1."},
-      "stop": {"en": "Stop if the chosen source has no waveform.", "ru": "Остановитесь, если на выбранном источнике нет сигнала."},
+      "title": {
+        "en": "Set an edge trigger",
+        "ru": "Настройте запуск по фронту"
+      },
+      "instruction": {
+        "en": "Use the observed waveform to choose the level. Retain the scales found by AUTO if they show several complete cycles.",
+        "ru": "Выберите уровень по наблюдаемой осциллограмме. Сохраните масштабы AUTO, если видно несколько полных периодов."
+      },
+      "expected": {
+        "en": "A steady rising-edge trigger on CH1.",
+        "ru": "Устойчивый запуск по нарастающему фронту CH1."
+      },
+      "stop": {
+        "en": "Stop if the chosen source has no waveform.",
+        "ru": "Остановитесь, если на выбранном источнике нет сигнала."
+      },
       "leads": [
         "cable",
         "ground",
@@ -4089,20 +5424,32 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
         {
           "device": "DHO814",
           "control": "trigger",
-          "instruction": {"en": "Press Trigger. In the touchscreen menu set Type → Edge, then Source → CH1.", "ru": "Нажмите Trigger. В меню на экране выберите Type → Edge, затем Source → CH1."},
-          "value": "CH1"
+          "instruction": {
+            "en": "Press Trigger. In the touchscreen menu set Type → Edge, then Source → CH1.",
+            "ru": "Нажмите Trigger. В меню на экране выберите Type → Edge, затем Source → CH1."
+          },
+          "value": "CH1",
+          "id": "c3ebbafeda2401e8114f244a8b197ac4"
         },
         {
           "device": "DHO814",
           "control": "slope",
-          "instruction": {"en": "Choose rising under Slope. Alternatively press Slope until the rising symbol appears.", "ru": "В разделе Slope выберите нарастающий фронт или нажимайте Slope, пока не появится его символ."},
-          "value": "rising"
+          "instruction": {
+            "en": "Choose rising under Slope. Alternatively press Slope until the rising symbol appears.",
+            "ru": "В разделе Slope выберите нарастающий фронт или нажимайте Slope, пока не появится его символ."
+          },
+          "value": "rising",
+          "id": "a827fb66f887cde5c93426425d0f9673"
         },
         {
           "device": "DHO814",
           "control": "level",
-          "instruction": {"en": "Press LEVEL to place the threshold midway between the observed low and high levels.", "ru": "Нажмите LEVEL, чтобы установить порог посередине между наблюдаемыми нижним и верхним уровнями."},
-          "value": "50%"
+          "instruction": {
+            "en": "Press LEVEL to place the threshold midway between the observed low and high levels.",
+            "ru": "Нажмите LEVEL, чтобы установить порог посередине между наблюдаемыми нижним и верхним уровнями."
+          },
+          "value": "50%",
+          "id": "1528e1cbe6e29bb09d5b9c6b26c59ab7"
         }
       ],
       "preview": {
@@ -4127,14 +5474,30 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
             "duty": 0.5
           }
         ],
-        "note": {"en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
-      }
+        "note": {
+          "en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.",
+          "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."
+        }
+      },
+      "id": "279a886a50f08e7726cb29e65baf1802"
     },
     {
-      "title": {"en": "Capture one record", "ru": "Выполните одиночный захват"},
-      "instruction": {"en": "SINGLE can complete immediately on this repetitive signal. Check the actual acquisition status.", "ru": "На периодическом сигнале SINGLE может завершиться сразу. Проверьте фактическое состояние сбора данных."},
-      "expected": {"en": "A stopped record showing a square wave with flat tops and clean edges.", "ru": "Сбор остановлен, на записи виден прямоугольный сигнал с плоскими вершинами и чёткими фронтами."},
-      "stop": {"en": "If there is no trigger, stop and check the setup. Rounded or peaked edges require a probe compensation check.", "ru": "Если запуска нет, остановитесь и проверьте настройки. При скруглениях или выбросах на фронтах проверьте компенсацию щупа."},
+      "title": {
+        "en": "Capture one record",
+        "ru": "Выполните одиночный захват"
+      },
+      "instruction": {
+        "en": "SINGLE can complete immediately on this repetitive signal. Check the actual acquisition status.",
+        "ru": "На периодическом сигнале SINGLE может завершиться сразу. Проверьте фактическое состояние сбора данных."
+      },
+      "expected": {
+        "en": "A stopped record showing a square wave with flat tops and clean edges.",
+        "ru": "Сбор остановлен, на записи виден прямоугольный сигнал с плоскими вершинами и чёткими фронтами."
+      },
+      "stop": {
+        "en": "If there is no trigger, stop and check the setup. Rounded or peaked edges require a probe compensation check.",
+        "ru": "Если запуска нет, остановитесь и проверьте настройки. При скруглениях или выбросах на фронтах проверьте компенсацию щупа."
+      },
       "leads": [
         "cable",
         "ground",
@@ -4145,18 +5508,30 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
         {
           "device": "DHO814",
           "control": "single",
-          "instruction": {"en": "Press SINGLE once for one triggered acquisition.", "ru": "Один раз нажмите SINGLE для одиночного захвата по условию запуска."}
+          "instruction": {
+            "en": "Press SINGLE once for one triggered acquisition.",
+            "ru": "Один раз нажмите SINGLE для одиночного захвата по условию запуска."
+          },
+          "id": "8471b2b1577ec62b1d015906ed37ed48"
         },
         {
           "device": "DHO814",
           "control": "runStop",
-          "instruction": {"en": "Confirm acquisition stopped after the trigger. Do not press RUN/STOP to restart it.", "ru": "Убедитесь, что после запуска сбор данных остановился. Не нажимайте RUN/STOP для возобновления сбора."},
-          "value": "stopped"
+          "instruction": {
+            "en": "Confirm acquisition stopped after the trigger. Do not press RUN/STOP to restart it.",
+            "ru": "Убедитесь, что после запуска сбор данных остановился. Не нажимайте RUN/STOP для возобновления сбора."
+          },
+          "value": "stopped",
+          "id": "d4e54d41e2db70ff498bc1a87fa04b50"
         },
         {
           "device": "DHO814",
           "control": "screen",
-          "instruction": {"en": "Compare flat tops, clean edges and roughly equal high and low intervals. Disconnect the tip before the ground clip.", "ru": "Сравните форму вершин и фронтов. Длительности высокого и низкого уровней должны быть примерно равны. Сначала снимите наконечник, затем зажим земли."}
+          "instruction": {
+            "en": "Compare flat tops, clean edges and roughly equal high and low intervals. Disconnect the tip before the ground clip.",
+            "ru": "Сравните форму вершин и фронтов. Длительности высокого и низкого уровней должны быть примерно равны. Сначала снимите наконечник, затем зажим земли."
+          },
+          "id": "179ef13665cc1a63fe7d332d02602f14"
         }
       ],
       "preview": {
@@ -4181,11 +5556,16 @@ Use this complete seven-step sequence for a combined task. The two clip tests us
             "duty": 0.5
           }
         ],
-        "note": {"en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.", "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."}
-      }
+        "note": {
+          "en": "Approximate 0-3 V, 1 kHz reference based on the earlier compensation check. The view uses example scales. AUTO may choose others.",
+          "ru": "Пример сигнала 0-3 V, 1 kHz по результатам предыдущей проверки компенсации. Масштабы условные. AUTO может выбрать другие."
+        }
+      },
+      "id": "b0b323eb2a02cd1d7fd7bc0a401e9fa1"
     }
   ],
-  "requiredNets": []
+  "requiredNets": [],
+  "kind": "procedure"
 }
 ```
 
@@ -4195,22 +5575,82 @@ This is an illustrative placement. The OLED generates its normal module verifica
 
 ```json
 {
-  "version": 1,
-  "kind": "current-state",
-  "title": {"en":"Display and loose lead","ru":"Дисплей и свободный провод"},
-  "verification": {"en":"Visual estimate only","ru":"Только визуальная оценка"},
+  "version": 2,
+  "kind": "state",
+  "title": {
+    "en": "Display and loose lead",
+    "ru": "Дисплей и свободный провод"
+  },
+  "verification": {
+    "en": "Visual estimate only",
+    "ru": "Только визуальная оценка"
+  },
   "power": "off",
-  "warnings": [{"en":"Check actual header markings and contacts before use.","ru":"Перед использованием сверьте маркировку выводов и контакты."}],
+  "warnings": [
+    {
+      "en": "Check actual header markings and contacts before use.",
+      "ru": "Перед использованием сверьте маркировку выводов и контакты."
+    }
+  ],
   "devices": [
-    {"id":"board","type":"bb830","x":0,"y":360},
-    {"id":"oled","type":"sh1106","carrier":"board","x":771,"y":412},
-    {"id":"free","type":"loose","connector":"socket","x":810,"y":270,"rotation":180},
-    {"id":"R1","type":"resistor","ohms":10000,"x":339,"y":522,"rotation":270,"mount":"board","leadHoles":["g17","h25"],"evidence":"inferred"}
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "oled",
+      "type": "sh1106",
+      "carrier": "board",
+      "x": 771,
+      "y": 412
+    },
+    {
+      "id": "free",
+      "type": "loose",
+      "connector": "socket",
+      "x": 810,
+      "y": 270,
+      "rotation": 180
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "ohms": 10000,
+      "x": 339,
+      "y": 522,
+      "rotation": 270,
+      "mount": "board",
+      "leadHoles": [
+        "g17",
+        "h25"
+      ],
+      "evidence": "inferred"
+    }
   ],
   "wires": [
-    {"id":"clock","kind":"circuit","from":"oled:SCL","to":"free:test","color":"#f59e0b","via":[[891,370],[819,340]],"evidence":"observed"}
+    {
+      "id": "clock",
+      "kind": "circuit",
+      "from": "oled:SCL",
+      "to": "free:test",
+      "color": "#f59e0b",
+      "via": [
+        [
+          891,
+          370
+        ],
+        [
+          819,
+          340
+        ]
+      ],
+      "evidence": "observed"
+    }
   ],
-  "steps": []
+  "steps": [],
+  "scope": "whole"
 }
 ```
 
@@ -4222,30 +5662,246 @@ The reference assignment uses J3.13 GPIO18 TX to T and J3.14 GPIO19 RX from R. T
 
 ```json
 {
-  "version": 1,
-  "kind": "walkthrough",
-  "title": {"en": "Isolated soil sensor · UART1", "ru": "Изолированный датчик почвы · UART1"},
-  "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
+  "version": 2,
+  "kind": "state",
+  "title": {
+    "en": "Isolated soil sensor · UART1",
+    "ru": "Изолированный датчик почвы · UART1"
+  },
+  "verification": {
+    "en": "Proposed only · power removed",
+    "ru": "Только проект · питание отключено"
+  },
   "power": "off",
-  "warnings": [{"en": "All power removed. Check 3.3 V UART logic, A/B, isolation and the 12 V / 2 W budget before use. No hot plug.", "ru": "Обесточьте схему. Сверьте логику UART 3, 3 В, A/B, развязку и предел 12 В / 2 Вт. Не подключайте под напряжением."}],
+  "warnings": [
+    {
+      "en": "All power removed. Check 3.3 V UART logic, A/B, isolation and the 12 V / 2 W budget before use. No hot plug.",
+      "ru": "Обесточьте схему. Сверьте логику UART 3, 3 В, A/B, развязку и предел 12 В / 2 Вт. Не подключайте под напряжением."
+    }
+  ],
   "devices": [
-    {"id": "board", "type": "bb830", "x": 0, "y": 360},
-    {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
-    {"id": "iso", "type": "dfr0845", "x": 22, "y": 4},
-    {"id": "soil1", "type": "sen0601", "x": -468, "y": -47}
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 21,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "iso",
+      "type": "dfr0845",
+      "x": 22,
+      "y": 4
+    },
+    {
+      "id": "soil1",
+      "type": "sen0601",
+      "x": -468,
+      "y": -47
+    }
   ],
   "wires": [
-    {"id": "tx", "kind": "circuit", "from": "board:j3", "to": "iso:T", "color": "#46afcf", "via": [[-24, 614], [-24, 286], [148, 286]]},
-    {"id": "rx", "kind": "circuit", "from": "iso:R", "to": "board:j2", "color": "#ba88ed", "via": [[172, 302], [-40, 302], [-40, 638], [48, 638]]},
-    {"id": "logic", "kind": "circuit", "from": "board:a14", "to": "iso:+", "color": "#da4652", "via": [[240, 286], [220, 286]]},
-    {"id": "return", "kind": "circuit", "from": "board:a15", "to": "iso:-", "color": "#161c27", "via": [[256, 302], [196, 302]]},
-    {"id": "isolated", "kind": "circuit", "from": "iso:12V", "to": "soil1:VCC", "color": "#d0554d", "via": [[265, -66], [-24, -66], [-24, -24]]},
-    {"id": "field", "kind": "circuit", "from": "iso:GND", "to": "soil1:GND", "color": "#222d41", "via": [[232, -50], [8, -50], [8, 6]]},
-    {"id": "busA", "kind": "circuit", "from": "iso:A", "to": "soil1:A", "color": "#e3bc45", "via": [[199, -34], [-8, -34], [-8, 36]]},
-    {"id": "busB", "kind": "circuit", "from": "iso:B", "to": "soil1:B", "color": "#347dca", "via": [[165, -18], [-24, -18], [-24, 66]]}
+    {
+      "id": "tx",
+      "kind": "circuit",
+      "from": "board:j3",
+      "to": "iso:T",
+      "color": "#46afcf",
+      "via": [
+        [
+          -24,
+          614
+        ],
+        [
+          -24,
+          286
+        ],
+        [
+          148,
+          286
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "rx",
+      "kind": "circuit",
+      "from": "iso:R",
+      "to": "board:j2",
+      "color": "#ba88ed",
+      "via": [
+        [
+          172,
+          302
+        ],
+        [
+          -40,
+          302
+        ],
+        [
+          -40,
+          638
+        ],
+        [
+          48,
+          638
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "logic",
+      "kind": "circuit",
+      "from": "board:a14",
+      "to": "iso:+",
+      "color": "#da4652",
+      "via": [
+        [
+          240,
+          286
+        ],
+        [
+          220,
+          286
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "return",
+      "kind": "circuit",
+      "from": "board:a15",
+      "to": "iso:-",
+      "color": "#161c27",
+      "via": [
+        [
+          256,
+          302
+        ],
+        [
+          196,
+          302
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "isolated",
+      "kind": "circuit",
+      "from": "iso:12V",
+      "to": "soil1:VCC",
+      "color": "#d0554d",
+      "via": [
+        [
+          265,
+          -66
+        ],
+        [
+          -24,
+          -66
+        ],
+        [
+          -24,
+          -24
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "field",
+      "kind": "circuit",
+      "from": "iso:GND",
+      "to": "soil1:GND",
+      "color": "#222d41",
+      "via": [
+        [
+          232,
+          -50
+        ],
+        [
+          8,
+          -50
+        ],
+        [
+          8,
+          6
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "busA",
+      "kind": "circuit",
+      "from": "iso:A",
+      "to": "soil1:A",
+      "color": "#e3bc45",
+      "via": [
+        [
+          199,
+          -34
+        ],
+        [
+          -8,
+          -34
+        ],
+        [
+          -8,
+          36
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "busB",
+      "kind": "circuit",
+      "from": "iso:B",
+      "to": "soil1:B",
+      "color": "#347dca",
+      "via": [
+        [
+          165,
+          -18
+        ],
+        [
+          -24,
+          -18
+        ],
+        [
+          -24,
+          66
+        ]
+      ],
+      "evidence": "planned"
+    }
   ],
-  "requiredNets": [["esp:J3.13", "iso:T"], ["esp:J3.14", "iso:R"], ["esp:J1.2", "iso:+"], ["esp:J1.1", "iso:-"]],
-  "steps": []
+  "requiredNets": [
+    [
+      "esp:J3.13",
+      "iso:T"
+    ],
+    [
+      "esp:J3.14",
+      "iso:R"
+    ],
+    [
+      "esp:J1.2",
+      "iso:+"
+    ],
+    [
+      "esp:J1.1",
+      "iso:-"
+    ]
+  ],
+  "steps": [],
+  "scope": "partial"
 }
 ```
 
@@ -4257,26 +5913,154 @@ GPIO5 is J3.10. The D line and signal reference below describe a proposed interf
 
 ```json
 {
-  "version": 1,
-  "kind": "walkthrough",
-  "title": {"en": "DFR0523 control review · unpowered", "ru": "Проверка управления DFR0523 без питания"},
-  "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
+  "version": 2,
+  "kind": "state",
+  "title": {
+    "en": "DFR0523 control review · unpowered",
+    "ru": "Проверка управления DFR0523 без питания"
+  },
+  "verification": {
+    "en": "Proposed only · power removed",
+    "ru": "Только проект · питание отключено"
+  },
   "power": "off",
-  "warnings": [{"en": "Do not energize. Confirm logic thresholds, idle and reset behavior before attaching the driver. No pump current through BB830 or jumpers.", "ru": "Не подавайте питание. До подключения драйвера проверьте пороги, сигнал в покое и при сбросе. Не пропускайте ток насоса через BB830 или перемычки."}],
+  "warnings": [
+    {
+      "en": "Do not energize. Confirm logic thresholds, idle and reset behavior before attaching the driver. No pump current through BB830 or jumpers.",
+      "ru": "Не подавайте питание. До подключения драйвера проверьте пороги, сигнал в покое и при сбросе. Не пропускайте ток насоса через BB830 или перемычки."
+    }
+  ],
   "devices": [
-    {"id": "board", "type": "bb830", "x": 0, "y": 360},
-    {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
-    {"id": "R1", "type": "resistor", "x": 387, "y": 522, "rotation": 270, "mount": "board", "ohms": 10000},
-    {"id": "pump", "type": "dfr0523", "x": 341, "y": 746}
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 21,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": 387,
+      "y": 522,
+      "rotation": 270,
+      "mount": "board",
+      "ohms": 10000,
+      "evidence": "planned"
+    },
+    {
+      "id": "pump",
+      "type": "dfr0523",
+      "x": 341,
+      "y": 746
+    }
   ],
   "wires": [
-    {"id": "pull", "kind": "circuit", "from": "board:j6", "to": "board:j21", "color": "#45bc8c", "via": [[112, 720], [352, 720]]},
-    {"id": "low", "kind": "circuit", "from": "board:j9", "to": "board:j28", "color": "#161c27", "via": [[160, 736], [464, 736]]},
-    {"id": "ppm", "kind": "circuit", "from": "board:g21", "to": "pump:D", "color": "#d39738", "via": [[328, 566], [328, 812]]},
-    {"id": "ref", "kind": "circuit", "from": "board:g28", "to": "pump:-", "color": "#161c27", "via": [[488, 566], [488, 734], [464, 734]]}
+    {
+      "id": "pull",
+      "kind": "circuit",
+      "from": "board:j6",
+      "to": "board:j21",
+      "color": "#45bc8c",
+      "via": [
+        [
+          112,
+          720
+        ],
+        [
+          352,
+          720
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "low",
+      "kind": "circuit",
+      "from": "board:j9",
+      "to": "board:j28",
+      "color": "#161c27",
+      "via": [
+        [
+          160,
+          736
+        ],
+        [
+          464,
+          736
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "ppm",
+      "kind": "circuit",
+      "from": "board:g21",
+      "to": "pump:D",
+      "color": "#d39738",
+      "via": [
+        [
+          328,
+          566
+        ],
+        [
+          328,
+          812
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "ref",
+      "kind": "circuit",
+      "from": "board:g28",
+      "to": "pump:-",
+      "color": "#161c27",
+      "via": [
+        [
+          488,
+          566
+        ],
+        [
+          488,
+          734
+        ],
+        [
+          464,
+          734
+        ]
+      ],
+      "evidence": "planned"
+    }
   ],
-  "requiredNets": [["esp:J3.10", "pump:D"], ["esp:J3.10", "R1:1"], ["esp:J3.12", "R1:2"], ["esp:J3.12", "pump:-"]],
-  "steps": []
+  "requiredNets": [
+    [
+      "esp:J3.10",
+      "pump:D"
+    ],
+    [
+      "esp:J3.10",
+      "R1:1"
+    ],
+    [
+      "esp:J3.12",
+      "R1:2"
+    ],
+    [
+      "esp:J3.12",
+      "pump:-"
+    ]
+  ],
+  "steps": [],
+  "scope": "partial"
 }
 ```
 
@@ -4286,25 +6070,141 @@ J1.5 GPIO3 is SDA and J1.4 GPIO2 is SCL. Leave GPIO5 for the pump. The module ma
 
 ```json
 {
-  "version": 1,
-  "kind": "walkthrough",
-  "title": {"en": "OLED on a BB830 · GPIO3 and GPIO2", "ru": "OLED на BB830 · GPIO3 и GPIO2"},
-  "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
+  "version": 2,
+  "kind": "state",
+  "title": {
+    "en": "OLED on a BB830 · GPIO3 and GPIO2",
+    "ru": "OLED на BB830 · GPIO3 и GPIO2"
+  },
+  "verification": {
+    "en": "Proposed only · power removed",
+    "ru": "Только проект · питание отключено"
+  },
   "power": "off",
-  "warnings": [{"en": "Keep power off. Confirm VCC order, 3.3 V compatibility, pull-ups and GPIO2 boot strap behavior.", "ru": "Не подавайте питание. Проверьте порядок выводов, совместимость с 3,3 В, подтяжки и влияние GPIO2 на загрузку."}],
+  "warnings": [
+    {
+      "en": "Keep power off. Confirm VCC order, 3.3 V compatibility, pull-ups and GPIO2 boot strap behavior.",
+      "ru": "Не подавайте питание. Проверьте порядок выводов, совместимость с 3,3 В, подтяжки и влияние GPIO2 на загрузку."
+    }
+  ],
   "devices": [
-    {"id": "board", "type": "bb830", "x": 0, "y": 360},
-    {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
-    {"id": "oled", "type": "sh1106", "x": 730, "y": 412, "carrier": "board"}
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 21,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "oled",
+      "type": "sh1106",
+      "x": 730,
+      "y": 412,
+      "carrier": "board"
+    }
   ],
   "wires": [
-    {"id": "vcc", "kind": "circuit", "from": "board:a14", "to": "oled:VCC", "color": "#dc4352", "via": [[240, 304], [818, 304]]},
-    {"id": "gnd", "kind": "circuit", "from": "board:a15", "to": "oled:GND", "color": "#24334a", "via": [[256, 322], [834, 322]]},
-    {"id": "clock", "kind": "circuit", "from": "board:a12", "to": "oled:SCL", "color": "#e49524", "via": [[208, 286], [850, 286]]},
-    {"id": "data", "kind": "circuit", "from": "board:a11", "to": "oled:SDA", "color": "#43ae85", "via": [[192, 268], [866, 268]]}
+    {
+      "id": "vcc",
+      "kind": "circuit",
+      "from": "board:a14",
+      "to": "oled:VCC",
+      "color": "#dc4352",
+      "via": [
+        [
+          240,
+          304
+        ],
+        [
+          818,
+          304
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "gnd",
+      "kind": "circuit",
+      "from": "board:a15",
+      "to": "oled:GND",
+      "color": "#24334a",
+      "via": [
+        [
+          256,
+          322
+        ],
+        [
+          834,
+          322
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "clock",
+      "kind": "circuit",
+      "from": "board:a12",
+      "to": "oled:SCL",
+      "color": "#e49524",
+      "via": [
+        [
+          208,
+          286
+        ],
+        [
+          850,
+          286
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "data",
+      "kind": "circuit",
+      "from": "board:a11",
+      "to": "oled:SDA",
+      "color": "#43ae85",
+      "via": [
+        [
+          192,
+          268
+        ],
+        [
+          866,
+          268
+        ]
+      ],
+      "evidence": "planned"
+    }
   ],
-  "requiredNets": [["esp:J1.5", "oled:SDA"], ["esp:J1.4", "oled:SCL"], ["esp:J1.2", "oled:VCC"], ["esp:J1.1", "oled:GND"]],
-  "steps": []
+  "requiredNets": [
+    [
+      "esp:J1.5",
+      "oled:SDA"
+    ],
+    [
+      "esp:J1.4",
+      "oled:SCL"
+    ],
+    [
+      "esp:J1.2",
+      "oled:VCC"
+    ],
+    [
+      "esp:J1.1",
+      "oled:GND"
+    ]
+  ],
+  "steps": [],
+  "scope": "partial"
 }
 ```
 
@@ -4314,44 +6214,320 @@ Use the full drawing below as a coordinate example only. It does not represent t
 
 ```json
 {
-  "version": 1,
-  "kind": "walkthrough",
-  "title": {"en": "Photo reconstruction · practice board", "ru": "Реконструкция по фото · учебный стенд"},
-  "verification": {"en": "Fictional layout · no electrical verification", "ru": "Учебный пример · электрические соединения не проверены"},
-  "description": {"en": "Illustrative only. The black wire disappears near the resistor. Both scope tips and ground clips are free.", "ru": "Учебный пример. Чёрный провод теряется возле резистора. Оба наконечника и оба зажима земли осциллографа свободны."},
-  "warnings": [{"en": "No electrical tests. Power is unknown in a photograph. Do not energize this layout.", "ru": "Электрических проверок не было. По фотографии нельзя определить наличие питания. Не подавайте питание на эту схему."}],
+  "version": 2,
+  "kind": "state",
+  "title": {
+    "en": "Photo reconstruction · practice board",
+    "ru": "Реконструкция по фото · учебный стенд"
+  },
+  "verification": {
+    "en": "Fictional layout · no electrical verification",
+    "ru": "Учебный пример · электрические соединения не проверены"
+  },
+  "description": {
+    "en": "Illustrative only. The black wire disappears near the resistor. Both scope tips and ground clips are free.",
+    "ru": "Учебный пример. Чёрный провод теряется возле резистора. Оба наконечника и оба зажима земли осциллографа свободны."
+  },
+  "warnings": [
+    {
+      "en": "No electrical tests. Power is unknown in a photograph. Do not energize this layout.",
+      "ru": "Электрических проверок не было. По фотографии нельзя определить наличие питания. Не подавайте питание на эту схему."
+    }
+  ],
   "power": "off",
   "steps": [],
   "devices": [
-    {"id": "board", "type": "bb830", "x": 0, "y": 340},
-    {"id": "esp", "type": "esp", "x": 181, "y": 296, "rotation": 90, "mount": "board", "evidence": "observed"},
-    {"id": "oled", "type": "sh1106", "x": 768, "y": 398, "carrier": "board"},
-    {"id": "R1", "type": "resistor", "x": 547, "y": 502, "mount": "board", "rotation": 270, "leadHoles": ["h31", "i38"], "evidence": "inferred", "ohms": 10000, "description": {"en": "Body centered above h34-h35. The second hole is an estimate.", "ru": "Корпус над h34-h35. Положение второго вывода приблизительное."}},
-    {"id": "rigol", "type": "scope", "x": 20, "y": 20},
-    {"id": "P1", "type": "probe", "x": 440, "y": 164, "ratio": 10},
-    {"id": "P2", "type": "probe", "x": 440, "y": 54, "ratio": 10},
-    {"id": "violet", "type": "loose", "x": 241, "y": 283, "connector": "pin", "rotation": 180},
-    {"id": "white", "type": "loose", "x": 437, "y": 242, "connector": "socket", "rotation": 180},
-    {"id": "hidden", "type": "loose", "x": 645, "y": 504, "connector": "unknown", "rotation": 0},
-    {"id": "black", "type": "loose", "x": 696, "y": 679, "connector": "bare", "rotation": 0},
-    {"id": "brown", "type": "loose", "x": 783, "y": 200, "connector": "socket", "rotation": 180},
-    {"id": "red", "type": "loose", "x": 843, "y": 175, "connector": "socket", "rotation": 180},
-    {"id": "orange", "type": "loose", "x": 905, "y": 186, "connector": "socket", "rotation": 180},
-    {"id": "yellow", "type": "loose", "x": 968, "y": 220, "connector": "socket", "rotation": 180}
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 340
+    },
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 181,
+      "y": 296,
+      "rotation": 90,
+      "mount": "board",
+      "evidence": "observed"
+    },
+    {
+      "id": "oled",
+      "type": "sh1106",
+      "x": 768,
+      "y": 398,
+      "carrier": "board"
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": 547,
+      "y": 502,
+      "mount": "board",
+      "rotation": 270,
+      "leadHoles": [
+        "h31",
+        "i38"
+      ],
+      "evidence": "inferred",
+      "ohms": 10000,
+      "description": {
+        "en": "Body centered above h34-h35. The second hole is an estimate.",
+        "ru": "Корпус над h34-h35. Положение второго вывода приблизительное."
+      }
+    },
+    {
+      "id": "rigol",
+      "type": "scope",
+      "x": 20,
+      "y": 20
+    },
+    {
+      "id": "P1",
+      "type": "probe",
+      "x": 440,
+      "y": 164,
+      "ratio": 10
+    },
+    {
+      "id": "P2",
+      "type": "probe",
+      "x": 440,
+      "y": 54,
+      "ratio": 10
+    },
+    {
+      "id": "violet",
+      "type": "loose",
+      "x": 241,
+      "y": 283,
+      "connector": "pin",
+      "rotation": 180
+    },
+    {
+      "id": "white",
+      "type": "loose",
+      "x": 437,
+      "y": 242,
+      "connector": "socket",
+      "rotation": 180
+    },
+    {
+      "id": "hidden",
+      "type": "loose",
+      "x": 645,
+      "y": 504,
+      "connector": "unknown",
+      "rotation": 0
+    },
+    {
+      "id": "black",
+      "type": "loose",
+      "x": 696,
+      "y": 679,
+      "connector": "bare",
+      "rotation": 0
+    },
+    {
+      "id": "brown",
+      "type": "loose",
+      "x": 783,
+      "y": 200,
+      "connector": "socket",
+      "rotation": 180
+    },
+    {
+      "id": "red",
+      "type": "loose",
+      "x": 843,
+      "y": 175,
+      "connector": "socket",
+      "rotation": 180
+    },
+    {
+      "id": "orange",
+      "type": "loose",
+      "x": 905,
+      "y": 186,
+      "connector": "socket",
+      "rotation": 180
+    },
+    {
+      "id": "yellow",
+      "type": "loose",
+      "x": 968,
+      "y": 220,
+      "connector": "socket",
+      "rotation": 180
+    }
   ],
   "wires": [
-    {"id": "green", "kind": "circuit", "from": "board:j16", "to": "board:j31", "color": "#18ad69", "via": [[310, 645], [458, 645]], "evidence": "observed"},
-    {"id": "blue", "kind": "circuit", "from": "board:j19", "to": "board:j38", "color": "#2865db", "via": [[374, 621], [579, 621]], "evidence": "observed"},
-    {"id": "violetLead", "kind": "circuit", "from": "board:a24", "to": "violet:test", "color": "#9e60ee", "via": [], "evidence": "observed"},
-    {"id": "whiteLead", "kind": "circuit", "from": "board:g31", "to": "white:test", "color": "#e4e9f4", "via": [[438, 370], [463, 463]], "evidence": "observed"},
-    {"id": "blackLead", "kind": "circuit", "from": "hidden:test", "to": "black:test", "color": "#161c27", "via": [[694, 593]], "evidence": "inferred", "label": {"en": "Last visible point near R1. Hole unknown.", "ru": "Последняя видимая точка рядом с R1. Отверстие неизвестно."}},
-    {"id": "oledBrown", "kind": "circuit", "from": "oled:VCC", "to": "brown:test", "color": "#af6948", "via": [[842, 345]], "evidence": "observed"},
-    {"id": "oledRed", "kind": "circuit", "from": "oled:GND", "to": "red:test", "color": "#e14e58", "via": [[875, 318]], "evidence": "observed"},
-    {"id": "oledOrange", "kind": "circuit", "from": "oled:SCL", "to": "orange:test", "color": "#ff9228", "via": [], "evidence": "observed"},
-    {"id": "oledYellow", "kind": "circuit", "from": "oled:SDA", "to": "yellow:test", "color": "#f6c630", "via": [], "evidence": "observed"},
-    {"id": "ch1", "kind": "lead", "from": "rigol:CH1", "to": "P1:BNC", "color": "#ffca36", "via": [[210, 268], [391, 268]], "evidence": "observed"},
-    {"id": "ch2", "kind": "lead", "from": "rigol:CH2", "to": "P2:BNC", "color": "#35cdf0", "via": [[251, 233], [367, 233]], "evidence": "observed"}
-  ]
+    {
+      "id": "green",
+      "kind": "circuit",
+      "from": "board:j16",
+      "to": "board:j31",
+      "color": "#18ad69",
+      "via": [
+        [
+          310,
+          645
+        ],
+        [
+          458,
+          645
+        ]
+      ],
+      "evidence": "observed"
+    },
+    {
+      "id": "blue",
+      "kind": "circuit",
+      "from": "board:j19",
+      "to": "board:j38",
+      "color": "#2865db",
+      "via": [
+        [
+          374,
+          621
+        ],
+        [
+          579,
+          621
+        ]
+      ],
+      "evidence": "observed"
+    },
+    {
+      "id": "violetLead",
+      "kind": "circuit",
+      "from": "board:a24",
+      "to": "violet:test",
+      "color": "#9e60ee",
+      "via": [],
+      "evidence": "observed"
+    },
+    {
+      "id": "whiteLead",
+      "kind": "circuit",
+      "from": "board:g31",
+      "to": "white:test",
+      "color": "#e4e9f4",
+      "via": [
+        [
+          438,
+          370
+        ],
+        [
+          463,
+          463
+        ]
+      ],
+      "evidence": "observed"
+    },
+    {
+      "id": "blackLead",
+      "kind": "circuit",
+      "from": "hidden:test",
+      "to": "black:test",
+      "color": "#161c27",
+      "via": [
+        [
+          694,
+          593
+        ]
+      ],
+      "evidence": "inferred",
+      "label": {
+        "en": "Last visible point near R1. Hole unknown.",
+        "ru": "Последняя видимая точка рядом с R1. Отверстие неизвестно."
+      }
+    },
+    {
+      "id": "oledBrown",
+      "kind": "circuit",
+      "from": "oled:VCC",
+      "to": "brown:test",
+      "color": "#af6948",
+      "via": [
+        [
+          842,
+          345
+        ]
+      ],
+      "evidence": "observed"
+    },
+    {
+      "id": "oledRed",
+      "kind": "circuit",
+      "from": "oled:GND",
+      "to": "red:test",
+      "color": "#e14e58",
+      "via": [
+        [
+          875,
+          318
+        ]
+      ],
+      "evidence": "observed"
+    },
+    {
+      "id": "oledOrange",
+      "kind": "circuit",
+      "from": "oled:SCL",
+      "to": "orange:test",
+      "color": "#ff9228",
+      "via": [],
+      "evidence": "observed"
+    },
+    {
+      "id": "oledYellow",
+      "kind": "circuit",
+      "from": "oled:SDA",
+      "to": "yellow:test",
+      "color": "#f6c630",
+      "via": [],
+      "evidence": "observed"
+    },
+    {
+      "id": "ch1",
+      "kind": "lead",
+      "from": "rigol:CH1",
+      "to": "P1:BNC",
+      "color": "#ffca36",
+      "via": [
+        [
+          210,
+          268
+        ],
+        [
+          391,
+          268
+        ]
+      ],
+      "evidence": "observed"
+    },
+    {
+      "id": "ch2",
+      "kind": "lead",
+      "from": "rigol:CH2",
+      "to": "P2:BNC",
+      "color": "#35cdf0",
+      "via": [
+        [
+          251,
+          233
+        ],
+        [
+          367,
+          233
+        ]
+      ],
+      "evidence": "observed"
+    }
+  ],
+  "scope": "partial"
 }
 ```
 
@@ -4361,32 +6537,222 @@ Each stripped sensor conductor enters its own way of the block. The 12 V plug ma
 
 ```json
 {
-  "version": 1,
-  "kind": "walkthrough",
-  "title": {"en": "SEN0601 through screw terminals", "ru": "SEN0601 через винтовые клеммы"},
-  "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
+  "version": 2,
+  "kind": "state",
+  "title": {
+    "en": "SEN0601 through screw terminals",
+    "ru": "SEN0601 через винтовые клеммы"
+  },
+  "verification": {
+    "en": "Proposed only · power removed",
+    "ru": "Только проект · питание отключено"
+  },
   "power": "off",
-  "warnings": [{"en": "Keep the adapter out of the wall socket and the USB stick unplugged. Measure 12 V polarity at the adapter screws before connecting the sensor. FIT0737 GND is open here. Check the RS485 reference and isolation first.", "ru": "Не включайте адаптер в розетку и не вставляйте USB-модуль. До подключения датчика измерьте полярность 12 В на винтах переходника. GND модуля FIT0737 здесь не подключён. Сначала проверьте общий провод RS485 и развязку."}],
+  "warnings": [
+    {
+      "en": "Keep the adapter out of the wall socket and the USB stick unplugged. Measure 12 V polarity at the adapter screws before connecting the sensor. FIT0737 GND is open here. Check the RS485 reference and isolation first.",
+      "ru": "Не включайте адаптер в розетку и не вставляйте USB-модуль. До подключения датчика измерьте полярность 12 В на винтах переходника. GND модуля FIT0737 здесь не подключён. Сначала проверьте общий провод RS485 и развязку."
+    }
+  ],
   "devices": [
-    {"id": "supply", "type": "dc12", "x": 0, "y": 0},
-    {"id": "adapter", "type": "dcJackScrew", "x": 896, "y": 26},
-    {"id": "soil", "type": "sen0601", "x": 512, "y": 398},
-    {"id": "splice", "type": "terminalBlock", "x": 956, "y": 228, "rotation": 270},
-    {"id": "dongle", "type": "fit0737", "x": 568, "y": 652}
+    {
+      "id": "supply",
+      "type": "dc12",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "adapter",
+      "type": "dcJackScrew",
+      "x": 896,
+      "y": 26
+    },
+    {
+      "id": "soil",
+      "type": "sen0601",
+      "x": 512,
+      "y": 398
+    },
+    {
+      "id": "splice",
+      "type": "terminalBlock",
+      "x": 956,
+      "y": 228,
+      "rotation": 270
+    },
+    {
+      "id": "dongle",
+      "type": "fit0737",
+      "x": 568,
+      "y": 652
+    }
   ],
   "wires": [
-    {"id": "mate", "kind": "circuit", "from": "supply:plug", "to": "adapter:jack", "color": "#c7cdd2"},
-    {"id": "brown", "kind": "circuit", "from": "soil:VCC", "to": "splice:4a", "color": "#8a5630", "via": [[984, 421], [984, 207]]},
-    {"id": "black", "kind": "circuit", "from": "soil:GND", "to": "splice:3a", "color": "#161c27", "via": [[968, 451], [968, 257]]},
-    {"id": "yellow", "kind": "circuit", "from": "soil:A", "to": "splice:2a", "color": "#f2cf2c", "via": [[1000, 481], [1000, 307]]},
-    {"id": "blue", "kind": "circuit", "from": "soil:B", "to": "splice:1a", "color": "#2b6fd6", "via": [[1020, 511]]},
-    {"id": "plus", "kind": "circuit", "from": "adapter:+", "to": "splice:4b", "color": "#d73b3b", "via": [[1176, 54], [1176, 207]]},
-    {"id": "minus", "kind": "circuit", "from": "adapter:-", "to": "splice:3b", "color": "#161c27", "via": [[1160, 86], [1160, 257]]},
-    {"id": "busA", "kind": "circuit", "from": "splice:2b", "to": "dongle:A", "color": "#f2cf2c", "via": [[1128, 307], [1128, 757]]},
-    {"id": "busB", "kind": "circuit", "from": "splice:1b", "to": "dongle:B", "color": "#2b6fd6", "via": [[1100, 719]]}
+    {
+      "id": "mate",
+      "kind": "circuit",
+      "from": "supply:plug",
+      "to": "adapter:jack",
+      "color": "#c7cdd2",
+      "evidence": "planned"
+    },
+    {
+      "id": "brown",
+      "kind": "circuit",
+      "from": "soil:VCC",
+      "to": "splice:4a",
+      "color": "#8a5630",
+      "via": [
+        [
+          984,
+          421
+        ],
+        [
+          984,
+          207
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "black",
+      "kind": "circuit",
+      "from": "soil:GND",
+      "to": "splice:3a",
+      "color": "#161c27",
+      "via": [
+        [
+          968,
+          451
+        ],
+        [
+          968,
+          257
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "yellow",
+      "kind": "circuit",
+      "from": "soil:A",
+      "to": "splice:2a",
+      "color": "#f2cf2c",
+      "via": [
+        [
+          1000,
+          481
+        ],
+        [
+          1000,
+          307
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "blue",
+      "kind": "circuit",
+      "from": "soil:B",
+      "to": "splice:1a",
+      "color": "#2b6fd6",
+      "via": [
+        [
+          1020,
+          511
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "plus",
+      "kind": "circuit",
+      "from": "adapter:+",
+      "to": "splice:4b",
+      "color": "#d73b3b",
+      "via": [
+        [
+          1176,
+          54
+        ],
+        [
+          1176,
+          207
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "minus",
+      "kind": "circuit",
+      "from": "adapter:-",
+      "to": "splice:3b",
+      "color": "#161c27",
+      "via": [
+        [
+          1160,
+          86
+        ],
+        [
+          1160,
+          257
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "busA",
+      "kind": "circuit",
+      "from": "splice:2b",
+      "to": "dongle:A",
+      "color": "#f2cf2c",
+      "via": [
+        [
+          1128,
+          307
+        ],
+        [
+          1128,
+          757
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "busB",
+      "kind": "circuit",
+      "from": "splice:1b",
+      "to": "dongle:B",
+      "color": "#2b6fd6",
+      "via": [
+        [
+          1100,
+          719
+        ]
+      ],
+      "evidence": "planned"
+    }
   ],
-  "requiredNets": [["supply:+", "soil:VCC"], ["supply:-", "soil:GND"], ["soil:A", "dongle:A"], ["soil:B", "dongle:B"]],
-  "steps": []
+  "requiredNets": [
+    [
+      "supply:+",
+      "soil:VCC"
+    ],
+    [
+      "supply:-",
+      "soil:GND"
+    ],
+    [
+      "soil:A",
+      "dongle:A"
+    ],
+    [
+      "soil:B",
+      "dongle:B"
+    ]
+  ],
+  "steps": [],
+  "scope": "partial"
 }
 ```
 
@@ -4398,29 +6764,198 @@ The plug sits in the Gravity socket. Each female Dupont end goes onto the expose
 
 ```json
 {
-  "version": 1,
-  "kind": "walkthrough",
-  "title": {"en": "DFR0845 with the supplied cable", "ru": "DFR0845 с кабелем из комплекта"},
-  "verification": {"en": "Proposed only · power removed", "ru": "Только проект · питание отключено"},
+  "version": 2,
+  "kind": "state",
+  "title": {
+    "en": "DFR0845 with the supplied cable",
+    "ru": "DFR0845 с кабелем из комплекта"
+  },
+  "verification": {
+    "en": "Proposed only · power removed",
+    "ru": "Только проект · питание отключено"
+  },
   "power": "off",
-  "warnings": [{"en": "Keep all power off while plugging the cable. Read T, R, - and + on the board. Wire color alone does not set the function. Use 3.3 V at + with the ESP32.", "ru": "Подключайте кабель только без питания. Сверьте T, R, - и + на плате. Цвет провода не определяет функцию. Для ESP32 подавайте на + 3, 3 В."}],
+  "warnings": [
+    {
+      "en": "Keep all power off while plugging the cable. Read T, R, - and + on the board. Wire color alone does not set the function. Use 3.3 V at + with the ESP32.",
+      "ru": "Подключайте кабель только без питания. Сверьте T, R, - и + на плате. Цвет провода не определяет функцию. Для ESP32 подавайте на + 3, 3 В."
+    }
+  ],
   "devices": [
-    {"id": "board", "type": "bb830", "x": 0, "y": 360},
-    {"id": "esp", "type": "esp", "x": 21, "y": 316, "rotation": 90, "mount": "board"},
-    {"id": "tx", "type": "post", "x": 56, "y": 610, "rotation": 180, "mount": "board"},
-    {"id": "rx", "type": "post", "x": 40, "y": 610, "rotation": 180, "mount": "board"},
-    {"id": "v33", "type": "post", "x": 232, "y": 410, "mount": "board"},
-    {"id": "gnd", "type": "post", "x": 248, "y": 410, "mount": "board"},
-    {"id": "iso", "type": "dfr0845", "x": 22, "y": -28},
-    {"id": "cable", "type": "gravityCable", "x": 132, "y": 202, "mount": "iso", "rotation": 0}
+    {
+      "id": "board",
+      "type": "bb830",
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "esp",
+      "type": "esp",
+      "x": 21,
+      "y": 316,
+      "rotation": 90,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "tx",
+      "type": "post",
+      "x": 56,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "rx",
+      "type": "post",
+      "x": 40,
+      "y": 610,
+      "rotation": 180,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "v33",
+      "type": "post",
+      "x": 232,
+      "y": 410,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "gnd",
+      "type": "post",
+      "x": 248,
+      "y": 410,
+      "mount": "board",
+      "evidence": "planned"
+    },
+    {
+      "id": "iso",
+      "type": "dfr0845",
+      "x": 22,
+      "y": -28
+    },
+    {
+      "id": "cable",
+      "type": "gravityCable",
+      "x": 132,
+      "y": 202,
+      "mount": "iso",
+      "rotation": 0,
+      "evidence": "planned"
+    }
   ],
   "wires": [
-    {"id": "cable-green", "kind": "circuit", "from": "cable:green", "to": "tx:test", "toConnector": "socket", "color": "#1c9b5e", "via": [[148, 334], [-40, 334], [-40, 654], [64, 654]]},
-    {"id": "cable-blue", "kind": "circuit", "from": "cable:blue", "to": "rx:test", "toConnector": "socket", "color": "#2450a4", "via": [[172, 350], [-24, 350], [-24, 638]]},
-    {"id": "cable-black", "kind": "circuit", "from": "cable:black", "to": "gnd:test", "toConnector": "socket", "color": "#161c27", "via": [[196, 350], [256, 350]]},
-    {"id": "cable-red", "kind": "circuit", "from": "cable:red", "to": "v33:test", "toConnector": "socket", "color": "#d9302c", "via": [[220, 334], [240, 334]]}
+    {
+      "id": "cable-green",
+      "kind": "circuit",
+      "from": "cable:green",
+      "to": "tx:test",
+      "toConnector": "socket",
+      "color": "#1c9b5e",
+      "via": [
+        [
+          148,
+          334
+        ],
+        [
+          -40,
+          334
+        ],
+        [
+          -40,
+          654
+        ],
+        [
+          64,
+          654
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "cable-blue",
+      "kind": "circuit",
+      "from": "cable:blue",
+      "to": "rx:test",
+      "toConnector": "socket",
+      "color": "#2450a4",
+      "via": [
+        [
+          172,
+          350
+        ],
+        [
+          -24,
+          350
+        ],
+        [
+          -24,
+          638
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "cable-black",
+      "kind": "circuit",
+      "from": "cable:black",
+      "to": "gnd:test",
+      "toConnector": "socket",
+      "color": "#161c27",
+      "via": [
+        [
+          196,
+          350
+        ],
+        [
+          256,
+          350
+        ]
+      ],
+      "evidence": "planned"
+    },
+    {
+      "id": "cable-red",
+      "kind": "circuit",
+      "from": "cable:red",
+      "to": "v33:test",
+      "toConnector": "socket",
+      "color": "#d9302c",
+      "via": [
+        [
+          220,
+          334
+        ],
+        [
+          240,
+          334
+        ]
+      ],
+      "evidence": "planned"
+    }
   ],
-  "requiredNets": [["esp:J3.13", "iso:T"], ["esp:J3.14", "iso:R"], ["esp:J1.1", "iso:-"], ["esp:J1.2", "iso:+"]],
-  "steps": []
+  "requiredNets": [
+    [
+      "esp:J3.13",
+      "iso:T"
+    ],
+    [
+      "esp:J3.14",
+      "iso:R"
+    ],
+    [
+      "esp:J1.1",
+      "iso:-"
+    ],
+    [
+      "esp:J1.2",
+      "iso:+"
+    ]
+  ],
+  "steps": [],
+  "scope": "partial"
 }
 ```

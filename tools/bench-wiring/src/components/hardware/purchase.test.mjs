@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checked } from "../../../schema.mjs";
+import { checked } from "../../../fixtures/check.mjs";
 import { asDrawn, electrical } from "../../electrical.ts";
 import { catalog } from "../../catalog.ts";
 import { conductor } from "../../cable.ts";

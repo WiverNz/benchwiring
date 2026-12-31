@@ -134,172 +134,35 @@ import Canvas from "./Canvas";
 import { isDevBoard, partOf, typesWith } from "./components/hardware/registry.ts";
 import { Recovery, openDocument } from "./Recovery";
 import "./style.css";
-import { currentSlug, currentPath, snapshot } from "./current.ts";
-async function currentRequest(data?: Diagram, match = "") {
-  const r = await fetch(
-    "/api/state/current",
-    data
-      ? {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            "If-Match": '"' + match + '"',
-          },
-          body: JSON.stringify(data),
-        }
-      : undefined,
-  );
-  const body = await r.json();
-  if (!r.ok) throw Error(body.error?.message || body);
-  return {
-    diagram: body as Diagram,
-    revision: r.headers.get("ETag")!.replaceAll('"', ""),
-  };
-}
-async function api(path: string, opts?: RequestInit) {
-  const r = await fetch("/api" + path, opts);
-  if (r.status === 204) return;
-  const body = await r.json();
-  if (!r.ok) throw Error(body.error?.message || body);
-  return body;
-}
-const initial = location.pathname.split("/")[2] || currentSlug;
-const uid = () => "w" + crypto.randomUUID().slice(0, 8);
-type Preview = {
-  id: string;
-  title: LocalText;
-  revision: string;
-  createdAt: string;
-  updatedAt?: string;
-  completed?: boolean;
-  expiresAt: string;
-  browserUrl: string;
-  apiUrl: string;
-};
-type Saved = {
-  slug: string;
-  title: LocalText;
-  createdAt?: string;
-  updatedAt?: string;
-  completed?: boolean;
-};
-function ago(v: string) {
-  const days = Math.round((Date.parse(v) - Date.now()) / 86400000);
-  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
-    days,
-    "day",
-  );
-}
-function Dates({ created, updated }: { created?: string; updated?: string }) {
-  return (
-    <>
-      <div data-date="created">
-        {ui("Created")} {created ? date(created) : ui("Unknown")}
-      </div>
-      {updated && (
-        <div data-date="updated">
-          {ui("Modified")} {date(updated)} · {ago(updated)}
-        </div>
-      )}
-    </>
-  );
-}
-const date = (v: string) =>
-  new Date(v).toLocaleString(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+import { DocumentPicker } from "./DocumentPicker.tsx";
+import { content, request, withMarks, type Entry, type Run } from "./documents.ts";
+import { emptyState, snapshot } from "./current.ts";
+const initial = location.pathname.split("/")[2] || "";
+const uid = () => "w" + crypto.randomUUID().slice(0,8);
 setLanguage(localStorage.getItem("bw-language") || "en");
 const appTitle = document.title;
 const compactQuery = "(width < 710px), (width < 1060px) and (height < 710px)";
 function App() {
   const appearance = useAppearance();
   const [lang, changeLang] = useState(locale);
-  const [temporary, setTemporary] = useState(
-    location.pathname.startsWith("/preview/"),
-  );
-  const [expires, expire] = useState("");
-  const [previews, setPreviews] = useState<Preview[]>([]);
-  const [savedFiles, setSavedFiles] = useState<Saved[]>([]);
-  const savedList = async () =>
-    ((await api("/files")) as Saved[]).sort((a, b) =>
-      (b.updatedAt || "").localeCompare(a.updatedAt || ""),
-    );
-  const [exporting, setExporting] = useState(false);
-  const manager = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    let live = true;
-    async function refreshPreviews() {
-      if (document.hidden || manager.current?.open) return;
-      try {
-        const [items, saved]: [Preview[], Saved[]] = await Promise.all([
-          api("/diagrams"),
-          savedList(),
-        ]);
-        const keep =
-          <T,>(next: T) =>
-          (prev: T) =>
-            JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
-        if (live) {
-          setPreviews(keep(items));
-          setSavedFiles(keep(saved));
-        }
-      } catch {
-        // Keep the last list on transient failures. Manage reports errors explicitly.
-      }
-    }
-    refreshPreviews();
-    const timer = setInterval(refreshPreviews, 5000);
-    document.addEventListener("visibilitychange", refreshPreviews);
-    return () => {
-      live = false;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", refreshPreviews);
-    };
-  }, []);
-  async function manage() {
-    try {
-      const [items, saved] = await Promise.all([api("/diagrams"), savedList()]);
-      setPreviews(items);
-      setSavedFiles(saved);
-      manager.current?.showModal();
-    } catch (e) {
-      alert(String(e));
-    }
+  const [benchId, benchSet] = useState(localStorage.getItem("bw-bench") || "");
+  function selectBench(value:string) {
+    localStorage.setItem("bw-bench",value);
+    benchSet(value);
   }
-  async function removePreview(p: Preview) {
-    const current = temporary && p.id === id;
-    if (
-      !confirm(
-        ui("Delete temporary diagram \"{0}\"?", local(p.title)) +
-          " " +
-          (current && dirty
-            ? ui("Unsaved changes will also be lost.") + " "
-            : "") +
-          ui("This cannot be undone."),
-      )
-    )
-      return;
-    try {
-      await api("/diagrams/" + p.id, {
-        method: "DELETE",
-        headers: { "If-Match": p.revision },
-      });
-      if (current) {
-        skip.current = true;
-        location.replace("/");
-        return;
-      }
-      setPreviews((items) => items.filter((item) => item.id !== p.id));
-    } catch (e) {
-      manager.current?.close();
-      alert(String(e));
-    }
+  const [doc, setDoc] = useState<Entry>();
+  const [run, setRun] = useState<Run>();
+  const [contextLabel,setContextLabel]=useState("");
+  const temporary = doc?.status==="draft";
+  const [exporting,setExporting]=useState(false);
+  async function currentRequest() {
+    if (!benchId) throw Error(ui("Select bench"));
+    const b = await request("benches/"+benchId+"/current");
+    return {diagram:(b.record?.content ?? emptyState()) as Diagram,revision:b.current as string,version:b.version,name:b.name,id:b.id};
   }
   const [actionIndex, actionGo] = useState(0);
   const [highlight, setHighlight] = useFlag("bw-highlight", false);
-  const [panelKey, choose] = useState(["", ""]);
-  const [files, list] = useState<Record<string, string>>({}),
+  const [panelKey, choose] = useState(["", ""]),
     [error, alert] = useState(""),
     [id, name] = useState(initial),
     [rev, stamp] = useState(""),
@@ -329,42 +192,30 @@ function App() {
   const d = forStep(base, active);
   // During a guide the leads and results of the current action apply.
   const now = guide && active ? actionStep(active, actionIndex) : active;
-  const isCurrent = !temporary && id === currentSlug;
+  const isCurrent = base.analysisContext==="physical";
   // The latest render, for marks that arrive while the page polls.
   const latest = useRef({ base, index, action: actionIndex });
   // Marks on their way to the server. Only the answer to the last one counts.
   const marking = useRef({ sent: 0, open: 0 });
   latest.current = { base, index, action: actionIndex };
-  const stateView = base.kind === "current-state";
+  const stateView = base.kind==="state";
   const promote = useRef<HTMLDialogElement>(null);
-  const [prior, setPrior] =
-    useState<Awaited<ReturnType<typeof currentRequest>>>();
-  const [leads, include] = useState(false);
-  const [published, setPublished] = useState(false);
+  const [prior,setPrior] = useState<Awaited<ReturnType<typeof currentRequest>>>();
   async function confirmPromotion() {
     try {
-      setPrior(await currentRequest());
-      include(!!active || !base.steps.length);
-      setPublished(false);
+      if (dirty || !doc || doc.status!=="published" || doc.bench!==benchId || base.scope!=="whole") throw Error(ui("Publish whole state"));
+      const previous=await currentRequest();
+      setPrior(previous);
+      setAgainst(previous);
       promote.current?.showModal();
-    } catch (e) {
-      alert(String(e));
-    }
+    } catch(e) {alert(String(e));}
   }
   async function publish() {
+    if (!prior || dirty || !confirm(ui("Confirm wiring"))) return;
     try {
-      const source = id
-        ? (temporary ? "/preview/" : "/diagrams/") + id
-        : undefined;
-      await currentRequest(
-        snapshot(base, active, leads, source),
-        prior!.revision,
-      );
-      setPublished(true);
-    } catch (e) {
-      promote.current?.close();
-      alert(String(e));
-    }
+      await request("benches/"+prior.id+"/current",{revision:rev,confirmed:true,approved:true},prior.version);
+      location.href="/revisions/"+rev;
+    } catch(e){promote.current?.close();alert(String(e));}
   }
   const dirty = !!baseline && JSON.stringify(base) !== baseline;
   const marker = dirty ? "*" : "";
@@ -467,12 +318,12 @@ function App() {
   const installs = useRef(0);
   const input = useRef<HTMLInputElement>(null);
   const discard = () => !dirty || confirm(ui("Discard unsaved edits?"));
-  function install(data: Diagram, r = "new", slug = "", preview = false) {
+  function install(data: Diagram, r = "new", slug = "") {
     installs.current++;
     collapse(undefined);
     startTool();
     fresh.current = false;
-    setTemporary(preview);
+    if (!slug) {setRun(undefined);setDoc(undefined);setContextLabel("");}
     if (!slug) history.replaceState(null, "", "/");
     setAgainst(undefined);
     update(data);
@@ -486,63 +337,49 @@ function App() {
     forward([]);
     end(null);
     jump(Math.max(0, data.steps.findIndex((step) => !step.completed)));
-    actionGo(0);
+    actionGo(Math.max(0,data.steps.find(s=>!s.completed)?.actions?.findIndex(a=>!a.completed)??0));
     choose(["", ""]);
     select(["", ""]);
     alert("");
     reset((n) => n + 1);
   }
-  useEffect(() => {
-    let live = true;
+  useEffect(()=>{
+    let live=true;
     async function refresh() {
-      if (promote.current?.open || marking.current.open) return;
+      if (dirty || marking.current.open || promote.current?.open || location.pathname==="/") return;
       try {
-        const f = await api("");
+        const path=location.pathname.slice(1);
+        const item=await request(path);
         if (!live) return;
-        list((prev) => (JSON.stringify(prev) === JSON.stringify(f) ? prev : f));
-        if (temporary && id) {
-          const response = await fetch("/api/diagrams/" + id, {
-            headers: { "If-None-Match": '"' + rev + '"' },
-          });
-          if (!live || response.status === 304) return;
-          if (!response.ok) {
-            alert(
-              "Preview unavailable or expired. Export any edits or save permanently.",
-            );
-            return;
-          }
-          if (dirty) {
-            alert("Preview changed. Save permanently or reload.");
-            return;
-          }
-          const data = await response.json();
-          if (live) {
-            expire(response.headers.get("Expires")!);
-            const etag = response.headers.get("ETag")!.replaceAll('"', "");
-            if (sameButMarks(data, latest.current.base)) progressed(data, etag);
-            else install(data, etag, id, true);
+        const execution:Run|undefined=path.startsWith("runs/")?item:undefined;
+        if (execution && run?.version===execution.version) {
+          if(execution.bench) {
+            const b=await request("benches/"+execution.bench);
+            if(live) setContextLabel(b.name+(b.current!==execution.baseline?" · "+ui("Bench changed"):""));
           }
           return;
         }
-        if (!id || rev === (id === currentSlug ? (f[id] ?? "new") : f[id]))
-          return;
-        if (dirty) {
-          alert("File changed on disk. Save a copy or reload.");
-          return;
+        if (loaded && path.startsWith("documents/") && item.head===rev && doc?.version===item.version) {
+          if (!item.bench || ((await request("benches/"+item.bench)).current===rev)===isCurrent) return;
         }
-        if (id !== currentSlug && !Object.hasOwn(f, id)) {
-          alert("Diagram unavailable. Waiting for " + id + ".json");
-          return;
-        }
-        const r = await api("/files/" + id);
-        if (!live) return;
-        if (sameButMarks(r.diagram, latest.current.base)) progressed(r.diagram, r.revision);
-        else install(r.diagram, r.revision, id);
-      } catch (e) {
-        if (live) alert(String(e));
-      }
+
+        const r=path.startsWith("revisions/")?item:await request("revisions/"+(execution?.revision??item.head));
+        const meta:Entry=path.startsWith("documents/")?item:await request("documents/"+r.document);
+        const owner=execution?.bench || meta.bench;
+        const b=owner?await request("benches/"+owner):undefined;
+        if (!live || marking.current.open) return;
+        if (owner && !loaded) selectBench(owner);
+        setContextLabel(b ? b.name + (execution && b.current!==execution.baseline ? " · "+ui("Bench changed") : "") : "");
+        let data:Diagram=r.content;
+        if (b?.current===r.id) data={...data,analysisContext:"physical"};
+        if (execution) data=withMarks(data,execution);
+        setRun(execution);
+        setDoc(meta);
+        if (execution && run && rev===r.id) progressed(data,r.id);
+        else if (!loaded || rev!==r.id || isCurrent!==(data.analysisContext==="physical")) install(data,r.id,meta.id);
+      } catch(e) {if(live) alert(String(e));}
     }
-    refresh();
+    void refresh();
     const timer = setInterval(refresh, 1600);
     const warn = (e: BeforeUnloadEvent) => {
       if (dirty && !skip.current) e.preventDefault();
@@ -553,119 +390,46 @@ function App() {
       clearInterval(timer);
       window.removeEventListener("beforeunload", warn);
     };
-  }, [id, rev, dirty, temporary]);
-  function newDiagram(preview: boolean) {
-    if (!discard()) return;
-    manager.current?.close();
-    expire("");
-    install({
-      ...empty({ en: "New diagram", ru: "Новая схема" }),
-      kind: preview ? "temporary" : "walkthrough",
-    }, "new", "", preview);
-    fresh.current = true;
+  },[id,rev,dirty,doc?.version,run?.version,loaded,isCurrent]);
+  function newDiagram(kind:"state"|"procedure") {
+    if(!discard()) return;
+    install({...empty({en:"New diagram",ru:"Новая схема"}),version:2,kind,...(kind==="state"&&{scope:"whole"})});
+    fresh.current=true;
   }
-  const savingDocument = useRef(false);
-  async function save(mode: "save" | "copy" | "preview" = "save") {
-    if (!loaded || savingDocument.current) return;
-    const missing = translationError(base, fresh.current);
-    if (missing) return alert(missing);
-    const copy = mode === "copy";
-    const createPreview = mode === "preview" || (temporary && !id && !copy);
-    const keepTemporary = createPreview || (temporary && !copy);
-    let slug = id;
-    if (!keepTemporary && (copy || !id)) {
-      const proposed = resolveText(d.title).toLowerCase().replace(/[^a-z0-9_-]+/g, "-")
-        .replace(/^[-_]+|[-_]+$/g, "").slice(0, 81);
-      const input = prompt(ui("Filename without .json"), proposed);
-      if (input === null) return;
-      slug = input.trim().replace(/\.json$/i, "").toLowerCase();
-      if (!/^[a-z0-9][a-z0-9_-]{0,80}$/.test(slug))
-        return alert("Use 1-81 Latin letters, digits, underscores or hyphens. Start with a letter or digit.");
-    }
-    const opened = installs.current;
-    savingDocument.current = true;
+  async function derive() {
+    if (!doc || dirty) return alert(ui("Save"));
+    const target:Diagram = stateView ? {...base,kind:"procedure"} :
+      {...snapshot(base,active,confirm(ui("Include test leads"))),kind:"state",scope:"partial",title:active?.title??base.title};
     try {
-      if (isCurrent && mode === "save") {
-        if (!confirm(ui("Replace current state? A backup will be kept.")))
-          return;
-        const { diagram, revision } = await currentRequest(base, rev);
-        if (installs.current !== opened) return;
-        const { createdAt, updatedAt } = diagram;
-        // Keep changes made while the request was running. They stay unsaved.
-        update((now) => (now === base ? diagram : { ...now, createdAt, updatedAt }));
-        stamp(revision);
-        baselineSet(JSON.stringify(diagram));
-        notify("Saved");
-        alert("");
+      const result=await request("documents",{source:rev,sourceStep:stateView?undefined:active?.id,bench:doc.bench,content:content(target)});
+      location.href="/documents/"+result.id;
+    } catch (e) {alert(String(e));}
+  }
+  const savingDocument=useRef(false);
+  async function save(mode:"save"|"copy"="save") {
+    if(!loaded||savingDocument.current) return;
+    const missing=translationError(base,fresh.current);
+    if(missing) return alert(missing);
+    const copy=mode==="copy" || !doc;
+    if (!copy && (doc?.head!==rev || run)) return alert(ui("Save as"));
+    const opened=installs.current;
+    savingDocument.current=true;
+    try {
+      const prepared=content(base);
+      const saved=await request(copy?"documents":"documents/"+id,{content:prepared,...(copy&&{bench:benchId||null,source:doc?rev:undefined})},copy?undefined:doc?.version);
+      if (installs.current!==opened) return;
+      history.replaceState(null,"","/documents/"+saved.id);
+      setDoc(saved);setRun(undefined);name(saved.id);stamp(saved.head);
+      if(copy && doc && doc.bench!==(benchId||null)) {
+        const persisted=await request("revisions/"+saved.head);
+        if(opened!==installs.current)return;
+        if(latest.current.base===base) install(persisted.content,saved.head,saved.id);
+        else baselineSet(JSON.stringify(persisted.content));
         return;
       }
-      if (!keepTemporary && slug === currentSlug)
-        return alert("Reserved name. Use Set as current state.");
-      const prepare = (data: Diagram): Diagram =>
-        createPreview
-          ? { ...asProcedure(data), kind: "temporary", createdAt: undefined, updatedAt: undefined }
-          : !keepTemporary && data.kind && data.kind !== "walkthrough"
-            ? {
-                ...asProcedure(data),
-                kind: "walkthrough",
-                createdAt: undefined,
-                updatedAt: undefined,
-                derivedFrom: undefined,
-              }
-            : data;
-      if (
-        temporary &&
-        id &&
-        copy &&
-        !confirm(
-          ui(
-            "Create permanent file {0}.json? The temporary preview will remain until expiry or deletion.",
-            slug,
-          ),
-        )
-      )
-        return;
-      const path = createPreview ? "/diagrams" : (keepTemporary ? "/diagrams/" : "/files/") + slug;
-      const r = await api(path, {
-        method: createPreview ? "POST" : "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...(!createPreview && { "If-Match": copy || !id ? "new" : rev }),
-        },
-        body: JSON.stringify(prepare(base)),
-      });
-      if (installs.current !== opened) return;
-      if (createPreview) {
-        slug = r.id;
-        expire(r.expiresAt);
-        setPreviews(items => [r, ...items.filter(item => item.id !== slug)]);
-      }
-      name(slug);
-      stamp(r.revision);
-      setTemporary(keepTemporary);
-      const stored = (data: Diagram): Diagram => {
-        const { createdAt, updatedAt, ...content } = prepare(data);
-        return {
-          ...content,
-          ...(r.createdAt && { createdAt: r.createdAt }),
-          ...(r.updatedAt && { updatedAt: r.updatedAt }),
-        };
-      };
-      // Keep changes made while the request was running. They stay unsaved.
-      update(stored);
-      baselineSet(JSON.stringify(stored(base)));
-      notify("Saved");
-      alert("");
-      history.replaceState(
-        null,
-        "",
-        (keepTemporary ? "/preview/" : "/diagrams/") + slug,
-      );
-    } catch (e) {
-      alert(String(e));
-    } finally {
-      savingDocument.current = false;
-    }
+      update(now=>now===base?prepared:now);
+      baselineSet(JSON.stringify(prepared));notify("Saved");alert("");
+    } catch(e){alert(String(e));}finally{savingDocument.current=false;}
   }
   function edit(p: Partial<Diagram>, stepChanges?: Partial<Step>) {
     commit(editPatch(base, p, editing ? index : -1, stepChanges));
@@ -712,44 +476,25 @@ function App() {
       if (refused) return notify(refused);
       void setCompleted(true, n);
     }
-    walk(1);
+    if (run && !dirty) walk(1);
   }
   async function setCompleted(checked: boolean, action?: number) {
-    const p: Progress = { step: index + 1, ...(action !== undefined && { action: action + 1 }), completed: checked };
     const refused = markRefused(checked, action);
     if (refused) return notify(refused);
-    // A saved procedure without other edits keeps the mark on the server at
-    // once. Agents read it there, and their marks appear here the same way.
-    const next = applyProgress(base, p, "person");
-    if (!dirty && id && rev && rev !== "new" && !isCurrent) {
-      const opened = installs.current;
-      const [prior, priorBaseline] = [base, baseline];
-      const sent = ++marking.current.sent;
-      marking.current.open++;
-      // Shown at once, and taken back if the server refuses it.
-      update(next);
-      baselineSet(JSON.stringify(next));
-      try {
-        const r = await api((temporary ? "/diagrams/" : "/files/") + id + "/progress", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(p),
-        }).finally(() => marking.current.open--);
-        if (installs.current !== opened || sent !== marking.current.sent) return;
-        if (sameButMarks(r.diagram, base)) progressed(r.diagram, r.revision);
-        else install(r.diagram, r.revision, id, temporary);
-      } catch (e) {
-        if (installs.current === opened && sent === marking.current.sent) {
-          update(prior);
-          baselineSet(priorBaseline);
-        }
-        alert(String(e));
+    if(!run || dirty || marking.current.open) return alert(ui("Start run first"));
+    const step=base.steps[index];
+    const opened=installs.current;
+    marking.current.open++;
+    const optimistic=applyProgress(base,{step:index+1,action:action===undefined?undefined:action+1,completed:checked},"person");
+    update(optimistic);
+    baselineSet(JSON.stringify(optimistic));
+    try {
+      const result=await request("runs/"+run.id+"/marks",{step:step.id,action:action===undefined?undefined:step.actions?.[action]?.id,completed:checked},run.version);
+      if (opened===installs.current) {
+        setRun(result);
+        progressed(withMarks(base,result),rev);
       }
-      return;
-    }
-    // Otherwise record progress like other document edits without changing the
-    // action, revalidating instrument settings or marking the wiring for review.
-    record(next);
+    } catch(e){if(opened===installs.current){update(base);baselineSet(baseline);alert(String(e));}}finally{marking.current.open--;}
   }
   function commit(p: Partial<Diagram>, textOnly = false) {
     const remove = new Set<number>();
@@ -875,12 +620,7 @@ function App() {
   const work = useMemo(() => (solderBoards(base).length ? openWork(base, active) : undefined), [base, active]);
   const breadboard = base.devices.some((x) => isBoard(x.type));
   // Another window may replace the recorded state meanwhile.
-  const recorded = files[currentSlug];
-  useEffect(() => {
-    if (against && recorded && recorded !== against.revision)
-      currentRequest().then(setAgainst, (e) => alert(String(e)));
-  }, [recorded, against]);
-  // A picked finding lasts until something else is selected.
+  useEffect(()=>setAgainst(undefined),[benchId]);
   const pickedAt = [guide, index, ...selection].join("|");
   const shownFinding =
     picked?.at === pickedAt ? check.findings.find((f) => findingId(f) === picked.id) : undefined;
@@ -906,7 +646,7 @@ function App() {
   const results = (
     <Measurements
       key={"results-" + (active ? index : "shared")}
-      source={id && rev && rev !== "new" ? { kind: temporary ? "preview" : "diagram", id, revision: rev } : undefined}
+      source={id && rev && rev!=="new"?{id,revision:rev,run:run?.id}:undefined}
       dirty={dirty}
       base={base}
       view={d}
@@ -1075,7 +815,7 @@ function App() {
   }
   // A link to a soldered board is a plan until somebody records evidence.
   const planned = (...keys: string[]) =>
-    d.kind !== "current-state" && keys.some((k) => isSolderBoard(d.devices.find((x) => x.id === k.split(":")[0])?.type));
+    d.analysisContext !== "physical" && keys.some((k) => isSolderBoard(d.devices.find((x) => x.id === k.split(":")[0])?.type));
   function connect(to: string, free?: Device) {
     const held = [target, to].find((k) => crimped(d, k, kind));
     if (held) return alert(ui(fixedText(d.devices, held)));
@@ -1446,6 +1186,7 @@ function App() {
   function addStep() {
     const n = base.steps.length + 1;
     const draft: Step = {
+      id:crypto.randomUUID(),
       title: { en: "Step " + n, ru: "Шаг " + n },
       power: "off",
       leads: [],
@@ -1591,6 +1332,7 @@ function App() {
     items.map((w) => {
       const evidence = w.evidence || "unverified";
       const Icon = {
+        planned: CircleDashed,
         verified: ShieldCheck,
         observed: Eye,
         inferred: CircleHelp,
@@ -1655,11 +1397,6 @@ function App() {
         </button>
       )}
       <small>{local(d.verification)}</small>
-      {base.updatedAt && (
-        <small className="dates">
-          <Dates created={base.createdAt} updated={base.updatedAt} />
-        </small>
-      )}
       <p className="note">
         {ui(
           "Instructions only. Verify physical wiring, power and pin labels before proceeding.",
@@ -1743,11 +1480,7 @@ function App() {
       close={() => setAgainst(undefined)}
       build={async () =>
         (
-          await api("/assembly", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ diagram: base, ...(active && { step: index + 1 }) }),
-          })
+          await request("assembly",{diagram:content(base),bench:benchId,baseline:against!.revision,step:active?.id})
         ).browserUrl
       }
     />
@@ -1864,15 +1597,7 @@ function App() {
       )}
     </>
   );
-  const previewLabel = temporary
-    ? [
-        ui("Temporary preview"),
-        expires && ui("Expires") + " " + date(expires),
-        ui("Manage"),
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : ui("All diagrams");
+
   const modeControls = (
     <>
       {!isCurrent && !!base.devices.length && (
@@ -1895,7 +1620,8 @@ function App() {
           <GitCompareArrows /> <span>{ui("Compare with the bench")}</span>
         </button>
       )}
-      {!isCurrent && !!base.devices.length && (
+      {doc && <button className="promote" onClick={derive} aria-label={ui(stateView?"New procedure":"Extract state")} title={ui(stateView?"New procedure":"Extract state")}><SaveAll/><span>{ui(stateView?"New procedure":"Extract state")}</span></button>}
+      {!isCurrent && stateView && !!base.devices.length && (
         <button
           className="promote"
           title={ui("Set as current state")}
@@ -2000,85 +1726,17 @@ function App() {
             </option>
           ))}
         </select>
-        <select
-          className="diagrams"
-          aria-label={ui("Diagram")}
-          title={guide || temporary ? local(d.title) : id || local(d.title)}
-          value={temporary && id ? "@" + id : id}
-          onChange={(e) => {
-            if (e.target.value === "!" || e.target.value === "!temporary") {
-              newDiagram(e.target.value === "!temporary");
-            } else if (e.target.value === "!copy") {
-              void save("preview");
-            } else if (discard()) {
-              skip.current = true;
-              const value = e.target.value;
-              location.href = value.startsWith("@")
-                ? "/preview/" + value.slice(1)
-                : "/diagrams/" + value;
-            }
-          }}
-        >
-          {!id && <option value="">{marker}{done}{ui("Unsaved")}</option>}
-          <optgroup label={ui("Current state")}>
-            <option value={currentSlug}>{isCurrent && marker}◉ {ui("Current bench state")}</option>
-          </optgroup>
-          <optgroup label={ui("Permanent walkthroughs")}>
-            {Object.keys(files)
-              .filter((k) => k !== currentSlug)
-              .map((k) => (
-                <option
-                  key={k}
-                  value={k}
-                  title={local(savedFiles.find((f) => f.slug === k)?.title) || k}
-                >
-                  {!temporary && k === id
-                    ? marker + done
-                    : tick(savedFiles.find((f) => f.slug === k)?.completed)}
-                  {k}
-                </option>
-              ))}
-          </optgroup>
-          <option value="!">{ui("＋ New diagram")}</option>
-
-          <optgroup label={ui("Temporary diagrams")}>
-            <option value="!temporary">{ui("＋ New temporary diagram")}</option>
-            <option value="!copy" disabled={!loaded}>{ui("Save temporary copy")}</option>
-            {!temporary && !previews.length && (
-              <option disabled>{ui("No active previews.")}</option>
-            )}
-            {temporary && !!id && !previews.some((p) => p.id === id) && (
-              <option value={"@" + id}>{marker}{done}{local(d.title)}</option>
-            )}
-            {previews.map((p) => {
-              const title = local(temporary && p.id === id ? d.title : p.title);
-              return (
-                <option key={p.id} value={"@" + p.id} title={title}>
-                  {temporary && p.id === id ? marker + done : tick(p.completed)}{title}
-                </option>
-              );
-            })}
-          </optgroup>
-        </select>
-        <button
-          className={temporary ? "temporary" : undefined}
-          title={previewLabel}
-          aria-label={previewLabel}
-          aria-haspopup="dialog"
-          onClick={manage}
-        >
-          <Clock />
-          {temporary ? ui("Temporary") : ui("Diagrams")}
-        </button>
+        <DocumentPicker title={marker+local(base.title)} bench={benchId} select={selectBench} create={newDiagram}
+          report={alert} open={path=>{if(discard()){skip.current=true;location.href=path;}}}/>
         {guide && <nav>{modeControls}</nav>}
         <span className="space docTitle" title={local(d.title)}>
-          {(!guide || !temporary) && done + local(d.title)}
+          {contextLabel} {run ? `${base.steps.filter(s=>s.completed).length}/${base.steps.length}` : done} {rev && rev!=="new" && rev.slice(0,7)}
         </span>
         {(dirty || !temporary || feedback) && (
           <small role="status" className={dirty ? "dirty" : "saved"}>
             {dirty
               ? ui("Unsaved changes")
-              : ui(feedback || (isCurrent ? "Current state" : "Permanent"))}
+              : ui(feedback || (isCurrent ? "Current state" : run ? run.status : doc?.status || "draft"))}
           </small>
         )}
         <input
@@ -2091,7 +1749,9 @@ function App() {
             e.target.value = "";
             if (f && discard())
               try {
-                install(importFile(JSON.parse(await f.text())));
+                const raw=JSON.parse(await f.text());
+                if (raw?.version!==2 && !Array.isArray(raw?.parts)) throw Error(ui("Invalid version or metadata"));
+                install(importFile(raw));
               } catch (err) {
                 alert(String(err));
               }
@@ -2115,12 +1775,8 @@ function App() {
           {ui("Export")}
         </button>
         <button
-          title={ui(temporary ? "Save permanently" : "Save as")}
-          aria-label={ui(temporary ? "Save permanently" : "Save as")}
-          onClick={() => save("copy")}
-        >
-          <SaveAll />
-          {temporary ? ui("Save permanently") : ui("Save as")}
+          title={ui("Save as")} aria-label={ui("Save as")} onClick={()=>save("copy")}>
+          <SaveAll />{ui("Save as")}
         </button>
         <button
           className="primary"
@@ -2154,7 +1810,7 @@ function App() {
       </header>
       {exporting && (
         <ExportDialog
-          base={base}
+          base={content(base)}
           step={active}
           shown={now}
           actionIndex={
@@ -2166,179 +1822,17 @@ function App() {
           dirty={dirty}
           name={id || "diagram"}
           sheet={sheet}
-          evidence={id && "/api/measurements?kind=" + (temporary ? "preview" : "diagram") + "&id=" + id}
+          evidence={id && "/api/measurements?document="+id}
           missing={translationError(base, fresh.current)}
           close={() => setExporting(false)}
         />
       )}
-      <dialog
-        ref={promote}
-        className="previews promotion"
-        aria-label={ui("Set as current state")}
-      >
-        <h1>
-          {ui(published ? "Current state saved" : "Set as current state")}
-        </h1>
-        {published ? (
-          <p>
-            <a href={currentPath} target="_blank" rel="noopener noreferrer">
-              {ui("Open current state")} ↗
-            </a>
-          </p>
-        ) : (
-          <>
-            <p>
-              {ui(
-                "Replace the permanent wiring? Steps and expected readings will be omitted. Verify the wiring on the bench.",
-              )}
-            </p>
-            {prior && (
-              <p>
-                {ui("Current state")} · {local(prior.diagram.title)} ·{" "}
-                {prior.diagram.devices.length} {ui("devices")}
-                {prior.diagram.updatedAt &&
-                  " · " + date(prior.diagram.updatedAt)}
-              </p>
-            )}
-            <div className="scopeEdit">
-              <strong>{local(d.title)}</strong>
-              <span>
-                {active
-                  ? ui("Step") + " " + (index + 1) + " · " + local(active.title)
-                  : ui("Shared wiring")}
-              </span>
-              <span>
-                {d.devices.length} {ui("devices")} · {ui("Power")}{" "}
-                {ui(d.power === "unknown" ? "Unknown" : d.power.toUpperCase())}
-              </span>
-              {(!base.steps.length || active) &&
-                visible(d, active).some((w) => w.kind === "lead") && (
-                  <label>
-                    <span>
-                      <input
-                        type="checkbox"
-                        checked={leads}
-                        onChange={(e) => include(e.target.checked)}
-                      />{" "}
-                      {ui("Include test leads")}
-                      <small>
-                        {visible(d, active)
-                          .filter((w) => w.kind === "lead")
-                          .map((w) => w.id)
-                          .join(", ")}
-                      </small>
-                    </span>
-                  </label>
-                )}
-            </div>
-          </>
-        )}
-        <div className="line">
-          <button onClick={() => promote.current?.close()}>
-            {ui("Close")}
-          </button>
-          {!published && (
-            <button className="primary" onClick={publish}>
-              {ui("Replace current state")}
-            </button>
-          )}
-        </div>
-      </dialog>
-      <dialog
-        ref={manager}
-        className="previews"
-        aria-label={ui("All diagrams")}
-      >
-        <div className="line">
-          <h1>{ui("All diagrams")}</h1>
-          <button onClick={() => manager.current?.close()}>
-            {ui("Close")}
-          </button>
-        </div>
-        <div className="line" style={{ flexWrap: "wrap" }}>
-          <button onClick={() => newDiagram(true)}>{ui("＋ New temporary diagram")}</button>
-          <button disabled={!loaded} onClick={() => {
-            manager.current?.close();
-            void save("preview");
-          }}>{ui("Save temporary copy")}</button>
-        </div>
-        <p>{ui("Temporary copies expire seven days after creation.")}</p>
-        <h2>{ui("Permanent diagrams")}</h2>
-        {savedFiles.map((f) => {
-          const open = !temporary && f.slug === id;
-          return (
-            <article key={f.slug} data-diagram={f.slug}>
-              <div>
-                <strong>
-                  {tick(f.completed)}
-                  {local(f.title)}
-                </strong>
-                <small>
-                  {f.slug}
-                  {open ? " · " + ui("Current") : ""}
-                </small>
-                <Dates created={f.createdAt} updated={f.updatedAt} />
-              </div>
-              <button
-                onClick={() => {
-                  if (open) {
-                    manager.current?.close();
-                    return;
-                  }
-                  if (discard()) {
-                    skip.current = true;
-                    location.href = "/diagrams/" + f.slug;
-                  }
-                }}
-              >
-                {ui("Open")}
-              </button>
-            </article>
-          );
-        })}
-        <h2>{ui("Temporary diagrams")}</h2>
-        <p>
-          {ui(
-            "Previews expire seven days after creation. Open one to edit, export or save permanently.",
-          )}
-        </p>
-        {!previews.length && <p>{ui("No active previews.")}</p>}
-        {previews.map((p) => (
-          <article key={p.id} data-diagram={p.id}>
-            <div>
-              <strong>
-                {tick(p.completed)}
-                {local(p.title)}
-              </strong>
-              <small>
-                {p.id.slice(0, 8)}
-                {temporary && id === p.id ? " · " + ui("Current") : ""}
-              </small>
-              <Dates created={p.createdAt} updated={p.updatedAt} />
-              <div>
-                {ui("Expires")} {date(p.expiresAt)}
-              </div>
-            </div>
-            <button
-              onClick={() => {
-                if (temporary && id === p.id) {
-                  manager.current?.close();
-                  return;
-                }
-                if (discard()) {
-                  skip.current = true;
-                  location.href = p.browserUrl;
-                }
-              }}
-            >
-              {ui("Open")}
-            </button>
-            <button className="remove" onClick={() => removePreview(p)}>
-              <Trash2 />
-              {ui("Delete")}
-            </button>
-          </article>
-        ))}
+      <dialog ref={promote} className="previews promotion">
+        <h2>{ui("Set as current state")} · {prior?.name}</h2>
+        <p>{local(base.title)} · {base.power} · {base.devices.length} {ui("devices")}</p>
+        <ul>{comparison?.changes.map((c,i)=><li key={i}>{c.change} {c.before} {c.after}</li>)}</ul>
+        <button onClick={()=>promote.current?.close()}>{ui("Close")}</button>
+        <button onClick={publish}>{ui("Replace current state")}</button>
       </dialog>
       {error && (
         <div className="error" onClick={() => alert("")}>
@@ -2750,7 +2244,8 @@ function App() {
           )}
           {stateView && (
             <div className="scopeEdit">
-              <strong>◉ {ui("Current state")}</strong>
+              <strong>{isCurrent?"◉ "+ui("Current state"):ui("state")}</strong>
+              {!guide && <label><input type="checkbox" checked={base.scope==="whole"} onChange={e=>edit({scope:e.target.checked?"whole":"partial"})}/>{ui("Whole bench")}</label>}
               {!base.devices.length && (
                 <span>
                   {ui(

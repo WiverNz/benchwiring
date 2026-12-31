@@ -19,7 +19,8 @@ export function asDrawn(d: Diagram): Diagram {
   const plain = <T extends { evidence?: unknown }>({ evidence, ...x }: T) => x as T;
   return {
     ...d,
-    kind: "walkthrough",
+    analysisContext: "design",
+    kind: "procedure",
     devices: d.devices.map(plain),
     wires: d.wires.map(plain),
     steps: [],

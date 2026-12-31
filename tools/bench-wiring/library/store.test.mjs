@@ -1,0 +1,141 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { library } from "./store.mjs";
+import { createLibraryServer } from "./server.mjs";
+import { empty, analyze } from "../src/model.ts";
+import { randomUUID } from "node:crypto";
+
+const state = { ...empty("Test"), version: 2, kind: "state", scope: "whole" };
+const { scope, ...layout } = state;
+const procedure = {
+  ...layout,
+  kind: "procedure",
+  steps: [{ id: "one", instruction: "a", title: "b", stop: "c", expected: "d", leads: [], power: "off" }],
+};
+test("Pinned bench and runs, conflict, isolation, replay and atomic failure", (t) => {
+  const l = library(":memory:");
+  t.after(() => l.db.close());
+  const call = (type, data, version, key = randomUUID()) =>
+    l.command(type, data, { key, actor: "person", version });
+  const a = call("bench.create", { name: "a" }),
+    b = call("bench.create", { name: "b" });
+  const d = call("document.create", { bench: a.id, content: state });
+  const assign = { id: a.id, revision: d.head, confirmed: true, approved: true };
+  assert.throws(() => call("bench.assign", assign, 1), /published/);
+  call("document.save", { id: d.id, status: "published" }, 1);
+  call("bench.assign", assign, 1);
+  assert.throws(() => call("bench.assign", { ...assign, id: b.id }, 1), /published/);
+  assert.throws(() => call("bench.assign", assign, 1), /concurrent/);
+  call("document.save", { id: d.id, content: { ...state, title: "v2" } }, 2);
+  assert.equal(l.bench(a.id).current, d.head);
+  assert.throws(() => call("document.save", { id: d.id, status: "archived" }, 3), /protected/);
+  const before = l.cursor();
+  assert.throws(() => call("document.create", { content: procedure, bench: "no" }));
+  assert.equal(l.cursor(), before);
+  const p = call("document.create", { content: procedure });
+  const runs = [a, b].map((x) => call("run.start", { revision: p.head, bench: x.id }));
+  const mark = { id: runs[0].id, step: "one", completed: true };
+  const done = call("run.mark", mark, 1, "once");
+  assert.equal(done.status, "completed");
+  assert.deepEqual(call("run.mark", mark, 1, "once"), done);
+  assert.equal(l.execution(runs[1].id).status, "active");
+  assert.equal(l.events(before, runs[0].id).items.length, 2);
+  assert.throws(
+    () => call("measurement.create", { source: { run: done.id, revision: d.head }, note: "test" }),
+    /Wrong run/,
+  );
+  assert.equal(
+    call("measurement.create", { source: { run: done.id, revision: p.head, step: "one" }, note: "test" }).step
+      .index,
+    1,
+  );
+});
+test("HTTP guards and conditional writes", async (t) => {
+  const l = library(":memory:");
+  const s = createLibraryServer(l);
+  await new Promise((resolve) => s.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    s.close();
+    l.db.close();
+  });
+  const url = "http://127.0.0.1:" + s.address().port + "/api/";
+  const request = {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Idempotency-Key": "k" },
+    body: JSON.stringify({ name: "test" }),
+  };
+  assert.equal(
+    (
+      await fetch(url + "benches", {
+        ...request,
+        headers: { ...request.headers, Origin: "https://example.org" },
+      })
+    ).status,
+    403,
+  );
+  const b = await (await fetch(url + "benches", request)).json();
+  assert.equal((await fetch(url + "benches/" + b.id + "/current")).headers.get("etag"), '"1"');
+  assert.equal((await (await fetch(url + "events?after=0")).json()).items[0].entity, b.id);
+});
+test("Only disposable unreferenced drafts expire", (t) => {
+  const l = library(":memory:");
+  t.after(() => l.db.close());
+  const call = (op, data) => l.command(op, data, { key: randomUUID(), actor: "person" });
+  const create = () =>
+    call("document.create", { content: procedure, expires: new Date(Date.now() + 60000).toISOString() });
+  const drop = create(),
+    keep = create(),
+    source = create();
+  call("document.create", { content: procedure, source: source.head });
+  call("run.start", { revision: keep.head });
+  l.expire(new Date(Date.now() + 120000).toISOString());
+  assert.throws(() => l.document(drop.id), /Unknown/);
+  assert.equal(l.document(keep.id).expires, null);
+  assert.equal(l.document(source.id).expires, null);
+  assert.deepEqual(l.db.prepare("PRAGMA foreign_key_check").all(), []);
+});
+
+test("Physical continuity, cross-bench copying and restoring an older assignment", (t) => {
+  const lib = library(":memory:");
+  t.after(() => lib.db.close());
+  const call = (op, input, version) =>
+    lib.command(op, input, { actor: "person", key: randomUUID(), version });
+  const a = call("bench.create", { name: "A" });
+  const b = call("bench.create", { name: "B" });
+  const drawing = {
+    ...state,
+    devices: [{ id: "board", type: "bb830", x: 0, y: 0 }],
+    wires: [{
+      id: "w", from: "board:a1", to: "board:a2", color: "#cc0000",
+      kind: "circuit", evidence: "planned", placementConfirmed: true
+    }],
+  };
+  const joined = (diagram, analysisContext) => {
+    const { net } = analyze({ ...diagram, analysisContext });
+    return net("board:a1") === net("board:a2");
+  };
+  const create = (content) => call("document.create", { bench: a.id, content, status: "published" });
+  const assign = (revision, version) => call("bench.assign", {
+    id: a.id, revision, approved: true, confirmed: true
+  }, version);
+  assert.throws(() => create({ ...drawing, version: 1 }));
+  assert.throws(() => assign(create({ ...drawing, scope: "partial" }).head, 1));
+  const d = create(drawing);
+  assign(d.head, 1);
+  const recorded = lib.revision(lib.bench(a.id).current).content;
+  assert.ok(joined(recorded, "design"));
+  assert.ok(!joined(recorded, "physical"));
+  drawing.wires[0].evidence = "verified";
+  const updated = call("document.save", { id: d.id, content: drawing }, 1);
+  assert.equal(lib.bench(a.id).current, d.head);
+  assign(updated.head, 2);
+  assert.ok(joined(lib.revision(updated.head).content, "physical"));
+  const duplicate = call("document.create", { bench: b.id, source: updated.head, content: drawing });
+  const copied = lib.revision(duplicate.head).content;
+  assert.ok(!joined(copied, "physical"));
+  assert.equal(copied.wires[0].placementConfirmed, undefined);
+  assert.equal(drawing.wires[0].placementConfirmed, true);
+  assign(d.head, 3);
+  assert.equal(lib.events(0, a.id).items.at(-1).payload.previous, updated.head);
+  assert.equal(lib.bench(b.id).current, null);
+});

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { emptyState } from "../../../current.ts";
 import { analyze, validate } from "../../../model.ts";
-import { checked } from "../../../../schema.mjs";
+import { checked } from "../../../../fixtures/check.mjs";
 
 const bank = (variant) => ({ id: "bank", type: "powerBank", x: 0, y: 0, ...(variant && { variant }) });
 const diagram = (devices, wires = []) => ({ ...emptyState(), kind: "temporary", devices, wires });

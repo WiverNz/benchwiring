@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { colorBands, bandCount, inSeries, series } from "../shared/colorCode.ts";
 import { emptyState } from "../../../current.ts";
 import { validate, analyze, model } from "../../../model.ts";
-import { checked } from "../../../../schema.mjs";
+import { checked } from "../../../../fixtures/check.mjs";
 import { valueText } from "../../../values.ts";
 
 test("Resistor colour bands follow IEC 60062", () => {

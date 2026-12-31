@@ -43,6 +43,7 @@ export const modes = [
 export type Mode = (typeof modes)[number];
 export const polarities: Polarity[] = ["center-positive", "center-negative"];
 export const evidenceLevels = [
+  "planned",
   "unverified",
   "inferred",
   "observed",
@@ -135,6 +136,7 @@ export type Wire = {
   via?: number[][];
 };
 export type Step = {
+  id?: string;
   completed?: boolean;
   // Who may set or remove the marks of this step and, unless they say otherwise, of its actions.
   completableBy?: "any" | "person" | "agent";
@@ -157,11 +159,13 @@ export type Step = {
 };
 export const kinds = ["current-state", "walkthrough", "temporary"] as const;
 export type Diagram = {
-  kind?: (typeof kinds)[number];
+  kind?: (typeof kinds)[number] | "state" | "procedure";
+  scope?: "whole" | "partial";
+  analysisContext?: "design" | "physical";
   derivedFrom?: string;
   createdAt?: string;
   updatedAt?: string;
-  version: 1;
+  version: 1 | 2;
   title: LocalText;
   verification: LocalText;
   description?: LocalText;
@@ -248,7 +252,8 @@ export function asProcedure(d: Diagram): Diagram {
 export function conducts(d: Diagram, connection: { evidence?: Evidence }) {
   return (
     connection.evidence === "verified" ||
-    (!connection.evidence && d.kind !== "current-state")
+    (d.analysisContext !== "physical" && d.kind !== "current-state" &&
+      (!connection.evidence || connection.evidence === "planned"))
   );
 }
 // A meter lead is a handheld tip. It touches exposed metal (a header pin top,
@@ -297,8 +302,8 @@ const point = (p: unknown) =>
   Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
 export function validate(d: Diagram) {
   check(
-    d?.version === 1 &&
-      (d.kind === undefined || kinds.includes(d.kind)) &&
+    (d?.version === 2 ? d.kind === "state" || d.kind === "procedure" :
+      d?.version === 1 && (d.kind === undefined || kinds.some(k => k === d.kind))) &&
       (d.derivedFrom === undefined || string(d.derivedFrom)) &&
       [d.createdAt, d.updatedAt].every(
         (v) =>
@@ -333,7 +338,7 @@ export function validate(d: Diagram) {
     "Invalid exclusion",
   );
   check(
-    d.kind !== "current-state" || !d.steps.length,
+    (d.kind !== "current-state" && d.kind !== "state") || !d.steps.length,
     "Current state requires an empty steps array",
   );
   const ids = new Set(),

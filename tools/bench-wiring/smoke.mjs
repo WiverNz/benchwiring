@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
-import { reviewInBrowser } from "./browser-review.mjs";
+import { reviewInBrowser as reviewContent } from "./browser-review.mjs";
 import { clearanceFixture, usbFixture } from "./clearance-fixture.mjs";
 import { empty } from "./src/model.ts";
 import { contacts, footprint, position, snap, worldBox } from "./src/layout.ts";
@@ -14,34 +14,41 @@ import { strFromU8, unzipSync } from "fflate";
 import { captureFixture } from "./capture-fixture.mjs";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { measurements } from "./measurements.mjs";
+
 import { assembly } from "./src/assembly.ts";
-import { previews, ttl, revision as hashOf } from "./previews.mjs";
+import { createHash } from "node:crypto";
+const hashOf=bytes=>createHash("sha256").update(bytes).digest("hex");
 
 
-const url = "http://localhost/diagrams/smoke";
+import {content} from "./src/documents.ts";
+import { library } from "./library/store.mjs";
+import { createLibraryServer } from "./library/server.mjs";
+import { measurement } from "./library/lab.mjs";
+const url = "http://localhost/documents/smoke";
 const unexpected = [];
+function reviewInBrowser(input,opts) {
+  const d=content(input);
+  for(const key of Object.keys(input))delete input[key];
+  Object.assign(input,d);
+  return reviewContent(input,opts);
+}
 
 // Supply a blank startup document so a failed import cannot pass by coincidence.
 async function prepare(page) {
+  await page.addInitScript(()=>localStorage.setItem("bw-bench","bench"));
   page.setDefaultTimeout(8000);
   console.log("Chromium", page.context().browser().version());
   await page.context().route("**/*", route => {
     const req = route.request();
     const { origin, pathname } = new URL(req.url());
     if (origin === new URL(url).origin && req.method() === "GET") {
-      if (pathname === "/api") return route.fulfill({ json: { smoke: "1" } });
-      if (pathname === "/api/diagrams") return route.fulfill({ json: [] });
+      if (pathname === "/api/documents/smoke") return route.fulfill({ json:{id:"smoke",head:"initial",version:1,status:"published"} });
+      if (pathname === "/api/revisions/initial") return route.fulfill({json:{id:"initial",content:content(empty({en:"Blank",ru:"Пусто"}))}});
       if (pathname === "/api/measurements") return route.fulfill({ json: [] });
       // No meter on this bench: the panel stays hidden.
       if (pathname === "/api/instruments/p4390/current") return route.fulfill({ json: { state: "unknown" } });
       if (pathname === "/api/instruments/p4390/history") return route.fulfill({ json: [] });
-      if (pathname === "/api/files") return route.fulfill({ json: [{
-        slug: "smoke", title: { en: "Blank", ru: "Пусто" }, revision: "1", completed: false,
-        createdAt: "2026-01-02T03:04:05.000Z", updatedAt: "2026-02-03T04:05:06.000Z",
-      }] });
-      if (pathname === "/api/files/smoke")
-        return route.fulfill({ json: { revision: "1", diagram: empty({ en: "Blank", ru: "Пусто" }) } });
+
       if (req.url() === url || pathname === "/icon.png" || /^\/assets\/[\w.-]+\.(js|css)$/.test(pathname)) {
         const file = req.url() === url ? "/index.html" : pathname;
         return route.fulfill({ path: fileURLToPath(new URL("./dist" + file, import.meta.url)) });
@@ -52,85 +59,7 @@ async function prepare(page) {
   });
 }
 
-// Exercise the real preview store in isolation. Never send a write to the bench.
-async function checkTemporarySave() {
-  const browser = await chromium.launch();
-  const dir = mkdtempSync(tmpdir() + "/bw-preview-");
-  try {
-    const store = previews(dir);
-    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
-    await prepare(page);
-    const permanent = "/api/files/frei-steckboard-3k5v";
-    let saved, updates = 0;
-    await page.route("**/*", route => {
-      const req = route.request(), path = new URL(req.url()).pathname;
-      if (path.startsWith("/preview/") || path === "/diagrams/frei-steckboard-3k5v")
-        return route.fulfill({ path: fileURLToPath(new URL("./dist/index.html", import.meta.url)) });
-      if (path === "/api" && saved) return route.fulfill({ json: { "frei-steckboard-3k5v": "2" } });
-      if (path === permanent) {
-        if (req.method() === "PUT") {
-          assert.equal(req.headers()["if-match"], "new");
-          saved = req.postDataJSON();
-        }
-        return route.fulfill({ json: { revision: "2", diagram: saved } });
-      }
-      if (!path.startsWith("/api/diagrams")) return route.fallback();
-      const id = path.split("/")[3];
-      const metadata = item => ({
-        id: item.id, revision: item.revision, title: item.diagram.title,
-        createdAt: item.diagram.createdAt, updatedAt: item.diagram.updatedAt,
-        expiresAt: new Date(item.created + ttl).toISOString(),
-      });
-      if (req.method() === "GET") {
-        if (!id) return route.fulfill({ json: store.list().map(metadata) });
-        const item = store.get(id);
-        const headers = { etag: '"' + item.revision + '"', expires: new Date(item.created + ttl).toUTCString() };
-        return req.headers()["if-none-match"] === headers.etag
-          ? route.fulfill({ status: 304, headers })
-          : route.fulfill({ json: item.diagram, headers });
-      }
-      assert.equal(req.method(), id ? "PUT" : "POST");
-      const item = store.save(req.postDataJSON(), id, req.headers()["if-match"]);
-      if (id) updates++;
-      return route.fulfill({ json: metadata(item), status: id ? 200 : 201 });
-    });
-    page.on("dialog", dialog => dialog.accept(dialog.type() === "prompt" ? "FREI-STECKBOARD-3K5V" : undefined));
-    await page.goto(url);
-    const picker = page.locator("header .diagrams");
-    const save = page.getByRole("button", { name: "Save", exact: true });
-    await page.locator("header .diagrams option[value=smoke]").waitFor({ state: "attached" });
-    await picker.selectOption("!temporary");
-    assert.equal(store.list().length, 0);
-    await save.click();
-    await page.waitForURL("**/preview/*");
-    const id = new URL(page.url()).pathname.split("/")[2];
-    const original = store.get(id);
-    assert.equal(original.diagram.kind, "temporary");
-    assert.equal(original.diagram.steps.length, 0);
-    await page.getByLabel("Edit scope", { exact: true }).selectOption("new");
-    await Promise.all([page.waitForResponse(r => r.request().method() === "PUT"), save.click()]);
-    assert.equal(updates, 1);
-    assert.equal(store.get(id).created, original.created);
-    assert.equal(store.get(id).diagram.steps.length, 1);
-    await page.reload();
-    await page.locator(".guidePanel .instruction").waitFor();
-    await page.getByRole("button", { name: "Save permanently" }).click();
-    await page.waitForURL("**/diagrams/frei-steckboard-3k5v");
-    assert.equal(saved.kind, "walkthrough");
-    assert.deepEqual(saved.steps, store.get(id).diagram.steps);
-    await page.locator("header .lang").selectOption("ru");
-    await page.locator("header button[aria-haspopup=dialog]").filter({ hasText: "Схемы" }).first().click();
-    await page.getByRole("button", { name: "Сохранить временную копию" }).click();
-    await page.waitForURL("**/preview/*");
-    assert.ok(!page.url().endsWith(id));
-    assert.equal(store.list().length, 2);
-    console.log("Temporary drafts, guide updates, reload, uppercase Save As and separate copies verified");
-  } finally {
-    await browser.close();
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-await checkTemporarySave();
+await import("./library/browser.mjs");
 
 // A controller can sit well away from the center of a multi-section board.
 const captionFixture = { ...empty({ en: "Controller captions", ru: "Подписи" }),
@@ -637,7 +566,7 @@ for (const rotation of [0, 90]) {
       await page.getByRole("button", { name: "Reset cable position" }).click();
       assert.equal((await json()).devices.find((x) => x.id === "soil").cableEnd, undefined);
       page.once("dialog", (d) => d.accept());
-      await page.locator("header input[type=file]").setInputFiles({ name: "start.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(bare)) });
+      await page.locator("header input[type=file]").setInputFiles({ name: "start.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(content(bare))) });
       await page.waitForFunction(() => document.querySelectorAll('[data-conductor][data-wired="false"]').length === 4);
       await exported();
       // Undo returns to the unconnected sensor.
@@ -952,9 +881,9 @@ await reviewInBrowser(gravity, {
   url,
   async prepare(page) {
     await prepare(page);
-    await page.route("**/api/state/current", (r) => {
+    await page.route("**/api/benches/bench/current", (r) => {
       asked.push(r.request().method());
-      return r.fulfill({ json: recorded, headers: { ETag: '"' + "a".repeat(64) + '"' } });
+      return r.fulfill({ json: {record:{content:recorded},current:"rev"}, headers: { ETag: '"' + "a".repeat(64) + '"' } });
     });
     await page.route("**/api/assembly", (r) => {
       const { diagram, step } = r.request().postDataJSON();
@@ -1257,7 +1186,7 @@ await reviewInBrowser(productionBoard, {
   url,
   async prepare(page) {
     await prepare(page);
-    await page.route("**/api/state/current", (r) => r.request().method() === "GET" ? r.fulfill({ json: recordedBench, headers: { etag: '"' + "a".repeat(64) + '"' } }) : r.abort());
+    await page.route("**/api/benches/bench/current", (r) => r.request().method() === "GET" ? r.fulfill({ json: {record:{content:recordedBench},current:"rev"}, headers: { etag: '"' + "a".repeat(64) + '"' } }) : r.abort());
   },
   async inspect(page, download, exported) {
     const json = async () => JSON.parse(await download("JSON"));
@@ -1535,14 +1464,14 @@ await reviewInBrowser(JSON.parse(readFileSync("fixtures/soldered-strip.json")), 
     assert.match(await page.locator(".solderInfo").textContent(), /between two neighbouring holes/);
     await solderHole(page, "F14");
     await solderHole(page, "F15");
-    assert.deepEqual(board(await json()).cuts.at(-1), { between: ["F14", "F15"] });
+    assert.deepEqual(board(await json()).cuts.at(-1), { between: ["F14", "F15"], evidence:"planned" });
     assert.match(await panel.textContent(), /Open nets 1/);
     await solderHole(page, "F15");
     await solderHole(page, "F14");
     assert.match(await panel.textContent(), /Open nets 0/);
     await solderHole(page, "G14");
     await solderHole(page, "G14");
-    assert.deepEqual(board(await json()).cuts.at(-1), { hole: "G14" });
+    assert.deepEqual(board(await json()).cuts.at(-1), { hole: "G14", evidence:"planned" });
     await solderTool(page, "select");
     await solderHole(page, "G14");
     assert.match(await page.locator("[data-hole-info]").textContent(), /No pad left/);
@@ -1605,7 +1534,7 @@ await reviewInBrowser(JSON.parse(readFileSync("fixtures/gravity-cable.json")), {
   async prepare(page) {
     await prepare(page);
     page.on("dialog", acceptDialog);
-    await page.route("**/api/state/current", (r) => r.request().method() === "GET" ? r.fulfill({ json: recordedBench, headers: { etag: '"' + "a".repeat(64) + '"' } }) : r.abort());
+    await page.route("**/api/benches/bench/current", (r) => r.request().method() === "GET" ? r.fulfill({ json: {record:{content:recordedBench},current:"rev"}, headers: { etag: '"' + "a".repeat(64) + '"' } }) : r.abort());
   },
   async inspect(page, download) {
     const panel = page.locator("[data-solder-panel]");
@@ -1641,7 +1570,7 @@ await reviewInBrowser(JSON.parse(readFileSync("fixtures/gravity-cable.json")), {
     if (process.env.SOLDER_SHOT) await page.screenshot({ path: process.env.SOLDER_SHOT + "compare.png" });
     await dialog.getByRole("button", { name: "Close" }).click();
     // The review ends with the diagram it started from.
-    await page.locator("header input[type=file]").setInputFiles({ name: "start.json", mimeType: "application/json", buffer: readFileSync("fixtures/gravity-cable.json") });
+    await page.locator("header input[type=file]").setInputFiles({ name: "start.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(content(JSON.parse(readFileSync("fixtures/gravity-cable.json"))))) });
     await page.locator('.workspace [data-t="device"][data-id="PB1"]').waitFor({ state: "detached" });
     page.off("dialog", acceptDialog);
     console.log("Soldered plan from a breadboard, placement and comparison verified");
@@ -1775,106 +1704,34 @@ await reviewInBrowser(jumper, {
 // Intercept both reads and saves. No requests reach the real preview store.
 // A save takes time. Changes made meanwhile stay in the document, unsaved.
 async function checkEditDuringSave(fixture) {
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
-  await prepare(page);
-  let decline = false, declined = false, writes = 0;
-  page.on("dialog", (dialog) => {
-    if (!decline) return dialog.accept();
-    assert.match(dialog.message(), /Replace current state/);
-    declined = true;
-    return dialog.dismiss();
-  });
-  const stamps = { createdAt: "2026-01-02T03:04:05.000Z", updatedAt: "2026-03-04T05:06:07.000Z" };
-  const state = { ...structuredClone(fixture), kind: "current-state", steps: [], reviewRequired: undefined };
-  const server = { "/api/files/race": { revision: "1", diagram: fixture }, "/api/files/current-bench-state": { revision: "a".repeat(64), diagram: state } };
-  let started, release;
-  await page.route(/\/(diagrams|api|api\/files|api\/state)\/?(race|current|current-bench-state)?$/, async (route) => {
-    const request = route.request(), { pathname } = new URL(request.url());
-    if (pathname.startsWith("/diagrams/"))
-      return route.fulfill({ path: fileURLToPath(new URL("./dist/index.html", import.meta.url)) });
-    if (pathname === "/api")
-      return route.fulfill({ json: { race: server["/api/files/race"].revision, "current-bench-state": server["/api/files/current-bench-state"].revision } });
-    const current = pathname === "/api/state/current";
-    const file = server[current ? "/api/files/current-bench-state" : pathname];
-    if (!file) return route.fallback();
-    if (request.method() === "GET") return route.fulfill({ json: file });
-    assert.equal(request.headers()["if-match"].replaceAll('"', ""), file.revision);
-    writes++;
-    const sent = request.postDataJSON();
-    const gate = new Promise((resolve) => (release = resolve));
-    started();
-    await gate;
-    file.diagram = { ...sent, ...stamps };
-    file.revision = file.revision[0] === "a" ? "b".repeat(64) : String(Number(file.revision) + 1);
-    return route.fulfill(current
-      ? { json: file.diagram, headers: { etag: '"' + file.revision + '"' } }
-      : { json: { revision: file.revision, ...stamps } });
-  });
-  for (const slug of ["race", "current-bench-state"]) {
-    const file = server["/api/files/" + slug];
-    await page.goto("http://localhost/diagrams/" + slug);
-    await page.waitForSelector(".canvas [data-t=device]");
-    const edit = page.getByRole("button", { name: "Edit wiring", exact: true });
-    if (await edit.count()) await edit.first().click();
+  const browser=await chromium.launch();
+  try {
+    const page=await browser.newPage();
+    await prepare(page);
+    const d=content(fixture);
+    await page.route("**/api/revisions/initial",r=>r.fulfill({json:{id:"initial",content:d}}));
+    let release, posted;
+    const pending=new Promise(resolve=>{release=resolve});
+    const ready=new Promise(resolve=>{posted=resolve});
+    await page.route("**/api/documents/smoke",async r=>{
+      if(r.request().method()==="GET")return r.fallback();
+      assert.equal(r.request().headers()["if-match"],'"1"');
+      posted(); await pending;
+      return r.fulfill({json:{id:"smoke",head:"saved",version:2,status:"published"}});
+    });
+    await page.goto(url);
+    await page.getByRole("button",{name:"Edit wiring",exact:true}).first().click();
     await page.locator("aside .translations summary").click();
-    const name = page.locator('aside .translations textarea[data-lang="en"]');
-    const write = async (text) => { await name.fill(text); await name.press("Tab"); };
-    await name.fill("");
-    await name.pressSequentially("wasd");
-    assert.equal(await name.inputValue(), "wasd");
-    await name.fill("abc");
-    await name.press("End");
-    await name.press("ArrowLeft");
-    await name.press("Backspace");
-    await name.press("?");
-    await name.press("Space");
-    await name.press("Control+s");
-    assert.equal(await name.inputValue(), "a? c");
-    await write("draft one");
-    await page.locator("header .dirty").waitFor();
-    const begun = new Promise((resolve) => (started = resolve));
-    await page.locator(".workspace [data-viewport]").focus();
-    if (slug === "current-bench-state") {
-      const count = writes;
-      decline = true;
-      await page.keyboard.press("Control+s");
-      await page.locator("header .dirty").waitFor();
-      assert.ok(declined);
-      assert.equal(writes, count);
-      decline = false;
-    }
-    await page.keyboard.press("Control+s");
-    await begun;
-    await write("draft two");
-    const answered = page.waitForResponse((r) => r.request().method() === "PUT");
+    const title=page.locator('aside .translations textarea[data-lang="en"]').first();
+    await title.fill("Edited");await title.press("Tab");
+    await page.getByRole("button",{name:"Save",exact:true}).click();
+    await Promise.race([ready,page.waitForTimeout(3000).then(()=>{throw Error("No save")})]);
+    await title.fill("Edited again");await title.press("Tab");
     release();
-    await (await answered).finished();
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    assert.equal(await name.inputValue(), "draft two", slug);
-    await page.locator("header .dirty").waitFor();
-    assert.match(JSON.stringify(file.diagram), /draft one/);
-    // The next save has the new revision and leaves nothing unsaved.
-    const again = new Promise((resolve) => (started = resolve));
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await again;
-    release();
-    await page.locator("header .dirty").waitFor({ state: "detached" });
-    assert.match(JSON.stringify(file.diagram), /draft two/);
-    if (slug === "race") {
-      await write("conflicting edit");
-      await page.route("http://localhost/api/files/race", r => r.request().method() === "PUT"
-        ? r.fulfill({ status: 412, json: { error: { message: "Test conflict" } } })
-        : r.fallback());
-      await page.locator(".workspace [data-viewport]").focus();
-      await page.keyboard.press("Meta+s");
-      await page.locator(".error").waitFor();
-      await page.locator("header .dirty").waitFor();
-      assert.equal(await name.inputValue(), "conflicting edit");
-    }
-  }
-  await browser.close();
-  console.log("Edits during a running save verified");
+    await page.waitForTimeout(120);
+    assert.equal(await title.inputValue(),"Edited again");
+    assert.equal(await page.locator("header .dirty").count(),1);
+  }finally{await browser.close();}
 }
 // A failed render must not take the document with it.
 async function checkRecovery(fixture) {
@@ -1883,7 +1740,7 @@ async function checkRecovery(fixture) {
   await prepare(page);
   const broken = structuredClone(fixture);
   broken.devices[0].type = "does-not-exist";
-  await page.route("http://localhost/api/files/smoke", (route) => route.fulfill({ json: { revision: "1", diagram: broken } }));
+  await page.route("http://localhost/api/revisions/initial", (route) => route.fulfill({ json: { id:"initial",content:broken } }));
   await page.goto(url);
   const screen = page.locator(".recovery");
   await screen.waitFor();
@@ -1895,7 +1752,7 @@ async function checkRecovery(fixture) {
   ]);
   assert.equal(file.suggestedFilename(), "smoke.json");
   assert.deepEqual(JSON.parse(readFileSync(await file.path())), broken);
-  await page.route("http://localhost/api/files/smoke", (route) => route.fulfill({ json: { revision: "1", diagram: fixture } }));
+  await page.route("http://localhost/api/revisions/initial", (route) => route.fulfill({ json: { id:"initial",content:fixture } }));
   await screen.getByRole("button", { name: "Reload page" }).click();
   await page.waitForSelector(".canvas [data-t=device]");
   assert.equal(await screen.count(), 0);
@@ -1957,12 +1814,17 @@ async function checkKeys(page, fixture) {
   await keys.press("End");
   await keys.press("ArrowRight");
   await action(end, fixture.steps[end].actions.length - 1);
-  await keys.press("Space");
+  const mark = async key => {
+    const [response] = await Promise.all([page.waitForResponse(r=>r.url().endsWith("/marks")),keys.press(key)]);
+    assert.ok(response.ok(), await response.text());
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  };
+  await mark("Space");
   assert.ok(await done.isChecked());
   // Space again only goes on. Shift+Space takes the mark away.
   await keys.press("Space");
   assert.ok(await done.isChecked());
-  await keys.press("Shift+Space");
+  await mark("Shift+Space");
   assert.ok(!await done.isChecked());
   await steps.focus();
   await keys.press("?");
@@ -2050,197 +1912,31 @@ async function checkKeys(page, fixture) {
   console.log("Guide and canvas shortcuts checked");
 }
 
-async function checkSavedProgress(page, fixture) {
-  const preview = "http://localhost/preview/progress";
-  let saved = structuredClone(fixture);
-  let revision = 1;
-  await page.route(preview, route => route.fulfill({
-    path: fileURLToPath(new URL("./dist/index.html", import.meta.url)),
-  }));
-  await page.route("http://localhost/api/diagrams/progress", route => {
-    const request = route.request();
-    if (request.method() === "PUT") {
-      assert.equal(request.headers()["if-match"], String(revision));
-      saved = request.postDataJSON();
-      saved.createdAt = "2026-01-02T03:04:05.000Z";
-      saved.updatedAt = new Date(Date.UTC(2026, 2, revision)).toISOString();
-      return route.fulfill({ json: {
-        revision: String(++revision), createdAt: saved.createdAt, updatedAt: saved.updatedAt,
-      } });
-    }
-    assert.equal(request.method(), "GET");
-    const headers = { etag: '"' + revision + '"', expires: new Date(Date.now() + 60000).toUTCString() };
-    if (request.headers()["if-none-match"] === headers.etag)
-      return route.fulfill({ status: 304, headers });
-    return route.fulfill({ json: saved, headers });
-  });
-  // A mark of a clean preview goes to its own route at once.
-  const posts = [];
-  await page.route("http://localhost/api/diagrams/progress/progress", route => {
-    const request = route.request();
-    assert.equal(request.method(), "POST");
-    posts.push(request.postDataJSON());
-    saved = { ...applyProgress(saved, request.postDataJSON()), updatedAt: new Date(Date.UTC(2026, 2, revision)).toISOString() };
-    return route.fulfill({ json: { revision: String(++revision), diagram: saved }, headers: { etag: '"' + revision + '"' } });
-  });
-  const posted = async (n) => {
-    for (let i = 0; posts.length < n && i < 200; i++) await page.waitForTimeout(20);
-    assert.equal(posts.length, n);
-  };
-  // What an agent marks appears without a reload.
-  const remote = async (p) => {
-    saved = { ...applyProgress(saved, p), updatedAt: new Date(Date.UTC(2026, 3, revision)).toISOString() };
-    revision++;
-  };
-  const shows = (text) => page.waitForFunction(t => document.querySelector(".guidePanel .instruction")?.textContent === t, text, { timeout: 5000 });
-  await page.goto(preview);
-  await checkKeys(page, fixture);
-  // Space on the last action marked the step, then opened that action again.
-  await posted(2);
-  const last = fixture.steps.length;
-  assert.deepEqual(posts.splice(0), [true, false].map((completed) => ({ step: last, action: fixture.steps[last - 1].actions.length, completed })));
-  assert.ok(!saved.steps[last - 1].completed && saved.steps[last - 1].actions.slice(0, -1).every((a) => a.completed));
-  saved = structuredClone(fixture);
-  revision++;
-  await page.reload();
-  const done = page.locator(".guideNav input[name=done]");
-  const steps = page.locator(".steps select");
-  const save = page.getByRole("button", { name: "Save", exact: true });
-  const selected = page.locator("header .diagrams option:checked");
-  async function checkMarker(dirty) {
-    await page.waitForFunction(flag => document.title.startsWith("*") === flag, dirty);
-    assert.equal((await selected.textContent()).startsWith("*"), dirty);
-  }
-  for (const value of [true, false]) {
-    await steps.selectOption("2");
-    await page.locator(".guideNav .primary").click();
-    const before = await page.locator(".guidePanel .instruction").textContent();
-    await checkMarker(false);
-    const scene = page.locator(".workspace [data-viewport] > g").first();
-    const position = await scene.getAttribute("transform");
-    await done.setChecked(value);
-    await posted(1);
-    posts.length = 0;
-    // Stored at once, never an unsaved edit, and the view stays.
-    assert.equal(await page.locator("header .dirty").count(), 0);
-    await checkMarker(false);
-    assert.equal(await page.locator(".guidePanel .instruction").textContent(), before);
-    assert.equal(await scene.getAttribute("transform"), position);
-    const expected = structuredClone(fixture);
-    if (value) expected.steps[2] = mark(expected.steps[2], true);
-    const { createdAt, updatedAt, ...content } = saved;
-    assert.deepEqual(content, expected);
-    await page.reload();
-    assert.equal(await steps.inputValue(), "0");
-    await steps.selectOption("2");
-    await checkMarker(false);
-    // The mark is the same during every action of the step.
-    assert.equal(await done.isChecked(), value);
-    await page.locator(".guideNav .primary").click();
-    assert.equal(await done.isChecked(), value);
-    assert.equal((await steps.locator("option:checked").textContent()).includes("✓"), value);
-  }
-  // Steps 1 and 3 are complete. Resume at the gap, regardless of the last selection.
-  await done.check();
-  await steps.selectOption("0");
-  await done.check();
-  assert.equal(await steps.inputValue(), "0");
-  await posted(2);
-  posts.length = 0;
-  await page.reload();
-  assert.equal(await steps.inputValue(), "1");
-  assert.equal(await done.isChecked(), false);
-  assert.equal(await page.locator(".guidePanel .instruction").textContent(),
-    fixture.steps[1].actions[0].instruction.en);
-  await checkMarker(false);
-
-  // Complete step 2 and reopen step 3 so only steps 1 and 2 are done.
-  await done.check();
-  await steps.selectOption("2");
-  await done.uncheck();
-  await posted(2);
-  posts.length = 0;
-  await steps.selectOption("0");
-  await page.reload();
-  assert.equal(await steps.inputValue(), "2");
-  assert.equal(await done.isChecked(), false);
-  assert.equal(await page.locator(".guidePanel .instruction").textContent(),
-    fixture.steps[2].actions[0].instruction.en);
-  await checkMarker(false);
-
-  // An agent marks the first action. The page follows to the next open one,
-  // shows the count and stays clean. Opening it again leads back.
-  const actionDone = page.locator(".guideNav input[name=actionDone]");
-  await remote({ step: 3, action: 1, completed: true });
-  await shows(fixture.steps[2].actions[1].instruction.en);
-  assert.equal(await steps.inputValue(), "2");
-  assert.match(await steps.locator("option:checked").textContent(), new RegExp(" · 1/" + fixture.steps[2].actions.length + "$"));
-  assert.equal(await actionDone.isChecked(), false);
-  await checkMarker(false);
-  await remote({ step: 3, action: 1, completed: false });
-  await shows(fixture.steps[2].actions[0].instruction.en);
-  // On this page the action mark goes to the server too. The last action closes the step.
-  await actionDone.check();
-  await posted(1);
-  assert.deepEqual(posts.splice(0), [{ step: 3, action: 1, completed: true }]);
-  assert.equal(await done.isChecked(), false);
-  await page.locator(".guideNav .primary").click();
-  while (await page.locator(".guidePanel select").inputValue() !== String(fixture.steps[2].actions.length - 1))
-    await page.locator(".guideNav .primary").click();
-  await actionDone.check();
-  await posted(1);
-  posts.length = 0;
-  assert.ok(await done.isChecked());
-  assert.equal(saved.steps[2].completed, true);
-  await done.uncheck();
-  await posted(1);
-  posts.length = 0;
-  assert.ok(!saved.steps[2].completed && !saved.steps[2].actions.some((a) => a.completed));
-  // A step only the agent marks: locked here, with a robot, and the mark of the agent still appears.
-  saved = { ...saved, steps: saved.steps.map((x, i) => (i === 2 ? { ...x, completableBy: "agent" } : x)) };
-  revision++;
-  await page.reload();
-  await steps.selectOption("2");
-  assert.ok(await done.isDisabled() && await actionDone.isDisabled());
-  assert.equal(await page.locator(".guideNav .lucide-bot").count(), 2);
-  await page.locator(".workspace [data-viewport]").focus();
-  await page.keyboard.press("Space");
-  await page.waitForTimeout(100);
-  assert.equal(posts.length, 0);
-  await remote({ step: 3, completed: true });
-  // The page follows to the next open step.
-  await page.waitForFunction(() => document.querySelector(".steps select")?.value === "3", null, { timeout: 5000 });
-  assert.ok((await steps.locator("option").nth(2).textContent()).startsWith("✓ "));
-  await steps.selectOption("2");
-  // The person may always take it away again.
-  assert.ok(await done.isChecked() && await done.isEnabled());
-  await done.uncheck();
-  await posted(1);
-  assert.deepEqual(posts.splice(0), [{ step: 3, completed: false }]);
-  assert.ok(await done.isDisabled());
-  await checkMarker(false);
-  saved = structuredClone(fixture);
-  revision++;
-  await steps.selectOption("0");
-  await page.reload();
-
-  assert.ok(!(await selected.textContent()).includes("✓"));
-  for (const step of saved.steps) step.completed = true;
-  revision++;
-  await page.reload();
-  assert.equal(await steps.inputValue(), "0");
-  assert.ok(await done.isChecked());
-  assert.ok((await selected.textContent()).startsWith("✓ "));
-  await done.uncheck();
-  assert.ok(!(await selected.textContent()).includes("✓"));
-  await done.check();
-  assert.ok((await selected.textContent()).startsWith("✓ "));
-  await page.locator("header button:has(.lucide-clock)").click();
-  const row = page.locator('[data-diagram="smoke"]');
-  assert.match(await row.locator('[data-date="created"]').textContent(), /Created .*2026/);
-  assert.match(await row.locator('[data-date="updated"]').textContent(), /Modified .*2026.* ago/);
-  await page.keyboard.press("Escape");
-  console.log("Preview progress persists and resumes at the first incomplete step");
+async function reviewRun(fixture, {inspect}) {
+  const lib=library(":memory:");
+  const server=createLibraryServer(lib);
+  const browser=await chromium.launch();
+  try {
+    await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+    const page=await browser.newPage({viewport:{width:1600,height:1000}});
+    page.setDefaultTimeout(8000);
+    const errors=[];
+    page.on("pageerror",err=>errors.push(err.message));
+    const call=(op,input)=>lib.command(op,input,{key:crypto.randomUUID(),actor:"person"});
+    const doc=call("document.create",{content:fixture,status:"published"});
+    const run=call("run.start",{revision:doc.head});
+    await page.goto("http://127.0.0.1:"+server.address().port+"/runs/"+run.id);
+    await page.locator(".steps select").waitFor();
+    if(fixture===guide){await checkKeys(page,fixture);await page.reload();await page.locator(".steps select").waitFor();}
+    const download=async format=>{
+      await page.getByRole("button",{name:"Export",exact:true}).click();
+      const [file]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:format,exact:true}).click()]);
+      await page.locator(".exportDialog").waitFor({state:"detached"});
+      return readFileSync(await file.path());
+    };
+    await inspect(page,download);
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();server.close();lib.db.close();}
 }
 
 // Exercise a long guide without touching the preview store or any bench files.
@@ -2249,13 +1945,9 @@ guide.steps = [...guide.steps, ...structuredClone(guide.steps)];
 guide.steps[8].instruction.en = guide.steps[8].instruction.en.repeat(8);
 guide.warnings.push({ en: "Test warning", ru: "Тестовое предупреждение" });
 await checkEditDuringSave(guide);
-await checkRecovery(guide);
-await reviewInBrowser(guide, {
-  url,
-  async prepare(page) {
-    await prepare(page);
-    await checkSavedProgress(page, guide);
-  },
+await checkRecovery(content(guide));
+Object.assign(guide,content(guide));
+await reviewRun(guide,{
   async inspect(page, download) {
     const body = page.locator(".guideBody");
     const steps = page.locator(".steps select");
@@ -2271,7 +1963,7 @@ await reviewInBrowser(guide, {
     await done.check();
     const marked = structuredClone(guide);
     marked.steps[0] = mark(marked.steps[0], true);
-    assert.deepEqual(JSON.parse(await download("JSON")), marked);
+    assert.deepEqual(JSON.parse(await download("JSON")),guide);
     await page.locator("header .panelToggle").click();
     assert.ok(await body.isHidden());
     await page.locator("header .panelToggle").click();
@@ -2313,7 +2005,8 @@ await reviewInBrowser(guide, {
 });
 // One operation per action: prominence, navigation, marks, leads and highlight.
 const manual = JSON.parse(readFileSync(new URL("./fixtures/guide-actions.json", import.meta.url)));
-await reviewInBrowser(manual, {
+Object.assign(manual,content(manual));
+await reviewRun(manual,{
   url,
   prepare,
   async inspect(page, download) {
@@ -2381,7 +2074,7 @@ await reviewInBrowser(manual, {
     assert.equal(await jump.inputValue(), "2");
     const marked = structuredClone(manual);
     marked.steps[1] = markAction(marked.steps[1], 0, true);
-    assert.deepEqual(await json(), marked);
+    assert.deepEqual(await json(), manual);
     assert.ok((await jump.locator("option").first().textContent()).startsWith("✓ "));
     assert.ok(!(await done.isChecked()));
     // Whatever has the focus, Space marks and the arrows move: a focused Next
@@ -2395,7 +2088,7 @@ await reviewInBrowser(manual, {
       assert.equal(await jump.inputValue(), "2");
       await page.keyboard.press("Shift+Space");
     }
-    assert.deepEqual(await json(), marked);
+    assert.deepEqual(await json(), manual);
     // The highlight dims, hides nothing, follows the action and stays out of the file.
     const opacity = (id) => page.locator(`.workspace [data-id="${id}"]`).first().evaluate((x) => Number(x.getAttribute("opacity") ?? 1));
     assert.equal(await page.locator("[data-spot]").count(), 0);
@@ -2420,7 +2113,7 @@ await reviewInBrowser(manual, {
     assert.ok(await light.isChecked());
     await shot("wiring");
     assert.equal(await page.locator('.workspace [data-t="device"], .workspace [data-t="wire"]').count(), items - 2, "only the two leads of the other action are gone");
-    assert.deepEqual(await json(), marked);
+    assert.deepEqual(await json(), manual);
     await page.locator("header .lang").selectOption("ru");
     await shot("ru");
     await page.locator("header .lang").selectOption("en");
@@ -2431,52 +2124,33 @@ await reviewInBrowser(manual, {
     assert.deepEqual(await json(), manual);
     // The step mark covers every action and goes with them.
     await done.check();
-    assert.deepEqual(await json(), { ...manual, steps: manual.steps.map((x, i) => (i === 1 ? mark(x, true) : x)) });
+    assert.deepEqual(await json(),manual);
     await done.uncheck();
     assert.deepEqual(await json(), manual);
     await page.setViewportSize({ width: 1600, height: 1000 });
     console.log("Actions as single operations, action and step marks, leads, highlight and jumper verified");
   },
 });
-// Real results use the actual store in a temporary folder.
-const results = mkdtempSync(tmpdir() + "/bw-smoke-");
+const db=library(":memory:");
+const server=createLibraryServer(db);
+await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 try {
-  const store = measurements(results);
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("dialog", (dialog) => dialog.accept());
-  await prepare(page);
-  let shown = JSON.parse(readFileSync(new URL("./fixtures/peaktech-gpio5.json", import.meta.url)));
-  const load = () => ({ diagram: shown, text: JSON.stringify(shown), revision: hashOf(JSON.stringify(shown)) });
-  await page.context().route("**/api", (r) => r.fulfill({ json: { smoke: load().revision } }));
-  await page.context().route("**/api/files/smoke", (r) => r.fulfill({ json: { diagram: shown, revision: load().revision } }));
-  await page.context().route("**/api/measurements**", (r) => {
-    const { pathname, searchParams } = new URL(r.request().url());
-    const id = pathname.split("/")[3], method = r.request().method();
-    if (method === "POST" && pathname.endsWith("/attachments"))
-      return r.fulfill({ status: 201, json: store.attach(id, r.request().postDataBuffer(), r.request().headers()["content-type"]) });
-    if (method === "POST")
-      try {
-        return r.fulfill({ status: 201, json: store.create(r.request().postDataJSON(), load) });
-      } catch (e) {
-        return r.fulfill({ status: e.status, json: { error: { message: e.message } } });
-      }
-    if (pathname.endsWith("/diagram")) return r.fulfill({ json: store.diagram(id) });
-    if (pathname.includes("/attachments/")) {
-      // Like the server, answer 404 for an image whose record was just deleted.
-      try {
-        const { type, bytes } = store.image(id, pathname.split("/")[5]);
-        return r.fulfill({ contentType: type, body: bytes });
-      } catch (e) {
-        return r.fulfill({ status: e.status });
-      }
-    }
-    if (method === "DELETE") { store.remove(id); return r.fulfill({ status: 204 }); }
-    return r.fulfill({ json: store.list({ kind: searchParams.get("kind"), id: searchParams.get("id") }) });
-  });
-  await page.goto(url);
+  const browser=await chromium.launch();
+  const page=await browser.newPage({viewport:{width:1600,height:1000}});
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("dialog",d=>d.accept());
+  page.setDefaultTimeout(8000);
+  let shown=content(JSON.parse(readFileSync("fixtures/peaktech-gpio5.json")));
+  const call=(type,data,version)=>db.command(type,data,{key:crypto.randomUUID(),actor:"person",version});
+  let doc=call("document.create",{content:shown,status:"published"});
+  let execution=call("run.start",{revision:doc.head});
+  const base="http://127.0.0.1:"+server.address().port;
+  const store={
+    list:()=>db.db.prepare("SELECT id FROM measurements ORDER BY rowid DESC").all().map(row=>measurement(db.db,row.id)),
+    diagram:id=>db.revision(measurement(db.db,id).source.revision).content
+  };
+  await page.goto(base+"/runs/"+execution.id);
   const steps = page.locator(".steps select");
   await steps.selectOption("2");
   const panel = page.locator("[data-measurements]");
@@ -2514,7 +2188,8 @@ try {
   await field("power").selectOption("off");
   await field("note").fill("R1 in circuit");
   await panel.getByRole("button", { name: "Save result" }).click();
-  const record = panel.locator("[data-measurement]");
+  await panel.locator("[data-measurement]").waitFor();
+  const record = panel.locator(`[data-measurement="${store.list()[0].id}"]`);
   await record.waitFor();
   assert.match(await record.textContent(), /MEASURED.*9\.91 kΩ.*Power OFF/);
   assert.equal(await record.locator("[data-stale], [data-verdict]").count(), 0);
@@ -2548,26 +2223,22 @@ try {
   const stored = store.list().find((m) => m.capture);
   assert.equal(stored.origin, "capture");
   assert.doesNotMatch(JSON.stringify(stored), /secret/i);
-  await wave.getByRole("button", { name: "Delete" }).click();
-  await wave.waitFor({ state: "detached" });
-  // A completed step is the same wiring. A removed jumper is not.
-  shown = structuredClone(shown);
-  shown.steps[2].completed = true;
+  assert.equal(await wave.getByRole("button",{name:"Delete"}).count(),0);
+  execution=call("run.mark",{id:execution.id,step:shown.steps[2].id,completed:true},execution.version);
   await page.reload();
   await steps.selectOption("2");
   await record.waitFor();
   assert.equal(await record.locator("[data-stale]").count(), 0);
   shown = structuredClone(shown);
   shown.wires.splice(shown.wires.findIndex((w) => w.kind === "circuit"), 1);
-  await page.reload();
+  doc=call("document.save",{id:doc.id,content:shown},doc.version);
+  execution=call("run.start",{revision:doc.head});
+  execution=call("run.mark",{id:execution.id,step:shown.steps[2].id,completed:true},execution.version);
+  await page.goto(base+"/runs/"+execution.id);
   await steps.selectOption("2");
-  await record.locator("[data-stale]").waitFor();
-  // A mark of a saved file is stored at once, so results can still be recorded.
-  await page.context().route("**/api/files/smoke/progress", (r) => {
-    shown = applyProgress(shown, r.request().postDataJSON());
-    return r.fulfill({ json: { revision: load().revision, diagram: shown } });
-  });
-  const arrives = (on) => page.waitForResponse((r) => r.url().endsWith("/api/files/smoke/progress")).then(() => assert.equal(!!shown.steps[2].completed, on));
+  await panel.getByRole("button",{name:"All results of this diagram"}).waitFor();
+  assert.equal(await record.count(),0,"A new run starts without another run's results");
+  const arrives = on=>page.waitForResponse(r=>r.url().endsWith("/marks")).then(()=>assert.equal(!!db.execution(execution.id).marks[shown.steps[2].id],on));
   // The step was marked above, so the first click opens it.
   let sent = arrives(false);
   await page.locator(".guideNav input[name=done]").click();
@@ -2578,13 +2249,16 @@ try {
   await page.locator(".guideNav input[name=done]").click();
   await sent;
   await page.waitForFunction(() => !document.title.startsWith("*"));
+  await page.goto(base+"/documents/"+doc.id);
+  await steps.selectOption("2");
+  await record.locator("[data-stale]").waitFor();
   for (const [lang, text] of [["ru", "ИЗМЕРЕНО"], ["de", "GEMESSEN"], ["es", "MEDIDO"], ["en", "MEASURED"]]) {
     await page.locator("header .lang").selectOption(lang);
     assert.match(await record.textContent(), new RegExp(text));
     assert.ok(await page.locator(".guideBody").evaluate((el) => el.clientWidth >= el.scrollWidth), lang);
   }
   // The ZIP carries the record, its photo and the revision it belongs to.
-  const [item] = store.list();
+  const item=store.list().find(m=>m.attachments.length);
   await page.getByRole("button", { name: "Export", exact: true }).click();
   const [zip] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /ZIP/ }).click()]);
   const archive = unzipSync(new Uint8Array(readFileSync(await zip.path())));
@@ -2596,25 +2270,21 @@ try {
   // A removed step keeps its result in the history, with the old diagram.
   shown = structuredClone(shown);
   shown.steps.splice(2, 1);
-  await page.reload();
+  doc=call("document.save",{id:doc.id,content:shown},doc.version);
+  await page.goto(base+"/documents/"+doc.id);
   await steps.selectOption("0");
   await panel.getByRole("button", { name: "All results of this diagram" }).click();
   const past = panel.locator("[data-history]");
-  await past.locator("[data-removed-step]").waitFor();
-  assert.match(await panel.locator("[data-thread]").textContent(), /resistance.*9\.91 kΩ/);
-  await past.getByRole("button", { name: "Open the diagram of that time" }).click();
+  await past.first().locator("[data-removed-step]").waitFor();
+  assert.match(await panel.locator('[data-thread^="resistance"]').textContent(), /resistance.*9\.91 kΩ/);
+  await past.first().getByRole("button",{name:"Open the diagram of that time"}).click();
   await page.locator("header .dirty").waitFor();
   assert.equal(await steps.locator("option").count(), store.diagram(item.id).steps.length);
   assert.equal(await panel.count(), 0, "An unsaved copy cannot receive results");
-  store.remove(item.id);
-  await page.goto(url);
-  assert.equal(store.list().length, 0);
-  assert.deepEqual(errors, []);
+  assert.equal(store.list().length,2);
+  assert.deepEqual(errors,[]);
   await browser.close();
-  console.log("Measurement form, persistence, photo, capture import, changed wiring, languages and deletion verified");
-} finally {
-  rmSync(results, { recursive: true, force: true });
-}
+} finally {server.close();db.db.close();}
 // The build calculates the area of each part picture without a browser. Nothing
 // drawn may lie outside of it.
 {
