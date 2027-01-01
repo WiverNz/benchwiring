@@ -136,6 +136,7 @@ import { isDevBoard, partOf, typesWith } from "./components/hardware/registry.ts
 import { Recovery, openDocument } from "./Recovery";
 import "./style.css";
 import { DocumentPicker } from "./DocumentPicker.tsx";
+import { Preparation } from "./PreparationPanel.tsx";
 import { content, request, withMarks, type Entry, type Run } from "./documents.ts";
 import { emptyState, snapshot } from "./current.ts";
 const initial = location.pathname.split("/")[2] || "";
@@ -359,7 +360,7 @@ function App() {
           return void refresh();
         }
         const execution:Run|undefined=path.startsWith("runs/")?item:undefined;
-        if (execution && run?.version===execution.version) {
+        if (execution && run?.id===execution.id && run?.version===execution.version) {
           if(execution.bench) {
             const b=await request("benches/"+execution.bench);
             if(live) setContextLabel(b.name+(b.current!==execution.baseline?" · "+ui("Bench changed"):""));
@@ -1736,6 +1737,18 @@ function App() {
         </select>
         <DocumentPicker title={marker+local(base.title)} bench={benchId} select={selectBench} create={newDiagram}
           report={alert} open={path=>{if(discard()){skip.current=true;location.href=path;}}}/>
+        {guide && !!base.steps.length && <Preparation head={run?.revision ?? rev} bench={run ? run.bench : doc?.bench || benchId}
+          run={run} draft={dirty || !rev || rev==="new" ? base : undefined} index={index}
+          locate={(i,n,id,wire)=>{go(i,n);select([wire?"wire":"device",id]);}}
+          save={run && !dirty ? async(row,checked)=>{
+            if(marking.current.open) throw Error("Busy");
+            marking.current.open++;
+            const opened=installs.current;
+            try {
+              const updated=await request("runs/"+run.id+"/preparation",{row,checked},run.version);
+              if(opened===installs.current) setRun(updated);
+            } finally {marking.current.open--;}
+          } : undefined}/>}
         {guide && <nav>{modeControls}</nav>}
         <span className="space docTitle" title={local(d.title)}>
           {contextLabel} {run ? `${base.steps.filter(s=>s.completed).length}/${base.steps.length}` : done} {rev && rev!=="new" && rev.slice(0,7)}

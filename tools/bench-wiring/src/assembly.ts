@@ -23,7 +23,8 @@ const refuse = (message: string) => Object.assign(Error(message), { status: 422 
 
 // Turns the difference between a recorded bench and a proposal into a normal
 // guide. Every step is simulated, so the last one is the proposed wiring.
-export function assembly(state: Diagram, proposal: Diagram, step?: Step): Diagram {
+export type AssemblyMap = { removed: string[]; retained: [string, string][]; replaced: string[] };
+export function assembly(state: Diagram, proposal: Diagram, step?: Step, capture?: (mapping: AssemblyMap) => void): Diagram {
   const { view, shared } = physicalView(proposal, step);
   const target = asProcedure({ ...view, kind: proposal.kind });
   if (target.devices.some((x) => partOf(x.type)?.outline))
@@ -316,5 +317,11 @@ export function assembly(state: Diagram, proposal: Diagram, step?: Step): Diagra
     t("Every connection matches the diagram. Continuity is not proven yet.", "Каждое соединение совпадает со схемой. Электрический контакт ещё не проверен."),
     t("Stop if any connection differs.", "Остановитесь, если хоть одно соединение отличается."),
   );
-  return validate({ ...base, steps });
+  const result = validate({ ...base, steps });
+  capture?.({
+    removed: [...parked.keys(), ...oldWires.map(w => w.id)],
+    retained: [...pairs.devices],
+    replaced: changed("device", "settings").map(c => c.after!),
+  });
+  return result;
 }

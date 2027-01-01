@@ -64,6 +64,14 @@ Import the [soil sensor example](docs/JSON_AUTHORING_GUIDE.md#complete-importabl
 | --- | --- |
 | ![Soil sensor selected, with its supply and RS485 wires highlighted through a screw terminal block to a USB adapter](docs/images/chain.png) | ![The same parts as schematic blocks with dashed nets, which mark links without an electrical test](docs/images/schematic.png) |
 
+## Preparing equipment
+
+Open the library with **Ctrl+K**, select a bench and choose **Preparation** beside **New run**. Each row gives the total required, the quantity matched to the bench record and how many more to collect. Expand a row to see instance IDs and the steps that use them. Check the whole additional quantity before ticking a row. **New run** inside the panel saves the checks. Starting directly from the library skips the checklist.
+
+During a run, open the clipboard button in the header. Switch between **Entire procedure** and **Current step**, then choose a use to locate it in the guide. The counter always covers the entire procedure. Use **Reload list** to check for bench changes. **Compare latest** is read-only. Start a new run to use the latest record.
+
+**Check on bench** means the available data cannot establish the quantity to collect. This includes missing or empty bench drawings. Check these rows manually. Inventory identifies a model only. Verify the actual equipment, connections and ratings separately. See the [preparation task](docs/issues/M8/001-equipment-preparation.md) for calculation examples and limits.
+
 ## Current bench state
 
 Choose a bench and open its recorded revision. Saving edits creates a new revision. Publish a whole state belonging to this bench, compare it with the installed revision and confirm the actual wiring before assigning it. The same operation restores a previous revision. A blank record means wiring is unknown.

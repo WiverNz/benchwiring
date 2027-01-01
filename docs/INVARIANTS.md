@@ -81,6 +81,12 @@ Rotation preserves all 830 socket IDs, mounts and rail segments. Printed ticks d
 - Dispose only of explicitly expiring drafts with no retained references. Keep historical revisions reachable. Never infer measured values or physical evidence from progress.
 - Serve locally. Reject cross-origin requests. A local program can forge an Origin header, so actor attribution is a convention.
 
+## Equipment readiness
+
+- The bench record used by a run stays pinned. Comparing a newer record never updates it. An empty drawing does not prove a bare bench.
+- A readiness check covers the additional quantity on one row. It cannot change action progress, run completion, wiring, electrical evidence or measurement records. The run version serializes both kinds of writes.
+- Old or ambiguous assembly roles, unresolved counts and removal-only items cannot be checked. Test with the Preparation cases in `test.mjs`, `library/store.test.mjs` and the Chromium library scenario.
+
 ## Safety and sharing
 
 Keep warnings for conflicting rails and sources, GPIO overvoltage, isolation bridges, pump supply paths, probe grounds, meter sockets and resistance or continuity with power on. That last one is an error when the probes reach a source through the drawing, or when power is on and no outside supply is drawn to anything in the step. It is only a risk (`meter-power-elsewhere`) when an outside supply is drawn but nothing drawn joins the probes to it, so an undrawn connection lowers it. Leads of an action replace those of its step. `usbPower` is a manual indication. Even an unconnected USB marked on can trigger a warning. Excluded links can hide real faults. A signal description alone may have no modeled voltage. Tests cover examples, not all combinations. **Manual** - actual wiring, supply state, polarity, earth compatibility, hardware limits and acceptance decisions require independent checks.

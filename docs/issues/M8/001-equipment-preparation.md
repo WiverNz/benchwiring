@@ -1,6 +1,6 @@
 # BW8-001 · Equipment preparation for a procedure
 
-**Status:** todo · **Milestone:** 8 Equipment preparation · **Depends on:** [BW3-001](../M3/001-diff-engine.md), [BW3-003](../M3/003-assembly-guide.md)
+**Status:** done · **Milestone:** 8 Equipment preparation · **Depends on:** [BW3-001](../M3/001-diff-engine.md), [BW3-003](../M3/003-assembly-guide.md)
 
 ## Goal
 
@@ -95,15 +95,15 @@ Extend `library/store.mjs`, `library/http.mjs` and `src/documents.ts` together. 
 
 ## Acceptance criteria
 
-- [ ] Preview creates no run. An empty drawing and a missing record have distinct messages and neither establishes physical absence.
-- [ ] The chosen document, bench and baseline agree with New run or Resume. A changed live bench cannot silently replace a run baseline.
-- [ ] The example produces the stated quantities. A changed nominal value requires replacement and a moved part is reused.
-- [ ] Temporary equipment appears once, removal-only parts stay out of preparation totals and ambiguous cases prompt review.
-- [ ] Instruments, accessories and supplies remain identifiable regardless of bench or ownership status.
-- [ ] All four UI languages support the full list, step filtering, navigation and starting without completing the checklist.
-- [ ] Checks survive resume, remain isolated between independent runs and carry to a successor only for unchanged requirements.
-- [ ] A stale preview creates no run. Retrying an identical start creates no duplicate. Concurrent progress and checklist updates cannot overwrite one another.
-- [ ] Existing v2 diagrams round-trip unchanged. Tests confirm that bench state, progress, evidence and measurements remain independent.
+- [x] Preview creates no run. An empty drawing and a missing record have distinct messages and neither establishes physical absence.
+- [x] The chosen document, bench and baseline agree with New run or Resume. A changed live bench cannot silently replace a run baseline.
+- [x] The example produces the stated quantities. A changed nominal value requires replacement and a moved part is reused.
+- [x] Temporary equipment appears once, removal-only parts stay out of preparation totals and ambiguous cases prompt review.
+- [x] Instruments, accessories and supplies remain identifiable regardless of bench or ownership status.
+- [x] All four UI languages support the full list, step filtering, navigation and starting without completing the checklist.
+- [x] Checks survive resume, remain isolated between independent runs and carry to a successor only for unchanged requirements.
+- [x] A stale preview creates no run. Retrying an identical start creates no duplicate. Concurrent progress and checklist updates cannot overwrite one another.
+- [x] Existing v2 diagrams round-trip unchanged. Tests confirm that bench state, progress, evidence and measurements remain independent.
 
 ## Tests
 
@@ -119,6 +119,12 @@ Use Node 24, disposable fixtures and a temporary library. Follow the [regression
 ## Documentation
 
 Document the workflow in the [README](../../../README.md), the calculation in [architecture](../../ARCHITECTURE.md) and readiness boundaries in [invariants](../../INVARIANTS.md). Describe run API changes and review [decisions](../../DECISIONS.md) before changing persistence. For catalog or schema changes, review the [authoring guide](../../JSON_AUTHORING_GUIDE.md), regenerate references with `node authoring-guide.mjs --write` and inspect the diff.
+
+## Result
+
+The library and guide share the equipment panel. The browser and server use the same calculation. The run API exposes the calculated list, verifies submitted rows and keeps separate readiness checks. Assembly roles are retained for compatible edits. Imported guides without reliable roles can require manual review.
+
+Verified with the Preparation model and library tests, including migration of a disposable SQLite database, and the Chromium library scenario covering all four locales, keyboard navigation, changed baselines, successors and a run without checks. The full Node and Chromium suites passed. No physical equipment was tested.
 
 ## Follow-up work
 

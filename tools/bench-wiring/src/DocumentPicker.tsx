@@ -3,6 +3,7 @@ import { BookOpen, FilePlus2, Layers, Search } from "lucide-react";
 import { request, type Bench, type Entry, type Run } from "./documents.ts";
 import { local, ui } from "./i18n.ts";
 import "./documents.css";
+import { Preparation } from "./PreparationPanel.tsx";
 
 export function DocumentPicker({
   title,
@@ -162,6 +163,8 @@ export function DocumentPicker({
                   {d.expires && new Date(d.expires).toLocaleString()}
                 </small>
               </div>
+              {d.kind==="procedure" && d.status!=="archived" &&
+                <Preparation head={d.head} bench={d.bench || bench || null} refresh={load} start={id=>open("/runs/"+id)}/>}
               {run && (
                 <button onClick={() => open("/runs/" + run.id)}>
                   {ui("Resume")} · {run.revision.slice(0, 7)}

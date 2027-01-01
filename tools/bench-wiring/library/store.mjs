@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomUUID } from "node:crypto";
 import { applyProgress } from "../src/guide.ts";
+import { preparation } from "../src/preparation.ts";
 import { checked as checkContent } from "../schema.mjs";
 import { checkMeasurement, wiringKey } from "../src/measurements.ts";
 
@@ -37,6 +38,8 @@ export function library(path) {
       id TEXT PRIMARY KEY, revision TEXT NOT NULL REFERENCES revisions(id),
       bench TEXT REFERENCES benches(id), baseline TEXT REFERENCES revisions(id),
       version INTEGER DEFAULT 1, marks TEXT NOT NULL, status TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS assembly_maps(
+      revision TEXT PRIMARY KEY REFERENCES revisions(id) ON DELETE CASCADE, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS events(
       cursor INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, at TEXT NOT NULL,
       actor TEXT NOT NULL, type TEXT NOT NULL, entity TEXT NOT NULL, payload TEXT NOT NULL);
@@ -61,6 +64,8 @@ export function library(path) {
   // A run closed because its procedure was saved names the run that continues it.
   if (!all("PRAGMA table_info(runs)").some((c) => c.name === "next"))
     db.exec("ALTER TABLE runs ADD COLUMN next TEXT");
+  if (!all("PRAGMA table_info(runs)").some(c => c.name === "prepared"))
+    db.exec("ALTER TABLE runs ADD COLUMN prepared TEXT NOT NULL DEFAULT '[]'");
   // undefined keeps the old name, null removes it.
   function shortName(table, id, value, old) {
     if (value === undefined) return old ?? null;
@@ -100,11 +105,17 @@ export function library(path) {
   const document = (id) => lookup("documents", id);
   function revision(id) {
     const row = lookup("revisions", id);
-    return { ...row, content: JSON.parse(row.content) };
+    const map = get("SELECT data FROM assembly_maps WHERE revision=?",id);
+    return { ...row, content: JSON.parse(row.content), ...(map && {assembly: JSON.parse(map.data)}) };
+  }
+  function actionable(head, baseline) {
+    const r = revision(head);
+    return new Set(preparation(r.content, baseline ? revision(baseline).content : undefined,
+      r.assembly?.baseline === baseline ? r.assembly : undefined).filter(x=>x.need).map(x=>x.key));
   }
   function execution(id) {
     const row = lookup("runs", id);
-    return { ...row, marks: JSON.parse(row.marks) };
+    return { ...row, marks: JSON.parse(row.marks), prepared: JSON.parse(row.prepared) };
   }
   const cursor = () => get("SELECT coalesce(max(cursor),0) AS n FROM events").n;
   function events(after = 0, entity = null) {
@@ -150,14 +161,14 @@ export function library(path) {
       JSON.stringify(payload),
     );
   }
-  function command(type, input, { actor, key, version } = {}) {
+  function command(type, input, { actor, key, version, assemblyMap } = {}) {
     requireThat(
       ["person", "agent"].includes(actor) && typeof key === "string" && key.length > 0 && key.length <= 128,
       "Actor and idempotency key required",
     );
     return transaction(() => {
       const request = createHash("sha256")
-        .update(JSON.stringify([type, actor, input, version]))
+        .update(JSON.stringify([type, actor, input, version, ...(assemblyMap ? [assemblyMap] : [])]))
         .digest("hex");
       const prior = get("SELECT * FROM receipts WHERE key=?", key);
       if (prior) {
@@ -211,6 +222,12 @@ export function library(path) {
             JSON.stringify(marks),
             status,
           );
+          if (prior.prepared.length) {
+            const allowed = actionable(head,prior.baseline);
+            const kept = prior.prepared.filter(k => allowed.has(k));
+            run("UPDATE runs SET prepared=? WHERE id=?", JSON.stringify(kept), next);
+            record(by,"run.preparation",next,{ dropped: prior.prepared.filter(k=>!allowed.has(k)) },when);
+          }
           run("UPDATE runs SET status='superseded',next=?,version=version+1 WHERE id=?", next, prior.id);
           record(by, "run.supersede", prior.id, { next, revision: head }, when);
           record(by, "run.start", next, { ...execution(next), previous: prior.id, dropped }, when);
@@ -344,6 +361,16 @@ export function library(path) {
             input.source ?? old?.head ?? null,
             input.sourceStep ?? null,
           );
+          // Edits to prose preserve the original assembly roles. Revision.source
+          // now points to the preceding edit, so keep the generation baseline too.
+          let roles = assemblyMap && {...assemblyMap,baseline:input.source};
+          if (!roles && old && old.bench===owner) {
+            const previous=revision(old.head);
+            const geometry=d=>JSON.stringify([d.devices,d.wires,d.steps.map(s=>s.layout)]);
+            if (previous.assembly && geometry(previous.content)===geometry(input.content))
+              roles=previous.assembly;
+          }
+          if (roles) run("INSERT INTO assembly_maps VALUES(?,?)",head,JSON.stringify(roles));
         }
         result = document(id);
         payload = result;
@@ -362,6 +389,15 @@ export function library(path) {
           "Choose a procedure with steps",
         );
         requireThat(!owner.bench || b?.id === owner.bench, "Wrong bench");
+        const preview = input.preparation;
+        if (preview) {
+          requireThat(r.id === owner.head && preview.head === r.id && preview.bench === (b?.id ?? null)
+            && preview.version === (b?.version ?? null) && preview.baseline === (b?.current ?? null),
+            "Review changed preparation",412);
+          const allowed = actionable(r.id,b?.current);
+          requireThat(Array.isArray(preview.checked) && preview.checked.every(k=>allowed.has(k)),
+            "Review changed equipment",412);
+        }
         run(
           "INSERT INTO runs(id,revision,bench,baseline,marks,status) VALUES(?,?,?,?,?,?)",
           id,
@@ -371,8 +407,25 @@ export function library(path) {
           "{}",
           "active",
         );
+        if (preview) run("UPDATE runs SET prepared=? WHERE id=?",JSON.stringify([...new Set(preview.checked)]),id);
         result = execution(id);
         payload = result;
+      } else if (type === "run.preparation") {
+        const current = execution(id);
+        check(current);
+        requireThat(current.status === "active","Inactive run",409);
+        requireThat(typeof input.checked === "boolean" && actionable(current.revision,current.baseline).has(input.row),
+          "Unknown equipment row");
+        const keys = new Set(current.prepared);
+        if (keys.has(input.row) === input.checked) {
+          run("INSERT INTO receipts VALUES(?,?,?)",key,request,JSON.stringify(current));
+          return current;
+        }
+        if (input.checked) keys.add(input.row);
+        else keys.delete(input.row);
+        run("UPDATE runs SET prepared=?,version=version+1 WHERE id=?",JSON.stringify([...keys]),id);
+        result = execution(id);
+        payload = {row:input.row,checked:input.checked};
       } else if (type === "run.mark") {
         const current = execution(id);
         check(current);

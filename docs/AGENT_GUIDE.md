@@ -65,6 +65,14 @@ A part in the catalog is not a part on the bench. Only `hardwareVerified` means 
 
 A missing field means not recorded. A missing limit is not an unlimited one. Report what `unverified` lists for the parts you used, and ask instead of filling a gap. For hardware that is not listed use the type `unknown` with `part` and `ports`.
 
+## Equipment checks
+
+Read `GET /api/runs/{id}/preparation` for the run, its ETag and calculated `rows`. Each row has an opaque `key`, instance IDs, matched `recorded` IDs and additional quantity `need`. A null quantity requires review or identifies a removal. Use links have zero-based step and action indexes. The `prepared` array contains checked keys. The bench and procedure revisions are pinned.
+
+Only after the person confirms the full quantity, send `PUT /api/runs/{id}/preparation` with `{"row":"<key>","checked":true}`, the quoted run ETag in `If-Match` and an `Idempotency-Key`. Use false to clear a check. Only active runs accept changes. Reload after a conflict. A `run.preparation` event records a change or dropped checks during continuation. This never marks a step or establishes evidence.
+
+The library preview can include `preparation` in `POST /api/runs` with the reviewed document `head`, `bench`, numeric bench `version`, `baseline` revision and `checked` row keys. Use null for absent bench fields. A stale snapshot returns 412 without creating a run. Reuse the same idempotency key for an identical retry. Omit preparation to start unchecked.
+
 ## Work with the library
 
 Use the local service at <http://localhost:8765>. Check `GET /api/info` for version 2. Read `GET /api/schema` before authoring. Use UTF-8 JSON with English and Russian text. Preserve existing translations, device and contact IDs. Assign unique stable IDs to steps and actions.

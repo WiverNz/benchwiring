@@ -371,6 +371,7 @@ export type Part = {
   plumbing?: boolean;
   // Looks at a circuit.
   instrument?: boolean;
+  endpointOnly?: boolean;
   // Outside supply. Comes off first and goes on last.
   feed?: boolean;
   // Cable from a USB host with a manual, recorded power state.

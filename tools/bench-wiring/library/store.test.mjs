@@ -4,6 +4,10 @@ import { library } from "./store.mjs";
 import { createLibraryServer } from "./server.mjs";
 import { empty, analyze } from "../src/model.ts";
 import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmdirSync, unlinkSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { preparation } from "../src/preparation.ts";
 
 const state = { ...empty("Test"), version: 2, kind: "state", scope: "whole" };
 const { scope, ...layout } = state;
@@ -50,6 +54,68 @@ test("Pinned bench and runs, conflict, isolation, replay and atomic failure", (t
     1,
   );
 });
+test("Preparation migrates old runs with no checks and preserves existing marks", t => {
+  const folder = mkdtempSync(join(tmpdir(), "bw-prep-"));
+  const file = join(folder, "old.sqlite");
+  let lib = library(file);
+  t.after(() => {
+    lib.db.close();
+    t.diagnostic("Removed disposable library of " + statSync(file).size + " bytes");
+    unlinkSync(file);
+    rmdirSync(folder);
+  });
+  const call = (type, input, version) =>
+    lib.command(type, input, {actor:"person", key:randomUUID(), version});
+  const doc = call("document.create", {content:procedure});
+  const first = call("run.start", {revision:doc.head});
+  const done = call("run.mark", {id:first.id, step:"one", completed:true}, first.version);
+  lib.db.exec("ALTER TABLE runs DROP COLUMN prepared");
+  lib.db.close();
+  lib = library(file);
+  assert.deepEqual(lib.execution(first.id), done);
+});
+
+test("Preparation validates preview atomically and carries unchanged rows only", t=>{
+  const lib=library(":memory:");
+  t.after(()=>lib.db.close());
+  const call=(type,data,version,key=randomUUID())=>lib.command(type,data,{actor:"person",key,version});
+  const b=call("bench.create",{name:"First"});
+  const current={...state,devices:[{type:"esp",id:"u",x:0,y:0}]};
+  const source=call("document.create",{bench:b.id,status:"published",content:current});
+  const active=call("bench.assign",{id:b.id,confirmed:true,approved:true,revision:source.head},1);
+  const content={...procedure,devices:[{type:"resistor",id:"r",ohms:1000,x:0,y:0}]};
+  const d=call("document.create",{content});
+  const row=preparation(content,current)[0].key;
+  const preview={head:d.head,bench:b.id,baseline:source.head,version:active.version,checked:[row]};
+  const input={revision:d.head,bench:b.id,preparation:preview};
+  assert.throws(()=>call("run.start",{...input,preparation:{...preview,version:1}}),{status:412});
+  assert.equal(lib.db.prepare("SELECT count(*) n FROM runs").get().n,0);
+  const first=call("run.start",input,undefined,"retry");
+  assert.deepEqual(call("run.start",input,undefined,"retry"),first);
+  const second=call("run.start",{revision:d.head,bench:b.id});
+  assert.deepEqual(second.prepared,[]);
+  const change={id:second.id,row,checked:true};
+  assert.throws(()=>call("run.preparation",{...change,row:"invalid"},1),{status:422});
+  assert.deepEqual(call("run.preparation",change,1).marks,{});
+  assert.throws(()=>call("run.mark",{id:second.id,step:"one",completed:true},1),{status:412});
+  const next=call("document.save",{id:d.id,content:{...content,title:"Renamed"}},1);
+  const successor=lib.execution(lib.execution(first.id).next);
+  assert.deepEqual(successor.prepared,[row]);
+  assert.throws(()=>call("run.preparation",{...change,id:first.id},2),{status:409});
+  call("document.save",{id:d.id,content:{...content,devices:[{...content.devices[0],ohms:330}]}},next.version);
+  assert.deepEqual(lib.execution(lib.execution(successor.id).next).prepared,[]);
+  assert.deepEqual(lib.bench(b.id),active);
+  const fresh=call("document.create",{bench:b.id,status:"published",content:state});
+  call("bench.assign",{id:b.id,confirmed:true,approved:true,revision:fresh.head},active.version);
+  assert.throws(()=>call("run.start",input),{status:412});
+  assert.equal(lib.execution(first.id).baseline,source.head);
+  const draft=lib.command("document.create",{bench:b.id,content,source:source.head,expires:"2099-01-01"},
+    {key:randomUUID(),actor:"person",assemblyMap:{removed:["r"]}});
+  assert.deepEqual(lib.revision(draft.head).assembly.removed,["r"]);
+  lib.expire("2100-01-01");
+  assert.equal(lib.db.prepare("SELECT count(*) n FROM assembly_maps").get().n,0);
+});
+
 test("HTTP guards and conditional writes", async (t) => {
   const l = library(":memory:");
   const s = createLibraryServer(l);

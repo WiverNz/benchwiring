@@ -2245,7 +2245,52 @@ test("Electrical finding texts are translated", () => {
 
 import { compare, marks, physicalView } from "./src/compare.ts";
 import { assembly } from "./src/assembly.ts";
+import { preparation } from "./src/preparation.ts";
 const fixture = (name) => checked(JSON.parse(readFileSync("fixtures/" + name + ".json")));
+
+test("Preparation groups by specification across steps, respects absence and lead replacement", () => {
+  const part = R.R;
+  const bench = rig({old:part},[]);
+  const d = rig({a:part,b:part,c:part,hidden:"scope"},[]);
+  const s = {leads:[],layout:{absent:["hidden"]}};
+  d.steps=[s,s];
+  const rows=preparation(d,bench);
+  assert.deepEqual(rows.map(r=>[r.ids.length,r.recorded.length,r.need]),[[3,1,2]]);
+  assert.equal(preparation(d)[0].need,null);
+  assert.equal(preparation(d,rig({},[]))[0].need,null);
+  d.steps.push({...s,layout:{...s.layout,devices:[{id:"a",ohms:1000}]}});
+  assert.equal(preparation(d,bench).find(r=>r.details==="1000 Ω").need,1);
+  const guide=fixture("gpio5-boot-check");
+  const parts=preparation(guide,bench);
+  assert.equal(parts.find(r=>r.type==="probe").need,2);
+  assert.equal(parts.find(r=>r.type==="scope").need,1);
+  assert.equal(parts.filter(r=>r.title==="Meter lead").length,2);
+  assert.ok(!parts.some(r=>r.ids.includes("usb") && !r.type));
+  assert.deepEqual(parts.find(r=>r.type==="probe").parents,["rigol"]);
+  const temporary = rig({power:"dc5",...R},[]);
+  const hidden={leads:[],layout:{absent:["power"]}};
+  temporary.steps=[hidden,{leads:[],actions:[{targets:["power"]}]},hidden];
+  const supply=preparation(temporary,bench).find(r=>r.type==="dc5");
+  assert.equal(supply.group,"Power supplies");
+  assert.deepEqual(supply.uses.map(u=>u.step),[1]);
+  const cable=fixture("gravity-cable");
+  cable.steps=[{leads:[]}];
+  const bundle=preparation(cable,bench);
+  assert.equal(bundle.find(r=>r.type==="gravityCable").ids.length,1);
+  const lead=guide.wires.find(w=>w.id==="black");
+  guide.steps=[{leads:[lead.id],actions:[{leads:[]}]}];
+  assert.ok(!preparation(guide,bench).some(r=>r.title==="Meter lead"));
+});
+
+test("Preparation excludes parked components from a generated assembly",()=>{
+  const bench=rig({...esp,...R},[]);
+  let mapping;
+  const plan=assembly(bench,rig(esp,[]),undefined,m=>{mapping=m;});
+  const row=preparation(plan,bench,mapping).find(r=>r.type==="resistor");
+  assert.equal(row.group,"To remove");
+  assert.equal(row.need,null);
+  assert.equal(preparation(plan,bench).find(r=>r.type==="resistor").need,null);
+});
 // Gives every part and wire another ID without touching anything else.
 function renamed(d) {
   const key = (k) => k.replace(/^[^:]+/, (id) => "n-" + id);

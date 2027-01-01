@@ -21,9 +21,10 @@ export type Run = {
   status: string;
   version: number;
   marks: Record<string, boolean>;
+  prepared: string[];
   next?: string | null;
 };
-export async function request(path: string, data?: unknown, version?: number) {
+export async function request(path: string, data?: unknown, version?: number, key: string = crypto.randomUUID()) {
   const r = await fetch(
     "/api/" + path,
     data === undefined
@@ -32,14 +33,14 @@ export async function request(path: string, data?: unknown, version?: number) {
           method: version && !path.endsWith("/marks") ? "PUT" : "POST",
           headers: {
             "Content-Type": "application/json",
-            "Idempotency-Key": crypto.randomUUID(),
+            "Idempotency-Key": key,
             ...(version && { "If-Match": '"' + version + '"' }),
           },
           body: JSON.stringify(data),
         },
   );
   const result = await r.json();
-  if (!r.ok) throw Error(result.error.message);
+  if (!r.ok) throw Object.assign(Error(result.error.message), {status:r.status});
   return result;
 }
 export function content(base: Diagram): Diagram {

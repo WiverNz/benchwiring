@@ -3,6 +3,7 @@ import { checked as checkContent, schema as contentSchema } from "../schema.mjs"
 import { compare, physicalView } from "../src/compare.ts";
 import { assembly } from "../src/assembly.ts";
 import { content } from "../src/documents.ts";
+import { preparation } from "../src/preparation.ts";
 import { reviewLayout } from "../src/photo.ts";
 import { measurement } from "./lab.mjs";
 import { setTimeout as delay } from "node:timers/promises";
@@ -17,6 +18,7 @@ const commands = [
   ["POST", /^documents$/, "document.create"],
   ["PUT", /^documents\/([\w-]+)$/, "document.save"],
   ["POST", /^runs$/, "run.start"],
+  ["PUT", /^runs\/([\w-]+)\/preparation$/, "run.preparation"],
   ["POST", /^runs\/([\w-]+)\/marks$/, "run.mark"],
   ["POST", /^measurements$/, "measurement.create"],
 ];
@@ -44,9 +46,9 @@ export async function dispatch(lib, req, res, body) {
     const original = lib.revision(bench.current).content;
     const changes = compare(physicalView(original).view, physicalView(d, step).view);
     if (path === "diagnostics") return { ...report, changes };
-    let plan = d;
+    let plan = d, assemblyMap;
     if (path === "assembly") {
-      const generated = assembly(original, d, step);
+      const generated = assembly(original, d, step, map => { assemblyMap = map; });
       generated.steps.forEach((s, i) => {
         s.id = "step-" + (i + 1);
         s.actions?.forEach((a, j) => (a.id = s.id + "-action-" + (j + 1)));
@@ -62,7 +64,7 @@ export async function dispatch(lib, req, res, body) {
         status: "draft",
         expires: input.expires ?? null,
       },
-      { key: req.headers["idempotency-key"], actor: req.headers.origin ? "person" : "agent" },
+      { key: req.headers["idempotency-key"], actor: req.headers.origin ? "person" : "agent", assemblyMap },
     );
     return {
       ...report,
@@ -138,7 +140,7 @@ export async function dispatch(lib, req, res, body) {
   if (path === "runs")
     return rows(
       "SELECT runs.*,revisions.document FROM runs JOIN revisions ON runs.revision=revisions.id ORDER BY runs.rowid DESC",
-    ).map((r) => ({ ...r, marks: JSON.parse(r.marks) }));
+    ).map((r) => ({ ...r, marks: JSON.parse(r.marks), prepared: JSON.parse(r.prepared) }));
   if (path === "measurements")
     return rows(
       `SELECT m.id FROM measurements m JOIN revisions r ON r.id=m.revision
@@ -162,6 +164,13 @@ export async function dispatch(lib, req, res, body) {
         "SELECT id,created,source,sourceStep FROM revisions WHERE document=? ORDER BY (id=(SELECT head FROM documents WHERE id=revisions.document)) DESC,datetime(created) DESC,rowid DESC",
         id,
       );
+  }
+  if (resource === "runs" && part === "preparation") {
+    const run = lib.execution(id);
+    const r = lib.revision(run.revision);
+    const baseline = run.baseline ? lib.revision(run.baseline).content : undefined;
+    const rows = preparation(r.content,baseline,r.assembly?.baseline===run.baseline ? r.assembly : undefined);
+    return versioned({...run,rows});
   }
   if (resource === "runs" && !part) return versioned({ ...lib.execution(id), cursor: lib.cursor() });
   if (resource === "revisions") {

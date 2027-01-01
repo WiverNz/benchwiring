@@ -1,0 +1,17 @@
+dialog.prep {width:min(720px,94vw);max-height:88dvh;overflow:auto;padding:20px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--surface)}
+.prep progress {accent-color:var(--accent);max-width:100%}
+.prepUnknown {color:var(--caution)}
+.prep summary small {color:var(--secondary)}
+.prep::backdrop {background:#0b19366b}
+.prepBar,.prepLine,.prep label,.prepButton {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prepBar {justify-content:space-between}
+.prep h4 {background:var(--tint);padding:8px;margin:12px 0 0}
+.prepLine {padding:10px 0;border-bottom:1px solid #8796ad44}
+.prepLine .thumb {width:52px;height:44px}
+.prep details {flex:1;min-width:145px;overflow-wrap:anywhere}
+.prep summary,.prep label {cursor:pointer;font-weight:600}
+.prep button {white-space:normal;height:auto;min-height:32px}
+.prep small {display:block;margin:4px 0}
+.prep [aria-pressed=true] {background:var(--tint);color:var(--accent)}
+.prep input {width:18px;height:18px;accent-color:var(--accent)}
+.prep .primary {margin-top:16px}

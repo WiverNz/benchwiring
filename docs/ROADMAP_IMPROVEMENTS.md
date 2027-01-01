@@ -114,7 +114,7 @@ Show what a procedure needs before work starts and what the selected bench alrea
 
 | Task | Result | Depends on | Status |
 | --- | --- | --- | --- |
-| [BW8-001](issues/M8/001-equipment-preparation.md) | Equipment preparation for a procedure | BW3-001, BW3-003 | todo |
+| [BW8-001](issues/M8/001-equipment-preparation.md) | Equipment preparation for a procedure | BW3-001, BW3-003 | done |
 
 ## Keeping status honest
 

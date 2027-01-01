@@ -153,6 +153,14 @@ The [agent guide](AGENT_GUIDE.md) uses the same service as the editor. Proposals
 
 **Tests** - `Instrument targets`, `Step readouts`, `Scope geometry`, `Offline help`, `Localized display` and `PATCH preserves`.
 
+### Equipment preparation
+
+`src/PreparationPanel.tsx` opens from `src/DocumentPicker.tsx` or the guide. `src/preparation.ts` resolves every step and action, including temporary wiring, absent supports and meter leads. It uses `match` on physical views for candidate pairs, checks specifications separately and allocates each recorded item at most once. The inventory supplies a model hint only. Use links come from structured references and visible wiring. Prose is never parsed.
+
+`src/assembly.ts` captures the generator's ID mapping before it discards the original layout. `library/store.mjs` stores the mapping and generation baseline in `assembly_maps` with the revision. Geometry changes invalidate the mapping. A guide flagged for review without a matching map keeps its quantities unresolved. A portable diagram omits this metadata.
+
+The server recalculates eligible rows inside the run transaction. `runs.prepared` defaults to an empty list for existing installations. Each key encodes specification, members, accessory parents, allocated IDs and quantity. A successor inherits only keys still eligible against its inherited baseline. See the [run API](AGENT_GUIDE.md#equipment-checks).
+
 ## Validation and storage
 
 The server owns a single SQLite database. The library separates content validation, transactional commands, HTTP dispatch, catalog access and instruments. The browser shares portable content preparation in `src/documents.ts`. Documents carry lifecycle metadata and a head revision. Bench assignment and run start reference immutable revisions. Measurement records keep their own revision, optional run and item IDs. The server stores binary assets and raw series alongside the records.

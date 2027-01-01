@@ -22,6 +22,7 @@ export default definePart({
     "Open contact": ["Разомкнутый контакт", "Offener Kontakt", "Contacto abierto"],
   },
   splice: true,
+  endpointOnly: true,
   interchangeable: true,
   smallPins: true,
   unnamed: true,
