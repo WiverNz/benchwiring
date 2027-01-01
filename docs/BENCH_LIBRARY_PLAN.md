@@ -6,6 +6,8 @@ Approved on 2026-12-31. This plan covers a coordinated breaking release of both 
 
 **A bench points to a specific revision of a state. A run points to a specific revision of a procedure.** Saving a document creates a revision. It never silently changes the recorded wiring or the instructions someone is following.
 
+Two owner-chosen, logged exceptions keep this pinning. A bench can follow one state document, so each published save becomes its record (`bench.assign` with `automatic: true`). An active run continues on each saved revision of its procedure as a new run: the old run is closed as `superseded` and names its successor, marks carry over only for steps that did not change, and each run still points to one revision.
+
 For example, the EIC-406 bench has revision 3 of the M11 state installed. The author saves revision 4 with a different layout. "Open bench" still shows revision 3. Opening the document shows revision 4 with a link to compare it with revision 3. After checking the physical assembly, the owner can record revision 4 as current. Revision 3 remains available in the bench history.
 
 This removes the special current-state file, separate storage for previews, copies of procedures made solely to repeat them, and progress reconstruction from file changes. Keep one editor, one wiring model, one document service and one public API. The only reader of v1 data in the new design is a one-time migration tool outside the application.

@@ -28,6 +28,8 @@ const common: Record<string, [string, string, string]> = {
   "draft": ["Черновик","Entwurf","Borrador"],
   "active": ["Выполняется","In Arbeit","En curso"],
   "completed": ["Выполнено","Erledigt","Finalizado"],
+  "superseded": ["Продолжен в новой редакции","In neuer Version fortgesetzt","Continuado en nueva revisión"],
+  "Instructions updated": ["Инструкция обновлена, отметки изменённых шагов сняты","Anleitung aktualisiert, Haken geänderter Schritte entfernt","Instrucciones actualizadas, se quitaron las marcas de los pasos cambiados"],
   "published": ["Опубликовано","Veröffentlicht","Publicado"],
   "archived": ["Архив","Archiv","Archivo"],
   "planned": ["Запланировано", "Geplant", "Planificado"],

@@ -352,6 +352,12 @@ function App() {
         const path=location.pathname.slice(1);
         const item=await request(path);
         if (!live) return;
+        // The procedure was saved: this run continues on the new revision.
+        if (path.startsWith("runs/") && item.status==="superseded" && item.next) {
+          history.replaceState(null,"","/runs/"+item.next);
+          notify("Instructions updated");
+          return void refresh();
+        }
         const execution:Run|undefined=path.startsWith("runs/")?item:undefined;
         if (execution && run?.version===execution.version) {
           if(execution.bench) {

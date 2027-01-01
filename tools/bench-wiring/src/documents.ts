@@ -21,6 +21,7 @@ export type Run = {
   status: string;
   version: number;
   marks: Record<string, boolean>;
+  next?: string | null;
 };
 export async function request(path: string, data?: unknown, version?: number) {
   const r = await fetch(

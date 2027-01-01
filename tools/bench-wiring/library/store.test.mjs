@@ -206,3 +206,39 @@ test("A bench that follows its state document takes each published revision", (t
   call("document.save", { id: d.id, content: { ...state, title: "v3" } }, 3);
   assert.equal(l.bench(a.id).current, saved.head);
 });
+test("An active run continues on each saved revision with marks of unchanged steps", (t) => {
+  const l = library(":memory:");
+  t.after(() => l.db.close());
+  const call = (type, data, version, actor = "agent") =>
+    l.command(type, data, { key: randomUUID(), actor, version });
+  const step = (id, title, actions = []) => ({ ...procedure.steps[0], id, title, actions });
+  const act = (id, title) => ({ id, title, instruction: "i", expected: "e", leads: [] });
+  const content = {
+    ...procedure,
+    steps: [step("one", "One", [act("a1", "A1"), act("a2", "A2")]), step("two", "Two"), step("three", "Three")],
+  };
+  const d = call("document.create", { content, status: "published" });
+  const first = call("run.start", { revision: d.head });
+  const done = call("run.start", { revision: d.head });
+  let r = call("run.mark", { id: first.id, step: "one", action: "a1", completed: true }, 1, "person");
+  r = call("run.mark", { id: first.id, step: "two", completed: true }, r.version, "person");
+  r = call("run.mark", { id: first.id, step: "three", completed: true }, r.version, "person");
+  let f = done.version;
+  for (const s of ["one", "two", "three"]) f = call("run.mark", { id: done.id, step: s, completed: true }, f, "person").version;
+  assert.equal(l.execution(done.id).status, "completed");
+  const changed = { ...content, steps: [content.steps[0], { ...content.steps[1], title: "Two, revised" }, content.steps[2]] };
+  const saved = call("document.save", { id: d.id, content: changed }, 1);
+  const old = l.execution(first.id);
+  assert.deepEqual([old.status, old.revision], ["superseded", d.head]);
+  const next = l.execution(old.next);
+  assert.deepEqual([next.revision, next.baseline, next.status], [saved.head, old.baseline, "active"]);
+  assert.deepEqual(next.marks, { a1: true, three: true });
+  assert.equal(l.execution(done.id).status, "completed");
+  const log = l.events(0, old.next).items;
+  assert.deepEqual([log[0].type, log[0].payload.previous, log[0].payload.dropped], ["run.start", first.id, ["two"]]);
+  assert.throws(() => call("run.mark", { id: first.id, step: "two", completed: true }, old.version, "person"), /Continued/);
+  call("run.mark", { id: next.id, step: "two", completed: true }, next.version, "person");
+  call("document.save", { id: d.id, content: { ...changed, title: "Renamed" } }, 2);
+  const third = l.execution(l.execution(next.id).next);
+  assert.deepEqual(third.marks, { a1: true, two: true, three: true });
+});

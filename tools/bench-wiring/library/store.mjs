@@ -58,6 +58,9 @@ export function library(path) {
   // A bench that follows a state document takes each published revision of it as its record.
   if (!all("PRAGMA table_info(benches)").some((c) => c.name === "follows"))
     db.exec("ALTER TABLE benches ADD COLUMN follows TEXT");
+  // A run closed because its procedure was saved names the run that continues it.
+  if (!all("PRAGMA table_info(runs)").some((c) => c.name === "next"))
+    db.exec("ALTER TABLE runs ADD COLUMN next TEXT");
   // undefined keeps the old name, null removes it.
   function shortName(table, id, value, old) {
     if (value === undefined) return old ?? null;
@@ -177,6 +180,41 @@ export function library(path) {
         if (b.current === d.head) return;
         run("UPDATE benches SET current=?,version=version+1 WHERE id=?", d.head, b.id);
         record(actor, "bench.assign", b.id, { previous: b.current, revision: d.head, automatic: true }, at);
+      };
+      // Active runs continue on the new revision of their procedure. Each run stays
+      // pinned to one revision: the old run is closed and names its successor.
+      // Marks carry over only for steps that did not change at all.
+      const carryRuns = (documentId, head, by, when) => {
+        const steps = revision(head).content.steps ?? [];
+        for (const old of all(
+          "SELECT runs.id FROM runs JOIN revisions ON runs.revision=revisions.id WHERE revisions.document=? AND runs.status='active' AND runs.revision<>?",
+          documentId,
+          head,
+        )) {
+          const prior = execution(old.id);
+          const before = new Map((revision(prior.revision).content.steps ?? []).map((s) => [s.id, JSON.stringify(s)]));
+          const marks = {};
+          const dropped = [];
+          for (const s of steps) {
+            const ids = [s.id, ...(s.actions ?? []).map((a) => a.id)].filter((x) => prior.marks[x]);
+            if (before.get(s.id) === JSON.stringify(s)) for (const x of ids) marks[x] = true;
+            else dropped.push(...ids);
+          }
+          const next = randomUUID();
+          const status = steps.length && steps.every((s) => marks[s.id]) ? "completed" : "active";
+          run(
+            "INSERT INTO runs(id,revision,bench,baseline,marks,status) VALUES(?,?,?,?,?,?)",
+            next,
+            head,
+            prior.bench,
+            prior.baseline,
+            JSON.stringify(marks),
+            status,
+          );
+          run("UPDATE runs SET status='superseded',next=?,version=version+1 WHERE id=?", next, prior.id);
+          record(by, "run.supersede", prior.id, { next, revision: head }, when);
+          record(by, "run.start", next, { ...execution(next), previous: prior.id, dropped }, when);
+        }
       };
       if (type === "bench.create") {
         requireThat(!input.id && typeof input.name === "string" && input.name.trim(), "Name required");
@@ -309,6 +347,7 @@ export function library(path) {
         }
         result = document(id);
         payload = result;
+        if (input.content && old) carryRuns(id, result.head, actor, at);
         const follower = get("SELECT * FROM benches WHERE follows=?", id);
         if (follower && assignable(follower.id, result, revision(result.head))) follow(follower, result);
       } else if (type === "run.start") {
@@ -337,6 +376,7 @@ export function library(path) {
       } else if (type === "run.mark") {
         const current = execution(id);
         check(current);
+        requireThat(current.status !== "superseded", "Continued as run " + current.next, 409);
         const d = revision(current.revision).content;
         const restore = (x) => ({ ...x, completed: !!current.marks[x.id] });
         d.steps = d.steps.map((s) => ({ ...restore(s), actions: s.actions?.map(restore) }));
