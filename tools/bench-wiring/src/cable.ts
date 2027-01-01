@@ -1,6 +1,7 @@
 import { cableTails, catalog, conductorsOf } from "./catalog.ts";
 import { isPlug, position, seatCable } from "./layout.ts";
-import { endpoint, type Device, type Diagram, type Wire } from "./model.ts";
+import { endpoint, model, type Device, type Diagram, type Wire } from "./model.ts";
+import { cordOf, isCut } from "./cord.ts";
 
 // Conductor end fixed in the white housing. Only an unused crimp position
 // (after deleting its conductor) can take a new wire.
@@ -9,11 +10,15 @@ export function crimpEnd(devices: Device[], key = "") {
   const x = devices.find((d) => d.id === id);
   return isPlug(x) && Object.hasOwn(conductorsOf(x!.type), pin);
 }
-// Color of the part's own conductor that starts at this contact.
+// Color of the part's own conductor that starts at this contact: a fixed
+// cable, or a cut end of a cord, whose wire continues that conductor.
 export function conductor(devices: Device[], key = ""): string | undefined {
   const [id, pin] = key.split(":");
-  const tail = cableTails[devices.find((x) => x.id === id)?.type || ""];
-  return tail && Object.hasOwn(tail.conductors, pin) ? tail.conductors[pin] : undefined;
+  const x = devices.find((x) => x.id === id);
+  const tail = cableTails[x?.type || ""];
+  if (tail) return Object.hasOwn(tail.conductors, pin) ? tail.conductors[pin] : undefined;
+  const end = x && isCut(x) ? model(x).pins.find((p) => p.id === pin)?.cutEnd : undefined;
+  return end && cordOf(x!.type)?.conductors.find((k) => k.id === end.conductor)?.color;
 }
 // Meter and probe leads only touch a conductor. A circuit wire is one.
 export const ownConductor = (devices: Device[], w: Pick<Wire, "from" | "to" | "kind">) =>

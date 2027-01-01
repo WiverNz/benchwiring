@@ -316,7 +316,7 @@ A piece has the contact IDs of the part. A cut end takes the ID of the contact t
 
 - Only the piece that holds end A with all conductors is the part. It keeps the signals, voltages, supply currents and rules of the part. Every other piece is a plain cable.
 - A cut end joins nothing until it is stripped. A wire or meter lead on an insulated cut end raises `cut-end-insulated`.
-- A circuit wire from a cut end is that conductor going to its terminal, as with the [SEN0601](#sen0601-and-its-fixed-cable). Do not add an extension wire.
+- A circuit wire from a cut end is that conductor going to its terminal, as with the [SEN0601](#sen0601-and-its-fixed-cable). The canvas draws it as the continuation of the conductor in the color of the wire, with its bare end at the terminal. Its cut end stays fixed, so drag the other end, or drag from an unused cut end to lay a new one. Do not add an extension wire.
 - Two pieces that hold the same conductor over the same stretch raise `cord-overlap`.
 - Preparation counts all pieces as the one part they were cut from.
 
@@ -402,7 +402,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 f2a60b56b29fa3fa66eda774929712aafd24470494289afcf9bbb53b69e5d834 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 1366f19ad10c6513ebeaa5a1c34809282e4729ad88a938e5b9d2d1fe11a9ae3e -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 

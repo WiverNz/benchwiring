@@ -14,6 +14,8 @@ export type FaceProps = {
   wired?: string[];
   // Insulation of the wire that ends in a loose connector.
   tint?: string;
+  // Colors of the wires on the contacts of a cut piece, which continue its conductors.
+  colors?: Record<string, string>;
   // Control or contact selected in the help panel.
   active?: string;
 };

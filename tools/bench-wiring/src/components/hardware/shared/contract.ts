@@ -155,7 +155,7 @@ export type PieceDrawing = {
   offset: [number, number];
   keep: [number, number, number, number][];
   jackets: [number, number][][];
-  conductors: { from: [number, number]; to: [number, number]; color: string; stripped: boolean }[];
+  conductors: { from: [number, number]; to: [number, number]; color: string; stripped: boolean; pin?: string }[];
 };
 // A flexible cable of a part that a person can cut, split or shorten. End A is
 // the part itself, end B the far end. Each conductor names the contact where it

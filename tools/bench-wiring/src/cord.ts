@@ -120,7 +120,8 @@ export function cutModel(m: Model, cord: Cord, x: Device): Model {
     held.forEach((k, i) => {
       const spot = spots[i];
       const to = spot.to.map(Math.round) as [number, number];
-      drawing.conductors.push({ from: spot.from, to, color: k.color, stripped: !cut || stripped.has(side) });
+      const line: PieceDrawing["conductors"][number] = { from: spot.from, to, color: k.color, stripped: !cut || stripped.has(side) };
+      drawing.conductors.push(line);
       if (!cut) {
         // A factory end of a split piece is drawn at its fan.
         const id = k[side];
@@ -142,6 +143,7 @@ export function cutModel(m: Model, cord: Cord, x: Device): Model {
         y: to[1],
         cutEnd: { side, stripped: stripped.has(side), conductor: k.id },
       };
+      line.pin = id;
       if (keptIds.has(id)) moved.set(id, p);
       else extra.push(p);
     });

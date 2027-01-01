@@ -59,7 +59,15 @@ function Piece({ Draw, ...props }: Omit<FaceProps, "model"> & { Draw: (typeof fa
       {piece!.jackets.map(([a, b], i) => (
         <path key={i} d={`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`} stroke="#1b2025" strokeWidth="16" strokeLinecap="round" />
       ))}
-      {piece!.conductors.map(({ from, to, color, stripped }, i) => {
+      {piece!.conductors.map(({ from, to, color, stripped, pin }, i) => {
+        // A wired end continues as the wire, which draws its own bare tip.
+        if (pin && props.wired?.includes(pin))
+          return (
+            <g key={i}>
+              <path d={`M${from[0]} ${from[1]}L${to[0]} ${to[1]}`} stroke="#0a1422" strokeWidth="8" />
+              <path d={`M${from[0]} ${from[1]}L${to[0]} ${to[1]}`} stroke={props.colors?.[pin] ?? color} strokeWidth="5.5" />
+            </g>
+          );
         const d = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
         const tip: [number, number] = [to[0] - ((to[0] - from[0]) / d) * 10, to[1] - ((to[1] - from[1]) / d) * 10];
         return (

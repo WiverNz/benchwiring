@@ -3,6 +3,8 @@ import type { Model, Pin } from "./catalog.ts";
 import type { Device } from "./model.ts";
 import { cutModel } from "./cord.ts";
 
+// Devices are replaced, never changed, so a piece is computed once per object.
+const pieces = new WeakMap<Device, { whole: Model; model: Model }>();
 export function model(d: Device): Model {
   if (d.type === "unknown")
     return {
@@ -21,6 +23,11 @@ export function model(d: Device): Model {
   const part = partOf(d.type)!;
   const whole = part.variant?.(d) ?? part.model;
   // A cut cord leaves a piece with its own contacts.
-  return part.cord && (d.span || d.conductors) ? cutModel(whole, part.cord, d) : whole;
+  if (!part.cord || !(d.span || d.conductors)) return whole;
+  const known = pieces.get(d);
+  if (known?.whole === whole) return known.model;
+  const m = cutModel(whole, part.cord, d);
+  pieces.set(d, { whole, model: m });
+  return m;
 }
 export const endpoint = (d: Device, p: Pin) => d.id + ":" + p.id;

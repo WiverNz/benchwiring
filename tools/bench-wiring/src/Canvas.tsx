@@ -1098,10 +1098,16 @@ export default function Canvas({
                         plugged={usbPlugs(x, shown)}
                         contacts={contacts}
                         wired={
-                          cableEnd(x) &&
+                          (cableEnd(x) || model(x).piece) &&
                           contacts
                             .filter((p) => conductorWired({ devices: scene.devices, wires: shown }, endpoint(x, p)))
                             .map((p) => p.id)
+                        }
+                        colors={
+                          model(x).piece &&
+                          Object.fromEntries(
+                            shown.flatMap((w) => [w.from, w.to].filter((k) => k.startsWith(x.id + ":")).map((k) => [k.slice(x.id.length + 1), w.color])),
+                          )
                         }
                         tint={
                           x.type === "loose"
