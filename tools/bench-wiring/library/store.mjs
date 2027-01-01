@@ -55,6 +55,9 @@ export function library(path) {
       db.exec("ALTER TABLE " + table + " ADD COLUMN slug TEXT");
     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS " + table + "_slug ON " + table + "(slug)");
   }
+  // A bench that follows a state document takes each published revision of it as its record.
+  if (!all("PRAGMA table_info(benches)").some((c) => c.name === "follows"))
+    db.exec("ALTER TABLE benches ADD COLUMN follows TEXT");
   // undefined keeps the old name, null removes it.
   function shortName(table, id, value, old) {
     if (value === undefined) return old ?? null;
@@ -167,6 +170,14 @@ export function library(path) {
       };
       let payload = {};
       let result;
+      const assignable = (benchId, d, r) =>
+        d.status === "published" && d.bench === benchId && r.content.kind === "state" && r.content.scope === "whole";
+      // Assignment that the owner delegated by letting the bench follow the document.
+      const follow = (b, d) => {
+        if (b.current === d.head) return;
+        run("UPDATE benches SET current=?,version=version+1 WHERE id=?", d.head, b.id);
+        record(actor, "bench.assign", b.id, { previous: b.current, revision: d.head, automatic: true }, at);
+      };
       if (type === "bench.create") {
         requireThat(!input.id && typeof input.name === "string" && input.name.trim(), "Name required");
         run("INSERT INTO benches(id,name,slug) VALUES(?,?,?)", id, input.name.trim(), shortName("benches", id, input.slug));
@@ -176,14 +187,21 @@ export function library(path) {
         check(b);
         const name = input.name === undefined ? b.name : input.name;
         requireThat(typeof name === "string" && name.trim(), "Name required");
+        const follows = input.follows === undefined ? b.follows : input.follows;
+        if (follows !== null) {
+          const d = document(follows);
+          requireThat(assignable(id, d, revision(d.head)), "Choose a published whole state of this bench");
+        }
         run(
-          "UPDATE benches SET name=?,slug=?,version=version+1 WHERE id=?",
+          "UPDATE benches SET name=?,slug=?,follows=?,version=version+1 WHERE id=?",
           name.trim(),
           shortName("benches", id, input.slug, b.slug),
+          follows,
           id,
         );
+        if (follows !== null && follows !== b.follows) follow(bench(id), document(follows));
         result = bench(id);
-        payload = { name: result.name, slug: result.slug };
+        payload = { name: result.name, slug: result.slug, follows: result.follows };
       } else if (type === "bench.assign") {
         const b = bench(id);
         check(b);
@@ -193,13 +211,7 @@ export function library(path) {
           input.approved === true && input.confirmed === true,
           "Confirm physical wiring and approve replacement",
         );
-        requireThat(
-          d.status === "published" &&
-            d.bench === id &&
-            r.content.kind === "state" &&
-            r.content.scope === "whole",
-          "Choose a published whole state of this bench",
-        );
+        requireThat(assignable(id, d, r), "Choose a published whole state of this bench");
         run("UPDATE benches SET current=?,version=version+1 WHERE id=?", r.id, id);
         payload = { previous: b.current, revision: r.id };
         result = bench(id);
@@ -297,6 +309,8 @@ export function library(path) {
         }
         result = document(id);
         payload = result;
+        const follower = get("SELECT * FROM benches WHERE follows=?", id);
+        if (follower && assignable(follower.id, result, revision(result.head))) follow(follower, result);
       } else if (type === "run.start") {
         const r = revision(input.revision);
         const owner = document(r.document);

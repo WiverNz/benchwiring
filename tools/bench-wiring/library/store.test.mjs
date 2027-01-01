@@ -173,3 +173,36 @@ test("Short names lead to the recorded state and to documents", async (t) => {
   assert.equal(call("document.save", { id: p.id, slug: null }, 2).slug, null);
   assert.equal(await go("/3k5v/m11"), 404);
 });
+test("A bench that follows its state document takes each published revision", (t) => {
+  const l = library(":memory:");
+  t.after(() => l.db.close());
+  const call = (type, data, version, actor = "agent") =>
+    l.command(type, data, { key: randomUUID(), actor, version });
+  const a = call("bench.create", { name: "a" }),
+    b = call("bench.create", { name: "b" });
+  const d = call("document.create", { bench: a.id, content: state });
+  assert.throws(() => call("bench.save", { id: a.id, follows: d.id }, 1), /published/);
+  call("document.save", { id: d.id, status: "published" }, 1);
+  const other = call("document.create", { bench: b.id, content: state, status: "published" });
+  assert.throws(() => call("bench.save", { id: a.id, follows: other.id }, 1), /published/);
+  const p = call("document.create", { bench: a.id, content: procedure, status: "published" });
+  assert.throws(() => call("bench.save", { id: a.id, follows: p.id }, 1), /published/);
+  call("bench.save", { id: a.id, follows: d.id }, 1);
+  assert.deepEqual([l.bench(a.id).follows, l.bench(a.id).current], [d.id, l.document(d.id).head]);
+  const saved = call("document.save", { id: d.id, content: { ...state, title: "v2" } }, 2, "person");
+  assert.equal(l.bench(a.id).current, saved.head);
+  const log = l.events(0, a.id).items.filter((e) => e.type === "bench.assign");
+  assert.deepEqual(
+    log.map((e) => [e.actor, e.payload.revision, e.payload.automatic]),
+    [
+      ["agent", l.revision(saved.head).source, true],
+      ["person", saved.head, true],
+    ],
+  );
+  call("document.save", { id: p.id, content: { ...procedure, title: "p2" } }, 1);
+  assert.equal(l.bench(a.id).current, saved.head);
+  const version = l.bench(a.id).version;
+  call("bench.save", { id: a.id, follows: null }, version);
+  call("document.save", { id: d.id, content: { ...state, title: "v3" } }, 3);
+  assert.equal(l.bench(a.id).current, saved.head);
+});
