@@ -22,8 +22,9 @@ function item(x: Device) {
     ? "Cables and connectors" : part?.feed ? "Power supplies" : "Components";
   const details = [x.part, x.ohms != null && x.ohms + " Ω", x.farads != null && x.farads + " F",
     ...sorted(x.variant).map(([,v]) => v), ...sorted(x.rating).map(([k,v]) => k+" "+v),
-    x.connector, x.ways, x.usbData].filter(Boolean).join(" · ");
-  return { group, title: part?.model.name ?? x.type, type: x.type as string | undefined, details, spec: JSON.stringify(spec(x)),
+    x.connector, x.ways && "1×" + x.ways, x.usbData].filter(Boolean).join(" · ");
+  // A strip in another length has the name of that length, not of the default.
+  return { group, title: (part && model(x).name) ?? x.type, type: x.type as string | undefined, details, spec: JSON.stringify(spec(x)),
     uncertain: !!((part?.resistive && x.ohms == null) || (part?.capacitive && x.farads == null)) };
 }
 function cable(d: Diagram, w: Wire) {

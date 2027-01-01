@@ -370,7 +370,9 @@ export type Part = {
   // A plug for such a socket, with the colors of its crimped conductors.
   // `kind` is the socket it fits, Gravity when absent. `action` labels the
   // button that plugs it into a free socket.
-  cable?: { conductors: Record<string, string>; kind?: string; action: string };
+  // `housing` puts the far ends side by side in one female housing, at a local
+  // point of the plug and one pitch apart, so they go onto a header together.
+  cable?: { conductors: Record<string, string>; kind?: string; action: string; housing?: { at: [number, number]; step: [number, number] } };
   // A fixed cable. Its jacket ends at `tail`, where each contact is the start
   // of a conductor that belongs to the part. A circuit wire on such a contact
   // is that conductor, not an extension.

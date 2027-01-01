@@ -47,6 +47,8 @@ flowchart LR
 
 **Tests** - `src/cord.test.mjs`.
 
+`cable.housing` puts the crimped ends of a cable such as `gravityCable3` side by side in one female housing. `src/housing.ts` finds the conductor wires in plug order, the free upper ends of a header (`headerEnds`) and moves all ends at once (`seatHousing`, offered by `src/HousingPanel.tsx`). `cableKit` lays the loose ends in one row. `analyze` raises `housing-split` when the ends are not one pitch apart in a straight row, and Canvas draws one housing behind the sockets when they are. The conductors stay ordinary wires, so nets, steps and Preparation need nothing new. **Tests** - `src/housing.test.mjs`.
+
 The inspector and drag snapping share a position index for each board. `holesByPosition` rebuilds it when the board's ID, type, model, position or rotation changes. Occupancy and clearance still depend on the current placement and visible wires. During a drag, Canvas reuses each unchanged `ContactLayer` while moving the device groups and updating clearance. Highlighting, wire colors and localized titles update through `contactDisplay`.
 
 **Tests** - `Every catalog contact`, `mounted contacts`, `Repeated contact lookups`, `Independent axial tips`, `OLED occupies`, `Recorded USB state` and `Layout review`. The browser test moves a controller on a multi-section board, checks the hole choices and undoes the move. A screenshot is still needed for occlusion, artwork and readability.

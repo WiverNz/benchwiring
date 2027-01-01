@@ -1,4 +1,5 @@
 import { cableTails, catalog, conductorsOf } from "./catalog.ts";
+import { partOf } from "./components/hardware/registry.ts";
 import { isPlug, position, seatCable } from "./layout.ts";
 import { endpoint, model, type Device, type Diagram, type Wire } from "./model.ts";
 import { cordOf, isCut } from "./cord.ts";
@@ -57,6 +58,7 @@ export function cableKit(d: Diagram, part: Device) {
   };
   const devices: Device[] = [part],
     wires: Wire[] = [];
+  const housing = partOf(part.type)?.cable?.housing;
   Object.entries(conductorsOf(part.type)).forEach(([name, color], i) => {
     const at = (x: number, y: number) => position(part, { x, y }).map(Math.round);
     const id = unique(part.id + "-" + name + "-end");
@@ -70,7 +72,10 @@ export function cableKit(d: Diagram, part: Device) {
       x: 0,
       y: 0,
     };
-    const [x, y] = at(-30 + i * 46, 246 + (i % 2) * 16);
+    // Ends in one housing lie side by side, one pitch apart.
+    const [x, y] = housing
+      ? at(housing.at[0] + housing.step[0] * i, housing.at[1] + housing.step[1] * i)
+      : at(-30 + i * 46, 246 + (i % 2) * 16);
     const [u, v] = position(end, p);
     end.x = Math.round(x - u);
     end.y = Math.round(y - v);
@@ -82,7 +87,7 @@ export function cableKit(d: Diagram, part: Device) {
       from: part.id + ":" + name,
       to: endpoint(end, p),
       toConnector: "socket",
-      via: [at(30 + i * 8, 100), at(62 + i * 8, 158), at(-18 + i * 38, 208)],
+      via: housing ? [] : [at(30 + i * 8, 100), at(62 + i * 8, 158), at(-18 + i * 38, 208)],
     });
   });
   return { devices, wires };

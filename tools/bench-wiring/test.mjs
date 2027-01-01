@@ -1609,7 +1609,7 @@ test("Parts are drawn at their real size next to the breadboard pitch", () => {
   }
   // Keep the exceptions explicit so new parts cannot silently opt out of scale checks.
   const compact = [
-    "debugCable", "gravityCable", "loose", "meter", "post", "probe", "scope", "sen0601",
+    "debugCable", "gravityCable", "gravityCable3", "loose", "meter", "post", "probe", "scope", "sen0601",
     // Functional connector maps with illustrative spacing.
     "grovePico", "dfr0848", "dfr0924", "groveXiao", "xiaoExpansion", "max17048", "pca9548",
     "sbcBuck02", "zy12pdg", "zy12pdn", "dfr0095",
@@ -2144,7 +2144,9 @@ test("Electrical rules each have a case that raises them and one that does not",
     // Soldered boards are tested in components/hardware/solder.test.mjs.
     "joint-missing", "solder-short", "bridge-gap", "bare-contact", "pin-spacing", "no-pad", "no-copper", "mounting-hole", "cut-unchecked",
     // Cut cables are tested in src/cord.test.mjs.
-    "cut-end-insulated", "cord-overlap"]);
+    "cut-end-insulated", "cord-overlap",
+    // Cable housings are tested in src/housing.test.mjs.
+    "housing-split"]);
   assert.deepEqual(Object.keys(rules).filter((c) => !tested.has(c)), []);
   for (const r of Object.values(rules)) assert.ok(severities.includes(r.severity) && r.about);
 });

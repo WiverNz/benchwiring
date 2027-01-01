@@ -44,6 +44,9 @@ export default definePart({
   roles: { VIN: "Load supply", VOUT: "Switched output", control: "Switch control" },
   ruled: true,
   driver: { input: "control", supply: "VIN", ground: "GND", reference: "signalGND", checkPath: true },
+  // The Gravity connector by position, for its supplied 3-pin cable.
+  socket: ["control", "signalVCC", "signalGND"],
+  socketKind: "Gravity 3-pin",
   artwork: {
     source: "[DFRobot wiki](https://wiki.dfrobot.com/dfr0457/), [pinout, schematic V1.0 and drawing](https://wiki.dfrobot.com/dfr0457/docs/18202), [V1.0 circuit PDF](https://dfimg.dfrobot.com/wiki/17549/DFR0457_mosfet-power-control-module_schematics_V1.0.pdf)",
     detail: "Three-way barrier block, optocoupler, MOSFET and Gravity connector. The order of its contacts follows the D mark",

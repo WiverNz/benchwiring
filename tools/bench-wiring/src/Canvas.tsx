@@ -1,6 +1,7 @@
 import { forms } from "./components/hardware/shared/forms.ts";
 import { blocked as shortcutBlocked, mod, useViewport } from "./Shortcuts";
 import { conductor, conductorWired, crimpEnd, fixedEnd, ownConductor } from "./cable.ts";
+import { housingEnds } from "./housing.ts";
 import { drawn, wireRole, type Chain } from "./chain.ts";
 import type { Mark } from "./compare.ts";
 import type { Spot } from "./guide.ts";
@@ -1197,6 +1198,29 @@ export default function Canvas({
                   strokeWidth={1.6}
                 />
               </g>
+            );
+          })}
+          {scene.devices.map((x) => {
+            // One housing holds the sockets of some cables, drawn behind them.
+            const h = housingEnds(scene.devices, shown, x);
+            if (!h?.ok) return null;
+            const [p, q] = [h.points[0], h.points.at(-1)!];
+            const n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+            const r = [(q[0] - p[0]) / n, (q[1] - p[1]) / n];
+            const [cx, cy] = center(x);
+            let s = [-r[1], r[0]];
+            if ((cx - p[0]) * s[0] + (cy - p[1]) * s[1] < 0) s = [-s[0], -s[1]];
+            const at = (k: number, m: number) => [p[0] + r[0] * k + s[0] * m, p[1] + r[1] * k + s[1] * m].join(" ");
+            return (
+              <path
+                key={"housing-" + x.id}
+                data-housing={x.id}
+                pointerEvents="none"
+                d={`M${at(-9, 2)}L${at(n + 9, 2)}L${at(n + 9, 26)}L${at(-9, 26)}Z`}
+                fill="#1b2025"
+                stroke="#90a3b4"
+                strokeWidth="1.5"
+              />
             );
           })}
           {shown.map((w) => {

@@ -30,6 +30,7 @@ import {
 } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { cordOverlaps, cordProblem, hasBody } from "./cord.ts";
+import { housingEnds } from "./housing.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
 import { fits, type Polarity, type Variant } from "./components/hardware/shared/contract.ts";
 import { validGauge, type Gauge } from "./conductor.ts";
@@ -838,6 +839,10 @@ export function analyze(base: Diagram, s?: Step) {
       );
       if (group) join(key, x.id + "#" + group);
     }
+  }
+  for (const x of d.devices) {
+    const h = housingEnds(d.devices, visible(d, s), x);
+    if (h && !h.ok) warn("housing-split", x.id + " · These sockets sit in one housing. Put them on neighbouring pins in one row.", h.keys);
   }
   for (const [a, b] of cordOverlaps(d.devices))
     warn("cord-overlap", a + " ↔ " + b + " · Both pieces hold the same part of the cable.", [a, b].flatMap((id) => model(d.devices.find((x) => x.id === id)!).pins.map((p) => id + ":" + p.id)));

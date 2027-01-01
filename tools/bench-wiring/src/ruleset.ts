@@ -52,6 +52,7 @@ export const rules: Record<string, Rule> = {
   "headers-missing": { severity: "risk", about: "A board that comes without soldered headers is plugged in and nobody recorded that they were soldered", limit: "drawn" },
   "antenna-near": { severity: "note", about: "A part stands in the free space recommended around a controller antenna", limit: "drawn", source: "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/pcb-layout-design.html" },
   "connector-gender": { severity: "error", about: "A Dupont end does not fit its contact" },
+  "housing-split": { severity: "error", about: "The ends of a cable that sit in one housing are drawn on pins that are not side by side" },
   "cord-overlap": { severity: "error", about: "Two pieces of one cut cable hold the same stretch of a conductor" },
   "cut-end-insulated": { severity: "error", about: "A wire or lead goes to a cut conductor end that is not stripped yet" },
   "barrel-mismatch": { severity: "error", about: "Barrel plug and jack differ or a single wire uses a barrel contact" },

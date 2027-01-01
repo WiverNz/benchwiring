@@ -63,6 +63,7 @@ import {
 } from "./i18n.ts";
 import { languages, resolveText, type LocalText } from "./language.ts";
 import { CordPanel } from "./CordPanel";
+import { HousingPanel } from "./HousingPanel";
 import { cutDevice, joinPiece, splitConductor } from "./cutting.ts";
 import { actionDone, actionStep, applyProgress, drawnWires, guideDevices, guideWires, markedBy, progress, sameButMarks, spotlight, type Progress } from "./guide.ts";
 import { ActionCard } from "./GuidePanel";
@@ -2748,6 +2749,19 @@ function App() {
                       <input type="checkbox" name="headers" checked={!!device.headers} onChange={(e) => changeDevice(device, { headers: e.target.checked || undefined })} />
                       {ui("Headers are soldered")}
                     </label>
+                  )}
+                  {!guide && (
+                    <HousingPanel
+                      key={"housing-" + device.id}
+                      d={d}
+                      x={device}
+                      apply={(next, spare) =>
+                        edit({
+                          wires: next,
+                          ...(!editing && spare.length && { devices: d.devices.filter((o) => !spare.includes(o.id)) }),
+                        })
+                      }
+                    />
                   )}
                   {!guide && (
                     <CordPanel

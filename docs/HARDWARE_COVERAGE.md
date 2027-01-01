@@ -2,7 +2,7 @@
 
 The consolidated inventory and later orders contain 119 rows. Ordered parts are awaiting delivery. An order can add to previously owned stock. The Sense camera expansion is included in its kit. Inventory does not establish what is wired.
 
-The editor represents 101 inventory rows with a catalog of 143 types. Cable and terminal variants can share a model. The other 18 rows have no device model. See the reasons below.
+The editor represents 101 inventory rows with a catalog of 144 types. Cable and terminal variants can share a model. The other 18 rows have no device model. See the reasons below.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -173,6 +173,7 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `fit0737` | 83 × 26 | verified | DFRobot product page |
 | `dfr0523` | 67.5 × 40.3 | verified | DFRobot pump drawing. Driver 27.4 × 28.7 mm shown separately |
 | `dfr0457` | 44 × 32 | verified | DFRobot wiki |
+| `gravityCable3` | 6 × 8 | compact | PH2.0 plug drawn at the pitch of the drawn DFR0457 socket |
 | `ina260` | 22.9 × 22.8 | verified | Adafruit INA260 pinout sheet |
 | `sh1106` | 35.4 × 33.5 | estimated | DisplayModule DM-OLED13-637, same format. Actual PCB maker unconfirmed |
 | `loose` | 2.54 × 14 | compact | Dupont housing shortened to keep nearby holes visible |
@@ -313,6 +314,7 @@ Every value names the document it was read in. A missing value is not documented
 | `gravityCable` | Gravity plug | `1`, `2`, `3`, `4` | kind [PH2.0](https://wiki.dfrobot.com/dfr0845/), contacts [4](https://www.dfrobot.com/product-2392.html) |
 | `dfr0457` | Load terminals | `VIN`, `GND`, `VOUT` | contacts [3](https://wiki.dfrobot.com/dfr0457/) |
 | `dfr0457` | Gravity connector | `control`, `signalVCC`, `signalGND` | contacts [3](https://wiki.dfrobot.com/dfr0457/), kind [PH2.0](https://wiki.dfrobot.com/dfr0457/) |
+| `gravityCable3` | Gravity plug | `1`, `2`, `3` | kind [PH2.0](https://wiki.dfrobot.com/dfr0457/), contacts [3](https://wiki.dfrobot.com/dfr0457/) |
 | `ina260` | Measured path | `VIN+`, `VIN-` | maxVolts [36](https://www.ti.com/lit/ds/symlink/ina260.pdf), maxAmps [15](https://www.ti.com/lit/ds/symlink/ina260.pdf) |
 | `ina260` | Header holes | `VCC`, `VIN-2` | contacts [8](https://github.com/adafruit/Adafruit-INA260-PCB), pitchMm [2.54](https://github.com/adafruit/Adafruit-INA260-PCB) |
 | `dc12` | Barrel plug | `plug` | kind [5.5x2.1](https://www.digikey.com.mx/en/products/detail/seeed-technology-co-ltd/110061506/21526008), gender [plug](https://www.digikey.com.mx/en/products/detail/seeed-technology-co-ltd/110061506/21526008), maxVolts [12](https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf), maxAmps [2](https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf) |
@@ -496,6 +498,7 @@ Faces in `src/components/hardware/<type>/Face.tsx` are simplified drawings. Silh
 | `fit0737` | [DFRobot product page](https://www.dfrobot.com/product-2189.html) | USB-A stick, TX/RX LEDs, pluggable block in the order GND, B-, A+, 5V |
 | `dfr0523` | [DFRobot wiki](https://wiki.dfrobot.com/dfr0523/) | Pump head, motor and a separate rear view of the driver |
 | `dfr0457` | [DFRobot wiki](https://wiki.dfrobot.com/dfr0457/), [pinout, schematic V1.0 and drawing](https://wiki.dfrobot.com/dfr0457/docs/18202), [V1.0 circuit PDF](https://dfimg.dfrobot.com/wiki/17549/DFR0457_mosfet-power-control-module_schematics_V1.0.pdf) | Three-way barrier block, optocoupler, MOSFET and Gravity connector. The order of its contacts follows the D mark |
+| `gravityCable3` | [DFR0457 wiki](https://wiki.dfrobot.com/dfr0457/), owner photo of 2027-01-02 | White 3-pin plug, green, red and black conductors, one black 3-way female housing |
 | `ina260` | [Adafruit pinout](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/pinouts), [schematic and PCB](https://learn.adafruit.com/adafruit-ina260-current-voltage-power-sensor-breakout/downloads), [board file](https://github.com/adafruit/Adafruit-INA260-PCB) | Terminal block and eight header holes. Header positions from the board file |
 | `dc12` | [Seeed product page](https://www.seeedstudio.com/Power-Adapter-12V-2A-EU-p-5732.html), [datasheet](https://files.seeedstudio.com/Bazaar/product_pdf/110061506.pdf) | White EU wall adapter, 1.5 m cable, 5.5 × 2.1 × 10 mm plug |
 | `dc595` | [GlobTek specification](https://www.globtek.com/_0/TR9CB3000LCP-N%28R6B%29/o) | Desktop brick, C14 inlet, ferrite, 5.5 × 2.5 × 11 mm center-positive plug. Drawn from text, no photo |
