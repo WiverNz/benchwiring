@@ -31,6 +31,10 @@ export const deviceKeys = [
   "usbData",
   "rating",
   "settings",
+  "span",
+  "conductors",
+  "stripped",
+  "length",
 ] as const;
 export const wireKeys = [
   "from",

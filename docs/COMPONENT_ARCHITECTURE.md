@@ -37,6 +37,7 @@ src/components/hardware/
 | Geometry | `grid` or `box`, `k`, `art`, `size`, `scale`, `pose`, `variant`, `board` | `layout.ts`, Canvas, size tables |
 | Contacts | `terminals` or `pins`, `ports` | Nets, wires, connector facts |
 | Mounting | `mount`, `carrier`, `outline`, `solder`, `socket`, `cable`, `tail`, `shade` | `layout.ts`, `cable.ts`, placement |
+| Cut cables | `cord` | `cord.ts`, `cutting.ts`, `Faces.tsx`, `CordPanel.tsx` |
 | Drawing hints | `smallPins`, `unnamed` | Canvas |
 | Connector rules | `maleHeader` | `model.ts` |
 | Meaning | `through`, `roles`, `splice`, `plumbing`, `instrument`, `feed`, `series`, `interchangeable`, `signalOnly` | `chain.ts`, `schematic.ts`, `compare.ts`, `assembly.ts` |
@@ -88,6 +89,10 @@ All are optional and only state what a document says. `mpn` lists order numbers 
 `mcu` marks a part that runs a program. `usb` in it names the contacts of the USB ports and makes the part a finished board, which `isDevBoard` asks for. `supplies` lists the other supply contacts, `boot` the GPIOs that stop the program when they are low at reset, `download` those that block only the download mode, `usbData` the native USB pins, `battery` the cell contacts, `inputOnly`, `outputOnly` and `usbOnly` the supply contacts with a direction or condition stated by the maker, `buttons` the controls with a help entry. The power, USB, strapping and plug clearance rules read these fields, so they apply to every controller. `signalOnly` keeps pump current off its pins. `usb` on a contact names the form of a USB plug or port, so `usb-plug` finds a cable that does not fit. `usbPower` marks a host cable with the manual power state. `form` on a contact names its mechanical form from `shared/forms.ts`: header, bare hole, solder pad, JST, FPC or boxed header. The mating rules read only this field. `looseHeaders` marks a board that comes without soldered headers. `antenna` gives the antenna area and the free space around it, zero when the maker states none.
 
 `defineDevBoard` in `shared/devBoard.ts` builds a board with two header rows at 2.54 mm from the outline, the first contact of each row and the pin list. It adds footprint, seats, clearance and scale. `DevBoardFace` in `shared/devBoardFace.tsx` draws pads, buttons, ports and plugs. State extra connectors in `extra`, no board takes them. The `esp` board keeps its own v1 geometry at scale 2/3.
+
+### Cables that can be cut
+
+`cord` lists the conductors of a cable from end A, the part itself, to end B, each with a `name`, a drawing `color` and the contacts `a` and `b` where it ends. `far` names further contacts that go with end B, such as a plug whose poles are the `b` contacts. `a` and `b` boxes give the part of the drawing that belongs to each end and where the cable leaves it. Give the conductors the order they have at the cut. A piece needs no drawing of its own: the face of the whole part is clipped to the ends it holds. Declare `cord` only for a cable a person may really cut. Never add a part for the half of a cut cable.
 
 ### Parts of a custom PCB
 

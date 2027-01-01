@@ -23,6 +23,11 @@ export default definePart({
   caption: "Jumper cable",
   overview,
   splice: true,
+  cord: {
+    conductors: [{ id: "link", name: "Conductor", color: "#8b5cf6", a: "1", b: "2" }],
+    a: { box: [0, 0, 136, 44], exit: [132, 18], dir: [1, 0] },
+    b: { box: [204, 0, 100, 44], exit: [208, 18], dir: [-1, 0] },
+  },
   interchangeable: true,
   signalOnly: true,
   texts: {

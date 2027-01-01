@@ -2142,7 +2142,9 @@ test("Electrical rules each have a case that raises them and one that does not",
   // Protection rules have their own test below.
   const tested = new Set([...ruleCases.map(([code]) => code), "blocked-hole", "inserted-pin", "protection-reversed", "rating-exceeded", "rating-unknown",
     // Soldered boards are tested in components/hardware/solder.test.mjs.
-    "joint-missing", "solder-short", "bridge-gap", "bare-contact", "pin-spacing", "no-pad", "no-copper", "mounting-hole", "cut-unchecked"]);
+    "joint-missing", "solder-short", "bridge-gap", "bare-contact", "pin-spacing", "no-pad", "no-copper", "mounting-hole", "cut-unchecked",
+    // Cut cables are tested in src/cord.test.mjs.
+    "cut-end-insulated", "cord-overlap"]);
   assert.deepEqual(Object.keys(rules).filter((c) => !tested.has(c)), []);
   for (const r of Object.values(rules)) assert.ok(severities.includes(r.severity) && r.about);
 });

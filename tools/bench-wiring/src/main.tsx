@@ -62,7 +62,9 @@ import {
   errorText,
 } from "./i18n.ts";
 import { languages, resolveText, type LocalText } from "./language.ts";
-import { actionDone, actionStep, applyProgress, guideWires, markedBy, progress, sameButMarks, spotlight, type Progress } from "./guide.ts";
+import { CordPanel } from "./CordPanel";
+import { cutDevice, joinPiece, splitConductor } from "./cutting.ts";
+import { actionDone, actionStep, applyProgress, drawnWires, guideDevices, guideWires, markedBy, progress, sameButMarks, spotlight, type Progress } from "./guide.ts";
 import { ActionCard } from "./GuidePanel";
 import { useFlag } from "./prefs.ts";
 import { ExpectedResult } from "./Expected";
@@ -553,6 +555,10 @@ function App() {
       ? d.wires
       : d.wires.filter((w) => kind === "lead" || w.kind === "circuit");
   const wires = guide && active ? guideWires(base, index, actionIndex, visibleWires) : visibleWires;
+  // Cut and stripped ends appear with the action that makes them.
+  const stagedParts = guide && active ? guideDevices(base, index, actionIndex, d.devices) : d.devices;
+  const staged = stagedParts === d.devices ? d : { ...d, devices: stagedParts };
+  const stagedWires = staged === d ? wires : drawnWires(stagedParts, wires);
   const analysis = now ? analyze(base, now) : analyze({ ...d, wires });
   if (!guide && !editing && kind === "lead" && d.steps.length) {
     // Separate tests may reuse the same meter sockets.
@@ -2170,11 +2176,11 @@ function App() {
               add={addPart}
               floating={!editing && pin ? floatAt : undefined}
               key={key}
-              d={proposal || d}
+              d={proposal || staged}
               wires={
                 proposal
                   ? wires.map((w) => proposal.wires.find((a) => a.id === w.id)!)
-                  : wires
+                  : stagedWires
               }
               analysis={analysis}
               chain={proposal ? undefined : trail}
@@ -2742,6 +2748,28 @@ function App() {
                       <input type="checkbox" name="headers" checked={!!device.headers} onChange={(e) => changeDevice(device, { headers: e.target.checked || undefined })} />
                       {ui("Headers are soldered")}
                     </label>
+                  )}
+                  {!guide && (
+                    <CordPanel
+                      key={"cord-" + device.id}
+                      d={d}
+                      x={device}
+                      scoped={!!editing}
+                      change={(props) => changeDevice(device, props)}
+                      select={(id) => select(["device", id])}
+                      cut={() => {
+                        const r = cutDevice(base, device.id, editing ? index : undefined);
+                        if (r && commit({ devices: r.next.devices, steps: r.next.steps })) select(["device", r.piece]);
+                      }}
+                      split={(k) => {
+                        const r = splitConductor(base, device.id, k, editing ? index : undefined);
+                        if (r && commit({ devices: r.next.devices, steps: r.next.steps })) select(["device", r.piece]);
+                      }}
+                      join={() => {
+                        const next = joinPiece(base, device.id);
+                        if (next && commit({ devices: next.devices, wires: next.wires, steps: next.steps })) select(["device", device.piece!]);
+                      }}
+                    />
                   )}
                   <SolderSeat
                     key={"solder-" + device.id}

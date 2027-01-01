@@ -35,5 +35,10 @@ export function cable(type:string, manufacturer:string, sku:string, title:string
     about:{manufacturer, model:sku+" "+title, category:"cable",level:"functional",
       supply:"Passive",limitations}, plumbing:true, splice:true,
     through:lines.map((_,j)=>["A."+(j+1),"B."+(j+1)]),
+    cord:{
+      conductors:lines.map((signal,j)=>({ id:String(j+1), name:signal, color:colours[signal] ?? "#8997a8", a:"A."+(j+1), b:"B."+(j+1) })),
+      a:{ box:[0,0,56,h], exit:[56,h/2], dir:[1,0] },
+      b:{ box:[204,0,56,h], exit:[204,h/2], dir:[-1,0] },
+    },
   });
 }

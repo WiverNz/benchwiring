@@ -54,6 +54,9 @@ export type Pin = {
   // Job of a signal line that cannot share its GPIO with another job, such as
   // "SPI MOSI" or "Camera D2". Lines of a bus have the same name on every part.
   line?: string;
+  // Open end of a conductor where a person cut the cord of the part. Insulated
+  // until `stripped`, and then it takes a wire only. Set by src/cord.ts.
+  cutEnd?: { side: "a" | "b"; stripped: boolean; conductor: string };
 };
 // Older definitions encode the number in the signal prefix.
 export const gpioOf = (p?: Pin) =>
@@ -143,7 +146,30 @@ export type Model = {
   panel?: Panel;
   note?: string;
   url?: string;
+  // Only a piece of the part: how to draw it from the whole face. Set by src/cord.ts.
+  piece?: PieceDrawing;
 };
+// A piece of a cut cord is drawn as the face of the whole part, moved by
+// `offset`, inside `keep`, plus a jacket and a fan of conductors per cut end.
+export type PieceDrawing = {
+  offset: [number, number];
+  keep: [number, number, number, number][];
+  jackets: [number, number][][];
+  conductors: { from: [number, number]; to: [number, number]; color: string; stripped: boolean }[];
+};
+// A flexible cable of a part that a person can cut, split or shorten. End A is
+// the part itself, end B the far end. Each conductor names the contact where it
+// ends at either end, when it ends in one. Every other contact stays with end A
+// unless `far` names it. Coordinates are local, as the contacts.
+export type Cord = {
+  conductors: { id: string; name: string; color: string; a?: string; b?: string }[];
+  far?: string[];
+  // What belongs to an end in the drawing and where the cable leaves it, in the
+  // direction `dir`, away from that end. An end without a box has no body.
+  a?: CordEnd;
+  b?: CordEnd;
+};
+export type CordEnd = { box: [x: number, y: number, w: number, h: number]; exit: [number, number]; dir: [number, number] };
 export type About = {
   manufacturer: string;
   model: string;
@@ -349,6 +375,8 @@ export type Part = {
   // of a conductor that belongs to the part. A circuit wire on such a contact
   // is that conductor, not an extension.
   tail?: { tail: [number, number]; conductors: Record<string, string> };
+  // A cable that a person may cut into pieces. See `Cord` and src/cord.ts.
+  cord?: Cord;
   // What the part covers at a point in its own coordinates. `plugged` names the
   // USB ports with a cable.
   shade?: (x: number, y: number, plugged: string[]) => "antenna" | "pcb" | "margin" | "usb" | undefined;

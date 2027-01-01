@@ -127,6 +127,9 @@ export const devices = Object.fromEntries(
       ...(cableTails[type]
         ? { cableEnd: cableTails[type].tail, conductors: cableTails[type].conductors, freeEnds: "bare" }
         : {}),
+      ...(partOf(type).cord
+        ? { cord: { conductors: partOf(type).cord.conductors.map(({ id, name, color, a, b }) => ({ id, name, color, ...(a && { a }), ...(b && { b }) })), cutEnds: "insulated until stripped" } }
+        : {}),
       mountPins: footprint({ type }).map((p) => p.id),
       ...(type === "meter" ? { modes } : {}),
     },
@@ -259,6 +262,11 @@ const device = object(
     part: text,
     ports: { ...array({ ...text, pattern: "^[^:]+$" }), uniqueItems: true },
     settings: { type: "object" },
+    piece: { ...id, description: "Only for parts with cord in the catalog. ID of the uncut device of the same type that this piece was cut from. The piece has the contact IDs of the part. Only the piece with end A keeps the electrical facts of the part." },
+    span: { type: "array", items: { type: "number", minimum: 0, maximum: 1 }, minItems: 2, maxItems: 2, description: "Part of the cord this device holds, from end A at 0 to end B at 1, for example [0, 0.5] for the side of a cut cable that stays with the part. Order and drawing only, not a length. Omit for the whole cord." },
+    conductors: { ...array(text), minItems: 1, uniqueItems: true, description: "Conductors of the cord this device holds after somebody split it, by the IDs under cord.conductors in the catalog. Omit for all." },
+    stripped: { type: "array", items: { enum: ["a", "b"] }, minItems: 1, uniqueItems: true, description: "Cut ends that are stripped: a at the start of span, b at its end. A wire on an unstripped cut end joins nothing." },
+    length: { ...number, exclusiveMinimum: 0, description: "Planned length of this piece in mm, as an instruction. Never a measurement." },
   },
   ["id", "type", "x", "y"],
 );
@@ -296,6 +304,7 @@ device.allOf = [
   { if:{required:["address"]}, then:{properties:{type:only([...typesWith("i2c"), ...typesWith("modbus")])}} },
   { if:{required:["baud"]}, then:{properties:{type:only(typesWith("modbus"))}} },
   { if:{required:["polarity"]}, then:{properties:{type:only(typesWith("polar"))}} },
+  ...["piece", "span", "conductors", "stripped", "length"].map((key) => ({ if:{required:[key]}, then:{properties:{type:only(typesWith("cord"))}} })),
   { if:{required:["joints"]}, then:{properties:{type:only(typesWith("solder"))}} },
   {
     if:{required:["usbPower"]}, then:{properties:{type:only(typesWith("usbPower"))}},
@@ -398,6 +407,8 @@ const action = object(
     stop: localized,
     leads: { ...array(id), description: "Test leads shown during this action instead of the leads of the step. One pair of meter leads is one action." },
     targets: { ...array(text), description: "IDs of parts, wires or contacts this action is about, for the highlight. No electrical meaning." },
+    cut: { ...array(id), minItems: 1, description: "Pieces of a cord that this action cuts off. Before the action the guide draws them as part of the device they were cut from. Drawing only." },
+    strip: { ...array(id), minItems: 1, description: "Devices whose stripped cut ends this action strips. Before the action the guide draws them insulated. Drawing only." },
     min: number,
     max: number,
     unit: text,

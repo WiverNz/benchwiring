@@ -34,6 +34,7 @@ test("Hardware parts keep the contract", () => {
       ...(p.through ?? []).flat(), ...Object.keys(p.roles ?? {}), ...(p.socket ?? []), ...Object.keys(p.cable?.conductors ?? {}),
       ...Object.keys(p.tail?.conductors ?? {}), ...(p.protection?.ends ?? []), ...(m.ports ?? []).flatMap((port) => port.pins),
       ...(p.driver ? [p.driver.input, p.driver.supply, p.driver.ground] : []), ...(p.bus?.supply ? [p.bus.supply] : []),
+      ...(p.cord?.conductors ?? []).flatMap((k) => [k.a, k.b].filter(Boolean)), ...(p.cord?.far ?? []),
     ];
     for (const id of named) assert.ok(ids.includes(id), type + " names a missing contact " + id);
     if (p.mount) assert.ok(m.pins.some(p.mount.pins), type + " has no contact to mount");
@@ -47,9 +48,10 @@ test("Hardware parts keep the contract", () => {
     assert.ok(kinds.includes(p.socketKind ?? "Gravity"), p.type + " has a socket without a cable");
 });
 // Every string of a part that the interface translates.
-const shown = ({ model: m, about, caption, hint, choices = [] }) =>
+const shown = ({ model: m, about, caption, hint, choices = [], cord }) =>
   new Set([
     m.name, m.note, caption, hint, m.size.ref, ...Object.values(about), ...(m.ports ?? []).map((p) => p.name),
+    ...(cord?.conductors ?? []).map((k) => k.name),
     ...choices.flatMap((c) => [c.label, c.absent, ...(c.labels ?? [])]),
     ...m.pins.flatMap((p) => [p.signal, p.label]), ...Object.values(m.panel?.controls ?? {}).map((c) => c.label),
   ]);

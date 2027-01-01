@@ -29,6 +29,7 @@ import {
   contactGroup,
 } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
+import { cordOverlaps, cordProblem, hasBody } from "./cord.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
 import { fits, type Polarity, type Variant } from "./components/hardware/shared/contract.ts";
 import { validGauge, type Gauge } from "./conductor.ts";
@@ -116,6 +117,17 @@ export type Device = {
   mode?: Mode;
   part?: string;
   ports?: string[];
+  // A piece of the cord of another device of the same type, cut from it. See src/cord.ts.
+  piece?: string;
+  // Part of the cord this device holds, from end A at 0 to end B at 1. Order
+  // and drawing only, not a length. The whole cord when absent.
+  span?: [number, number];
+  // Conductors of the cord this device holds, when somebody split it. All when absent.
+  conductors?: string[];
+  // Cut ends that are stripped: "a" at the start of the span, "b" at its end.
+  stripped?: ("a" | "b")[];
+  // Planned length of this piece in mm. An instruction, not a measurement.
+  length?: number;
 };
 export type Wire = {
   placementConfirmed?: boolean;
@@ -431,6 +443,8 @@ export function validate(d: Diagram) {
               (!!partOf(x.type)?.protection?.bidirectional && typeof x.rating.bidirectional === "boolean")))),
       "Invalid device settings",
     );
+    const cut = cordProblem(x, d.devices);
+    check(!cut, cut!);
     if (x.settings !== undefined)
       check(
         model(x).panel &&
@@ -539,6 +553,11 @@ export function validate(d: Diagram) {
             (a.targets === undefined || (Array.isArray(a.targets) && a.targets.every((t) => string(t) && targetExists(d, t)))) &&
             (a.preview === undefined || a.preview?.fromAction === undefined),
           "Invalid result, lead or target of an action in " + name,
+        );
+        check(
+          (a.cut === undefined || (Array.isArray(a.cut) && a.cut.length > 0 && a.cut.every((id) => d.devices.some((x) => x.id === id && x.piece)))) &&
+            (a.strip === undefined || (Array.isArray(a.strip) && a.strip.length > 0 && a.strip.every((id) => d.devices.some((x) => x.id === id && x.stripped?.length)))),
+          "An action cuts off a piece and strips a stripped end in " + name,
         );
         if (a.preview) checkOutput(d, actionStep(s, s.actions.indexOf(a)));
         if (a.device === undefined || a.control === undefined) {
@@ -820,6 +839,8 @@ export function analyze(base: Diagram, s?: Step) {
       if (group) join(key, x.id + "#" + group);
     }
   }
+  for (const [a, b] of cordOverlaps(d.devices))
+    warn("cord-overlap", a + " ↔ " + b + " · Both pieces hold the same part of the cable.", [a, b].flatMap((id) => model(d.devices.find((x) => x.id === id)!).pins.map((p) => id + ":" + p.id)));
   const mounts = new Map<string, string>();
   const occupied = new Set<string>();
   const blocked = espObstructions(d.devices, visible(d,s));
@@ -878,6 +899,12 @@ export function analyze(base: Diagram, s?: Step) {
       const k = w[side],
         plug = fitted[side];
       const type = d.devices.find((x) => x.id === k.split(":")[0])?.type;
+      // A cut end conducts only once it is stripped.
+      if (pins.get(k)?.cutEnd && !pins.get(k)!.cutEnd!.stripped) {
+        warn("cut-end-insulated", k + " · This cut end is still insulated. Strip it before connecting it.", [k]);
+        compatible = false;
+        continue;
+      }
       const form = pins.get(k)?.form && forms[pins.get(k)!.form!];
       if (plug && form && !(form.dupont && plug === "socket")) {
         warn("connector-gender", k + " · " + form.misfit, [w.from, w.to]);
@@ -1025,11 +1052,12 @@ export function analyze(base: Diagram, s?: Step) {
   // is unknown, so everything counts as reached. A module rail is no such
   // supply: it is live only when its own input is.
   const off = (x?: Device) => !!x && !!partOf(x.type)?.usbPower && x.usbPower === "off";
-  const supplies = (x: Device) => !off(x) && (!!partOf(x.type)?.feed || model(x).pins.some((q) => q.source));
+  const feeds = (x: Device) => !!partOf(x.type)?.feed && hasBody(x);
+  const supplies = (x: Device) => !off(x) && (feeds(x) || model(x).pins.some((q) => q.source));
   // Drawn in this step, whatever its evidence: the supply is known to exist.
   const wired = (x: Device) => visible(d, s).some((w) => [w.from, w.to].some((k) => k.startsWith(x.id + ":")));
   const reachesSupply = (start: string[]) => {
-    if (!d.devices.some((x) => !off(x) && !!partOf(x.type)?.feed && wired(x))) return true;
+    if (!d.devices.some((x) => !off(x) && feeds(x) && wired(x))) return true;
     const seen = new Set<string>(), parts = new Set<string>(), todo = start.map(net);
     while (todo.length) {
       const n = todo.pop()!;
@@ -1039,7 +1067,7 @@ export function analyze(base: Diagram, s?: Step) {
         const id = key.split(":")[0];
         const x = d.devices.find((y) => y.id === id);
         if (!x || off(x)) continue;
-        if (pins.get(key)?.source || partOf(x.type)?.feed) return true;
+        if (pins.get(key)?.source || feeds(x)) return true;
         if (parts.has(id) || plumbing(x.type) || instrument(x.type)) continue;
         parts.add(id);
         if (supplies(x)) return true;
@@ -1099,7 +1127,7 @@ export function analyze(base: Diagram, s?: Step) {
       warn("esp-inputs", "Use only one controller power input.", [...usb, ...supplies].map(k), true);
     const voltsAt = (pin: string) =>
       at(k(pin)).flatMap((p) => (p.volts === undefined ? [] : [p.volts]));
-    partOf(x.type)?.check?.({
+    if (hasBody(x)) partOf(x.type)?.check?.({
       key: k,
       at,
       volts: voltsAt,

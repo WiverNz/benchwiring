@@ -61,6 +61,8 @@ curl -fsS http://127.0.0.1:8765/api/catalog/components/sht45 |
 
 A flat camera cable or a plug-in board is one contact with the role `ribbon`, for example `CAM`, `FPC` or `B2B`. Join it with one wire to the matching contact. `ribbon.lines` lists what it carries.
 
+A cable that a person may cut has `cord` in the descriptor of `/api/catalog`, with its conductors and their end contacts. Model the cut as [pieces of the same type](JSON_AUTHORING_GUIDE.md#cut-cables) with `piece`, `span` and `stripped`, never as another part. Give cutting and stripping their own actions with `cut` and `strip`.
+
 A part in the catalog is not a part on the bench. Only `hardwareVerified` means that a real unit was tested, and a passed check of a diagram never sets it.
 
 A missing field means not recorded. A missing limit is not an unlimited one. Report what `unverified` lists for the parts you used, and ask instead of filling a gap. For hardware that is not listed use the type `unknown` with `part` and `ports`.

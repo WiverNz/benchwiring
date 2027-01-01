@@ -3,6 +3,7 @@ import { model } from "./contacts.ts";
 import type { Device, Diagram, Step } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
 import { isBase } from "./layout.ts";
+import { stagedDevices } from "./cord.ts";
 
 // One action is one operation that a person does and checks alone. Everything
 // about the current action of a guide is derived here, nothing of it conducts.
@@ -108,6 +109,21 @@ export function guideWires(base: Diagram, index: number, action: number, wires: 
   for (const w of forStep(base, base.steps[index - 1]).wires) later.delete(w.id);
   return wires.filter((w) => w.kind !== "circuit" || !later.has(w.id));
 }
+
+// A cut or a stripped end appears with the action that makes it. Before it the
+// drawing shows the cord whole or the end insulated. Drawing only, as above.
+export function guideDevices(base: Diagram, index: number, action: number, devices: Device[]) {
+  const actions = base.steps[index]?.actions;
+  if (!actions || action >= actions.length - 1) return devices;
+  const before = index ? new Set(forStep(base, base.steps[index - 1]).devices.filter((x) => x.piece).map((x) => x.id)) : new Set<string>();
+  const later = actions.slice(action + 1).map((a) => ({ cut: a.cut?.filter((id) => !before.has(id)), strip: a.strip }));
+  return stagedDevices(devices, later);
+}
+// Wires of a staged drawing that still have both ends.
+export const drawnWires = (devices: Device[], wires: Diagram["wires"]) => {
+  const ids = new Set(devices.map((x) => x.id));
+  return wires.filter((w) => ids.has(owner(w.from)) && ids.has(owner(w.to)));
+};
 
 const owner = (key: string) => key.slice(0, key.indexOf(":"));
 export type Probe = { key: string; side: "black" | "red"; jack: string };

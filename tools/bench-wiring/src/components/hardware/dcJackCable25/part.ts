@@ -33,6 +33,14 @@ export default definePart({
   caption: "DC panel jack on a cable",
   overview,
   plumbing: true,
+  cord: {
+    conductors: [
+      { id: "center", name: "Red · socket center", color: "#d22f2a", b: "center" },
+      { id: "sleeve", name: "Black · sleeve", color: "#15181c", b: "sleeve" },
+    ],
+    a: { box: [0, 0, 132, 96], exit: [124, 48], dir: [1, 0] },
+    b: { box: [292, 16, 128, 64], exit: [300, 48], dir: [-1, 0] },
+  },
   artwork: {
     source: `[Tensility drawing](${sheet}), [DigiKey listing](${listing})`,
     detail: "Threaded jack with nut and a flat red and black cable to two tinned ends, cable shortened",

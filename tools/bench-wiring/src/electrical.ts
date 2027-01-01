@@ -10,6 +10,9 @@ import { analyze, instrument, locate, model, plugEnds, plumbing, visible, type D
 import { forStep } from "./stepLayout.ts";
 import { hex } from "./values.ts";
 import { rules, type Exclusion, type Finding } from "./ruleset.ts";
+import { hasBody } from "./cord.ts";
+// What the part itself does. A piece cut off its cord is only a cable.
+const own = (x: Device) => (hasBody(x) ? partOf(x.type) : undefined);
 
 type Entry = { key: string; pin: Pin; device: Device };
 
@@ -380,7 +383,7 @@ export function electrical(base: Diagram, s?: Step): Check {
   // switch. A converter starts a budget of its own, on battery no more than the
   // battery allows.
   for (const x of view.devices)
-    for (const { pin, ma: rated } of partOf(x.type)?.gives ?? []) {
+    for (const { pin, ma: rated } of own(x)?.gives ?? []) {
       const start = x.id + ":" + pin;
       const ma = Math.min(rated, onBattery.get(start) ?? Infinity);
       // The return side carries the same current again and may meet other grounds.
@@ -398,11 +401,11 @@ export function electrical(base: Diagram, s?: Step): Check {
             queue.push(next);
           }
         }
-      const known = loads.flatMap((e) => (partOf(e.device.type)?.draws ?? []).filter((d) => d.pin === e.pin.id).map((d) => ({ e, ma: d.ma })));
+      const known = loads.flatMap((e) => (own(e.device)?.draws ?? []).filter((d) => d.pin === e.pin.id).map((d) => ({ e, ma: d.ma })));
       const sum = known.reduce((s, k) => s + k.ma, 0);
       if (sum > ma)
         report("power-budget", `${start} (${ma} mA) → ${known.map((k) => `${k.e.device.id} ${k.ma}`).join(" + ")} mA · These parts can take more current than the supply gives.`, [start, ...known.map((k) => k.e.key)]);
-      const open = loads.filter((e) => e.pin.range && !(partOf(e.device.type)?.draws ?? []).some((d) => d.pin === e.pin.id) && !(partOf(e.device.type)?.through ?? []).some(([a]) => a === e.pin.id));
+      const open = loads.filter((e) => e.pin.range && !(own(e.device)?.draws ?? []).some((d) => d.pin === e.pin.id) && !(partOf(e.device.type)?.through ?? []).some(([a]) => a === e.pin.id));
       if (open.length && sum <= ma)
         report("power-unknown", `${start} (${ma} mA) → ${[...new Set(open.map((e) => e.device.id))].join(", ")} · The current of these parts is not recorded. Check the budget by hand.`, [start]);
     }
@@ -411,11 +414,11 @@ export function electrical(base: Diagram, s?: Step): Check {
   const weak = (type?: string) => !!type && (isBoard(type) || !!partOf(type)?.signalOnly);
   const heavy = analyze(asDrawn({ ...view, wires: wires.filter((w) => ![w.from, w.to].some((k) => weak(part.get(k.split(":")[0])?.type))) }), step);
   for (const x of view.devices)
-    for (const { pin, ma } of partOf(x.type)?.draws ?? []) {
+    for (const { pin, ma } of own(x)?.draws ?? []) {
       const key = x.id + ":" + pin;
       if (ma < 500 || !others(key).length || partOf(x.type)?.driver) continue;
       const path = carried.get(g.net(key)) ?? new Set();
-      const sources = at(key).filter((e) => e.device !== x && (e.pin.dir === "supply" || !!e.pin.source || !!partOf(e.device.type)?.driver || partOf(e.device.type)?.gives?.some((s) => s.pin === e.pin.id)));
+      const sources = at(key).filter((e) => e.device !== x && (e.pin.dir === "supply" || !!e.pin.source || !!partOf(e.device.type)?.driver || own(e.device)?.gives?.some((s) => s.pin === e.pin.id)));
       if (([...path].some(weak) || at(key).some((e) => weak(e.device.type))) && !sources.some((e) => heavy.net(e.key) === heavy.net(key)))
         report("pump-path", key + " · Keep load current off breadboards, jumpers and the controller.", [key]);
     }
@@ -434,7 +437,7 @@ export function electrical(base: Diagram, s?: Step): Check {
   }
   for (const x of view.devices) {
     const key = (pin: string) => x.id + ":" + pin;
-    partOf(x.type)?.review?.({
+    own(x)?.review?.({
       key,
       device: x,
       volts: (pin) => volts(key(pin)),

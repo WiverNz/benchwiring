@@ -212,6 +212,7 @@ The library generates document IDs. An imported file starts as an unsaved copy.
 | `address` | No | Bus address of this unit as an integer, for parts with `i2c` or `modbus` in the catalog. I²C parts accept only the listed addresses, for example `65` (0x41) for a second `ina260`. Modbus parts accept their range. Enter it only when somebody set or read it. Omitted means not checked, never the factory value. |
 | `baud` | No | Only parts with `modbus` in the catalog, one of their listed rates. Same rule as `address`. |
 | `polarity` | No | Only parts with `polar` in the catalog, such as `com20` and `cop20fs`. `"center-positive"` or `"center-negative"` as measured on this unit. Without it `center` and `sleeve` carry no sign. |
+| `piece`, `span`, `conductors`, `stripped`, `length` | No | Only parts with `cord` in the catalog. See [Cut cables](#cut-cables). |
 | `socketed` | No | Boolean for a part with several contacts on a soldered board. True means that female headers are soldered and the part can be taken out. |
 | `headers` | No | Only `rp2350wBare`, `esp32c6xiao` and `esp32c6firebeetle`, which come without soldered headers. `true` records that somebody soldered male headers. Without it their header contacts are bare holes, and a board plugged into a breadboard or a female header raises `headers-missing`. |
 | `usbData` | No | Only the USB cables that take `usbPower`. `"data"` or `"charge"`. Omit it when nobody checked. A charging cable on a controller raises `usb-charge-only`. |
@@ -289,13 +290,44 @@ These are catalog facts. Do not add them to the diagram JSON. Connect a `lead` t
 
 A barrel plug carries two conductors. Pins with a catalog `connector` (`dc12:plug`, `dc595:plug`, `solar:plug`, `dcJackScrew:jack`) connect as a whole. One wire from a plug to a jack of the same `kind` joins center to center and sleeve to sleeve. Different sizes, two plugs, or a plug wired to a plain contact give a warning and join nothing. The `+` and `-` contacts beside a supply plug are its center and sleeve. Use them for a meter or a separately wired conductor, not together with a mated `plug` wire for the same path.
 
-Parts named by position (`com20`, `cop20fs`, `dcPlug`, `dcJack`, `dcPlugScrew`) have `center` and `sleeve` instead of `+` and `-`. A mated wire joins center to center here too. To make a cable, draw wires from the two solder lugs of `dcPlug` or `dcJack`. A male plug in `dcJackScrew` reaches its `+` screw with the center, whatever the polarity is.
+Parts named by position (`com20`, `cop20fs`, `dcPlug`, `dcJack`, `dcPlugScrew`) have `center` and `sleeve` instead of `+` and `-`. A mated wire joins center to center here too. To make a cable, draw wires from the two solder lugs of `dcPlug` or `dcJack`. To use the original plug of a supply, [cut its cable](#cut-cables) instead of drawing a second plug. A male plug in `dcJackScrew` reaches its `+` screw with the center, whatever the polarity is.
 
 ### SEN0601 and its fixed cable
 
 The sensor has its own cable. `VCC`, `GND`, `A` and `B` are its brown, black, yellow and blue conductors. Connect each with one circuit wire from the sensor contact straight to the terminal, for example `soil:A` to `dongle:A`. That wire is the conductor, so add no extension wire, no `loose` part between and no Dupont `fromConnector` or `toConnector`. Use the conductor color. An unused conductor needs no wire.
 
 `cableEnd` moves the end of the cable jacket together with all four contacts. Omit it for the default `[300,68]`. Stored `via` bends stay where they are. The drawn length is illustrative. The real cable is 2 m long.
+
+### Cut cables
+
+A part with `cord` in the catalog has a cable that a person may cut, shorten or split into conductors: `com20` (its DC output cable), `dcJackCable25`, `jumper` and the cables and spools built like `litze4`, such as `qtCable` and `debugMale`. End A of the cord is the part itself, end B its far end. The catalog lists each conductor with the contact where it ends, `a` and `b`.
+
+Every piece is a device of the same type. The catalog gains nothing and no other part stands in for a piece.
+
+| Key | Meaning |
+| --- | --- |
+| `piece` | On a piece only: the ID of the uncut device it was cut from, of the same type. The device it names keeps its ID and holds the rest. |
+| `span` | `[start, end]` of the cord this device holds, from end A at `0` to end B at `1`. Order and drawing only, not a length. Omit for the whole cord. |
+| `conductors` | Conductor IDs from the catalog that this device holds after somebody split the cable. Omit for all. |
+| `stripped` | Cut ends that are stripped: `"a"` at the start of `span`, `"b"` at its end. Only an open cut end can be listed. |
+| `length` | Planned length of the piece in mm, as an instruction. Never a measurement. |
+
+A piece has the contact IDs of the part. A cut end takes the ID of the contact that its conductor has at that end. The supply side of a cut `com20` keeps `center` and `sleeve`, so the supply still feeds them. The plug side keeps `plug`, and its `center` and `sleeve` are now the cut conductor ends behind the plug. A length cut from `litze4` has `A.1` to `B.4` like the whole spool. Where two ends would get one ID, the cut end gets `~a` or `~b` after it, such as `VCC~a`.
+
+- Only the piece that holds end A with all conductors is the part. It keeps the signals, voltages, supply currents and rules of the part. Every other piece is a plain cable.
+- A cut end joins nothing until it is stripped. A wire or meter lead on an insulated cut end raises `cut-end-insulated`.
+- A circuit wire from a cut end is that conductor going to its terminal, as with the [SEN0601](#sen0601-and-its-fixed-cable). Do not add an extension wire.
+- Two pieces that hold the same conductor over the same stretch raise `cord-overlap`.
+- Preparation counts all pieces as the one part they were cut from.
+
+```text
+{"id":"PS1","type":"com20","x":750,"y":1510,"span":[0,0.5],"stripped":["b"]}
+{"id":"P","type":"com20","x":1842,"y":827,"piece":"PS1","span":[0.5,1],"stripped":["a"]}
+```
+
+A step before the cut keeps the cable whole: put the piece in `layout.absent` and clear the fields of the device with `{"id":"PS1","span":null,"stripped":null}`. In **Edit wiring** the **Cable** section of the inspector does this: **Cut cable** halves the stretch the device holds and selects the new piece, **Split off** takes one conductor out of a multicore cable, **Join back** returns a piece. In a step the cut starts there and earlier steps keep the whole cable. The checkboxes mark each cut end stripped.
+
+In a walkthrough cutting and stripping are separate actions. `"cut": ["P"]` on an action names the pieces it cuts off and `"strip": ["PS1","P"]` the devices whose cut ends it strips. Give the step the stripped state. Before the cutting action Guide draws the cable whole, before the stripping action the ends insulated. Electrical checks use the complete step, as with [staged wires](#reveal-one-wire-at-a-time). Later steps show the cut cable as their layout says.
 
 ### Headers, splices, test leads and protection parts
 
@@ -370,7 +402,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 5d74f7ef0227f0b46cc731b5ceada34488ed8a4004666c716f58fc2bda42bf55 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 f2a60b56b29fa3fa66eda774929712aafd24470494289afcf9bbb53b69e5d834 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -2455,6 +2487,8 @@ Returned by `POST /api/diagnostics` and shown under Electrical check. Severity c
 | `headers-missing` | risk | drawn | A board that comes without soldered headers is plugged in and nobody recorded that they were soldered | - |
 | `antenna-near` | note | drawn | A part stands in the free space recommended around a controller antenna | [antenna-near reference](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/pcb-layout-design.html) |
 | `connector-gender` | error | certain | A Dupont end does not fit its contact | - |
+| `cord-overlap` | error | certain | Two pieces of one cut cable hold the same stretch of a conductor | - |
+| `cut-end-insulated` | error | certain | A wire or lead goes to a cut conductor end that is not stripped yet | - |
 | `barrel-mismatch` | error | certain | Barrel plug and jack differ or a single wire uses a barrel contact | - |
 | `ribbon-mismatch` | error | certain | A flat FPC cable or board-to-board plug goes to a socket of another kind, or a single wire uses such a connector | - |
 | `ribbon-supply` | risk | unknown | The socket puts a voltage on a ribbon line outside the documented range of the module | - |
@@ -2810,6 +2844,7 @@ An action is **one physical operation that can be done and checked alone**. Wiri
 | `expected`, `stop` | No | What should happen and when to stop. Replace the texts of the step during this action. |
 | `leads` | No | Lead wire IDs shown during this action instead of the `leads` of the step. Give each probe pair its own two leads. |
 | `targets` | No | IDs of parts, wires or contacts this action is about, such as `"tx:leg"` or `"cable-green"`. Controls highlighting and when new wires appear in Guide. Does not create connections. |
+| `cut`, `strip` | No | Pieces that this action cuts off and devices whose cut ends it strips. See [Cut cables](#cut-cables). Drawing only. |
 | `id` | Yes | Stable step or action ID, unique throughout the document. Use letters, digits, hyphens and underscores. Marks belong to runs. |
 | `completableBy` | No | `"any"`, `"person"` or `"agent"`, as on the step, for this action alone. Without it the value of the step. |
 | `preview`, `min`, `max`, `unit` | No | As on the step, for the result of this action. A preview here has no `fromAction`. |

@@ -1,8 +1,9 @@
 import { partOf } from "./components/hardware/registry.ts";
+import { rootOf } from "./cord.ts";
 import { match, physicalView } from "./compare.ts";
 import { forStep } from "./stepLayout.ts";
 import { actionStep, guideWires, probes } from "./guide.ts";
-import { visible, handheld, type Device, type Diagram, type Wire } from "./model.ts";
+import { visible, handheld, model, type Device, type Diagram, type Wire } from "./model.ts";
 import { outputDevice } from "./outputs.ts";
 import type { AssemblyMap } from "./assembly.ts";
 
@@ -31,6 +32,11 @@ function cable(d: Diagram, w: Wire) {
   const ends = [w.from,w.to].map(owner).map(id => partOf(d.devices.find(x => x.id === id)?.type));
   if (w.kind==="circuit" && ends.some((p,i)=>Object.hasOwn(p?.tail?.conductors ?? {},
     [w.from,w.to][i].split(":")[1]))) return;
+  // A circuit wire from a cut end is that conductor of the cut cable.
+  if (w.kind==="circuit" && [w.from,w.to].some(k => {
+    const x = d.devices.find(x => x.id === owner(k));
+    return !!x && model(x).pins.some(p => p.cutEnd && x.id+":"+p.id === k);
+  })) return;
   if (!meter && (w.link === "bridge" || ends.some(p => p?.section === "probe" ||
     (p?.about.category === "cable" && !p.endpointOnly && (p.splice || p.usbPower))))) return;
   const details = [w.fromConnector,w.toConnector].sort().filter(Boolean).join(" / ");
@@ -61,7 +67,8 @@ export function preparation(base: Diagram, bench?: Diagram, mapping?: AssemblyMa
       if (used.has(id) && !unit.uses.some(u => u.step === step))
         unit.uses.push({step,action,id,wire});
     }
-    for (const x of d.devices) if (!partOf(x.type)?.endpointOnly) add(x.id,false,item(x));
+    // A piece of a cut cord is still the one part it was cut from.
+    for (const x of d.devices) if (!partOf(x.type)?.endpointOnly) add(rootOf(x),false,item(x));
     for (const w of wires) {
       if (step>=0) {
         for (const [a,b] of [[w.from,w.to],[w.to,w.from]]) {
@@ -110,6 +117,7 @@ export function preparation(base: Diagram, bench?: Diagram, mapping?: AssemblyMa
           ids.add(w.id); ids.add(owner(w.from)); ids.add(owner(w.to));
         }
       }
+      for (const x of d.devices) if (x.piece && ids.has(x.id)) ids.add(x.piece);
       collect(d,wires,i,n,ids);
     }
   });

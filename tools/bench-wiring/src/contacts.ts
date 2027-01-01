@@ -1,6 +1,7 @@
 import { partOf } from "./components/hardware/registry.ts";
 import type { Model, Pin } from "./catalog.ts";
 import type { Device } from "./model.ts";
+import { cutModel } from "./cord.ts";
 
 export function model(d: Device): Model {
   if (d.type === "unknown")
@@ -18,6 +19,8 @@ export function model(d: Device): Model {
       })),
     };
   const part = partOf(d.type)!;
-  return part.variant?.(d) ?? part.model;
+  const whole = part.variant?.(d) ?? part.model;
+  // A cut cord leaves a piece with its own contacts.
+  return part.cord && (d.span || d.conductors) ? cutModel(whole, part.cord, d) : whole;
 }
 export const endpoint = (d: Device, p: Pin) => d.id + ":" + p.id;

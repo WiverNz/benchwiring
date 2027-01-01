@@ -9,6 +9,7 @@ import { model } from "./model.ts";
 export function Face(props: Omit<FaceProps, "model">) {
   const m = model(props.d);
   const Draw = faces[props.d.type];
+  if (Draw && m.piece) return <Piece {...props} Draw={Draw} />;
   if (Draw) return <Draw {...props} model={m} />;
   const { w, h, pins } = m;
   return (
@@ -32,6 +33,48 @@ export function Face(props: Omit<FaceProps, "model">) {
         );
       })}
     </>
+  );
+}
+
+// A piece of a cut cord: the ends it holds from the drawing of the whole part,
+// then its jacket and a fan of conductors. An insulated end is closed with a
+// cap, a stripped one shows copper.
+function Piece({ Draw, ...props }: Omit<FaceProps, "model"> & { Draw: (typeof faces)[string] }) {
+  const { piece } = model(props.d);
+  const { span, conductors, stripped, ...whole } = props.d;
+  const clip = "piece-" + props.d.id;
+  const [ox, oy] = piece!.offset;
+  return (
+    <g transform={`translate(${-ox} ${-oy})`} data-piece={props.d.id}>
+      {piece!.keep.length > 0 && (
+        <>
+          <clipPath id={clip}>
+            {piece!.keep.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} />)}
+          </clipPath>
+          <g clipPath={`url(#${clip})`}>
+            <Draw {...props} d={whole} model={model(whole)} />
+          </g>
+        </>
+      )}
+      {piece!.jackets.map(([a, b], i) => (
+        <path key={i} d={`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`} stroke="#1b2025" strokeWidth="16" strokeLinecap="round" />
+      ))}
+      {piece!.conductors.map(({ from, to, color, stripped }, i) => {
+        const d = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+        const tip: [number, number] = [to[0] - ((to[0] - from[0]) / d) * 10, to[1] - ((to[1] - from[1]) / d) * 10];
+        return (
+          <g key={i}>
+            <path d={`M${from[0]} ${from[1]}L${tip[0]} ${tip[1]}`} stroke="#0a1422" strokeWidth="8" />
+            <path d={`M${from[0]} ${from[1]}L${tip[0]} ${tip[1]}`} stroke={color} strokeWidth="5.5" />
+            {stripped ? (
+              <path d={`M${tip[0]} ${tip[1]}L${to[0]} ${to[1]}`} stroke="#c8873a" strokeWidth="3" strokeLinecap="round" />
+            ) : (
+              <circle cx={tip[0]} cy={tip[1]} r="4" fill={color} stroke="#0a1422" strokeWidth="1.5" />
+            )}
+          </g>
+        );
+      })}
+    </g>
   );
 }
 

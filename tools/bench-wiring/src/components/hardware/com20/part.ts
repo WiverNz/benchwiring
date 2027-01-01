@@ -42,6 +42,17 @@ const part: Part = definePart({
   gives: [{ pin: "center", ma: 833, source: data }, { pin: "sleeve", ma: 833, source: data }],
   variant: (d) => poled(part, d.polarity, { signal: "24 V output", volts: 24, domain: "supply", source: true }, { signal: "Return", ...ret("supply") }),
   roles: { center: "Supply center", sleeve: "Supply sleeve" },
+  // The DC output cable. Its insulation colors are not documented, so the
+  // drawing uses grey. After a cut the supply side keeps center and sleeve.
+  cord: {
+    conductors: [
+      { id: "center", name: "Conductor to the plug center", color: "#aab4bd", b: "center" },
+      { id: "sleeve", name: "Conductor to the plug sleeve", color: "#5d6873", b: "sleeve" },
+    ],
+    far: ["plug"],
+    a: { box: [0, 0, 690, 270], exit: [676, 132], dir: [1, 0] },
+    b: { box: [756, 20, 204, 84], exit: [770, 76], dir: [-1, 0] },
+  },
   artwork: {
     source: `[Technical data](${data}), datasheet COM of 2024-01-09`,
     detail: "Black inline adapter, mains cable with a generic plug, DC cable with a barrel plug",
@@ -50,6 +61,8 @@ const part: Part = definePart({
     "24 V output. The maker states no plug polarity. Measure it without a load and record it.": ["Выход 24 В. Производитель не указывает полярность штекера. Измерьте её без нагрузки и запишите.", "24-V-Ausgang. Der Hersteller nennt keine Polarität. Ohne Last messen und erfassen.", "Salida de 24 V. El fabricante no indica la polaridad. Mídela sin carga y regístrala."],
     "24 V supply for one 20 W lamp": ["Блок 24 В для одной лампы 20 Вт", "24-V-Netzteil für eine 20-W-Lampe", "Fuente de 24 V para una lámpara de 20 W"],
     "5.5 × 2.1 mm barrel plug, 10 mm long": ["Штекер 5,5 × 2,1 мм, длина 10 мм", "Hohlstecker 5,5 × 2,1 mm, 10 mm lang", "Conector cilíndrico 5,5 × 2,1 mm, 10 mm de largo"],
+    "Conductor to the plug center": ["Жила к центру штекера", "Ader zum Steckerinnenkontakt", "Conductor al centro del conector"],
+    "Conductor to the plug sleeve": ["Жила к гильзе штекера", "Ader zur Steckerhülse", "Conductor a la camisa del conector"],
     "24 V pair · polarity open": ["Пара 24 В · полярность неизвестна", "24-V-Paar · Polarität offen", "Par de 24 V · polaridad sin confirmar"],
   },
 });

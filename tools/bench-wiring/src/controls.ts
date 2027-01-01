@@ -20,6 +20,10 @@ export type Action = {
   title?: LocalText;
   // IDs of parts, wires or contacts this action is about. Drawing only.
   targets?: string[];
+  // Pieces of a cord this action cuts off, and devices whose cut ends it
+  // strips. Before the action the guide draws them uncut or insulated.
+  cut?: string[];
+  strip?: string[];
   // Replace the value of the step while this action is shown.
   expected?: LocalText;
   stop?: LocalText;

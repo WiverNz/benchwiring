@@ -72,6 +72,10 @@ During a run, open the clipboard button in the header. Switch between **Entire p
 
 **Check on bench** means the available data cannot establish the quantity to collect. This includes missing or empty bench drawings. Check these rows manually. Inventory identifies a model only. Verify the actual equipment, connections and ratings separately. See the [preparation task](docs/issues/M8/001-equipment-preparation.md) for calculation examples and limits.
 
+## Cutting a cable
+
+Select a supply cable, a Dupont lead, a multicore cable or a spool in **Edit wiring**. **Cable** in the inspector cuts it, splits off a conductor or joins a piece back. Each piece stays the same part: the supply side keeps the output contacts, the plug side keeps the original plug. Mark a cut end stripped before wiring it. A wire on an insulated end connects nothing. A cut made in a step leaves the earlier steps whole. In Guide the cut and the stripping appear with their own actions. See [cut cables](docs/JSON_AUTHORING_GUIDE.md#cut-cables).
+
 ## Current bench state
 
 Choose a bench and open its recorded revision. Saving edits creates a new revision. Publish a whole state belonging to this bench, compare it with the installed revision and confirm the actual wiring before assigning it. The same operation restores a previous revision. A blank record means wiring is unknown.
