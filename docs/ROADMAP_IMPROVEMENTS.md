@@ -4,7 +4,7 @@ Small tasks that each leave a working feature. Order follows practical value for
 
 ## Boundaries for every task
 
-- The diagram JSON stays version 1. New data that is not part of a drawing lives outside it.
+- Preserve the [v2 diagram format](../README.md#file-format-v2). Keep library metadata and run progress outside the drawing.
 - One connection model. Reuse `analyze`, `drawn`, `tidy`, the catalog and step layouts instead of adding a second one.
 - A drawing, an expectation, a check mark and a measurement are four different things and stay separate on screen, in JSON and in the API.
 - No control of real hardware. No route switches a supply, relay or pump or talks to an instrument.
@@ -107,6 +107,14 @@ Turns a working breadboard into a permanent prototype. The design is in [soldere
 | [BW7-005](issues/M7/005-export.md) | Workshop export | BW7-002, BW7-003 | done |
 | [BW7-006](issues/M7/006-cuts.md) | Cut copper and more boards | BW7-001, BW7-002 | done |
 | [BW7-007](issues/M7/007-modules.md) | Module footprints and header lengths | BW7-001 | done |
+
+### Milestone 8 · Equipment preparation
+
+Show what a procedure needs before work starts and what the selected bench already records.
+
+| Task | Result | Depends on | Status |
+| --- | --- | --- | --- |
+| [BW8-001](issues/M8/001-equipment-preparation.md) | Equipment preparation for a procedure | BW3-001, BW3-003 | todo |
 
 ## Keeping status honest
 
