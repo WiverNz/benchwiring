@@ -128,6 +128,9 @@ import {
   coords,
   place,
   resizeDevice,
+  canResize,
+  minSizePercent,
+  maxSizePercent,
   footprint,
   position,
   oledRoute,
@@ -135,7 +138,8 @@ import {
   snap,
   followCables,
 } from "./layout.ts";
-import { Undo2, Redo2, RotateCw, Bot } from "lucide-react";
+import { Undo2, Redo2, RotateCw, RotateCcw, ZoomIn, ZoomOut, Maximize2, PanelRight, Bot } from "lucide-react";
+import { ContextMenu, type MenuItem } from "./ContextMenu";
 import { typing } from "./Shortcuts";
 import Canvas from "./Canvas";
 import { isDevBoard, partOf, typesWith } from "./components/hardware/registry.ts";
@@ -984,6 +988,67 @@ function App() {
       },
       changes,
     );
+  }
+  // A part mounted across a board gap only fits the other way round.
+  function rotate(a: Device, clockwise = true) {
+    const quarter = a.mount && partOf(a.type)?.mount?.across ? 180 : 90;
+    edit(place(d, { ...a, rotation: ((a.rotation || 0) + (clockwise ? quarter : 360 - quarter)) % 360 }, false, false, wires));
+  }
+  const canDuplicate = (a?: Device) => !!a && !editing && a.type !== "unknown";
+  function duplicate(a: Device) {
+    addPart(a.type, [a.x + model(a).w / 2 + 40, a.y + model(a).h / 2 + 40], a);
+  }
+  // Right-click menu of the drawing: the part or wire under the pointer, or the view.
+  const [menu, setMenu] = useState<{ t: "device" | "wire" | ""; id: string; x: number; y: number }>();
+  function openMenu(t: "device" | "wire" | "", id: string, x: number, y: number) {
+    if (t && !(t === type && id === target)) {
+      end(null);
+      select([t, id]);
+    }
+    setMenu({ t, id, x, y });
+  }
+  function menuItems(): MenuItem[] {
+    const view: MenuItem[] = [
+      { label: ui("Fit to view"), icon: <Scan />, keys: mod + "+0", run: () => fitNow((n) => n + 1) },
+      ...(folded ? [{ label: ui("Show inspector"), icon: <PanelRight />, run: () => collapse(false) }] : []),
+    ];
+    const history: MenuItem[] = guide ? [] : [
+      { label: ui("Undo"), icon: <Undo2 />, keys: mod + "+Z", disabled: !past.length, run: () => historyStep(false) },
+      { label: ui("Redo"), icon: <Redo2 />, keys: mod + "+Y", disabled: !future.length, run: () => historyStep(true) },
+    ];
+    if (menu?.t === "device" && device?.id === menu.id && !guide) {
+      const a = device;
+      const percent = a.sizePercent ?? 100;
+      const sized = canResize(a.type);
+      const size = (p: number) => changeDevice(a, resizeDevice(a, p, d));
+      return [
+        { label: ui("Rotate right"), icon: <RotateCw />, run: () => rotate(a) },
+        { label: ui("Rotate left"), icon: <RotateCcw />, run: () => rotate(a, false) },
+        ...(sized ? [
+          "separator" as const,
+          { label: ui("Larger"), icon: <ZoomIn />, keys: percent + "%", disabled: percent >= maxSizePercent,
+            run: () => size(Math.min(maxSizePercent, Math.floor(percent / 10) * 10 + 10)) },
+          { label: ui("Smaller"), icon: <ZoomOut />, disabled: percent <= minSizePercent,
+            run: () => size(Math.max(minSizePercent, Math.ceil(percent / 10) * 10 - 10)) },
+          { label: ui("Restore original size"), icon: <Maximize2 />, disabled: percent === 100, run: () => size(100) },
+        ] : []),
+        "separator",
+        { label: ui("Duplicate"), icon: <Copy />, disabled: !canDuplicate(a), run: () => duplicate(a) },
+        { label: ui("Delete"), icon: <Trash2 />, keys: "Delete", disabled: !!editing, run: remove },
+        "separator",
+        ...history,
+        ...view,
+      ];
+    }
+    if (menu?.t === "wire" && wire?.id === menu.id && !guide)
+      return [
+        { label: ui("Move endpoint"), icon: <Move />, run: () => startTool("endpoint") },
+        { label: ui("Delete"), icon: <Trash2 />, keys: "Delete", run: remove },
+        "separator",
+        ...history,
+        ...view,
+      ];
+    return [...history, ...(history.length ? ["separator" as const] : []), ...view];
   }
   function remove() {
     if (!wire && !device) return;
@@ -1989,18 +2054,10 @@ function App() {
                 <i className="separator" />
                 <button
                   aria-label={ui("Duplicate")}
-                  disabled={!device || !!editing || device.type === "unknown"}
+                  disabled={!canDuplicate(device)}
                   title={ui("Duplicate")}
                   onClick={() => {
-                    if (device)
-                      addPart(
-                        device.type,
-                        [
-                          device.x + model(device).w / 2 + 40,
-                          device.y + model(device).h / 2 + 40,
-                        ],
-                        device,
-                      );
+                    if (device) duplicate(device);
                   }}
                 >
                   <Copy />
@@ -2052,24 +2109,7 @@ function App() {
                   aria-label={ui("Rotate")}
                   disabled={!device}
                   onClick={() => {
-                    if (device)
-                      edit(
-                        place(
-                          d,
-                          {
-                            ...device,
-                            rotation:
-                              ((device.rotation || 0) +
-                                (device.mount && partOf(device.type)?.mount?.across
-                                  ? 180
-                                  : 90)) %
-                              360,
-                          },
-                          false,
-                          false,
-                          wires,
-                        ),
-                      );
+                    if (device) rotate(device);
                   }}
                 >
                   <RotateCw />
@@ -2215,7 +2255,18 @@ function App() {
               guide={guide}
               wire={wire}
               lit={spot}
+              menu={proposal ? undefined : openMenu}
             />}
+            {menu && (
+              <ContextMenu
+                key={menu.x + "," + menu.y}
+                x={menu.x}
+                y={menu.y}
+                title={menu.t === "device" && device ? ui(model(device).name) + " · " + device.id : menu.t === "wire" && wire ? label(wire.from) + " → " + label(wire.to) : undefined}
+                items={menuItems()}
+                close={() => setMenu(undefined)}
+              />
+            )}
             </Navigation.Provider>
           </div>
           <footer>

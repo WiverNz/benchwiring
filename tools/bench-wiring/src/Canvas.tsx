@@ -90,6 +90,8 @@ type Props = {
   onControl: (id: string, key: string) => void;
   pick: (t: string, k: string) => void;
   edit: (p: Partial<Diagram>) => void;
+  // Right click: the part or wire under the pointer, or "" for empty space.
+  menu?: (t: "device" | "wire" | "", id: string, x: number, y: number) => void;
 };
 type Drag = {
   id: string;
@@ -302,6 +304,7 @@ export default function Canvas({
   onControl,
   pick,
   edit,
+  menu,
 }: Props) {
   const { pins, mounts } = analysis;
   const action = guide ? step?.actions?.[actionIndex] : undefined;
@@ -689,6 +692,22 @@ export default function Canvas({
         width="100%"
         height="100%"
         fill="#eef5ff"
+        onContextMenu={(e) => {
+          // Shift keeps the browser menu, for example to inspect the page.
+          if (!menu || e.shiftKey) return;
+          e.preventDefault();
+          if (drag.current) return;
+          const el = e.target as Element;
+          const a = target(el);
+          if (wire && ["from", "to", "bend", "insert"].includes(a.t))
+            return menu("wire", wire.id, e.clientX, e.clientY);
+          if (a.t === "wire") return menu("wire", a.id, e.clientX, e.clientY);
+          // A contact belongs to its part, and lead handles sit in its group.
+          const part = (el.closest<SVGElement>("[data-id]")?.dataset.id ?? "").split(":")[0];
+          if (d.devices.some((x) => x.id === part))
+            return menu("device", part, e.clientX, e.clientY);
+          menu("", "", e.clientX, e.clientY);
+        }}
         onDragOver={(e) => {
           if (
             !guide &&

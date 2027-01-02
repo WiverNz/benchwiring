@@ -145,6 +145,7 @@ export function Shortcuts({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
       [ui("Wheel"), ui("Zoom at cursor")],
       [ui("Left button"), ui("Drag an empty area to pan")],
       [ui("Space") + " / " + ui("Middle button"), ui("Drag to pan")],
+      [ui("Right button"), ui("Menu of a part, wire or the view, Shift+right button opens the browser menu")],
     ]],
     [ui("General"), [
       [mod + "+S", ui("Save")],

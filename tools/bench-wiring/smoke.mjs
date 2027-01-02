@@ -117,6 +117,100 @@ await reviewInBrowser(lampFixture, {
   },
 });
 
+// The right-click menu replaces the browser menu and reuses the editing commands.
+await reviewInBrowser(structuredClone(lampFixture), {
+  url, prepare,
+  async inspect(page) {
+    const canvas = page.locator(".canvas svg").first();
+    const lamp = page.locator('.canvas [data-id="lamp"] > g').first();
+    const menu = page.locator("dialog.contextMenu");
+    const item = name => menu.getByRole("menuitem", { name, exact: true });
+    const size = page.getByRole("spinbutton", { name: "Size on diagram" });
+    // Rotation can move a part out of the view.
+    const open = async (target) => {
+      await page.locator(".zoom").getByRole("button", { name: "Fit to view", exact: true }).click();
+      await target.click({ button: "right" });
+      await menu.waitFor();
+    };
+    await open(lamp);
+    await menu.waitFor();
+    assert.match(await menu.locator(".menuTitle").innerText(), /lamp/);
+    if (process.env.MENU_SHOT) await page.screenshot({ path: process.env.MENU_SHOT });
+    // Selecting with the right button also fills the inspector.
+    assert.equal(await size.inputValue(), "100");
+    await item("Larger").click();
+    await menu.waitFor({ state: "detached" });
+    assert.equal(await size.inputValue(), "110");
+    await open(lamp);
+    await item("Smaller").click();
+    await open(lamp);
+    await item("Smaller").click();
+    assert.equal(await size.inputValue(), "90");
+    await open(lamp);
+    await item("Restore original size").click();
+    assert.equal(await size.inputValue(), "100");
+    const turn = () => page.locator('select[name="rotation"]').inputValue();
+    await open(lamp);
+    await item("Rotate right").click();
+    assert.equal(await turn(), "90");
+    await open(lamp);
+    await item("Rotate left").click();
+    await open(lamp);
+    await item("Rotate left").click();
+    assert.equal(await turn(), "270");
+    // Escape and a click outside close the menu without changes.
+    await open(lamp);
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "detached" });
+    await open(lamp);
+    await page.mouse.click(5, 500);
+    await menu.waitFor({ state: "detached" });
+    assert.equal(await turn(), "270");
+    // Keyboard navigation inside the menu.
+    await open(lamp);
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), "Rotate left");
+    await page.keyboard.press("Enter");
+    assert.equal(await turn(), "180");
+    await open(lamp);
+    await item("Duplicate").click();
+    assert.equal(await page.locator('.canvas [data-t="device"]').count(), 3);
+    await open(page.locator('.canvas [data-t="device"]').last());
+    await item("Delete").click();
+    assert.equal(await page.locator('.canvas [data-t="device"]').count(), 2);
+    await open(lamp);
+    await item("Undo").click();
+    assert.equal(await page.locator('.canvas [data-t="device"]').count(), 3);
+    // The copy lies over the lamp again.
+    await open(page.locator('.canvas [data-id="supply"] > g').first());
+    assert.match(await menu.locator(".menuTitle").innerText(), /supply/);
+    await item("Redo").click();
+    assert.equal(await page.locator('.canvas [data-t="device"]').count(), 2);
+    // Empty space offers the view and history only.
+    const box = await canvas.boundingBox();
+    await page.mouse.click(box.x + 10, box.y + box.height - 10, { button: "right" });
+    await menu.waitFor();
+    assert.equal(await item("Rotate right").count(), 0);
+    assert.equal(await item("Fit to view").count(), 1);
+    await page.keyboard.press("Escape");
+    // Shift keeps the browser menu.
+    const shifted = await canvas.evaluate(el => {
+      const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, shiftKey: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+    assert.equal(shifted, false);
+    assert.equal(await menu.count(), 0);
+    // Restore the fixture for the export comparison of the review.
+    for (let i = 0; i < 30; i++) {
+      const undo = page.getByRole("button", { name: "Undo", exact: true });
+      if (await undo.isDisabled()) break;
+      await undo.click();
+    }
+    console.log("Context menu rotation, size, duplicate, delete, history, keyboard and closing verified");
+  },
+});
+
 // A controller can sit well away from the center of a multi-section board.
 const captionFixture = { ...empty({ en: "Controller captions", ru: "Подписи" }),
   kind: "temporary", devices: [] };

@@ -2914,3 +2914,45 @@ footer .net {
 .presence select {
   min-width: 0;
 }
+.contextMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 210px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 20px #0714254d;
+  font-size: 13px;
+}
+.contextMenu::backdrop { background: transparent; }
+.contextMenu .menuTitle {
+  padding: 4px 8px 6px;
+  color: var(--secondary);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 280px;
+}
+.contextMenu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+.contextMenu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.contextMenu button:not(:disabled):is(:hover, :focus-visible) { background: var(--tint); outline: none; }
+.contextMenu button:disabled { opacity: 0.45; }
+.contextMenu button svg { width: 16px; height: 16px; flex-shrink: 0; }
+.contextMenu button span { flex: 1; }
+.contextMenu kbd { color: var(--secondary); font: inherit; font-size: 11px; }
