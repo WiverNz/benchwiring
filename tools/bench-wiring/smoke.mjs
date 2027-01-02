@@ -61,6 +61,58 @@ async function prepare(page) {
 
 await import("./library/browser.mjs");
 
+const lampFixture = {
+  ...empty({ en: "Lamp size", ru: "Размер лампы" }),
+  devices: [
+    { id: "supply", type: "com20", x: 0, y: 0 },
+    { id: "lamp", type: "cop20fs", x: 800, y: 0 },
+  ],
+  wires: [{ id: "power", from: "supply:plug", to: "lamp:jack", kind: "circuit", color: "#64748b" }],
+};
+await reviewInBrowser(lampFixture, {
+  url, prepare,
+  async inspect(page, download) {
+    const lamp = page.locator('.canvas [data-id="lamp"] > g').first();
+    const jack = lamp.locator('[data-id="lamp:jack"]');
+    const point = () => jack.evaluate(el => [el.getScreenCTM().e, el.getScreenCTM().f]);
+    const original = await point();
+    await lamp.click();
+    const size = page.getByRole("spinbutton", { name: "Size on diagram" });
+    const slider = page.getByRole("slider", { name: "Size on diagram" });
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    // Exclude the selection stroke, which keeps its width in screen pixels.
+    const width = () => lamp.evaluate(el => el.getBoundingClientRect().width);
+    const fullWidth = await width();
+    await size.fill("25");
+    assert.equal(await slider.inputValue(), "25");
+    assert.ok(Math.abs(await width() - fullWidth / 4) < 0.1);
+    const after = await point();
+    assert.ok(after.every((v, i) => Math.abs(v - original[i]) < 0.01));
+    const json = JSON.parse(await download("JSON"));
+    assert.equal(json.devices[1].sizePercent, 25);
+    assert.deepEqual(json.wires, lampFixture.wires);
+    const svg = (await download("SVG")).toString();
+    assert.ok(svg.includes(await lamp.getAttribute("transform")));
+    await page.getByRole("button", { name: "Restore original size" }).click();
+    assert.equal(await size.inputValue(), "100");
+    await undo.click();
+    await lamp.click();
+    assert.equal(await size.inputValue(), "25");
+    await undo.click();
+    await lamp.click();
+    const bar = await slider.boundingBox();
+    await page.mouse.move(bar.x + bar.width - 8, bar.y + bar.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2, { steps: 6 });
+    await page.mouse.up();
+    assert.ok(Number(await size.inputValue()) < 70);
+    await undo.click();
+    await lamp.click();
+    assert.equal(await size.inputValue(), "100");
+    console.log("Lamp resizing, fixed socket, SVG, reset and single undo verified");
+  },
+});
+
 // A controller can sit well away from the center of a multi-section board.
 const captionFixture = { ...empty({ en: "Controller captions", ru: "Подписи" }),
   kind: "temporary", devices: [] };

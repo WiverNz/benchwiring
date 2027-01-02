@@ -88,9 +88,8 @@ export function intended(d: Pick<Diagram, "devices" | "requiredNets">) {
 function over(x: Device, at: number[], r: number) {
   const m = model(x);
   const [l, t, w, h] = m.size?.at ?? [0, 0, m.w, m.h];
-  const [a, b] = localPoint(x, at);
+  const [u, v] = localPoint(x, at);
   const k = scale(x);
-  const [u, v] = [(a - m.w / 2) / k + m.w / 2, (b - m.h / 2) / k + m.h / 2];
   return Math.hypot(Math.max(l - u, 0, u - l - w), Math.max(t - v, 0, v - t - h)) * k < r;
 }
 type Warn = (code: string, text: string, keys?: string[], whole?: boolean) => void;

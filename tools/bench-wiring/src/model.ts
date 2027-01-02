@@ -17,7 +17,7 @@ import {
   type Action,
   type Settings,
 } from "./controls.ts";
-import { carries, isPlug, contacts, footprint, hosts, espObstructions, clearanceReason } from "./layout.ts";
+import { canResize, minSizePercent, carries, isPlug, contacts, footprint, hosts, espObstructions, clearanceReason } from "./layout.ts";
 import {
   catalog,
   cableTails,
@@ -79,6 +79,7 @@ export type Device = {
   x: number;
   y: number;
   rotation?: number;
+  sizePercent?: number;
   mount?: string;
   splitRails?: boolean;
   reversedMarkings?: boolean;
@@ -385,6 +386,8 @@ export function validate(d: Diagram) {
     else check(Object.hasOwn(catalog, x.type), "Unknown device " + x.type);
     check(
       (x.rotation === undefined || [0, 90, 180, 270].includes(x.rotation)) &&
+        (x.sizePercent === undefined ||
+          (canResize(x.type) && Number.isInteger(x.sizePercent) && x.sizePercent >= minSizePercent && x.sizePercent <= 100)) &&
         (x.evidence === undefined ||
           (footprint(x).length && evidenceLevels.includes(x.evidence))) &&
         (x.usbPower === undefined ||

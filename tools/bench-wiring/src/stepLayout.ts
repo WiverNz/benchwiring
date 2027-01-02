@@ -5,6 +5,7 @@ export const deviceKeys = [
   "x",
   "y",
   "rotation",
+  "sizePercent",
   "mount",
   "carrier",
   "clipPosition",

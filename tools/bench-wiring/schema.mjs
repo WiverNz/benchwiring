@@ -29,7 +29,7 @@ import {
   evidenceLevels,
   connectors,
 } from "./src/model.ts";
-import { footprint, hosts, scale } from "./src/layout.ts";
+import { canResize, minSizePercent, footprint, hosts, scale } from "./src/layout.ts";
 
 const text = { type: "string", minLength: 1 },
   id = { ...text, pattern: "^[A-Za-z0-9_.-]+$" };
@@ -71,6 +71,7 @@ export const devices = Object.fromEntries(
         .map(([id, , , variant]) => ({ id, variant })),
       capabilities: {
         rotation: [0, 90, 180, 270],
+        canResize: canResize(type),
         wiring: m.pins.length > 0,
         nativeJson: true,
         currentState: true,
@@ -163,6 +164,10 @@ const device = object(
       description: "Absolute unrotated top edge in canvas units.",
     },
     rotation: { enum: [0, 90, 180, 270] },
+    sizePercent: {
+      type: "integer", minimum: minSizePercent, maximum: 100,
+      description: "Drawing size as a percentage of the catalog scale. Omit for 100%. Physical dimensions stay unchanged.",
+    },
     mount: {
       ...id,
       description:
@@ -307,6 +312,7 @@ device.allOf = [
       },
     },
   })),
+  { if:{required:["sizePercent"]}, then:{properties:{type:only([...Object.keys(catalog), "unknown"].filter(canResize))}} },
   { if:{required:["outline"]}, then:{properties:{type:only([...typesWith("outline"), ...sized])}} },
   { if:{required:["holes"]}, then:{properties:{type:only(sized)}} },
   { if:{required:["cuts"]}, then:{properties:{type:only(typesWith("solder"))}} },

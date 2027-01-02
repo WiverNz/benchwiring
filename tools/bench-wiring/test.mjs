@@ -1588,7 +1588,8 @@ test("Saved dates belong to the server and completion needs every step", (t) => 
 
 import { unitsPerMm } from "./src/catalog.ts";
 import { pcbUnitsPerMm } from "./src/components/hardware/shared/pcb.ts";
-import { extent, position, scale, worldBox } from "./src/layout.ts";
+import { extent, localPoint, position, resizeDevice, scale, worldBox } from "./src/layout.ts";
+import { content } from "./src/documents.ts";
 import { seatAt } from "./src/solder.ts";
 import { model } from "./src/model.ts";
 test("Parts are drawn at their real size next to the breadboard pitch", () => {
@@ -1617,6 +1618,50 @@ test("Parts are drawn at their real size next to the breadboard pitch", () => {
     "qtCable", "qtMale", "debugMale", "debugFemale", "litze4", "delock83043", "bh18650w", "miniFuse3A",
   ];
   assert.deepEqual(Object.keys(catalog).filter(t => catalog[t].size.source === "compact").sort(), compact.sort());
+});
+test("Drawing size keeps the wired socket fixed through rotation and native round trips", () => {
+  for (const rotation of [0, 90, 180, 270]) {
+    const base = content(rig({ lamp: { type: "cop20fs", rotation }, other: "cop20fs", supply: "com20" },
+      [["supply:plug", "lamp:jack", { placementConfirmed: true, via: [[200, 30]] }]]));
+    const [lamp, other] = base.devices;
+    const small = resizeDevice(lamp, 25, base);
+    const saved = checked(JSON.parse(JSON.stringify({ ...base, devices: [small, ...base.devices.slice(1)] })));
+    assert.deepEqual(coords(saved.devices).get("lamp:jack"), coords(base.devices).get("lamp:jack"));
+    assert.deepEqual(saved.wires, base.wires);
+    assert.equal(scale(other), 1);
+    const b = worldBox(small);
+    assert.equal(Math.max(b.r - b.l, b.b - b.t), model(lamp).w / 4);
+    for (const pin of model(lamp).pins)
+      assert.deepEqual(localPoint(small, position(small, pin)), [pin.x, pin.y]);
+    assert.deepEqual(compare(base, saved).changes, []);
+    assert.equal(compare(base, saved, { layout: true }).changes.length, 1);
+    assert.deepEqual(JSON.parse(JSON.stringify(resizeDevice(small, 100, saved))), lamp);
+  }
+});
+test("Drawing size respects per-step scope, bounds and fixed contact pitch", () => {
+  const base = content(d);
+  const meter = base.devices.find(x => x.id === "DMM");
+  const step = base.steps[0];
+  const view = forStep(base, step);
+  view.devices = view.devices.map(x => x.id === meter.id ? resizeDevice(x, 40, view) : x);
+  const edited = editLayout(base, view, step);
+  const saved = checked({ ...base, steps: [edited, ...base.steps.slice(1)] });
+  const size = doc => doc.devices.find(x => x.id === meter.id).sizePercent;
+  assert.equal(size(snapshot(saved, edited, true)), 40);
+  assert.equal(size(forStep(saved, saved.steps[1])), undefined);
+  const shared = { ...base, devices: view.devices };
+  const reset = editLayout(shared, forStep(base, step), step);
+  assert.equal(reset.layout.devices.find(x => x.id === meter.id).sizePercent, null);
+  assert.equal(size(forStep(shared, reset)), undefined);
+  for (const sizePercent of [9, 101, 42.5, "25", null]) {
+    const bad = { ...base, devices: base.devices.map(x => x === meter ? { ...x, sizePercent } : x) };
+    assert.throws(() => validate(bad));
+    assert.throws(() => checked(bad));
+  }
+  for (const type of ["bb830", "esp", "dfr0845", "gravityCable", "pcbOutline"]) {
+    assert.equal(equipmentCatalog[type].capabilities.canResize, false);
+    assert.throws(() => checked(content({ ...empty("x"), devices: [{ id: "part", type, x: 0, y: 0, sizePercent: 50 }] })));
+  }
 });
 test("Resized parts keep saved connector positions and mounted cables", () => {
   const at = (type, id) => { const p = catalog[type].pins.find((p) => p.id === id); return [p.x, p.y]; };

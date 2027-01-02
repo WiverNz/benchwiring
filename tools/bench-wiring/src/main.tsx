@@ -127,6 +127,7 @@ import {
   reservedHoles,
   coords,
   place,
+  resizeDevice,
   footprint,
   position,
   oledRoute,
@@ -536,7 +537,7 @@ function App() {
     // A continuous typing session in one inspector field is one undo operation.
     const activeField = document.activeElement;
     const field =
-      ((activeField instanceof HTMLInputElement && ["text", "number"].includes(activeField.type)) ||
+      ((activeField instanceof HTMLInputElement && ["text", "number", "range"].includes(activeField.type)) ||
         (activeField instanceof HTMLTextAreaElement && activeField.name === "description")) &&
       activeField.closest("#inspector")
         ? activeField
@@ -2267,6 +2268,9 @@ function App() {
         <aside
           id="inspector"
           className={step ? "guide" : undefined}
+          onPointerDownCapture={e => {
+            if ((e.target as Element).matches('input[type="range"]')) fieldHistory.current = null;
+          }}
           onFocusCapture={(e) => {
             if (e.target.closest(".position input")) positionStart.current = d;
           }}
@@ -2731,6 +2735,7 @@ function App() {
                     key={"position-" + device.id}
                     device={device}
                     mounts={analysis.mounts}
+                    resize={percent => changeDevice(device, resizeDevice(device, percent, d))}
                     move={(props) => {
                       const start =
                         (props.rotation === undefined &&

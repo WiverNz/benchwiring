@@ -1077,6 +1077,22 @@ nav .promote {
 .position select {
   padding: 6px;
 }
+.drawingSize {
+  margin: 12px 0;
+}
+.drawingSize .line {
+  margin-top: 5px;
+  gap: 6px;
+}
+.drawingSize input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.drawingSize input[type="number"] {
+  width: 66px;
+  padding: 5px;
+}
 .pinList {
   max-height: 180px;
   overflow: auto;

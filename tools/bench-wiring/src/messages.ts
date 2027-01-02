@@ -5,6 +5,8 @@ import { registry } from "./components/hardware/registry.ts";
 const common: Record<string, [string, string, string]> = {
   "Preparation": ["Подготовка","Vorbereitung","Preparación"],
   "Components": ["Компоненты","Bauteile","Componentes"],
+  "Size on diagram": ["Размер на схеме","Größe im Plan","Tamaño en el diagrama"],
+  "Restore original size": ["Вернуть исходный размер","Originalgröße wiederherstellen","Restaurar el tamaño original"],
   "Measuring instruments": ["Измерительные приборы","Messgeräte","Instrumentos de medida"],
   "Meter lead": ["Провод мультиметра","Messleitung","Cable del multímetro"],
   "Jumper wire": ["Перемычка","Steckbrücke","Puente"],

@@ -208,8 +208,12 @@ export function compare(a: Diagram, b: Diagram, { layout = false } = {}): Compar
     const item = { kind: "device" as const, before: x.id, after: y.id, contacts: pinsOf(b, y) };
     const [p, q] = [place(a, x, (k) => moved(pairs.devices, k)), place(b, y, (k) => k)];
     if (p.key !== q.key) add({ ...item, change: "remounted", from: p.text, to: q.text });
-    else if (layout && (x.x !== y.x || x.y !== y.y || (x.rotation || 0) !== (y.rotation || 0)))
-      add({ ...item, change: "moved", from: [x.x, x.y].join(", "), to: [y.x, y.y].join(", ") });
+    else if (layout) {
+      const resized = (x.sizePercent ?? 100) !== (y.sizePercent ?? 100);
+      const where = (d: Device) => [d.x, d.y].join(", ") + (resized ? " · " + (d.sizePercent ?? 100) + "%" : "");
+      if (resized || x.x !== y.x || x.y !== y.y || (x.rotation || 0) !== (y.rotation || 0))
+        add({ ...item, change: "moved", from: where(x), to: where(y) });
+    }
     const [s, t] = [settings(x), settings(y)];
     for (const k of Object.keys(s))
       if (JSON.stringify(s[k]) !== JSON.stringify(t[k]))

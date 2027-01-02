@@ -55,6 +55,7 @@ import {
   place,
   position,
   scale,
+  drawingScale,
   center,
 } from "./layout.ts";
 import { Face, Hole, isPost, Post } from "./Faces";
@@ -149,6 +150,8 @@ function contactDisplay(
   const colors = new Map<string, string>();
   const active = new Set<string>();
   const socketed = new Set(mounts.values());
+  const sizes = new Map(devices.map(x => [x.id, drawingScale(x)]));
+  const pinScale = (key: string) => sizes.get(key.split(":")[0]) ?? 1;
   for (const w of wires) {
     for (const k of [w.from, w.to]) {
       colors.set(k, w.color);
@@ -171,7 +174,7 @@ function contactDisplay(
           (mounts.has(k) ? " → " + mounts.get(k) : "")
       : k;
   }
-  return { net, hit, colors, active, socketed, covers, describe, chain };
+  return { net, hit, colors, active, socketed, covers, describe, chain, pinScale };
 }
 
 const ContactLayer = memo(function ContactLayer({ x, contacts, display }: {
@@ -462,7 +465,7 @@ export default function Canvas({
     () => contactDisplay(d.devices, wires, analysis, chain, guide, focus, hoverPin, attached, snap),
     [d.devices, wires, analysis, chain, guide, focus, hoverPin, attached, snap, locale],
   );
-  const { hit, colors, covers, describe } = display;
+  const { hit, colors, covers, describe, pinScale } = display;
   const shown = wires.map((w) => scene.wires.find((a) => a.id === w.id)!);
   const blocked = useMemo(() => espObstructions(scene.devices, wires), [scene.devices, wires]);
   const obstruction = (key: string) => ui(clearanceReason[blocked.get(key)!]);
@@ -878,7 +881,8 @@ export default function Canvas({
           } else if (a.t === "tail") {
             const part = d.devices.find((x) => x.id === a.id)!;
             const [u, v] = cableEnd(part)!;
-            const [x, y] = turn(dx / view.z, dy / view.z, -(part.rotation || 0));
+            const z = view.z * scale(part);
+            const [x, y] = turn(dx / z, dy / z, -(part.rotation || 0));
             draw(replacePart({ ...part, cableEnd: [Math.round(u + x), Math.round(v + y)] }));
           } else if (a.t === "from" || a.t === "to") {
             const w = wires.find((w) => w.id === a.id);
@@ -889,11 +893,8 @@ export default function Canvas({
           } else if (a.t === "clip") {
             const probe = d.devices.find((x) => x.id === a.id)!;
             const [u, v] = probe.clipPosition || [152, 58];
-            const [x, y] = turn(
-              dx / view.z,
-              dy / view.z,
-              -(probe.rotation || 0),
-            );
+            const z = view.z * scale(probe);
+            const [x, y] = turn(dx / z, dy / z, -(probe.rotation || 0));
             const offset = [u + x - 152, v + y - 58];
             const factor = Math.min(1, 100 / Math.hypot(...offset));
             draw(
@@ -1547,10 +1548,10 @@ export default function Canvas({
               data-id={k}
               cx={points.get(k)![0]}
               cy={points.get(k)![1]}
-              r={/:(COMP|GND)$/.test(k) ? 3.5 : 6}
+              r={(/:(COMP|GND)$/.test(k) ? 3.5 : 6) * pinScale(k)}
               stroke="white"
               fill={c}
-              strokeWidth="2"
+              strokeWidth={2 * pinScale(k)}
             >
               <title>{describe(k)}</title>
             </circle>
@@ -1651,7 +1652,7 @@ export default function Canvas({
                     key={probe.id}
                     data-t="clip"
                     data-id={probe.id}
-                    transform={`translate(${x} ${y}) rotate(${probe.rotation || 0})`}
+                    transform={`translate(${x} ${y}) rotate(${probe.rotation || 0}) scale(${scale(probe)})`}
                     style={{ cursor: "grab" }}
                   >
                     <title>
@@ -1685,7 +1686,7 @@ export default function Canvas({
                   key={x.id}
                   data-t="tail"
                   data-id={x.id}
-                  transform={`translate(${cx} ${cy}) rotate(${x.rotation || 0})`}
+                  transform={`translate(${cx} ${cy}) rotate(${x.rotation || 0}) scale(${scale(x)})`}
                   style={{ cursor: "grab" }}
                 >
                   <title>{ui("Drag the cable end")}</title>

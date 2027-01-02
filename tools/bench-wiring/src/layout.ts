@@ -5,7 +5,9 @@ import { inHole } from "./connections.ts";
 import { model, endpoint } from "./contacts.ts";
 import type { Device, Diagram } from "./model.ts";
 import type { Pin } from "./components/hardware/shared/contract.ts";
-export const scale = (x: Device) => partOf(x.type)?.scale ?? 1;
+export const minSizePercent = 10;
+export const drawingScale = (x: Device) => (x.sizePercent ?? 100) / 100;
+export const scale = (x: Device) => (partOf(x.type)?.scale ?? 1) * drawingScale(x);
 // The keyed cable that goes into a module socket instead of a board.
 export const isPlug = (x?: Device) => { const c = cableOf(x); return !!c && !c.free; };
 export const center = (x: Device) => [
@@ -107,7 +109,22 @@ export function physicalPins(x: Device, devices: Device[]) {
 export function localPoint(x: Device, [a, b]: number[]) {
   const [cx, cy] = center(x);
   const [dx, dy] = turn(a - cx, b - cy, -(x.rotation || 0));
-  return [dx + model(x).w / 2, dy + model(x).h / 2];
+  const k = scale(x);
+  return [dx / k + model(x).w / 2, dy / k + model(x).h / 2];
+}
+// Keep a single wired contact in place. Otherwise resize around the usual pivot.
+export function resizeDevice(x: Device, percent: number, d: Diagram): Device {
+  if (!canResize(x.type)) return x;
+  const next = { ...x, sizePercent: percent === 100 ? undefined : percent };
+  const wired = new Set(d.wires.flatMap(w => [w.from, w.to]).filter(k => k.startsWith(x.id + ":")));
+  if (wired.size !== 1) return next;
+  const pin = physicalPins(x, d.devices).find(p => wired.has(endpoint(x, p)));
+  if (!pin) return next;
+  const [a, b] = position(x, pin);
+  const [u, v] = position(next, pin);
+  // Avoid accumulating floating point noise in the X/Y fields during a drag.
+  const shift = (origin: number, delta: number) => delta ? Number((origin + delta).toFixed(9)) : origin;
+  return { ...next, x: shift(x.x, a - u), y: shift(x.y, b - v) };
 }
 // Handheld meter leads are drawn leaving the socket downward and passing
 // around the meter body, so the display and selector stay visible. Drawing
@@ -194,6 +211,11 @@ export function footprint(x: Device) {
 }
 // Surfaces that other parts lie on: solderless boards and PCB outlines.
 export const isBase = (type?: string) => isHoled(type) || !!partOf(type)?.outline;
+// Boards, their parts and keyed plugs must retain the same contact pitch.
+export function canResize(type: string) {
+  const part = partOf(type);
+  return !isBase(type) && !part?.mount && !part?.socket && !part?.carrier;
+}
 // A carrier holds a part in place and never connects it.
 export function carries(x: Device, b: Device) {
   const on = partOf(x.type)?.carrier;
@@ -337,10 +359,8 @@ export function usbPlugs(part: Device, wires: Diagram["wires"]) {
 function region(a: Device, point: number[], plugged: string[]) {
   const shade = partOf(a.type)?.shade;
   if (!shade) return;
-  const [cx, cy] = center(a);
-  const [dx, dy] = turn(point[0] - cx, point[1] - cy, -(a.rotation || 0));
-  const m = model(a);
-  return shade(dx / scale(a) + m.w / 2, dy / scale(a) + m.h / 2, plugged);
+  const [u, v] = localPoint(a, point);
+  return shade(u, v, plugged);
 }
 
 export function espObstructions(devices: Device[], wires: Diagram["wires"]) {

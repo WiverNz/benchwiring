@@ -2,7 +2,7 @@ import { documents } from "./components/hardware/shared/documents.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
 import { LiveInput } from "./LiveInput";
 import { useState } from "react";
-import { X } from "lucide-react";
+import { RotateCcw, X } from "lucide-react";
 import { catalog, isBoard, isHoled, breadboards, boardDefaults } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { equipment, inventory, descriptions } from "./equipment.ts";
@@ -10,7 +10,7 @@ import { ui, technical } from "./i18n";
 import { Face } from "./Faces";
 import { Instrument } from "./Instruments";
 import { model, type Device } from "./model";
-import { extent } from "./layout.ts";
+import { canResize, extent, minSizePercent } from "./layout.ts";
 
 const orders = (type: string) => inventory.filter(([, t, quantity]) => t === type && quantity.includes("ordered"));
 
@@ -211,13 +211,16 @@ export function Library({
 export function PartProperties({
   device,
   move,
+  resize,
   mounts,
 }: {
   device: Device;
   move: (props: Partial<Device>) => void;
+  resize: (percent: number) => void;
   mounts: Map<string, string>;
 }) {
   const pins = model(device).pins;
+  const percent = device.sizePercent ?? 100;
   return (
     <>
       <div className="position">
@@ -247,6 +250,40 @@ export function PartProperties({
           ))}
         </select>
       </div>
+      {canResize(device.type) && (
+        <div className="drawingSize">
+          <label htmlFor="sizePercent">{ui("Size on diagram")}</label>
+          <div className="line">
+            <input
+              type="range"
+              aria-label={ui("Size on diagram")}
+              min={minSizePercent}
+              max={100}
+              value={percent}
+              onChange={e => resize(Number(e.target.value))}
+            />
+            <LiveInput
+              id="sizePercent"
+              name="sizePercent"
+              type="number"
+              required
+              min={minSizePercent}
+              max={100}
+              value={percent}
+              change={value => resize(Number(value))}
+            />
+            %
+            <button
+              title={ui("Restore original size")}
+              aria-label={ui("Restore original size")}
+              disabled={percent === 100}
+              onClick={() => resize(100)}
+            >
+              <RotateCcw />
+            </button>
+          </div>
+        </div>
+      )}
       {boardAndChip(device.type) && <div data-ic={equipment[device.type].ic}><small>{boardAndChip(device.type)}</small></div>}
       {model(device).size && (
         <small data-size={model(device).size!.source} title={model(device).size!.ref}>
