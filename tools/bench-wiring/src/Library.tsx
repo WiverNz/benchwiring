@@ -10,7 +10,7 @@ import { ui, technical } from "./i18n";
 import { Face } from "./Faces";
 import { Instrument } from "./Instruments";
 import { model, type Device } from "./model";
-import { canResize, extent, minSizePercent } from "./layout.ts";
+import { canResize, extent, minSizePercent, maxSizePercent } from "./layout.ts";
 
 const orders = (type: string) => inventory.filter(([, t, quantity]) => t === type && quantity.includes("ordered"));
 
@@ -258,7 +258,7 @@ export function PartProperties({
               type="range"
               aria-label={ui("Size on diagram")}
               min={minSizePercent}
-              max={100}
+              max={maxSizePercent}
               value={percent}
               onChange={e => resize(Number(e.target.value))}
             />
@@ -268,7 +268,7 @@ export function PartProperties({
               type="number"
               required
               min={minSizePercent}
-              max={100}
+              max={maxSizePercent}
               value={percent}
               change={value => resize(Number(value))}
             />

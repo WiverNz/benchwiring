@@ -1643,17 +1643,17 @@ test("Drawing size respects per-step scope, bounds and fixed contact pitch", () 
   const meter = base.devices.find(x => x.id === "DMM");
   const step = base.steps[0];
   const view = forStep(base, step);
-  view.devices = view.devices.map(x => x.id === meter.id ? resizeDevice(x, 40, view) : x);
+  view.devices = view.devices.map(x => x.id === meter.id ? resizeDevice(x, 150, view) : x);
   const edited = editLayout(base, view, step);
   const saved = checked({ ...base, steps: [edited, ...base.steps.slice(1)] });
   const size = doc => doc.devices.find(x => x.id === meter.id).sizePercent;
-  assert.equal(size(snapshot(saved, edited, true)), 40);
+  assert.equal(size(snapshot(saved, edited, true)), 150);
   assert.equal(size(forStep(saved, saved.steps[1])), undefined);
-  const shared = { ...base, devices: view.devices };
+  const shared = checked({ ...base, devices: view.devices });
   const reset = editLayout(shared, forStep(base, step), step);
   assert.equal(reset.layout.devices.find(x => x.id === meter.id).sizePercent, null);
   assert.equal(size(forStep(shared, reset)), undefined);
-  for (const sizePercent of [9, 101, 42.5, "25", null]) {
+  for (const sizePercent of [9, 151, 42.5, "25", null]) {
     const bad = { ...base, devices: base.devices.map(x => x === meter ? { ...x, sizePercent } : x) };
     assert.throws(() => validate(bad));
     assert.throws(() => checked(bad));

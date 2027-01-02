@@ -6,6 +6,7 @@ import { model, endpoint } from "./contacts.ts";
 import type { Device, Diagram } from "./model.ts";
 import type { Pin } from "./components/hardware/shared/contract.ts";
 export const minSizePercent = 10;
+export const maxSizePercent = 150;
 export const drawingScale = (x: Device) => (x.sizePercent ?? 100) / 100;
 export const scale = (x: Device) => (partOf(x.type)?.scale ?? 1) * drawingScale(x);
 // The keyed cable that goes into a module socket instead of a board.

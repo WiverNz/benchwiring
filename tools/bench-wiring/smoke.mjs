@@ -101,11 +101,15 @@ await reviewInBrowser(lampFixture, {
     await undo.click();
     await lamp.click();
     const bar = await slider.boundingBox();
-    await page.mouse.move(bar.x + bar.width - 8, bar.y + bar.height / 2);
+    await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
     await page.mouse.down();
-    await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2, { steps: 6 });
+    await page.mouse.move(bar.x + bar.width - 1, bar.y + bar.height / 2, { steps: 6 });
     await page.mouse.up();
-    assert.ok(Number(await size.inputValue()) < 70);
+    assert.equal(await size.inputValue(), "150");
+    assert.ok(await size.evaluate(el => el.validity.valid));
+    assert.ok(Math.abs(await width() - fullWidth * 1.5) < 0.1);
+    assert.ok((await point()).every((v, i) => Math.abs(v - original[i]) < 0.01));
+    assert.equal(JSON.parse(await download("JSON")).devices[1].sizePercent, 150);
     await undo.click();
     await lamp.click();
     assert.equal(await size.inputValue(), "100");

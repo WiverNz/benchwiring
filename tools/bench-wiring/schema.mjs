@@ -29,7 +29,7 @@ import {
   evidenceLevels,
   connectors,
 } from "./src/model.ts";
-import { canResize, minSizePercent, footprint, hosts, scale } from "./src/layout.ts";
+import { canResize, minSizePercent, maxSizePercent, footprint, hosts, scale } from "./src/layout.ts";
 
 const text = { type: "string", minLength: 1 },
   id = { ...text, pattern: "^[A-Za-z0-9_.-]+$" };
@@ -165,7 +165,7 @@ const device = object(
     },
     rotation: { enum: [0, 90, 180, 270] },
     sizePercent: {
-      type: "integer", minimum: minSizePercent, maximum: 100,
+      type: "integer", minimum: minSizePercent, maximum: maxSizePercent,
       description: "Drawing size as a percentage of the catalog scale. Omit for 100%. Physical dimensions stay unchanged.",
     },
     mount: {

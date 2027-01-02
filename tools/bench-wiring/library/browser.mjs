@@ -28,7 +28,7 @@ try {
   await picker.getByText("Layout 117").click();
   await page.locator("header .diagrams").filter({ hasText: "Layout 117" }).waitFor();
   await page.keyboard.press("Control+k");
-  await picker.locator("select").selectOption(b.id);
+  await picker.locator(':scope > .line > select[aria-label="Bench"]').selectOption(b.id);
   await picker.getByRole("button", { name: "state", exact: true }).first().click();
   await page.locator("header .dirty").waitFor();
   await page.locator("header .primary").last().click();

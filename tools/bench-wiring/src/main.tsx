@@ -2269,7 +2269,11 @@ function App() {
           id="inspector"
           className={step ? "guide" : undefined}
           onPointerDownCapture={e => {
-            if ((e.target as Element).matches('input[type="range"]')) fieldHistory.current = null;
+            if (e.target instanceof HTMLInputElement && e.target.type === "range") {
+              // A track click can change the value before the browser focuses the slider.
+              e.target.focus({ preventScroll: true });
+              fieldHistory.current = null;
+            }
           }}
           onFocusCapture={(e) => {
             if (e.target.closest(".position input")) positionStart.current = d;

@@ -17,7 +17,7 @@ import {
   type Action,
   type Settings,
 } from "./controls.ts";
-import { canResize, minSizePercent, carries, isPlug, contacts, footprint, hosts, espObstructions, clearanceReason } from "./layout.ts";
+import { canResize, minSizePercent, maxSizePercent, carries, isPlug, contacts, footprint, hosts, espObstructions, clearanceReason } from "./layout.ts";
 import {
   catalog,
   cableTails,
@@ -387,7 +387,7 @@ export function validate(d: Diagram) {
     check(
       (x.rotation === undefined || [0, 90, 180, 270].includes(x.rotation)) &&
         (x.sizePercent === undefined ||
-          (canResize(x.type) && Number.isInteger(x.sizePercent) && x.sizePercent >= minSizePercent && x.sizePercent <= 100)) &&
+          (canResize(x.type) && Number.isInteger(x.sizePercent) && x.sizePercent >= minSizePercent && x.sizePercent <= maxSizePercent)) &&
         (x.evidence === undefined ||
           (footprint(x).length && evidenceLevels.includes(x.evidence))) &&
         (x.usbPower === undefined ||
