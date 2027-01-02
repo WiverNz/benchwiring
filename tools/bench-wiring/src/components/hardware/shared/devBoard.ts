@@ -66,10 +66,17 @@ export function defineDevBoard({ mm, ref, rows, extra = [], usb, usbForm, usbEdg
     ],
     size: { mm, source: "verified", ref },
     mount: { pins: (p) => p.contact === "pad", choose: true, across: { rows: seats, reach: 26 } },
-    shade(x, y, plugged) {
+    shade(x, y, plugged, bodies) {
       if (overhang && within(x, y, overhang)) return "antenna";
       if (within(x, y, [0, 0, w, h])) return "pcb";
-      if (plugs.some((p) => plugged.includes(p.id) && within(x, y, [p.x, p.y, p.w, p.h]))) return "usb";
+      const k = w / mm[0];
+      const area = (p: (typeof plugs)[number]) => {
+        const body = bodies?.[p.id]?.mm;
+        if (!body) return [p.x, p.y, p.w, p.h];
+        const [bw, reach] = [body[0] * k, body[1] * k];
+        return [p.x + p.w / 2 - bw / 2, usbEdge === "top" ? -reach : h, bw, reach];
+      };
+      if (plugs.some((p) => plugged.includes(p.id) && within(x, y, area(p)))) return "usb";
     },
     descriptor: { placement: { clearance: { pcb: [0, 0, w, h], usbPlugs: plugs, ...(overhang && { antenna: overhang }) } } },
     mcu: { ...mcu, usb: usb.map((p) => p.id) },

@@ -14,6 +14,8 @@ import {
   socketKind,
   plugKind,
   cableTails,
+  farPlugs,
+  movableEnds,
   rated,
 } from "./src/catalog.ts";
 import { partOf, typesWith, registry } from "./src/components/hardware/registry.ts";
@@ -129,6 +131,7 @@ export const devices = Object.fromEntries(
       ...(cableTails[type]
         ? { cableEnd: cableTails[type].tail, conductors: cableTails[type].conductors, freeEnds: "bare" }
         : {}),
+      ...(farPlugs[type] ? { cableEnd: farPlugs[type].at, cableEndMoves: "drawing only" } : {}),
       ...(partOf(type).cord
         ? { cord: { conductors: partOf(type).cord.conductors.map(({ id, name, color, a, b }) => ({ id, name, color, ...(a && { a }), ...(b && { b }) })), cutEnds: "insulated until stripped" } }
         : {}),
@@ -186,7 +189,7 @@ const device = object(
     cableEnd: {
       ...pair(number),
       description:
-        "End of the fixed cable jacket in unrotated local coordinates, only for parts with cableEnd in the catalog, for example [300,68] on a sen0601. The conductor contacts move along.",
+        "End of the fixed cable jacket in unrotated local coordinates, only for parts with cableEnd in the catalog, for example [300,68] on a sen0601. The conductor contacts move along. On a USB host cable it is the computer plug, for example [-90,22], and no contact moves.",
     },
     carrier: {
       ...id,
@@ -334,7 +337,7 @@ device.allOf = [
     if:{required:["clipPosition"]}, then:{properties:{type:{const:"probe"}}},
   },
   {
-    if:{required:["cableEnd"]}, then:{properties:{type:{enum:Object.keys(cableTails)}}},
+    if:{required:["cableEnd"]}, then:{properties:{type:{enum:movableEnds}}},
   },
   {
     if:{required:["rating"]}, then:{properties:{type:{enum:rated}}},

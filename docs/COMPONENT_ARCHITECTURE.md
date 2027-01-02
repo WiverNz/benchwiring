@@ -36,7 +36,7 @@ src/components/hardware/
 | Identity | `type`, `name`, `url`, `note`, `about`, `caption`, `section`, `hint`, `overview` | Library, inspector, API, generated tables |
 | Geometry | `grid` or `box`, `k`, `art`, `size`, `scale`, `pose`, `variant`, `board` | `layout.ts`, Canvas, size tables |
 | Contacts | `terminals` or `pins`, `ports` | Nets, wires, connector facts |
-| Mounting | `mount`, `carrier`, `outline`, `solder`, `socket`, `cable`, `tail`, `shade` | `layout.ts`, `cable.ts`, placement |
+| Mounting | `mount`, `carrier`, `outline`, `solder`, `socket`, `cable`, `tail`, `farPlug`, `plugBody`, `shade` | `layout.ts`, `cable.ts`, placement |
 | Cut cables | `cord` | `cord.ts`, `cutting.ts`, `Faces.tsx`, `CordPanel.tsx` |
 | Drawing hints | `smallPins`, `unnamed` | Canvas |
 | Connector rules | `maleHeader` | `model.ts` |
@@ -97,6 +97,8 @@ A cable that comes with a module or that somebody made needs no new part: it is 
 ### Cables that can be cut
 
 `cord` lists the conductors of a cable from end A, the part itself, to end B, each with a `name`, a drawing `color` and the contacts `a` and `b` where it ends. `far` names further contacts that go with end B, such as a plug whose poles are the `b` contacts. `a` and `b` boxes give the part of the drawing that belongs to each end and where the cable leaves it. Give the conductors the order they have at the cut. A piece needs no drawing of its own: the face of the whole part is clipped to the ends it holds. Declare `cord` only for a cable a person may really cut. Never add a part for the half of a cut cable.
+
+`farPlug` marks a fixed cable whose far end is a plug with no contact of its own, such as the computer end of a USB cable. `at` is where the cable meets that plug and `size.at` must be that plug. A device moves it with `cableEnd`, which changes the drawing and `extent` but never a contact. The face reads `cableEnd` and draws the cable to it, see `shared/hostCable.tsx`. `plugBody` gives the width and length in mm of the molded plug that goes into a board, from the board edge and with its strain relief, and its `source`. `plugBodies` in `layout.ts` hands it to the `shade` of the board with that port, which then covers the holes under it instead of its own envelope. The `usb` cable carries one read on a bench photo of a Delock 83901.
 
 ### Parts of a custom PCB
 

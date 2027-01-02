@@ -9,7 +9,7 @@ import {
   type Diagram,
   type Evidence,
 } from "./model.ts";
-import { catalog, isBoard, breadboards, plugKindOf, type Pin } from "./catalog.ts";
+import { catalog, isBoard, breadboards, plugKindOf, farPlugs, type Pin } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { seatCable, unplug } from "./cable.ts";
 import {
@@ -123,6 +123,14 @@ export function PhysicalPlacement({
           <option value="charge">{ui("Charging only")}</option>
         </select>
       </label>
+      {Object.hasOwn(farPlugs, x.type) && (
+        <div className="physical">
+          <small>{ui("Drag the computer plug to lay the cable off the board.")}</small>
+          <button type="button" disabled={!x.cableEnd} onClick={() => change({ cableEnd: undefined })}>
+            {ui("Reset cable position")}
+          </button>
+        </div>
+      )}
     </>);
   if (x.type === "probe")
     return (

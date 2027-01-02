@@ -20,7 +20,7 @@ import {
 import { canResize, minSizePercent, maxSizePercent, carries, isPlug, contacts, footprint, hosts, espObstructions, clearanceReason } from "./layout.ts";
 import {
   catalog,
-  cableTails,
+  movableEnds,
   rated,
   splices,
   type Pin,
@@ -396,7 +396,7 @@ export function validate(d: Diagram) {
         (x.clipPosition === undefined ||
           (x.type === "probe" && point(x.clipPosition))) &&
         (x.cableEnd === undefined ||
-          (Object.hasOwn(cableTails, x.type) && point(x.cableEnd))) &&
+          (movableEnds.includes(x.type) && point(x.cableEnd))) &&
         (x.carrier === undefined ||
           (!x.mount && d.devices.some((b) => b.id === x.carrier && carries(x, b)))) &&
         (x.connector === undefined ||

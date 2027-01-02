@@ -187,6 +187,7 @@ export type CableTrait = {
   // End A is no plug. The device then is only the start of its conductors.
   free?: boolean;
 };
+export type PlugBody = { mm: [w: number, reach: number]; source: string };
 export type CordEnd = { box: [x: number, y: number, w: number, h: number]; exit: [number, number]; dir: [number, number] };
 export type About = {
   manufacturer: string;
@@ -396,11 +397,21 @@ export type Part = {
   // of a conductor that belongs to the part. A circuit wire on such a contact
   // is that conductor, not an extension.
   tail?: { tail: [number, number]; conductors: Record<string, string> };
+  // A fixed cable whose far end is a plug with no contact of its own, such as
+  // the computer end of a USB cable. `at` is the local point where the cable
+  // meets that plug, and `size.at` must be that plug. A device can move it with
+  // `cableEnd`. Only the drawing moves, never a contact.
+  farPlug?: { at: [number, number] };
   // A cable that a person may cut into pieces. See `Cord` and src/cord.ts.
   cord?: Cord;
   // What the part covers at a point in its own coordinates. `plugged` names the
-  // USB ports with a cable.
-  shade?: (x: number, y: number, plugged: string[]) => "antenna" | "pcb" | "margin" | "usb" | undefined;
+  // USB ports with a cable, `bodies` the plug body of such a cable, where its
+  // type gives one. Without it the board assumes its own envelope.
+  shade?: (x: number, y: number, plugged: string[], bodies?: Record<string, PlugBody>) => "antenna" | "pcb" | "margin" | "usb" | undefined;
+  // The molded body of the plug that goes into a board: width and length in mm
+  // from the edge of the board, strain relief included. The board keeps the
+  // holes under it covered.
+  plugBody?: PlugBody;
 
   smallPins?: boolean;
   // Length of bare pin that stays visible in front of a female housing.

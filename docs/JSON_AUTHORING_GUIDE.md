@@ -202,7 +202,7 @@ The library generates document IDs. An imported file starts as an unsaved copy.
 | `mount` | No | ID of an existing `bb830`, `prt12615`, `steckboard3k5v` or `mb102`, or of a soldered board. Supported by `esp`, the controller boards below, `resistor`, `sh1106`, `post` and other parts with a header. For `gravityCable` it is the ID of a `dfr0845`. Omit for a loose device. This is not a map of pin names to holes. |
 | `usbPower` | No | Only `usb`, `usbCCable` and `usbCToC`. Recorded source state `"on"`, `"off"` or `"unknown"` (default). No sensing or control. Independent of diagram and step power instructions. ON during an OFF instruction warns. OFF removes the modeled USB source, unknown retains conservative legacy supply checks. |
 | `clipPosition` | No | Only `probe`. Local absolute contact `[x,y]` before rotation, default `[152,58]`. Drag the clip in Select mode within 100 drawing units of this default. The wire still references `clip`. The control close-up shows the standard position. |
-| `cableEnd` | No | Only `sen0601` and `sen0641`. Local `[x,y]` of the cable jacket end before rotation, default `[300,68]` for `sen0601`. Its four conductor contacts move along. |
+| `cableEnd` | No | Only `sen0601`, `sen0641`, `usb`, `usbCCable` and `usbCToC`. Local `[x,y]` of the cable jacket end before rotation, default `[300,68]` for `sen0601`. Its four conductor contacts move along. On a USB host cable it is the computer plug, default `[-90,22]`, and no contact moves. |
 | `carrier` | No | For `sh1106`, a breadboard instance ID. For parts of a custom PCB, the ID of a `pcbOutline`. Moves the drawing with the board without inserting or connecting any pins. Absolute x,y remain required. |
 | `outline` | No | Only `pcbOutline` (10 to 300), `perfboard` and `stripboard` (10 to 200). Width and height `[mm, mm]`. Parts of a custom PCB use 20 units per mm, the two boards with holes use 16 units per 2.54 mm. |
 | `holes` | No | Only `perfboard` and `stripboard`. Columns and rows, at most 2500 holes. Enter the count of the real board, since it can be smaller than the size allows. |
@@ -298,6 +298,8 @@ Parts named by position (`com20`, `cop20fs`, `dcPlug`, `dcJack`, `dcPlugScrew`) 
 The sensor has its own cable. `VCC`, `GND`, `A` and `B` are its brown, black, yellow and blue conductors. Connect each with one circuit wire from the sensor contact straight to the terminal, for example `soil:A` to `dongle:A`. That wire is the conductor, so add no extension wire, no `loose` part between and no Dupont `fromConnector` or `toConnector`. Use the conductor color. An unused conductor needs no wire.
 
 `cableEnd` moves the end of the cable jacket together with all four contacts. Omit it for the default `[300,68]`. Stored `via` bends stay where they are. The drawn length is illustrative. The real cable is 2 m long.
+
+On `usb`, `usbCCable` and `usbCToC` `cableEnd` moves only the computer plug, so the cable can leave the breadboard as on the bench. The plug in the board and its `USB` contact stay where they are. Omit it for the default `[-90,22]`.
 
 ### Cut cables
 
@@ -433,7 +435,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 75531fa17c1d2ac61a2ae405b847823d263db50cf549f9bc235da671dcd696ea -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 342ba892b62f8ca79d51d6722e0823b833b0f2e5569d32afe8c336065cdc4f79 -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 

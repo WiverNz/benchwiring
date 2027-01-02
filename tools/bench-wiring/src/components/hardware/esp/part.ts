@@ -99,13 +99,18 @@ export default definePart({
   help,
   scale: 2 / 3,
   mount: { pins: (p) => p.id !== "USB", choose: true, across: { rows: /^[bi]/, reach: 26 } },
-  shade(x, y, plugged) {
+  shade(x, y, plugged, bodies) {
     const c = espClearance;
     const inside = (r: typeof c.antenna) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
     if (inside(c.antenna)) return "antenna";
     if (x > 0 && x < 246 && y >= c.bodyStart && y < c.bodyEnd) return "pcb";
     if (c.keepouts.some((p) => Math.hypot(x - p.x, y - p.y) < 8)) return "margin";
-    if (plugged.length && (inside(c.usbNeck) || inside(c.usbGrip))) return "usb";
+    if (!plugged.length) return;
+    // A cable that gives its plug body replaces the grip from the board edge on.
+    const body = bodies?.USB?.mm;
+    if (!body) return inside(c.usbNeck) || inside(c.usbGrip) ? "usb" : undefined;
+    const k = 246 / 25.4, mid = c.usbGrip.x + c.usbGrip.w / 2;
+    if (inside({ x: mid - (body[0] * k) / 2, y: c.bodyEnd, w: body[0] * k, h: body[1] * k })) return "usb";
   },
   descriptor: { placement: { clearance: espClearance } },
   mcu: { usb: ["USB"], supplies: ["J1.2", "J1.13"], ...esp32c3Pins, buttons: ["RST", "BOOT"] },

@@ -43,6 +43,9 @@ export const cableOf = (x?: { type: string; harness?: Harness }): CableTrait | u
 };
 export const plugKindOf = (x?: { type: string; harness?: Harness }) => cableOf(x)?.kind ?? "Gravity";
 export const cableTails = collect("tail");
+export const farPlugs = collect("farPlug");
+// Types whose devices may store `cableEnd`.
+export const movableEnds = [...Object.keys(cableTails), ...Object.keys(farPlugs)];
 // Plain carriers of a connection. They join their contacts and do nothing else.
 export const splices = typesWith("splice");
 // Ratings belong to the part on the bench, so they are entered per device.

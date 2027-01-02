@@ -1,10 +1,10 @@
-import { oppositeMarking, isBoard, isHoled, gravitySockets, cableTails, cableOf, plugKindOf, socketKind } from "./catalog.ts";
+import { oppositeMarking, isBoard, isHoled, gravitySockets, cableTails, farPlugs, cableOf, plugKindOf, socketKind } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { drilledHoles } from "./copper.ts";
 import { inHole } from "./connections.ts";
 import { model, endpoint } from "./contacts.ts";
 import type { Device, Diagram } from "./model.ts";
-import type { Pin } from "./components/hardware/shared/contract.ts";
+import type { Pin, PlugBody } from "./components/hardware/shared/contract.ts";
 export const minSizePercent = 10;
 export const maxSizePercent = 150;
 export const drawingScale = (x: Device) => (x.sizePercent ?? 100) / 100;
@@ -19,6 +19,15 @@ export const center = (x: Device) => [
 // reach past the v1 box, which still defines origin, pivot and contacts.
 export function extent(x: Device) {
   const m = model(x);
+  // The far plug is its body and goes where the cable end is.
+  if (Object.hasOwn(farPlugs, x.type) && m.size) {
+    const [u, v] = farPlugs[x.type].at,
+      [eu, ev] = x.cableEnd ?? [u, v],
+      [l, t, w, h] = m.size.at;
+    const left = Math.min(0, l + eu - u),
+      top = Math.min(0, t + ev - v);
+    return { x: left, y: top, w: Math.max(m.w, l + eu - u + w) - left, h: Math.max(m.h, t + ev - v + h) - top };
+  }
   const [l, t, w, h] = m.size?.at ?? [0, 0, m.w, m.h];
   const [u, v] = x.cableEnd || [0, 0];
   // Room for the conductors left of a moved cable end, and only then.
@@ -33,7 +42,8 @@ export function extent(x: Device) {
 }
 // Where the jacket of a fixed cable ends, in local coordinates.
 export const cableEnd = (x: Device) =>
-  x.cableEnd ?? (Object.hasOwn(cableTails, x.type) ? cableTails[x.type].tail : undefined);
+  x.cableEnd ??
+  (Object.hasOwn(cableTails, x.type) ? cableTails[x.type].tail : Object.hasOwn(farPlugs, x.type) ? farPlugs[x.type].at : undefined);
 // The rigid part only. Wires and names may use the space around a cable.
 export function bodyBox(x: Device) {
   const at = Object.hasOwn(cableTails, x.type) && model(x).size?.at;
@@ -356,12 +366,26 @@ export function usbPlugs(part: Device, wires: Diagram["wires"]) {
   });
 }
 
+// The plug body of the cable in each plugged USB port, where its type gives one.
+export function plugBodies(part: Device, wires: Diagram["wires"], devices: Device[]) {
+  const bodies: Record<string, PlugBody> = {};
+  for (const id of usbPlugs(part, wires)) {
+    const port = part.id + ":" + id;
+    for (const w of wires) {
+      const far = w.from === port ? w.to : w.to === port ? w.from : undefined;
+      const body = far && partOf(devices.find((x) => x.id === far.split(":")[0])?.type)?.plugBody;
+      if (body) bodies[id] = body;
+    }
+  }
+  return bodies;
+}
+
 // The area a part covers beyond its contacts, in its own coordinates.
-function region(a: Device, point: number[], plugged: string[]) {
+function region(a: Device, point: number[], plugged: string[], bodies?: Record<string, PlugBody>) {
   const shade = partOf(a.type)?.shade;
   if (!shade) return;
   const [u, v] = localPoint(a, point);
-  return shade(u, v, plugged);
+  return shade(u, v, plugged, bodies);
 }
 
 export function espObstructions(devices: Device[], wires: Diagram["wires"]) {
@@ -371,11 +395,12 @@ export function espObstructions(devices: Device[], wires: Diagram["wires"]) {
     const board = devices.find((b) => b.id === part.mount);
     if (!board) continue;
     const plugged = usbPlugs(part, wires);
+    const bodies = plugBodies(part, wires, devices);
     const header = new Set(contacts(part,board).values());
     for (const p of model(board).pins) {
       const key = endpoint(board,p);
       if (header.has(key)) continue; // inserted pins are occupied, not clearance markers
-      const covers = region(part, position(board, p), plugged);
+      const covers = region(part, position(board, p), plugged, bodies);
       if (covers) holes.set(key, covers);
     }
   }
@@ -387,13 +412,15 @@ export function covered(
   p: { x: number; y: number },
   covers: Device[],
   wires: Diagram["wires"] = [],
+  // Where the plugged cables are found. Without them a board assumes its own plug envelope.
+  devices: Device[] = [],
 ) {
   const [x, y] = position(board, p);
   return covers.some((a) => {
     // Upright pins and thin leads leave the holes beside them free.
     const part = partOf(a.type);
     if (a.mount !== board.id || part?.mount?.upright) return false;
-    if (part?.shade) return !!region(a, [x, y], usbPlugs(a, wires));
+    if (part?.shade) return !!region(a, [x, y], usbPlugs(a, wires), plugBodies(a, wires, devices));
     const [cx, cy] = center(a);
     const [u, v] = turn(x - cx, y - cy, -(a.rotation || 0));
     return (
@@ -428,7 +455,7 @@ export function reservedHoles(devices: Device[], moving: string, wires: Diagram[
     for (const hole of contacts(part, board).values()) occupied.add(hole);
     if (partOf(part.type)?.shade)
       for (const pin of model(board).pins)
-        if (covered(board, pin, [part], wires)) occupied.add(endpoint(board, pin));
+        if (covered(board, pin, [part], wires, devices)) occupied.add(endpoint(board, pin));
   }
   return occupied;
 }

@@ -27,6 +27,8 @@ export default definePart({
   roles: { USB: "USB" },
   feed: true,
   usbPower: true,
+  // The computer plug. Its cable goes off the board with it. See shared/hostCable.tsx.
+  farPlug: { at: [-90, 22] },
   ruled: true,
   descriptor: { fields: { usbPower: ["unknown", "on", "off"], usbData: ["data", "charge"] } },
   help: {
