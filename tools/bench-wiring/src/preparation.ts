@@ -1,5 +1,7 @@
 import { partOf } from "./components/hardware/registry.ts";
 import { rootOf } from "./cord.ts";
+import { harnessText } from "./components/hardware/shared/harness.ts";
+import { connectionPairs } from "./connections.ts";
 import { match, physicalView } from "./compare.ts";
 import { forStep } from "./stepLayout.ts";
 import { actionStep, guideWires, probes } from "./guide.ts";
@@ -14,7 +16,7 @@ export type Row = {
 };
 const sorted = (o?: object) => Object.entries(o ?? {}).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0);
 const spec = (x: Device) => [x.type, x.part, sorted(x.variant), x.ohms, x.farads, sorted(x.rating),
-  x.connector, x.ways, x.usbData, x.headers, x.holes, x.outline];
+  x.connector, x.ways, x.usbData, x.headers, x.holes, x.outline, x.harness && { ...x.harness, pitch: undefined }];
 const owner = (pin: string) => pin.split(":")[0];
 function item(x: Device) {
   const part = partOf(x.type);
@@ -22,7 +24,7 @@ function item(x: Device) {
     ? "Cables and connectors" : part?.feed ? "Power supplies" : "Components";
   const details = [x.part, x.ohms != null && x.ohms + " Ω", x.farads != null && x.farads + " F",
     ...sorted(x.variant).map(([,v]) => v), ...sorted(x.rating).map(([k,v]) => k+" "+v),
-    x.connector, x.ways && "1×" + x.ways, x.usbData].filter(Boolean).join(" · ");
+    x.connector, x.ways && "1×" + x.ways, x.usbData, x.harness && harnessText(x.harness)].filter(Boolean).join(" · ");
   // A strip in another length has the name of that length, not of the default.
   return { group, title: (part && model(x).name) ?? x.type, type: x.type as string | undefined, details, spec: JSON.stringify(spec(x)),
     uncertain: !!((part?.resistive && x.ohms == null) || (part?.capacitive && x.farads == null)) };
@@ -33,11 +35,15 @@ function cable(d: Diagram, w: Wire) {
   const ends = [w.from,w.to].map(owner).map(id => partOf(d.devices.find(x => x.id === id)?.type));
   if (w.kind==="circuit" && ends.some((p,i)=>Object.hasOwn(p?.tail?.conductors ?? {},
     [w.from,w.to][i].split(":")[1]))) return;
-  // A circuit wire from a cut end is that conductor of the cut cable.
-  if (w.kind==="circuit" && [w.from,w.to].some(k => {
-    const x = d.devices.find(x => x.id === owner(k));
-    return !!x && model(x).pins.some(p => p.cutEnd && x.id+":"+p.id === k);
-  })) return;
+  if (w.kind === "circuit") {
+    const [a, b] = [w.from, w.to].map((key) => {
+      const device = d.devices.find((x) => x.id === owner(key));
+      return device && model(device).pins.find((p) => device.id + ":" + p.id === key);
+    });
+    // The conductor belongs to the cut cord. A mated plug also needs no jumper.
+    if (a?.cutEnd || b?.cutEnd) return;
+    if (a?.connector && b?.connector && connectionPairs(w, a, b).length) return;
+  }
   if (!meter && (w.link === "bridge" || ends.some(p => p?.section === "probe" ||
     (p?.about.category === "cable" && !p.endpointOnly && (p.splice || p.usbPower))))) return;
   const details = [w.fromConnector,w.toConnector].sort().filter(Boolean).join(" / ");

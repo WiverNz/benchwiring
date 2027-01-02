@@ -47,6 +47,8 @@ flowchart LR
 
 **Tests** - `src/cord.test.mjs`.
 
+`cableFor` in a part builds the cable trait of one device. `customCable` uses it with `harness` and `shared/harness.ts`, which gives contacts, socket kind, far connector and housing from two ends and the colors. `cableOf` in `src/catalog.ts` is the one question for a cable, so `isPlug`, `hosts`, `seatCable`, `cableKit`, crimped ends, conductor colors and housings treat a built cable and a fixed one alike. A seated built plug takes the direction and pitch of its socket and seats within 3 units. `reharness` in `src/cable.ts` changes a built cable and keeps the conductors it still has. **Tests** - `src/harness.test.mjs`.
+
 `cable.housing` puts the crimped ends of a cable such as `gravityCable3` side by side in one female housing. `src/housing.ts` finds the conductor wires in plug order, the free upper ends of a header (`headerEnds`) and moves all ends at once (`seatHousing`, offered by `src/HousingPanel.tsx`). `cableKit` lays the loose ends in one row. `analyze` raises `housing-split` when the ends are not one pitch apart in a straight row, and Canvas draws one housing behind the sockets when they are. The conductors stay ordinary wires, so nets, steps and Preparation need nothing new. **Tests** - `src/housing.test.mjs`.
 
 The inspector and drag snapping share a position index for each board. `holesByPosition` rebuilds it when the board's ID, type, model, position or rotation changes. Occupancy and clearance still depend on the current placement and visible wires. During a drag, Canvas reuses each unchanged `ContactLayer` while moving the device groups and updating clearance. Highlighting, wire colors and localized titles update through `contactDisplay`.
@@ -163,7 +165,7 @@ The [agent guide](AGENT_GUIDE.md) uses the same service as the editor. Proposals
 
 ### Equipment preparation
 
-`src/PreparationPanel.tsx` opens from `src/DocumentPicker.tsx` or the guide. `src/preparation.ts` resolves every step and action, including temporary wiring, absent supports and meter leads. It uses `match` on physical views for candidate pairs, checks specifications separately and allocates each recorded item at most once. The inventory supplies a model hint only. Use links come from structured references and visible wiring. Prose is never parsed.
+`src/PreparationPanel.tsx` opens from `src/DocumentPicker.tsx` or the guide. `src/preparation.ts` resolves every step and action, including temporary wiring, absent supports and meter leads. It uses `match` on physical views for candidate pairs, checks specifications separately and allocates each recorded item at most once. The inventory supplies a model hint only. Use links come from structured references and visible wiring. Prose is never parsed. The conductors of a cut cord and a matching barrel plug seated in its jack require no extra jumper. Individual wires to separate terminals still count.
 
 `src/assembly.ts` captures the generator's ID mapping before it discards the original layout. `library/store.mjs` stores the mapping and generation baseline in `assembly_maps` with the revision. Geometry changes invalidate the mapping. A guide flagged for review without a matching map keeps its quantities unresolved. A portable diagram omits this metadata.
 

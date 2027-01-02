@@ -9,7 +9,7 @@ import {
   type Diagram,
   type Evidence,
 } from "./model.ts";
-import { catalog, isBoard, breadboards, plugKind, type Pin } from "./catalog.ts";
+import { catalog, isBoard, breadboards, plugKindOf, type Pin } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { seatCable, unplug } from "./cable.ts";
 import {
@@ -174,7 +174,7 @@ export function PhysicalPlacement({
     return (
       <div className="physical">
         <label>
-          {ui(plugKind(x.type) + " socket")}
+          {ui(plugKindOf(x) + " socket")}
           <select
             name="socket"
             value={x.mount || ""}

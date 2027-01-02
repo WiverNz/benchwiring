@@ -16,6 +16,7 @@
   "dfr0523": ["D","+","-","M+","M-"],
   "dfr0457": ["VIN","GND","VOUT","control","signalVCC","signalGND"],
   "gravityCable3": ["1","green","2","red","3","black"],
+  "customCable": ["A.1","B.1","A.2","B.2","A.3","B.3","A.4","B.4"],
   "ina260": ["VCC","GND","SDA","SCL","VIN+","VIN-","Alert","VBus","VIN+2","VIN-2"],
   "sh1106": ["VCC","GND","SCL","SDA"],
   "loose": ["test"],

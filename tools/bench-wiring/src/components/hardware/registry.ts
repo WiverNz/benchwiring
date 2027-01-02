@@ -11,6 +11,7 @@ import mb102 from "./mb102/part.ts";
 import dfr0845 from "./dfr0845/part.ts";
 import gravityCable from "./gravityCable/part.ts";
 import gravityCable3 from "./gravityCable3/part.ts";
+import customCable from "./customCable/part.ts";
 import sen0601 from "./sen0601/part.ts";
 import fit0737 from "./fit0737/part.ts";
 import dfr0523 from "./dfr0523/part.ts";
@@ -148,7 +149,7 @@ import miniFuse3A from "./miniFuse3A/part.ts";
 // Library order. Add a new part here and nowhere else.
 export const registry: Part[] = [
   esp, meter, scope, probe, resistor, usb, bb830, prt12615,
-  mb102, steckboard3k5v, dfr0845, gravityCable, sen0601, fit0737, dfr0523, dfr0457, gravityCable3, ina260,
+  mb102, steckboard3k5v, dfr0845, gravityCable, sen0601, fit0737, dfr0523, dfr0457, gravityCable3, customCable, ina260,
   sh1106, loose, dc12, dc595, dc5, dcJackScrew, terminalBlock, float,
   jumper, sen0454, tps63070, bq25185, solar, pico, xvf3800, usb3,
   usbExtension, pinHeader, leverSplice, hookLead, cableGland, diode, tvs, fuse,

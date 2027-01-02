@@ -2,7 +2,7 @@
 
 The consolidated inventory and later orders contain 119 rows. Ordered parts are awaiting delivery. An order can add to previously owned stock. The Sense camera expansion is included in its kit. Inventory does not establish what is wired.
 
-The editor represents 101 inventory rows with a catalog of 144 types. Cable and terminal variants can share a model. The other 18 rows have no device model. See the reasons below.
+The editor represents 101 inventory rows with a catalog of 145 types. Cable and terminal variants can share a model. The other 18 rows have no device model. See the reasons below.
 
 - `physical` - Documented contact geometry or front-panel layout. Dimensions are illustrative.
 - `functional` - Documented terminal functions with schematic positions.
@@ -174,6 +174,7 @@ Sixteen canvas units are 2.54 mm, the breadboard pitch. Every part except the co
 | `dfr0523` | 67.5 × 40.3 | verified | DFRobot pump drawing. Driver 27.4 × 28.7 mm shown separately |
 | `dfr0457` | 44 × 32 | verified | DFRobot wiki |
 | `gravityCable3` | 6 × 8 | compact | PH2.0 plug drawn at the pitch of the drawn DFR0457 socket |
+| `customCable` | 11 × 10 | compact | Drawn from its ends, conductors shortened |
 | `ina260` | 22.9 × 22.8 | verified | Adafruit INA260 pinout sheet |
 | `sh1106` | 35.4 × 33.5 | estimated | DisplayModule DM-OLED13-637, same format. Actual PCB maker unconfirmed |
 | `loose` | 2.54 × 14 | compact | Dupont housing shortened to keep nearby holes visible |

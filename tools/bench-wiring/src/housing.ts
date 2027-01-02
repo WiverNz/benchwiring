@@ -1,4 +1,5 @@
 import { partOf } from "./components/hardware/registry.ts";
+import { cableOf } from "./catalog.ts";
 import { model } from "./contacts.ts";
 import { coords } from "./layout.ts";
 import type { Device, Diagram, Wire } from "./model.ts";
@@ -8,11 +9,11 @@ import type { Device, Diagram, Wire } from "./model.ts";
 // ordinary wire, so nets, steps and JSON need nothing new. The housing only
 // says that the ends move together and must land on neighbouring pins.
 
-export const housingOf = (type?: string) => partOf(type)?.cable?.housing;
+export const housingOf = (x?: Device) => cableOf(x)?.housing;
 const owner = (key: string) => key.slice(0, key.indexOf(":"));
 // The conductor wires of a housing cable in plug position order, with the far end.
 export function housingWires(x: Device, wires: Pick<Diagram, "wires">["wires"]) {
-  const names = Object.keys(partOf(x.type)?.cable?.conductors ?? {});
+  const names = Object.keys(cableOf(x)?.conductors ?? {});
   return names.map((name) => {
     const key = x.id + ":" + name;
     const w = wires.find((w) => w.kind === "circuit" && (w.from === key || w.to === key));
@@ -22,7 +23,7 @@ export function housingWires(x: Device, wires: Pick<Diagram, "wires">["wires"]) 
 // The far ends of one housing in order, and whether they lie one pitch apart in
 // a straight row, as one housing must.
 export function housingEnds(devices: Device[], wires: Wire[], x: Device) {
-  const housing = housingOf(x.type);
+  const housing = housingOf(x);
   const ends = housingWires(x, wires);
   if (!housing || ends.some((e) => !e.far)) return;
   const at = coords(devices);
@@ -52,7 +53,7 @@ export function headerEnds(b: Device) {
 export function seatHousing(d: Pick<Diagram, "devices" | "wires">, cable: string, header: string, first: number, reversed = false): { wires: Wire[]; spare: string[] } | string {
   const x = d.devices.find((o) => o.id === cable);
   const b = d.devices.find((o) => o.id === header);
-  if (!x || !housingOf(x.type) || !b) return "No housing or header";
+  if (!x || !housingOf(x) || !b) return "No housing or header";
   const ends = housingWires(x, d.wires);
   let pins = headerEnds(b).slice(first, first + ends.length);
   if (pins.length < ends.length) return "The header has too few pins from here";
@@ -60,7 +61,7 @@ export function seatHousing(d: Pick<Diagram, "devices" | "wires">, cable: string
   const mine = new Set(ends.map((e) => e.wire?.id));
   const taken = pins.find((k) => d.wires.some((w) => !mine.has(w.id) && w.kind === "circuit" && (w.from === k || w.to === k)));
   if (taken) return taken + " already holds another wire";
-  const colors = partOf(x.type)!.cable!.conductors;
+  const colors = cableOf(x)!.conductors;
   let wires = d.wires;
   ends.forEach((e, i) => {
     const key = x.id + ":" + e.name;

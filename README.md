@@ -72,6 +72,10 @@ During a run, open the clipboard button in the header. Switch between **Entire p
 
 **Check on bench** means the available data cannot establish the quantity to collect. This includes missing or empty bench drawings. Check these rows manually. Inventory identifies a model only. Verify the actual equipment, connections and ratings separately. See the [preparation task](docs/issues/M8/001-equipment-preparation.md) for calculation examples and limits.
 
+## Building a cable
+
+Place **Custom cable** from the library and choose end A, end B, the number of conductors and their colors, or start from a preset such as the Gravity cables of the DFR0845 and DFR0457. A keyed plug goes into any module socket of its kind. Dupont ends go on pins, one housing at a time if you choose it. See [custom cables](docs/JSON_AUTHORING_GUIDE.md#custom-cables).
+
 ## Cutting a cable
 
 Select a supply cable, a Dupont lead, a multicore cable or a spool in **Edit wiring**. **Cable** in the inspector cuts it, splits off a conductor or joins a piece back. Each piece stays the same part: the supply side keeps the output contacts, the plug side keeps the original plug. Mark a cut end stripped before wiring it. A wire on an insulated end connects nothing. A cut made in a step leaves the earlier steps whole. In Guide the cut and the stripping appear with their own actions. See [cut cables](docs/JSON_AUTHORING_GUIDE.md#cut-cables).

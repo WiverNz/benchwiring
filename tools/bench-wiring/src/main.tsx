@@ -98,8 +98,10 @@ import { PhysicalPlacement, EvidenceField } from "./Physical";
 import { BusFields, GaugeField } from "./Settings";
 import { type Chain, chain, drawn, pinRole, proof, wireRole } from "./chain.ts";
 import { crossings, tidy, wireLength, type TidyOptions } from "./tidy.ts";
+import { reharness } from "./cable.ts";
+import { defaultHarness } from "./components/hardware/shared/harness.ts";
 import { cableEnds, cableKit, conductor, crimped, crimpEnd, fixedEnd, fixedText, ownConductor, seatCable } from "./cable.ts";
-import { catalog, isBoard, isHoled, rated, boardDefaults, railsSplit, gravitySockets, plugFor } from "./catalog.ts";
+import { cableOf, catalog, isBoard, isHoled, rated, boardDefaults, railsSplit, gravitySockets, plugFor } from "./catalog.ts";
 import {
   importFile,
   rewire,
@@ -283,6 +285,8 @@ function App() {
       ...(type === "resistor" ? { ohms: 10000 } : {}),
       ...(!source && boardDefaults(type)),
       ...(!source && sizeLimit(type) && { outline: sizeLimit(type)!.initial }),
+      // A built cable starts from the first preset and is chosen next.
+      ...(!source && partOf(type)?.cableFor && { harness: defaultHarness }),
       ...source,
       type,
       id: nextId(type === "resistor" ? "R" : (partOf(type)?.prefix ?? type)),
@@ -295,7 +299,7 @@ function App() {
       evidence: undefined,
     };
     const cable =
-      partOf(type)?.cable &&
+      cableOf(part) &&
       cableKit(d, { ...part, ...snap(part, d.devices, d.wires) });
     if (
       !commit({
@@ -1821,7 +1825,14 @@ function App() {
           <VariantPicker
             key={picking}
             device={d.devices.find((x) => x.id === picking)!}
-            pick={(c) => changeDevice(d.devices.find((x) => x.id === picking)!, c)}
+            pick={(c) => {
+              const x = d.devices.find((x) => x.id === picking)!;
+              const { harness, ...rest } = c;
+              // New ends or conductors change the contacts and wires of the cable.
+              const built = harness && reharness(base, x.id, harness);
+              if (built) commit(built);
+              if (Object.keys(rest).length) changeDevice(built ? { ...x, harness } : x, rest);
+            }}
             close={() => setPicking("")}
           />
         )}

@@ -18,6 +18,7 @@ import {
 } from "./src/catalog.ts";
 import { partOf, typesWith, registry } from "./src/components/hardware/registry.ts";
 import { pcbUnitsPerMm } from "./src/components/hardware/shared/pcb.ts";
+import { endKinds, ends, maxConductors } from "./src/components/hardware/shared/harness.ts";
 import { rules } from "./src/ruleset.ts";
 import { cores } from "./src/conductor.ts";
 import { panels } from "./src/controls.ts";
@@ -262,6 +263,19 @@ const device = object(
     part: text,
     ports: { ...array({ ...text, pattern: "^[^:]+$" }), uniqueItems: true },
     settings: { type: "object" },
+    harness: {
+      type: "object",
+      additionalProperties: false,
+      required: ["a", "b", "colors"],
+      properties: {
+        a: { enum: [...endKinds], description: "End A, the device itself: ph2, jst-sh or jst-xh is a keyed plug for a module socket of its kind, dupont-f, dupont-m or bare take wires." },
+        b: { enum: endKinds.filter((k) => !ends[k].keyed), description: "End B, where each conductor ends: a female or male Dupont contact or a stripped end." },
+        colors: { type: "array", minItems: 1, maxItems: maxConductors, items: { type: "string", pattern: "^#[0-9a-fA-F]{6}$" }, description: "Insulation colors from position 1 on. Their number is the number of conductors. Colors identify conductors, never functions." },
+        housing: { ...bool, description: "The Dupont ends at B sit side by side in one housing." },
+        pitch: { ...number, minimum: 8, maximum: 40, description: "Set by the editor when the plug is seated. Omit it." },
+      },
+      description: "Only customCable. A cable built from its two ends and its conductors. Contacts are A.1 to A.n at end A and B.1 to B.n where conductor n leaves the cable. Conductor n joins A.n to B.n.",
+    },
     piece: { ...id, description: "Only for parts with cord in the catalog. ID of the uncut device of the same type that this piece was cut from. The piece has the contact IDs of the part. Only the piece with end A keeps the electrical facts of the part." },
     span: { type: "array", items: { type: "number", minimum: 0, maximum: 1 }, minItems: 2, maxItems: 2, description: "Part of the cord this device holds, from end A at 0 to end B at 1, for example [0, 0.5] for the side of a cut cable that stays with the part. Order and drawing only, not a length. Omit for the whole cord." },
     conductors: { ...array(text), minItems: 1, uniqueItems: true, description: "Conductors of the cord this device holds after somebody split it, by the IDs under cord.conductors in the catalog. Omit for all." },
@@ -304,6 +318,7 @@ device.allOf = [
   { if:{required:["address"]}, then:{properties:{type:only([...typesWith("i2c"), ...typesWith("modbus")])}} },
   { if:{required:["baud"]}, then:{properties:{type:only(typesWith("modbus"))}} },
   { if:{required:["polarity"]}, then:{properties:{type:only(typesWith("polar"))}} },
+  { if:{required:["harness"]}, then:{properties:{type:only(typesWith("cableFor"))}} },
   ...["piece", "span", "conductors", "stripped", "length"].map((key) => ({ if:{required:[key]}, then:{properties:{type:only(typesWith("cord"))}} })),
   { if:{required:["joints"]}, then:{properties:{type:only(typesWith("solder"))}} },
   {

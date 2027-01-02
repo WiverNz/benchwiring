@@ -90,6 +90,10 @@ All are optional and only state what a document says. `mpn` lists order numbers 
 
 `defineDevBoard` in `shared/devBoard.ts` builds a board with two header rows at 2.54 mm from the outline, the first contact of each row and the pin list. It adds footprint, seats, clearance and scale. `DevBoardFace` in `shared/devBoardFace.tsx` draws pads, buttons, ports and plugs. State extra connectors in `extra`, no board takes them. The `esp` board keeps its own v1 geometry at scale 2/3.
 
+### Cables from their ends
+
+A cable that comes with a module or that somebody made needs no new part: it is a `customCable` with two ends and its colors, see [custom cables](JSON_AUTHORING_GUIDE.md#custom-cables). Add an end kind to `shared/harness.ts` when a new connector appears, and name its socket kind in `socketOf` so the modules with that socket take it. `cableFor` is the trait behind it. A fixed cable part is still right when its drawing or contacts must follow a documented product exactly.
+
 ### Cables that can be cut
 
 `cord` lists the conductors of a cable from end A, the part itself, to end B, each with a `name`, a drawing `color` and the contacts `a` and `b` where it ends. `far` names further contacts that go with end B, such as a plug whose poles are the `b` contacts. `a` and `b` boxes give the part of the drawing that belongs to each end and where the cable leaves it. Give the conductors the order they have at the cut. A piece needs no drawing of its own: the face of the whole part is clipped to the ends it holds. Declare `cord` only for a cable a person may really cut. Never add a part for the half of a cut cable.

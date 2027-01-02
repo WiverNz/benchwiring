@@ -1,12 +1,13 @@
-import { oppositeMarking, isBoard, isHoled, gravitySockets, cableTails, plugKind, socketKind } from "./catalog.ts";
+import { oppositeMarking, isBoard, isHoled, gravitySockets, cableTails, cableOf, plugKindOf, socketKind } from "./catalog.ts";
 import { partOf } from "./components/hardware/registry.ts";
 import { drilledHoles } from "./copper.ts";
 import { inHole } from "./connections.ts";
 import { model, endpoint } from "./contacts.ts";
 import type { Device, Diagram } from "./model.ts";
+import type { Pin } from "./components/hardware/shared/contract.ts";
 export const scale = (x: Device) => partOf(x.type)?.scale ?? 1;
 // The keyed cable that goes into a module socket instead of a board.
-export const isPlug = (x?: Device) => !!partOf(x?.type)?.cable;
+export const isPlug = (x?: Device) => { const c = cableOf(x); return !!c && !c.free; };
 export const center = (x: Device) => [
   x.x + model(x).w / 2,
   x.y + model(x).h / 2,
@@ -219,12 +220,21 @@ export function conceptual(devices: Device[], w: { from: string; to: string }) {
 // only one of its own kind.
 export const hosts = (x: Device, b: Device) =>
   isPlug(x)
-    ? Object.hasOwn(gravitySockets, b.type) && plugKind(x.type) === socketKind(b.type)
+    ? Object.hasOwn(gravitySockets, b.type) && plugKindOf(x) === socketKind(b.type) && footprint(x).length === gravitySockets[b.type].length
     : isHoled(b.type) && !(partOf(x.type)?.mount?.solderOnly && isBoard(b.type));
 // The keyed housing has one orientation, so position 1 always meets contact 1.
 export function seatCable(x: Device, b: Device): Device {
   const turned = (b.rotation || 0) !== (x.rotation || 0);
-  const part = { ...x, ...(turned && { rotation: b.rotation || 0 }), mount: b.id };
+  let part: Device = { ...x, ...(turned && { rotation: b.rotation || 0 }), mount: b.id };
+  // A built plug takes the direction and pitch of the socket it goes into.
+  if (x.harness) {
+    const ids = gravitySockets[b.type];
+    const [a, z] = [ids[0], ids[ids.length - 1]].map((id) => position(b, model(b).pins.find((p) => p.id === id)!));
+    const [dx, dy] = [z[0] - a[0], z[1] - a[1]];
+    const rotation = [0, 90, 180, 270].find((r) => { const [u, v] = turn(0, 1, r); return u * dx + v * dy > 0.7 * Math.hypot(dx, dy); }) ?? 0;
+    const pitch = ids.length > 1 ? Math.round((Math.hypot(dx, dy) / (ids.length - 1)) * 100) / 100 : undefined;
+    part = { ...part, rotation, harness: { ...x.harness, ...(pitch && { pitch }) } };
+  }
   const socket = model(b).pins.find((p) => p.id === gravitySockets[b.type][0])!;
   const [u, v] = position(b, socket);
   const [a, c] = position(part, footprint(part)[0]);
@@ -272,9 +282,13 @@ export function contacts(x: Device, b: Device) {
       const t = model(b).pins.find((q) => q.id === gravitySockets[b.type][i])!;
       return [p, t] as const;
     });
-    const seated = pairs.every(
-      ([p, t]) => key(position(x, p)) === key(position(b, t)),
-    );
+    // A built plug takes the pitch of its socket rounded, so it may miss the
+    // drawn socket contacts by a little. A fixed plug has to meet them exactly.
+    const near = ([p, t]: readonly [Pin, Pin]) => {
+      const [[u, v], [s, w]] = [position(x, p), position(b, t)];
+      return x.harness ? Math.hypot(u - s, v - w) < 3 : key([u, v]) === key([s, w]);
+    };
+    const seated = pairs.every(near);
     return new Map(
       seated ? pairs.map(([p, t]) => [endpoint(x, p), endpoint(b, t)]) : [],
     );

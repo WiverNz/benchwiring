@@ -35,6 +35,7 @@ import {
   conceptual,
   isBase,
   isPlug,
+  footprint,
   extent,
   worldBox,
   nameSpot,
@@ -579,7 +580,7 @@ export default function Canvas({
       .filter((k) => k.startsWith(x.id + ":"))
       .concat(
         // A seated plug leaves the module where its socket is.
-        scene.devices.filter((c) => c.mount === x.id && isPlug(c)).map((c) => c.id + ":1"),
+        scene.devices.filter((c) => c.mount === x.id && isPlug(c)).map((c) => c.id + ":" + footprint(c)[0].id),
       )
       .map((k) => points.get(k)!);
   }

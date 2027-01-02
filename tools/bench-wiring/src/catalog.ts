@@ -1,6 +1,7 @@
 import { collect, partOf, registry, typesWith } from "./components/hardware/registry.ts";
 import { railGroup, type BoardSettings, type BoardType } from "./components/hardware/shared/board.ts";
-import type { Model, Pin } from "./components/hardware/shared/contract.ts";
+import type { CableTrait, Model, Pin } from "./components/hardware/shared/contract.ts";
+import type { Harness } from "./components/hardware/shared/harness.ts";
 
 // Views of the hardware registry for the generic code and the API. A part is
 // described in components/hardware/<type>/part.ts, never here.
@@ -35,6 +36,12 @@ export const plugKind = (type?: string) => partOf(type)?.cable?.kind ?? "Gravity
 export const plugFor = (type: string) => typesWith("cable").find((t) => plugKind(t) === socketKind(type));
 // Crimped conductors of a plug type, by contact.
 export const conductorsOf = (type?: string) => partOf(type)?.cable?.conductors ?? {};
+// The cable of one device: a fixed one of its type, or the one it was built as.
+export const cableOf = (x?: { type: string; harness?: Harness }): CableTrait | undefined => {
+  const part = partOf(x?.type);
+  return part?.cableFor ? part.cableFor(x!) : part?.cable;
+};
+export const plugKindOf = (x?: { type: string; harness?: Harness }) => cableOf(x)?.kind ?? "Gravity";
 export const cableTails = collect("tail");
 // Plain carriers of a connection. They join their contacts and do nothing else.
 export const splices = typesWith("splice");

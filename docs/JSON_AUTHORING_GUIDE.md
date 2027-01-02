@@ -363,6 +363,28 @@ The three conductor ends sit in one female 2.54 mm housing. Each conductor is st
 
 In **Edit wiring** the editor adds the plug with its housing on three loose ends. **Housing onto** in the inspector of the cable chooses a header, the first pin and whether the housing is turned round, and **Push the housing on** moves all three ends at once.
 
+### Custom cables
+
+`customCable` is one type for any cable described by its two ends and its conductors, instead of a new part per cable. `harness` on the device holds the choice:
+
+| Key | Meaning |
+| --- | --- |
+| `a` | End A, the device itself. `ph2`, `jst-sh` and `jst-xh` are keyed plugs for a module socket of their kind. `dupont-f`, `dupont-m` and `bare` take wires, like the ends of `litze4`. |
+| `b` | Where each conductor ends: `dupont-f`, `dupont-m` or `bare`. |
+| `colors` | Insulation colors from position 1 on, 1 to 12. Their number is the number of conductors. Colors identify conductors, never functions. |
+| `housing` | `true` puts the Dupont ends at B side by side in one housing, as with `gravityCable3`. |
+| `pitch` | Written by the editor when the plug is seated. Omit it. |
+
+Contacts are `A.1` to `A.n` at end A and `B.1` to `B.n` where conductor n leaves the cable. Conductor n joins `A.n` to `B.n`. As with the fixed Gravity cables, each conductor beyond `B.n` is an ordinary circuit wire to its destination. Its far end is the Dupont contact of `b`, and with `bare` the wire is the stripped conductor itself.
+
+A keyed plug fits a socket of the same kind and number of contacts. PH2.0 with 4 conductors is the Gravity socket of the DFR0845, PH2.0 with 3 the one of the DFR0457, JST SH with 3 the debug socket of the Pico 2 WH. Seated, the plug takes the direction and pitch of the socket. The existing cable types keep their IDs and contacts, the editor offers the same cables as presets of `customCable`.
+
+```text
+{"id":"SWC","type":"customCable","x":1004,"y":1118,"rotation":180,"mount":"SW1","harness":{"a":"ph2","b":"dupont-f","colors":["#1c9b5e","#d9302c","#161c27"],"housing":true}}
+```
+
+In **Edit wiring** a placed custom cable opens its choice: a preset, end A, end B, the number and colors of the conductors and one housing. **Variant** in the inspector opens it again. Conductors that remain keep their wires and destinations. Preparation lists each build once with its ends, such as `PH2.0 → Dupont F 1×3`.
+
 `dcJackScrew` is the 5.5 × 2.1 mm female jack with two screws. `terminalBlock` splices up to four conductors. Way n joins `na` to `nb`, and ways stay separate. See Example 12 for both parts.
 
 ### Step objects
@@ -410,7 +432,7 @@ The tables are generated from the application catalog. All component IDs are lis
 
 <!-- catalog:start -->
 
-<!-- Reviewed model, layout, schema and catalog SHA-256 ae7dbd01a995bc04f46b1db73994804874bcc94a02dc58e85bfcb66c84f0ba16 -->
+<!-- Reviewed model, layout, schema and catalog SHA-256 e3e77465ce143ef8c485f1f0fd50aeef005b480f89f5beb9df395d98ceed76bb -->
 
 Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current`, `frequency`.
 
@@ -441,6 +463,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dfr0523` | DFRobot DFR0523 | actuator | physical | None | 5-6 V DC, 1.8 A continuous, 2.5 A peak | Pump and PPM driver together. No 12 V or breadboard supply. Verify D thresholds and startup before use. M± are motor outputs. |
 | `dfr0457` | DFRobot DFR0457 | actuator | partial | None | 5-36 V VIN, 3.3-10 V control | High-side P-channel MOSFET: it switches VIN to VOUT, GND of the load runs through. The control input drives an optocoupler, so control GND and load GND are separate on the board. The controller GND goes to the Gravity connector, not to the load terminal. High switches on. PWM up to 1 kHz. Up to 20 A by the maker, heat sink above 10 A. No freewheel diode on the board, inductive loads need one. Check PH2.0-3P orientation, default off, fuse, wire and connector ratings for peak current. Not the pump driver. |
 | `gravityCable3` | DFRobot Gravity 3-pin cable, supplied with DFR0457 | cable | physical | None. Plugs into `dfr0457` | Passive | White PH2.0-3P plug to one 3-way female 2.54 mm housing. Socket position sets the function, on the DFR0457 signal, not connected and GND. The housing fits a 3-pin male header either way round. Conductor length is illustrative. |
+| `customCable` | Generic Cable from two ends and its conductors | cable | functional | Contacts A.1, A.2, A.3, A.4 | Passive | Choose end A, end B and the color of each conductor. A keyed plug at end A goes into a module socket of its kind. Dupont ends go on header pins, one housing holds them side by side. Conductor i joins A.i to B.i and nothing else. No current rating is assumed. |
 | `ina260` | Adafruit INA260 #4226 | sensor | physical | Soldered boards only, Contacts VCC, GND, SDA, SCL, Alert, VBus, VIN+2, VIN-2 | 2.7-5.5 V logic | Use 3.3 V for ESP pull-ups, 10 kΩ on SDA and SCL. Alert has no pull-up on the board. VIN+ and VIN- are the series path through a 2 mΩ shunt, not a wire and not joined to GND. High side: supply to VIN+, load to VIN-. Low side: cut jumper VB, wire VBus to the load supply, load return to VIN+, supply return to VIN-. Address 0x40, bridge A0 for 0x41, A1 for 0x44, both for 0x45. Reserve 0x44 for SHT45. Check wire and fuse ratings and the shared voltage reference before power. The chip allows 0-36 V and 15 A. Terminal block, board copper and heat can allow less and no separate limit is published. No STEMMA QT connectors. |
 | `sh1106` | Binghe 1.3″ SH1106 128×64 | display | partial | Contacts VCC, GND, SCL, SDA | Check PCB and pull-ups | Reported VCC-first variant. Optional four-hole breadboard mount or visual carrier. Verify PCB order and pitch. |
 | `loose` | Generic Loose wire end | cable | partial | None | Open | No electrical continuity. Connector illustration only. |
@@ -590,6 +613,7 @@ Supported meter modes are `off`, `resistance`, `continuity`, `voltage`, `current
 | `dfr0523` | DFRobot DFR0523 | 664 × 306 | 67.5 × 40.3 | verified | `D`, `+`, `-`, `M+`, `M-` |
 | `dfr0457` | DFRobot DFR0457 | 277 × 205 | 44 × 32 | verified | `VIN`, `GND`, `VOUT`, `control`, `signalVCC`, `signalGND` |
 | `gravityCable3` | Gravity 3-pin cable | 64 × 50 | 6 × 8 | compact | `1`, `green`, `2`, `red`, `3`, `black` |
+| `customCable` | Custom cable | 72 × 64 | 11 × 10 | compact | `A.1`, `B.1`, `A.2`, `B.2`, `A.3`, `B.3`, `A.4`, `B.4` |
 | `ina260` | Adafruit INA260 #4226 | 144 × 149 | 22.9 × 22.8 | verified | `VCC`, `GND`, `SDA`, `SCL`, `VIN+`, `VIN-`, `Alert`, `VBus`, `VIN+2`, `VIN-2` |
 | `sh1106` | SH1106 OLED | 224 × 212 | 35.4 × 33.5 | estimated | `VCC`, `GND`, `SCL`, `SDA` |
 | `loose` | Loose end | 18 × 46 | 2.54 × 14 | compact | `test` |
@@ -815,6 +839,14 @@ Only the pin ID goes after the colon. Coordinates and domains are catalog data f
 | `gravityCable3` | `red` | red | 56, 24 | Crimped conductor · red | - |
 | `gravityCable3` | `3` | 3 | 8, 41 | Plug position 3 | - |
 | `gravityCable3` | `black` | black | 56, 41 | Crimped conductor · black | - |
+| `customCable` | `A.1` | A.1 | 8, 8 | End A · position 1 | - |
+| `customCable` | `B.1` | B.1 | 64, 8 | Conductor 1 | - |
+| `customCable` | `A.2` | A.2 | 8, 24 | End A · position 2 | - |
+| `customCable` | `B.2` | B.2 | 64, 24 | Conductor 2 | - |
+| `customCable` | `A.3` | A.3 | 8, 40 | End A · position 3 | - |
+| `customCable` | `B.3` | B.3 | 64, 40 | Conductor 3 | - |
+| `customCable` | `A.4` | A.4 | 8, 56 | End A · position 4 | - |
+| `customCable` | `B.4` | B.4 | 64, 56 | Conductor 4 | - |
 | `ina260` | `VCC` | VCC | 16, 138 | 2.7-5.5 V | logic |
 | `ina260` | `GND` | GND | 32, 138 | Return | logic |
 | `ina260` | `SDA` | SDA | 64, 138 | I²C data | - |
@@ -2598,6 +2630,7 @@ Returned by `POST /api/diagnostics` and shown under Electrical check. Severity c
 - `dfr0523` - Verify driver labels. Keep pump disconnected until startup safety is proven. Never use breadboard power.
 - `dfr0457` - Contact order follows manufacturer images. Verify labels and polarity on your unit.
 - `gravityCable3` - Functions follow the socket position, not the wire color. Connect with power off.
+- `customCable` - Built from its ends and colors. Functions follow the position, not the color. Check the real cable.
 - `ina260` - Contact order follows manufacturer images. Verify labels and polarity on your unit.
 - `sh1106` - Unverified PCB. Read labels and check supply and pull-ups.
 - `dc12` - Unverified plug. Measure voltage and polarity before use.

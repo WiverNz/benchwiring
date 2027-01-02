@@ -1,5 +1,5 @@
 import { isHoled } from "./catalog.ts";
-import { isBase, isPlug, bodyBox, coords, nameBox, nameSpot, place, position, worldBox } from "./layout.ts";
+import { isBase, isPlug, bodyBox, coords, footprint, nameBox, nameSpot, place, position, worldBox } from "./layout.ts";
 import { resolveText } from "./language.ts";
 import { model, type Device, type Diagram, type Wire } from "./model.ts";
 import { forStep } from "./stepLayout.ts";
@@ -118,7 +118,7 @@ function attempt(d: Diagram, wires: Wire[], ids: Set<string>, fixed: Set<string>
         .flatMap((w) => [w.from, w.to])
         .filter((k) => owner(k) === x.id)
         .map((k) => points.get(k)!);
-      for (const c of d.devices) if (c.mount === x.id && isPlug(c)) used.push(points.get(c.id + ":1")!);
+      for (const c of d.devices) if (c.mount === x.id && isPlug(c)) used.push(points.get(c.id + ":" + footprint(c)[0].id)!);
       const text = resolveText(x.label);
       paint(nameBox(nameSpot(x, used), text && text.length <= 32 ? text : model(x).name), 9);
     }

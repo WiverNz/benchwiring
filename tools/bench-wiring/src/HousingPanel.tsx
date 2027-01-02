@@ -11,7 +11,7 @@ export function HousingPanel({ d, x, apply }: { d: Diagram; x: Device; apply: (w
   const [header, chooseHeader] = useState(headers[0]?.id ?? "");
   const [first, chooseFirst] = useState(0);
   const [reversed, turn] = useState(false);
-  if (!housingOf(x.type) || !headers.length) return null;
+  if (!housingOf(x) || !headers.length) return null;
   const b = headers.find((o) => o.id === header) ?? headers[0];
   const pins = headerEnds(b);
   return (

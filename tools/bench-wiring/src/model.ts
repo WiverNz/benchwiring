@@ -33,6 +33,7 @@ import { cordOverlaps, cordProblem, hasBody } from "./cord.ts";
 import { housingEnds } from "./housing.ts";
 import { forms } from "./components/hardware/shared/forms.ts";
 import { fits, type Polarity, type Variant } from "./components/hardware/shared/contract.ts";
+import { validHarness, type Harness } from "./components/hardware/shared/harness.ts";
 import { validGauge, type Gauge } from "./conductor.ts";
 export const modes = [
   "off",
@@ -118,6 +119,8 @@ export type Device = {
   mode?: Mode;
   part?: string;
   ports?: string[];
+  // Ends and conductors of a cable built from parts. See shared/harness.ts.
+  harness?: Harness;
   // A piece of the cord of another device of the same type, cut from it. See src/cord.ts.
   piece?: string;
   // Part of the cord this device holds, from end A at 0 to end B at 1. Order
@@ -444,6 +447,7 @@ export function validate(d: Diagram) {
               (!!partOf(x.type)?.protection?.bidirectional && typeof x.rating.bidirectional === "boolean")))),
       "Invalid device settings",
     );
+    check(x.harness === undefined || (!!partOf(x.type)?.cableFor && validHarness(x.harness)), "Invalid cable ends or conductors on " + x.id);
     const cut = cordProblem(x, d.devices);
     check(!cut, cut!);
     if (x.settings !== undefined)

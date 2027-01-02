@@ -138,4 +138,19 @@ test("A piece is prepared as its part, not as another unit", () => {
   const supply = rows.filter((r) => r.type === "com20");
   assert.equal(supply.length, 1);
   assert.deepEqual(supply[0].ids, ["PS1"]);
+  assert.ok(!rows.some((r) => r.ids.includes("bar")));
+});
+
+test("Preparation counts individual wires but not a direct barrel connection in either direction", () => {
+  const d = lamp();
+  d.steps = [{ id: "s", title: { en: "S" }, instruction: { en: "S" }, expected: { en: "-" }, stop: { en: "-" }, power: "off", leads: [] }];
+  d.devices = [{ id: "PS1", type: "com20", x: 0, y: 0 }, d.devices[3], d.devices[2]];
+  const mate = d.wires[3];
+  const wire = d.wires[0];
+  for (const [from, to] of [["PS1:plug", "L1:jack"], ["L1:jack", "PS1:plug"]]) {
+    d.wires = [{ ...mate, from, to }];
+    assert.ok(!preparation(validate(d)).some((r) => r.ids.includes("bar")));
+  }
+  d.wires = [wire];
+  assert.ok(preparation(validate(d)).some((r) => r.ids.includes(wire.id)));
 });

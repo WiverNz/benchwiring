@@ -1,4 +1,5 @@
 import type { ContactForm } from "./forms.ts";
+import type { Harness } from "./harness.ts";
 import type { Help } from "./help.ts";
 import type { Panel } from "./panel.ts";
 import type { BatterySpecs, Chemistry } from "./battery.ts";
@@ -168,6 +169,23 @@ export type Cord = {
   // direction `dir`, away from that end. An end without a box has no body.
   a?: CordEnd;
   b?: CordEnd;
+};
+// A cable of a part: the colors of its conductors by the contact where each
+// starts, the socket kind its plug fits, Gravity when absent, and the label of
+// the button that plugs it in.
+export type CableTrait = {
+  conductors: Record<string, string>;
+  kind?: string;
+  action: string;
+  // `housing` puts the far ends side by side in one female housing, at a local
+  // point of the plug and one pitch apart, so they go onto a header together.
+  housing?: { at: [number, number]; step: [number, number] };
+  // Only where the loose far ends are laid out when the cable is placed.
+  fan?: { at: [number, number]; step: [number, number] };
+  // What the far ends are. A female Dupont socket when absent.
+  far?: "socket" | "pin" | "bare";
+  // End A is no plug. The device then is only the start of its conductors.
+  free?: boolean;
 };
 export type CordEnd = { box: [x: number, y: number, w: number, h: number]; exit: [number, number]; dir: [number, number] };
 export type About = {
@@ -345,7 +363,7 @@ export type Part = {
   // Settings of a newly placed device.
   pose?: { rotation?: number; reversedMarkings?: boolean; drills?: [number, number, number][] };
   // Another model for some settings, with the same contact IDs.
-  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number]; holes?: [number, number]; ways?: number; headers?: boolean; polarity?: Polarity; variant?: Variant }) => Model | undefined;
+  variant?: (d: { reversedMarkings?: boolean; outline?: [number, number]; holes?: [number, number]; ways?: number; headers?: boolean; polarity?: Polarity; variant?: Variant; harness?: Harness }) => Model | undefined;
   // Variant fields of a family that the library lists once, asked for in a
   // second step after placing and stored in the device's `variant` by key.
   // The first value is the one offered first. A `Chooser.tsx` in the part's
@@ -370,9 +388,10 @@ export type Part = {
   // A plug for such a socket, with the colors of its crimped conductors.
   // `kind` is the socket it fits, Gravity when absent. `action` labels the
   // button that plugs it into a free socket.
-  // `housing` puts the far ends side by side in one female housing, at a local
-  // point of the plug and one pitch apart, so they go onto a header together.
-  cable?: { conductors: Record<string, string>; kind?: string; action: string; housing?: { at: [number, number]; step: [number, number] } };
+  cable?: CableTrait;
+  // The same for a cable whose ends and conductors a device chooses, see
+  // shared/harness.ts. Wins over `cable`.
+  cableFor?: (d: { harness?: Harness }) => CableTrait;
   // A fixed cable. Its jacket ends at `tail`, where each contact is the start
   // of a conductor that belongs to the part. A circuit wire on such a contact
   // is that conductor, not an extension.

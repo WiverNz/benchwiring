@@ -1609,7 +1609,7 @@ test("Parts are drawn at their real size next to the breadboard pitch", () => {
   }
   // Keep the exceptions explicit so new parts cannot silently opt out of scale checks.
   const compact = [
-    "debugCable", "gravityCable", "gravityCable3", "loose", "meter", "post", "probe", "scope", "sen0601",
+    "debugCable", "gravityCable", "gravityCable3", "customCable", "loose", "meter", "post", "probe", "scope", "sen0601",
     // Functional connector maps with illustrative spacing.
     "grovePico", "dfr0848", "dfr0924", "groveXiao", "xiaoExpansion", "max17048", "pca9548",
     "sbcBuck02", "zy12pdg", "zy12pdn", "dfr0095",
